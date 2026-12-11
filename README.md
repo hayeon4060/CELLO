@@ -48,6 +48,12 @@ https://dev.azure.com/varion1/CELLO/_git/CELLO
 2. `CELLO.uproject` 우클릭 → **Generate Visual Studio project files**
 3. `CELLO.uproject` 더블클릭 → 모듈 리빌드 **예**
 
+### 5. Unreal MCP (AI 연동)
+에디터를 켜면 MCP 서버(`http://127.0.0.1:8000/mcp`)가 자동으로 시작됩니다. 에디터가 꺼져 있으면 연결되지 않습니다.
+- **Claude Code**: 프로젝트 폴더에서 `claude` 실행 → `unreal-mcp` 서버 사용 승인 (`.mcp.json`)
+- **Codex**: 프로젝트 폴더에서 `codex` 실행 → 프로젝트 신뢰(trust) 승인 시 `.codex/config.toml` 적용
+- 그 외 도구: 에디터 **Editor Preferences → Model Context Protocol → Generate Client Config**
+
 ## 작업 규칙
 커밋 메시지, 브랜치, PR, C++ 규칙은 [`AGENTS.md`](AGENTS.md) 참고. AI 도구도 이 파일을 따릅니다.
 - PR은 Azure DevOps 웹에서 생성 (GitHub Desktop의 PR 버튼은 동작 안 함)
