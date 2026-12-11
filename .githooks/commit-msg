@@ -1,0 +1,35 @@
+#!/bin/sh
+# Enforces the commit format in AGENTS.md:  <type>(<scope>): <subject>
+# and blocks AI attribution trailers.
+
+msg_file="$1"
+first_line=$(grep -v '^#' "$msg_file" | sed -n '1p' | tr -d '\r')
+
+# Allow git-generated merge / revert / fixup messages
+case "$first_line" in
+	"Merge "*|"Revert "*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
+esac
+
+types='feat|fix|refactor|perf|test|docs|build|config|asset|chore|revert'
+if ! printf '%s' "$first_line" | grep -Eq "^($types)(\([a-z0-9._-]+\))?!?: .+"; then
+	echo "✖ 커밋 메시지 형식이 맞지 않습니다: \"$first_line\"" >&2
+	echo "  형식: <type>(<scope>): <subject>   예) feat(sim): 시뮬레이션 클럭 추가" >&2
+	echo "  type: feat fix refactor perf test docs build config asset chore revert" >&2
+	echo "  자세한 규칙은 AGENTS.md 참고" >&2
+	exit 1
+fi
+
+# Subject length (characters, not bytes)
+# Count UTF-8 characters regardless of locale: drop continuation bytes (0x80-0xBF), count the rest.
+len=$(printf '%s' "$first_line" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' ')
+if [ "$len" -gt 72 ]; then
+	echo "✖ 첫 줄이 너무 깁니다 (${len}자 > 72자)." >&2
+	exit 1
+fi
+
+if grep -Eiq '^(co-authored-by:.*(claude|anthropic|copilot|cursor|openai|codex)|.*generated with \[?claude)' "$msg_file"; then
+	echo "✖ AI 작성자 표기(Co-Authored-By: Claude, Generated with Claude Code 등)는 넣지 않습니다." >&2
+	exit 1
+fi
+
+exit 0
