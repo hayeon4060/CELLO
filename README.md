@@ -48,9 +48,8 @@ https://dev.azure.com/varion1/CELLO/_git/CELLO
 경로는 짧게 (예: `C:\Projects\CELLO`).
 
 ### 4. 셋업
-1. 클론한 폴더의 **`Setup.bat`** 실행 (LFS, 커밋 규칙 훅, 인증 설정)
-2. **`BuildEditor.bat projectfiles`** 실행 (VS 솔루션 생성)
-3. `CELLO.uproject` 더블클릭 → 모듈 리빌드 **예**
+1. `CELLO.uproject` 우클릭 → **Generate Visual Studio project files**
+2. `CELLO.uproject` 더블클릭 → 모듈 리빌드 **예**
 
 ### 5. Unreal MCP (AI 연동)
 에디터를 켜면 MCP 서버(`http://127.0.0.1:8000/mcp`)가 자동으로 시작됩니다. 에디터가 꺼져 있으면 연결되지 않습니다.

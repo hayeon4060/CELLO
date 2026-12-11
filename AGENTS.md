@@ -12,14 +12,12 @@ Repo: Git + Git LFS on Azure DevOps — `https://dev.azure.com/varion1/CELLO/_gi
 - Not in git: `Binaries/`, `Intermediate/`, `Saved/`, `DerivedDataCache/`, `*.sln` (see `.gitignore`).
 
 ## Build — run after every C++ change and fix all errors before committing
-`BuildEditor.bat` finds the UE 5.8 install from the registry, so it works on any drive. Never hardcode an engine path.
+The engine folder differs per machine: read it from registry `HKLM\SOFTWARE\EpicGames\Unreal Engine\5.8` → `InstalledDirectory`. Never write a machine-specific path into the repo.
 
-```powershell
-.\BuildEditor.bat               # build CELLOEditor (Win64 Development)
-.\BuildEditor.bat projectfiles  # regenerate the VS solution
+```
+<engine>\Engine\Build\BatchFiles\Build.bat CELLOEditor Win64 Development -Project="<repo>\CELLO.uproject" -WaitMutex
 ```
 - Close the editor first, or Live Coding blocks the build.
-- Engine not found → set the `UE_ROOT` environment variable to the engine folder.
 
 ## C++ rules
 - Unreal coding standard: tabs, `F`/`U`/`A`/`S`/`E`/`I`/`T` prefixes, `b` prefix for bools, PascalCase.
@@ -29,7 +27,7 @@ Repo: Git + Git LFS on Azure DevOps — `https://dev.azure.com/varion1/CELLO/_gi
 - New module dependencies go in `Source/CELLO/CELLO.Build.cs`.
 - Keep changes scoped to the task; don't reformat unrelated code.
 
-## Commit messages (enforced by `.githooks/commit-msg`)
+## Commit messages
 Format: **`<type>(<scope>): <subject>`** — scope optional, subject Korean or English, max 72 chars, no trailing period.
 
 | type | use for |
@@ -51,7 +49,7 @@ Format: **`<type>(<scope>): <subject>`** — scope optional, subject Korean or E
 - Body (optional, blank line after subject): explain **why**, not what.
 - Link Azure Boards work items in the footer: `AB#123`.
 - One logical change per commit; C++ and unrelated asset changes go in separate commits.
-- **Never add AI attribution** — no `Co-Authored-By: Claude …`, no "Generated with …" lines, in commits or PRs. The hook rejects them.
+- **Never add AI attribution** — no `Co-Authored-By: Claude …`, no "Generated with …" lines, in commits or PRs.
 
 Examples:
 ```

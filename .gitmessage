@@ -1,9 +1,0 @@
-
-# <type>(<scope>): <subject>   (72자 이내, 마침표 X)
-#
-# type: feat fix refactor perf test docs build config asset chore revert
-# 예) feat(sim): 이벤트 기반 시뮬레이션 클럭 추가
-#
-# 본문(선택): 무엇보다 "왜" 바꿨는지
-# 푸터(선택): AB#123  (Azure Boards 작업 항목 연결)
-# AI 작성자 표기(Co-Authored-By: Claude 등) 금지
