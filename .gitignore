@@ -1,0 +1,47 @@
+# ---- Unreal generated / build output ----
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/Windows/
+Build/Receipts/
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+
+# ---- IDE / solution (regenerate with "Generate Visual Studio project files") ----
+.vs/
+.vscode/
+.idea/
+*.sln
+*.slnx
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.vcxproj*
+*.xcworkspace
+*.xcodeproj
+
+# ---- Compiled artifacts (build output already lives in Binaries/Intermediate) ----
+# .dll/.lib are NOT ignored globally so third-party SDKs under ThirdParty/ can be committed.
+*.pdb
+*.ipa
+*.apk
+*.target
+*.modules
+
+# ---- Cooked / packaged builds ----
+Packaged/
+Releases/
+Archived*/
+
+# ---- OS / misc ----
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+*.log
+
+# ---- Claude Code local-only settings ----
+.claude/settings.local.json
