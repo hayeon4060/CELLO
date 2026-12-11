@@ -19,7 +19,7 @@ git config --get credential.helper >nul || git config --global credential.helper
 echo.
 echo Done.
 echo  - GitHub Desktop: File ^> Options ^> Advanced ^> check "Use Git Credential Manager" (otherwise it asks for a password).
-echo  - Right-click CELLO.uproject ^> "Generate Visual Studio project files", then open CELLO.uproject.
+echo  - Run "BuildEditor.bat projectfiles" to generate the VS solution, then open CELLO.uproject.
 pause
 exit /b 0
 

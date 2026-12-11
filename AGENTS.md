@@ -12,13 +12,14 @@ Repo: Git + Git LFS on Azure DevOps — `https://dev.azure.com/varion1/CELLO/_gi
 - Not in git: `Binaries/`, `Intermediate/`, `Saved/`, `DerivedDataCache/`, `*.sln` (see `.gitignore`).
 
 ## Build — run after every C++ change and fix all errors before committing
-Engine path differs per machine (default `D:\Epic Games\UE_5.8`; ask the user if it isn't there).
+`BuildEditor.bat` finds the UE 5.8 install from the registry, so it works on any drive. Never hardcode an engine path.
 
 ```powershell
-& "D:\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" CELLOEditor Win64 Development -Project="$PWD\CELLO.uproject" -WaitMutex
+.\BuildEditor.bat               # build CELLOEditor (Win64 Development)
+.\BuildEditor.bat projectfiles  # regenerate the VS solution
 ```
 - Close the editor first, or Live Coding blocks the build.
-- Regenerate VS solution: `& "D:\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" -projectfiles -project="$PWD\CELLO.uproject" -game -engine`
+- Engine not found → set the `UE_ROOT` environment variable to the engine folder.
 
 ## C++ rules
 - Unreal coding standard: tabs, `F`/`U`/`A`/`S`/`E`/`I`/`T` prefixes, `b` prefix for bools, PascalCase.

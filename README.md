@@ -45,11 +45,11 @@ GitHub Desktop → **File → Clone repository → URL** 탭
 ```
 https://dev.azure.com/varion1/CELLO/_git/CELLO
 ```
-경로는 짧게 (예: `D:\UnrealProjects\CELLO`).
+경로는 짧게 (예: `C:\Projects\CELLO`).
 
 ### 4. 셋업
 1. 클론한 폴더의 **`Setup.bat`** 실행 (LFS, 커밋 규칙 훅, 인증 설정)
-2. `CELLO.uproject` 우클릭 → **Generate Visual Studio project files**
+2. **`BuildEditor.bat projectfiles`** 실행 (VS 솔루션 생성)
 3. `CELLO.uproject` 더블클릭 → 모듈 리빌드 **예**
 
 ### 5. Unreal MCP (AI 연동)
