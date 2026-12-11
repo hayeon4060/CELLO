@@ -6,10 +6,31 @@ Digital twin for automotive production-plan simulation. Unreal Engine 5.8.4, C++
 
 ### 1. 설치
 - Unreal Engine **5.8.4** (Epic Games 런처)
-- Visual Studio 2022: Visual Studio Installer → **구성 가져오기** → 저장소의 `.vsconfig` 선택
+- Visual Studio 2022 Community **17.14 이상** (아래 체크 항목 참고)
 - Git for Windows (최신, Git LFS 포함)
 - GitHub Desktop
 - Azure DevOps 초대 메일의 Gmail 주소로 Microsoft 계정 생성 → 초대 수락
+
+#### Visual Studio 설치 항목
+Visual Studio Installer → **설치**(이미 있으면 **수정**) → 아래 항목 체크
+
+**워크로드 탭**
+| 체크 | 워크로드 |
+|---|---|
+| ✅ | **C++를 사용한 게임 개발** (Game development with C++) |
+| ✅ | **C++를 사용한 데스크톱 개발** (Desktop development with C++) |
+| ✅ | **.NET 데스크톱 개발** (.NET desktop development) |
+
+**"C++를 사용한 게임 개발" 선택 후 오른쪽 '설치 세부 정보'에서**
+| 체크 | 항목 |
+|---|---|
+| ✅ | Unreal Engine용 IDE 지원 (IDE support for Unreal Engine) |
+| ✅ | Unreal Engine 디버거 / 테스트 어댑터 (있으면) |
+| ✅ | MSVC v143 – VS 2022 C++ x64/x86 빌드 도구 (최신) |
+| ✅ | Windows 11 SDK (10.0.22621.0) — 없으면 가장 최신 Windows 11 SDK |
+| ⬜ | Unreal Engine 설치 관리자 — 런처가 이미 있으면 해제 |
+
+설치 후 확인: 엔진 빌드 로그에 `Using Visual Studio 14.44...` 가 나오면 정상. (UE 5.8은 VS 2026도 지원하지만 팀은 VS 2022로 통일)
 
 ### 2. GitHub Desktop 설정 (클론 전에)
 **File → Options → Advanced → "Use Git Credential Manager" 체크 → Save**
