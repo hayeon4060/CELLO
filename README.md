@@ -50,6 +50,9 @@ https://dev.azure.com/varion1/CELLO/_git/CELLO
 ### 4. 셋업
 1. `CELLO.uproject` 우클릭 → **Generate Visual Studio project files**
 2. `CELLO.uproject` 더블클릭 → 모듈 리빌드 **예**
+3. VS에서는 **`CELLO.slnx`**를 엽니다. 솔루션 탐색기 **Games → CELLO** 우클릭 → **시작 프로젝트로 설정** (처음 한 번만)
+   - `.sln`과 `.slnx`는 같은 솔루션이고 형식만 다릅니다. `.slnx`는 VS 2026 기본 형식입니다.
+   - 두 파일을 동시에 열지 마세요. VS를 닫을 때 진행되는 업데이트가 실패합니다.
 
 ### 5. Unreal MCP (AI 연동)
 에디터를 켜면 MCP 서버(`http://127.0.0.1:8000/mcp`)가 자동으로 시작됩니다. 에디터가 꺼져 있으면 연결되지 않습니다.
