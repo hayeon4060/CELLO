@@ -18,6 +18,7 @@ Digital twin for automotive production-plan simulation. Unreal Engine 5.8.4, C++
 | 4 | Visual Studio 2026 구성 |
 | 5 | 프로젝트 열기 |
 | 6 | AI 연동 (Unreal MCP) |
+| 7 | 작업 기록 훅 설치 |
 
 ### 1. Azure DevOps 계정
 
@@ -121,6 +122,73 @@ AI(Claude Code, Codex 등)가 언리얼 에디터를 직접 조작할 수 있게
 4. 확인: 도구 안에서 `/mcp`를 입력해 `unreal-mcp`가 연결됨으로 나오면 끝입니다.
 
 그 외 도구(Cursor 등)는 에디터 **Edit → Editor Preferences → Model Context Protocol → Generate Client Config**로 설정 파일을 만듭니다.
+
+### 7. 작업 기록 훅 설치
+
+커밋할 때 작업 내용이 `history/` 폴더에 자동으로 정리되게 하는 단계입니다. **PC당 한 번만** 하면 됩니다.
+
+PowerShell에서 프로젝트 폴더로 이동한 뒤:
+```
+powershell -ExecutionPolicy Bypass -File Scripts\install-git-hooks.ps1
+```
+
+이후 커밋하면 이런 파일이 자동으로 생기고, `docs(history): ...` 커밋으로 함께 올라갑니다.
+```
+history\2026-12\2026-12-12_143015_a1b2c3d_feat-sim.md
+```
+작업 시각 · 작성자 · 브랜치 · 커밋 해시 · **개발 분야** · 작업 내용 · 변경된 파일 목록이 들어 있습니다.
+
+개발 분야는 커밋될 때 자동으로 정해집니다 — `1. 맵 제작` / `2. 자동차 · 자재 · 셀 제작` /
+`3. 최적화 로직 · 언리얼 UI` / `4. 웹 개발 · 언리얼 연동`, 어디에도 속하지 않으면 `기타`.
+커밋 메시지의 scope(`feat(sim):`)와 변경한 파일 경로로 판단하며, 다르게 분류하고 싶으면
+커밋 메시지 본문에 `분야: 맵 제작`처럼 한 줄 적으면 그 값이 우선합니다.
+
+Confluence 정리와 Jira 반영은 Claude Code에서 `/history-sync`를 실행하면 됩니다. Confluence
+`07. 개발기록` 하위에 날짜별 페이지로 분야별로 묶여 쌓이고, Jira는 **이미 있는 이슈에만** 붙습니다
+— 커밋 메시지에 이슈 키가 있으면 그 이슈, 없으면 분야에 해당하는 에픽(`CELLO-2`~`CELLO-5`)에
+그날 커밋을 모은 댓글 1개로 달립니다. 새 이슈를 만들거나 만들지 물어보는 일은 없습니다 (Atlassian MCP 연결 필요, 대상은
+`history/sync-config.json`에서 설정). 자세한 내용은 `history/README.md`.
+
+---
+
+## 레벨 작업 시작하기
+
+`.umap`은 머지가 안 되는 바이너리입니다. 그래서 **한 레벨을 여럿이 건드리지 않도록** 폴더가 나뉘어 있습니다.
+자세한 구조와 네이밍은 `Content/README.md`.
+
+### 내 실험 레벨 만들기 (바로 가능)
+
+1. 에디터에서 **File → New Level → Basic**
+2. **File → Save Current Level As** → `Content/Maps/Dev/<내이름>/L_Dev_<내이름>_01`
+   (폴더·파일명은 영문으로)
+3. 커밋: `asset(map): <이름> 개인 작업 레벨 추가`
+
+이 폴더는 리뷰 없이 커밋해도 됩니다. 남의 Dev 폴더는 기본적으로 건드리지 않되, 필요하면
+담당자와 이야기하고 수정하세요 (같은 `.umap`을 동시에 열면 한쪽 작업이 날아갑니다).
+
+> **AI한테 시켜도 됩니다.** 에디터를 켜 둔 채 "내 Dev 레벨 만들어줘"라고 하면 unreal-mcp로
+> 에디터를 조작해 만들어 줍니다. 단 AI가 손댈 수 있는 곳은 **내 Dev 폴더와 내가 담당한
+> 서브레벨뿐**입니다. `L_Factory`(퍼시스턴트)나 남의 서브레벨은 사람이 직접 해야 합니다.
+> 자세한 범위는 `AGENTS.md`의 "AI가 레벨·에셋을 만들 때".
+
+### 공장 레벨 (팀에서 한 번만 세팅)
+
+담당자 한 명이 아래를 만들고 커밋하면, 그다음부터 각자 **자기 서브레벨만** 열어 작업합니다.
+
+1. **File → New Level → Empty Level** → `Content/Maps/L_Factory`로 저장
+2. **Window → Levels** 패널 → `Levels ▾ → Create New...` 로 서브레벨 5개를 만들어
+   `Content/Maps/Sub/` 에 저장: `L_Sub_Layout`, `L_Sub_Cells`, `L_Sub_Logistics`,
+   `L_Sub_Lighting`, `L_Sub_Gameplay`
+3. 각 서브레벨을 **Streaming Method: Always Loaded**로 둡니다 (나중에 필요하면 조정)
+4. **Project Settings → Maps & Modes**에서 Editor Startup Map과 Game Default Map을 `L_Factory`로
+5. `Content/Maps/Sub/README.md`의 담당자 표를 채워 커밋
+
+### 작업 중 규칙
+
+- 시작 전 **`git pull`**, 끝나면 **바로 커밋·푸시** — 오래 쥐고 있을수록 충돌 위험이 커집니다
+- Levels 패널에서 자기 레벨을 더블클릭해 Current Level(파란 글씨)로 만든 뒤 **Save Current Level**
+  (`Ctrl+Shift+S` 전체 저장은 남의 레벨까지 저장될 수 있습니다)
+- 퍼시스턴트 레벨 `L_Factory` 수정, 서브레벨 추가·제거는 **팀 채팅에 먼저 공지**
 
 ---
 

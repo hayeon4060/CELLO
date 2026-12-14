@@ -1,0 +1,8 @@
+#!/bin/sh
+# Git LFS + CELLO 커밋 히스토리 기록
+if command -v git-lfs >/dev/null 2>&1; then
+	git lfs post-commit "$@" || true
+fi
+HOOKDIR=$(dirname "$0")
+[ -x "$HOOKDIR/../history/record-commit.sh" ] && sh "$HOOKDIR/../history/record-commit.sh" || true
+exit 0

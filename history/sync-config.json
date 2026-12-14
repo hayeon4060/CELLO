@@ -1,0 +1,46 @@
+{
+  "_comment": "/history-sync 가 Confluence/Jira로 올릴 때 쓰는 설정.",
+  "confluence": {
+    "enabled": true,
+    "cloudId": "0958622e-4112-4416-a1b9-15e404747b2b",
+    "site": "https://ll51994060.atlassian.net/wiki",
+    "spaceKey": "CELLO",
+    "parentPageId": "1048581",
+    "parentPageTitle": "07. 개발기록",
+    "dailyPageTitleFormat": "개발 로그 {date}"
+  },
+  "jira": {
+    "enabled": true,
+    "cloudId": "0958622e-4112-4416-a1b9-15e404747b2b",
+    "projectKey": "CELLO",
+    "mode": "existing-only",
+    "_mode_값": "existing-only = 이미 있는 이슈에만 붙인다(새 이슈를 만들지 않는다). 다른 값은 지원하지 않는다.",
+    "commentWhenKeyFound": true,
+    "areaIssues": {
+      "_comment": "개발 분야 → 붙일 에픽. 커밋에 이슈 키가 없으면 여기로 간다. 값이 없는 분야는 Jira를 건너뛴다.",
+      "1. 맵 제작": "CELLO-2",
+      "2. 자동차 · 자재 · 셀 제작": "CELLO-3",
+      "3. 최적화 로직 · 언리얼 UI": "CELLO-4",
+      "4. 웹 개발 · 언리얼 연동": "CELLO-5",
+      "기타": ""
+    },
+    "dailyDigest": true,
+    "_dailyDigest_값": "true = 같은 날 같은 에픽의 커밋을 댓글 1개에 모은다(커밋마다 댓글을 달지 않는다)."
+  },
+  "areas": {
+    "_comment": "기록의 area 값. 날짜별 페이지 안에서 이 순서대로 분야 섹션을 만든다.",
+    "order": [
+      "1. 맵 제작",
+      "2. 자동차 · 자재 · 셀 제작",
+      "3. 최적화 로직 · 언리얼 UI",
+      "4. 웹 개발 · 언리얼 연동",
+      "기타"
+    ],
+    "areaPages": {
+      "1. 맵 제작": "557067",
+      "2. 자동차 · 자재 · 셀 제작": "163975",
+      "3. 최적화 로직 · 언리얼 UI": "163993",
+      "4. 웹 개발 · 언리얼 연동": "164011"
+    }
+  }
+}
