@@ -5,22 +5,9 @@ Digital twin for automotive production-plan simulation.
 Unreal Engine **5.8.4** C++ project, 5-person team. Every AI tool (Claude Code, Cursor, Codex, Copilot …) must follow this file.
 Repo: Git + Git LFS on Azure DevOps — `https://dev.azure.com/varion1/CELLO/_git/CELLO`.
 
-## 클론 후 1회 설정 — 빠뜨리지 말 것
-저장소를 처음 받았거나 "초기 설정"을 요청받으면 **반드시** 실행한다. 이게 빠지면 커밋해도 작업 기록이
-남지 않고, Git LFS 훅도 돌지 않는다.
-
-```
-powershell -ExecutionPolicy Bypass -File Scripts\install-git-hooks.ps1
-```
-
-확인: `git config --get core.hooksPath` 가 `Scripts/githooks` 를 출력하면 된다.
-이미 설정돼 있으면 다시 실행해도 무해하다.
-
 ## Layout
 - `Source/CELLO/` — primary module (C++).
 - `Config/` — `Default*.ini` project settings (text, merge-friendly).
-- `Scripts/` — 저장소 공용 Git 훅(`githooks/`)과 보조 스크립트.
-- `history/` — 커밋별 작업 기록(훅이 자동 생성, 1커밋 = 1파일).
 - `Content/` — assets (`.uasset` / `.umap`, in Git LFS). **바이너리 파일을 직접 쓰거나 복사·생성·수정하지 않는다.**
   에디터(unreal-mcp)를 통한 생성은 아래 "AI가 레벨·에셋을 만들 때"의 범위 안에서만 허용한다.
   폴더 구조와 네이밍은 `Content/README.md`.
@@ -80,33 +67,6 @@ asset(viz): 의장 셀 레이아웃 메시 교체
 - PR title uses the same `<type>(<scope>): <subject>` format (it becomes the squash-merge commit).
 - PR description: what changed, how it was tested (build passed? scenario run in PIE / headless? KPI results), work item `AB#123`.
 - Before opening a PR: rebase on / merge latest `main`, build passes.
-
-## 작업 기록 (history/) — 자동
-클론 후 1회: `powershell -ExecutionPolicy Bypass -File Scripts\install-git-hooks.ps1`
-(`core.hooksPath`를 `Scripts/githooks`로 설정한다. Git LFS 훅도 이 폴더에서 같이 실행된다.)
-
-- 커밋하면 `post-commit` 훅이 `history/<YYYY-MM>/<날짜>_<시각>_<해시>_<type-scope>.md`를 만들고
-  `docs(history): <해시> 작업 기록 추가` 커밋으로 함께 남긴다. 기록에는 작업 시각, 작성자, 브랜치,
-  커밋 해시, 개발 분야, 작업 내용(커밋 본문), 변경 파일 목록(+/- 줄 수)이 들어간다.
-- 기록될 때 `04. 개발`의 네 분야(`맵 제작` / `자동차·자재·셀 제작` / `최적화 로직·언리얼 UI` /
-  `웹 개발·언리얼 연동`) 중 하나로 **먼저 분류**되고, 어디에도 속하지 않으면 `기타`가 된다.
-  판정 순서는 커밋 본문 `분야: <이름>` 지정 > 커밋 scope > 변경 파일 경로 > 기타.
-  기준 표는 `history/README.md`.
-- 1커밋 = 1파일이라 여러 사람이 동시에 작업해도 머지 충돌이 없다. 기록 파일은 손으로 고치지 않는다.
-- Confluence 정리와 Jira 반영은 Claude Code에서 `/history-sync`로 수행한다 (Atlassian MCP 필요).
-  **올릴 게 있으면 묻지 말고 올린다.** 커밋 직후 훅(`Scripts/history/sync-due.sh`)이 알려주는데,
-  그 알림을 받으면 사용자에게 확인을 구하지 말고 바로 `/history-sync`를 실행한다.
-  임계치는 두지 않는다 — 기록은 날짜별 페이지 **하나**에 이어 붙으므로 문서 수가 늘지 않고,
-  쌓아두면 올리는 걸 잊는다.
-  - **`docs` 커밋은 Confluence에 올리지 않는다.** 기록 파일에 `confluence_synced: skipped`로
-    적혀 대상에서 빠진다. 개발 로그에 문서 수정이 섞이면 읽기 어려워지기 때문이다.
-    (로컬 `history/` 기록은 문서 커밋도 똑같이 남는다. Jira 이슈 키가 적혀 있으면 Jira에는 반영된다.)
-  - 그 외 모든 커밋(`feat` `fix` `refactor` `perf` `asset` `config` `chore` `build` `test`)은 올라간다.
-- Jira는 **이미 있는 이슈에만 붙는다** — 새 이슈를 만들지 않는다. 커밋 메시지에 이슈 키(`CELLO-12`)가
-  있으면 그 이슈에, 없으면 개발 분야에 해당하는 에픽(맵 제작 `CELLO-2` / 자동차·자재·셀 `CELLO-3` /
-  최적화 로직·UI `CELLO-4` / 웹 개발·연동 `CELLO-5`)에 붙는다. `기타`는 생략.
-  같은 날 같은 이슈의 커밋은 댓글 1개로 모인다. 매핑은 `history/sync-config.json`의 `areaIssues`.
-- 끄기: `git config cello.history.autocommit false`(문서만 생성) / `git config cello.history.enabled false`.
 
 ## Binary assets
 - `.uasset` / `.umap` can't be merged. Announce in team chat before editing a map or shared asset; `git pull` before starting.

@@ -18,7 +18,6 @@ Digital twin for automotive production-plan simulation. Unreal Engine 5.8.4, C++
 | 4 | Visual Studio 2026 구성 |
 | 5 | 프로젝트 열기 |
 | 6 | AI 연동 (Unreal MCP) |
-| 7 | 작업 기록 훅 설치 |
 
 ### 1. Azure DevOps 계정
 
@@ -122,32 +121,6 @@ AI(Claude Code, Codex 등)가 언리얼 에디터를 직접 조작할 수 있게
 4. 확인: 도구 안에서 `/mcp`를 입력해 `unreal-mcp`가 연결됨으로 나오면 끝입니다.
 
 그 외 도구(Cursor 등)는 에디터 **Edit → Editor Preferences → Model Context Protocol → Generate Client Config**로 설정 파일을 만듭니다.
-
-### 7. 작업 기록 훅 설치
-
-커밋할 때 작업 내용이 `history/` 폴더에 자동으로 정리되게 하는 단계입니다. **PC당 한 번만** 하면 됩니다.
-
-PowerShell에서 프로젝트 폴더로 이동한 뒤:
-```
-powershell -ExecutionPolicy Bypass -File Scripts\install-git-hooks.ps1
-```
-
-이후 커밋하면 이런 파일이 자동으로 생기고, `docs(history): ...` 커밋으로 함께 올라갑니다.
-```
-history\2026-12\2026-12-12_143015_a1b2c3d_feat-sim.md
-```
-작업 시각 · 작성자 · 브랜치 · 커밋 해시 · **개발 분야** · 작업 내용 · 변경된 파일 목록이 들어 있습니다.
-
-개발 분야는 커밋될 때 자동으로 정해집니다 — `1. 맵 제작` / `2. 자동차 · 자재 · 셀 제작` /
-`3. 최적화 로직 · 언리얼 UI` / `4. 웹 개발 · 언리얼 연동`, 어디에도 속하지 않으면 `기타`.
-커밋 메시지의 scope(`feat(sim):`)와 변경한 파일 경로로 판단하며, 다르게 분류하고 싶으면
-커밋 메시지 본문에 `분야: 맵 제작`처럼 한 줄 적으면 그 값이 우선합니다.
-
-Confluence 정리와 Jira 반영은 Claude Code에서 `/history-sync`를 실행하면 됩니다. Confluence
-`07. 개발기록` 하위에 날짜별 페이지로 분야별로 묶여 쌓이고, Jira는 **이미 있는 이슈에만** 붙습니다
-— 커밋 메시지에 이슈 키가 있으면 그 이슈, 없으면 분야에 해당하는 에픽(`CELLO-2`~`CELLO-5`)에
-그날 커밋을 모은 댓글 1개로 달립니다. 새 이슈를 만들거나 만들지 물어보는 일은 없습니다 (Atlassian MCP 연결 필요, 대상은
-`history/sync-config.json`에서 설정). 자세한 내용은 `history/README.md`.
 
 ---
 

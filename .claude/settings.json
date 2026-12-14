@@ -3,21 +3,5 @@
     "commit": "",
     "pr": ""
   },
-  "includeCoAuthoredBy": false,
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "if": "Bash(git commit*)",
-            "command": "sh Scripts/history/sync-due.sh",
-            "timeout": 15,
-            "statusMessage": "커밋 기록 동기화 시점 확인"
-          }
-        ]
-      }
-    ]
-  }
+  "includeCoAuthoredBy": false
 }
