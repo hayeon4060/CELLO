@@ -4,6 +4,17 @@ Digital twin for automotive production-plan simulation. Unreal Engine 5.8.4, C++
 
 ---
 
+## 저장소 구조
+
+| 폴더 | 내용 |
+|---|---|
+| `UNREAL/` | Unreal 5 프로젝트 (`CELLO.uproject`, Source, Content, Config) |
+| `MES/frontend/` | MES 웹 화면 (React, Pixel Streaming 플레이어 포함) |
+| `MES/backend/` | MES API 서버, 시뮬레이터, 최적화 엔진, 가상 ERP |
+| `MES/docs/` | MES 설계 문서 |
+
+---
+
 ## 처음 합류할 때 (셋업)
 
 이 문서 순서대로 따라 하면 개발을 시작할 수 있습니다.
@@ -99,8 +110,8 @@ https://dev.azure.com/varion1/CELLO/_git/CELLO
 
 ### 5. 프로젝트 열기
 
-1. 클론한 폴더에서 `CELLO.uproject` **우클릭 → Generate Visual Studio project files**
-2. `CELLO.uproject` **더블클릭** → "모듈을 다시 빌드할까요?"에 **예** → 처음엔 빌드에 몇 분 걸립니다. 에디터가 뜨면 성공입니다.
+1. 클론한 폴더에서 `UNREAL/CELLO.uproject` **우클릭 → Generate Visual Studio project files**
+2. `UNREAL/CELLO.uproject` **더블클릭** → "모듈을 다시 빌드할까요?"에 **예** → 처음엔 빌드에 몇 분 걸립니다. 에디터가 뜨면 성공입니다.
 3. 코드 작업은 VS에서 **`CELLO.slnx`**를 엽니다.
    - 솔루션 탐색기 **Games → CELLO** 우클릭 → **시작 프로젝트로 설정** (처음 한 번만)
    - 상단 구성이 **Development Editor / Win64**인지 확인 → **F5**로 실행
@@ -110,7 +121,7 @@ https://dev.azure.com/varion1/CELLO/_git/CELLO
 
 AI(Claude Code, Codex 등)가 언리얼 에디터를 직접 조작할 수 있게 연결하는 단계입니다. 연결 설정은 저장소에 이미 들어 있어서 처음 한 번 **승인**만 하면 됩니다.
 
-1. `CELLO.uproject`를 열어 **에디터를 켜 둡니다.** 에디터가 켜져 있는 동안에만 AI가 연결됩니다.
+1. `UNREAL/CELLO.uproject`를 열어 **에디터를 켜 둡니다.** 에디터가 켜져 있는 동안에만 AI가 연결됩니다.
 2. PowerShell을 열고 프로젝트 폴더로 이동합니다.
    ```
    cd C:\Projects\CELLO
@@ -127,12 +138,12 @@ AI(Claude Code, Codex 등)가 언리얼 에디터를 직접 조작할 수 있게
 ## 레벨 작업 시작하기
 
 `.umap`은 머지가 안 되는 바이너리입니다. 그래서 **한 레벨을 여럿이 건드리지 않도록** 폴더가 나뉘어 있습니다.
-자세한 구조와 네이밍은 `Content/README.md`.
+자세한 구조와 네이밍은 `UNREAL/Content/README.md`.
 
 ### 내 실험 레벨 만들기 (바로 가능)
 
 1. 에디터에서 **File → New Level → Basic**
-2. **File → Save Current Level As** → `Content/Maps/Dev/<내이름>/L_Dev_<내이름>_01`
+2. **File → Save Current Level As** → `UNREAL/Content/Maps/Dev/<내이름>/L_Dev_<내이름>_01`
    (폴더·파일명은 영문으로)
 3. 커밋: `asset(map): <이름> 개인 작업 레벨 추가`
 
@@ -148,13 +159,13 @@ AI(Claude Code, Codex 등)가 언리얼 에디터를 직접 조작할 수 있게
 
 담당자 한 명이 아래를 만들고 커밋하면, 그다음부터 각자 **자기 서브레벨만** 열어 작업합니다.
 
-1. **File → New Level → Empty Level** → `Content/Maps/L_Factory`로 저장
+1. **File → New Level → Empty Level** → `UNREAL/Content/Maps/L_Factory`로 저장
 2. **Window → Levels** 패널 → `Levels ▾ → Create New...` 로 서브레벨 5개를 만들어
-   `Content/Maps/Sub/` 에 저장: `L_Sub_Layout`, `L_Sub_Cells`, `L_Sub_Logistics`,
+   `UNREAL/Content/Maps/Sub/` 에 저장: `L_Sub_Layout`, `L_Sub_Cells`, `L_Sub_Logistics`,
    `L_Sub_Lighting`, `L_Sub_Gameplay`
 3. 각 서브레벨을 **Streaming Method: Always Loaded**로 둡니다 (나중에 필요하면 조정)
 4. **Project Settings → Maps & Modes**에서 Editor Startup Map과 Game Default Map을 `L_Factory`로
-5. `Content/Maps/Sub/README.md`의 담당자 표를 채워 커밋
+5. `UNREAL/Content/Maps/Sub/README.md`의 담당자 표를 채워 커밋
 
 ### 작업 중 규칙
 

@@ -3,10 +3,10 @@ Binaries/
 Intermediate/
 Saved/
 DerivedDataCache/
-Build/Windows/
-Build/Receipts/
-Plugins/**/Binaries/
-Plugins/**/Intermediate/
+UNREAL/Build/Windows/
+UNREAL/Build/Receipts/
+UNREAL/Plugins/**/Binaries/
+UNREAL/Plugins/**/Intermediate/
 
 # ---- IDE / solution (regenerate with "Generate Visual Studio project files") ----
 .vs/
@@ -39,7 +39,7 @@ Archived*/
 # ---- 언리얼 에디터 개인 영역 ----
 # Developers 폴더는 에디터가 쓰는 1인용 스크래치 공간이다. 공유할 개인 작업 레벨은
 # Content/Maps/Dev/<이름>/ 에 만든다(그쪽은 추적 대상).
-Content/Developers/
+UNREAL/Content/Developers/
 
 # ---- OS / misc ----
 Thumbs.db
@@ -50,3 +50,16 @@ desktop.ini
 
 # ---- Claude Code local-only settings ----
 .claude/settings.local.json
+
+# ---- MES/frontend (Node) ----
+node_modules/
+dist/
+.env
+.env.*
+
+# ---- MES/backend (Python) ----
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
