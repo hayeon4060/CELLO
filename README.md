@@ -8,9 +8,9 @@ Digital twin for automotive production-plan simulation. Unreal Engine 5.8.4, C++
 
 | 폴더 | 내용 |
 |---|---|
-| `UNREAL/` | Unreal 5 프로젝트 (`CELLO.uproject`, Source, Content, Config) |
+| `UNREAL/` | Unreal 5 프로젝트 (`CELLO.uproject`, Source, Content, Config). 실행 시뮬레이션 담당 (작업지시 실행·실적 보고) |
 | `MES/frontend/` | MES 웹 화면 (React, Pixel Streaming 플레이어 포함) |
-| `MES/backend/` | MES API 서버, 시뮬레이터, 최적화 엔진, 가상 ERP |
+| `MES/backend/` | MES API 서버(Java), 스케줄 탐색(빠른 추정), 작업지시·실적 수신, 가상 ERP |
 | `MES/docs/` | MES 설계 문서 |
 
 ---
