@@ -1,0 +1,90 @@
+{
+	"runId": "R-TEST-001",
+	"scheduleId": "S-TEST-001",
+	"startAt": "2026-12-15T08:00:00+09:00",
+	"seed": 42,
+	"stepSec": 1,
+	"vehicles": [
+		{
+			"vehicleId": "V-0001",
+			"orderId": "O-0001",
+			"model": "M01",
+			"dueAt": "2026-12-15T17:00:00+09:00",
+			"releaseSeq": 1,
+			"releaseAt": 0
+		},
+		{
+			"vehicleId": "V-0002",
+			"orderId": "O-0002",
+			"model": "M02",
+			"dueAt": "2026-12-15T17:00:00+09:00",
+			"releaseSeq": 2,
+			"releaseAt": 60
+		},
+		{
+			"vehicleId": "V-0003",
+			"orderId": "O-0003",
+			"model": "M01",
+			"dueAt": "2026-12-15T17:00:00+09:00",
+			"releaseSeq": 3,
+			"releaseAt": 120
+		},
+		{
+			"vehicleId": "V-0004",
+			"orderId": "O-0004",
+			"model": "M02",
+			"dueAt": "2026-12-15T17:00:00+09:00",
+			"releaseSeq": 4,
+			"releaseAt": 180
+		},
+		{
+			"vehicleId": "V-0005",
+			"orderId": "O-0005",
+			"model": "M01",
+			"dueAt": "2026-12-15T17:00:00+09:00",
+			"releaseSeq": 5,
+			"releaseAt": 240
+		},
+		{
+			"vehicleId": "V-0006",
+			"orderId": "O-0006",
+			"model": "M01",
+			"dueAt": "2026-12-15T17:00:00+09:00",
+			"releaseSeq": 6,
+			"releaseAt": 300
+		},
+		{
+			"vehicleId": "V-0007",
+			"orderId": "O-0007",
+			"model": "M02",
+			"dueAt": "2026-12-15T17:00:00+09:00",
+			"releaseSeq": 7,
+			"releaseAt": 360
+		},
+		{
+			"vehicleId": "V-0008",
+			"orderId": "O-0008",
+			"model": "M02",
+			"dueAt": "2026-12-15T17:00:00+09:00",
+			"releaseSeq": 8,
+			"releaseAt": 420
+		}
+	],
+	"cellRules": [
+		"noSetup",
+		"shortestWait",
+		"nearest"
+	],
+	"agvCount": 5,
+	"bufferSize": {
+		"TRIM": 1,
+		"MRG": 0,
+		"FLEX": 1,
+		"FINAL": 1,
+		"INSP": 1
+	},
+	"variation": {
+		"workTimePct": 0,
+		"breakdown": false
+	}
+}
