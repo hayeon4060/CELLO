@@ -98,7 +98,12 @@ void FCELLOSimCore::FinishWork()
 
 		if (Vehicle.ProcessIndex >= Input.ProcessFlow.FindChecked(Vehicle.Order.Model).Num())
 		{
-			AddEvent(TEXT("vehicle.completed"), &Vehicle, INDEX_NONE, Vehicle.Agv);
+			FCELLOSimEvent& Completed = AddEvent(TEXT("vehicle.completed"), &Vehicle, INDEX_NONE, Vehicle.Agv);
+			if (Vehicle.Order.DueSec >= 0.0)
+			{
+				Completed.DueSec = Vehicle.Order.DueSec;
+				Completed.MarginSec = Vehicle.Order.DueSec - Completed.Time;
+			}
 			LeaveCell(Index);
 			Vehicle.State = EState::Done;
 			FString Route;

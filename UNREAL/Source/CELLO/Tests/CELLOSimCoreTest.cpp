@@ -238,6 +238,11 @@ bool FCELLOSimBackendTest::RunTest(const FString& Parameters)
 			AddError(FString::Printf(TEXT("%s: %s"), Scenario, *Diff));
 		}
 		UE_LOG(LogTemp, Display, TEXT("CELLO 비교 %s: 백엔드 사건 %d개, 언리얼 사건 %d개, 차이 %d건"), Scenario, Plan.Num(), Sim.GetEvents().Num(), Diffs.Num());
+		const CELLOSimExport::FSummary Summary = CELLOSimExport::Summarize(Sim.GetEvents());
+		if (Summary.WithDue > 0)
+		{
+			UE_LOG(LogTemp, Display, TEXT("CELLO 납기 %s: 완료 %d대, 납기 있는 차 %d대, 지연 %d대, 최소 여유 %.0f분"), Scenario, Summary.Completed, Summary.WithDue, Summary.Late, Summary.MinMarginSec / 60.0);
+		}
 	}
 	TestTrue(TEXT("비교한 시나리오가 있음"), Compared > 0);
 	return true;

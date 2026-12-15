@@ -17,6 +17,8 @@ final class Scenario {
         String model;
         int seq;
         double releaseAt;
+        /** 납기. 시작 시각부터 지난 초. 없으면 -1. */
+        double dueSec = -1;
         List<String> options = new ArrayList<>();
     }
 
@@ -77,6 +79,11 @@ final class Scenario {
             v.model = (String) m.get("model");
             v.seq = (int) num(m.get("releaseSeq"));
             v.releaseAt = num(m.get("releaseAt"));
+            if (m.containsKey("dueAt") && order.containsKey("startAt")) {
+                java.time.OffsetDateTime start = java.time.OffsetDateTime.parse((String) order.get("startAt"));
+                java.time.OffsetDateTime due = java.time.OffsetDateTime.parse((String) m.get("dueAt"));
+                v.dueSec = java.time.Duration.between(start, due).getSeconds();
+            }
             if (m.containsKey("options")) for (Object opt : Json.array(m.get("options"))) v.options.add((String) opt);
             sc.vehicles.add(v);
         }

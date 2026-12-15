@@ -152,6 +152,8 @@ bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput&
 	OutInput.AgvCount = static_cast<int32>(Order->GetNumberField(TEXT("agvCount")));
 	OutInput.WorkTimePct = Order->GetObjectField(TEXT("variation"))->GetNumberField(TEXT("workTimePct"));
 	Order->TryGetStringArrayField(TEXT("cellRules"), OutInput.CellRules);
+	FString StartAt;
+	Order->TryGetStringField(TEXT("startAt"), StartAt);
 
 	for (const TSharedPtr<FJsonValue>& Value : Order->GetArrayField(TEXT("vehicles")))
 	{
@@ -161,6 +163,12 @@ bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput&
 		Vehicle.Model = Item->GetStringField(TEXT("model"));
 		Vehicle.ReleaseSeq = static_cast<int32>(Item->GetNumberField(TEXT("releaseSeq")));
 		Vehicle.ReleaseAt = Item->GetNumberField(TEXT("releaseAt"));
+		FString DueAt;
+		FDateTime Due, Start;
+		if (Item->TryGetStringField(TEXT("dueAt"), DueAt) && FDateTime::ParseIso8601(*DueAt, Due) && FDateTime::ParseIso8601(*StartAt, Start))
+		{
+			Vehicle.DueSec = (Due - Start).GetTotalSeconds();
+		}
 		const TArray<TSharedPtr<FJsonValue>>* Options = nullptr;
 		if (Item->TryGetArrayField(TEXT("options"), Options))
 		{

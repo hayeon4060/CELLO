@@ -9,6 +9,8 @@ struct FCELLOSimVehicleOrder
 	FString Model;
 	int32 ReleaseSeq = 0;
 	double ReleaseAt = 0.0;
+	/** 납기. 시작 시각부터 지난 초. 없으면 -1. MES 작업지시의 dueAt에서 온다. */
+	double DueSec = -1.0;
 	/** 옵션 이름 (예: ADAS, SUNROOF, SEAT). 작업 시간에 더해진다. */
 	TArray<FString> Options;
 };
@@ -101,4 +103,7 @@ struct FCELLOSimEvent
 	FString FromModel;
 	FString ToModel;
 	double DurationSec = 0.0;
+	/** vehicle.completed의 납기(초)와 여유(납기 - 완료 시각, 초). 납기가 없으면 DueSec는 -1. */
+	double DueSec = -1.0;
+	double MarginSec = 0.0;
 };

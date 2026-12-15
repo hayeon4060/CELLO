@@ -17,4 +17,15 @@ namespace CELLOSimExport
 	 * 반환: 다른 곳의 설명 목록. 비어 있으면 같다.
 	 */
 	TArray<FString> Compare(const TArray<FCELLOSimEvent>& Expected, const TArray<FCELLOSimEvent>& Actual);
+
+	/** 결과 요약. 납기가 있는 차는 Late(납기 초과 대수)와 MinMarginSec(가장 작은 여유, 초)에 들어간다. */
+	struct FSummary
+	{
+		int32 Completed = 0;
+		int32 WithDue = 0;
+		int32 Late = 0;
+		double MinMarginSec = 0.0;
+		double EndTime = 0.0;
+	};
+	FSummary Summarize(const TArray<FCELLOSimEvent>& Events);
 }

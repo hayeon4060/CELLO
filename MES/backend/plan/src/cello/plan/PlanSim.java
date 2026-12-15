@@ -15,6 +15,9 @@ final class PlanSim {
         String kind;
         String vehicleId = "", agvId = "", cellId = "", rule = "", from = "", to = "", fromModel = "", toModel = "";
         double durationSec;
+        /** vehicle.completed의 납기(초)와 여유(초). 납기가 없으면 dueSec는 -1. */
+        double dueSec = -1;
+        double marginSec;
     }
 
     private static final class Vehicle {
@@ -105,7 +108,11 @@ final class PlanSim {
             add("vehicle.cellOut", v, v.cell, v.agv);
             v.process++;
             if (v.process >= sc.processFlow.get(v.order.model).size()) {
-                add("vehicle.completed", v, -1, v.agv);
+                Event done = add("vehicle.completed", v, -1, v.agv);
+                if (v.order.dueSec >= 0) {
+                    done.dueSec = v.order.dueSec;
+                    done.marginSec = v.order.dueSec - done.t;
+                }
                 leaveCell(k);
                 v.state = State.DONE;
                 Agv a = agvs.get(v.agv);

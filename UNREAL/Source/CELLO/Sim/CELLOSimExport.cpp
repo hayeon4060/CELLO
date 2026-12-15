@@ -40,6 +40,10 @@ namespace
 		{
 			Text += FString::Printf(TEXT(" durationSec=%.3f"), Event.DurationSec);
 		}
+		if (Event.DueSec >= 0.0)
+		{
+			Text += FString::Printf(TEXT(" dueSec=%.3f marginSec=%.3f"), Event.DueSec, Event.MarginSec);
+		}
 		return Text;
 	}
 
@@ -84,6 +88,11 @@ bool CELLOSimExport::Write(const FString& Path, const FString& RunId, const TArr
 		if (Event.DurationSec > 0.0)
 		{
 			Item->SetNumberField(TEXT("durationSec"), Event.DurationSec);
+		}
+		if (Event.DueSec >= 0.0)
+		{
+			Item->SetNumberField(TEXT("dueSec"), Event.DueSec);
+			Item->SetNumberField(TEXT("marginSec"), Event.MarginSec);
 		}
 		SetIfNotEmpty(*Item, TEXT("route"), Event.Route);
 		if (Event.Distance > 0.0)
@@ -138,6 +147,8 @@ bool CELLOSimExport::Read(const FString& Path, TArray<FCELLOSimEvent>& OutEvents
 		Item->TryGetStringField(TEXT("fromModel"), Event.FromModel);
 		Item->TryGetStringField(TEXT("toModel"), Event.ToModel);
 		Item->TryGetNumberField(TEXT("durationSec"), Event.DurationSec);
+		Item->TryGetNumberField(TEXT("dueSec"), Event.DueSec);
+		Item->TryGetNumberField(TEXT("marginSec"), Event.MarginSec);
 		Item->TryGetStringField(TEXT("route"), Event.Route);
 		Item->TryGetNumberField(TEXT("distanceCm"), Event.Distance);
 	}
@@ -183,4 +194,25 @@ TArray<FString> CELLOSimExport::Compare(const TArray<FCELLOSimEvent>& Expected, 
 		}
 	}
 	return Diffs;
+}
+
+CELLOSimExport::FSummary CELLOSimExport::Summarize(const TArray<FCELLOSimEvent>& Events)
+{
+	FSummary Summary;
+	for (const FCELLOSimEvent& Event : Events)
+	{
+		if (Event.Kind != TEXT("vehicle.completed"))
+		{
+			continue;
+		}
+		++Summary.Completed;
+		Summary.EndTime = FMath::Max(Summary.EndTime, Event.Time);
+		if (Event.DueSec >= 0.0)
+		{
+			Summary.MinMarginSec = Summary.WithDue == 0 ? Event.MarginSec : FMath::Min(Summary.MinMarginSec, Event.MarginSec);
+			++Summary.WithDue;
+			Summary.Late += Event.MarginSec < 0.0 ? 1 : 0;
+		}
+	}
+	return Summary;
 }

@@ -33,6 +33,7 @@ public final class Main {
             field(b, "fromModel", e.fromModel);
             field(b, "toModel", e.toModel);
             if (e.durationSec > 0) b.append(", \"durationSec\": ").append(e.durationSec);
+            if (e.dueSec >= 0) b.append(", \"dueSec\": ").append(e.dueSec).append(", \"marginSec\": ").append(e.marginSec);
             b.append("}");
         }
         b.append("\n  ]\n}\n");
