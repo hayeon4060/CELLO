@@ -253,18 +253,17 @@ final class PlanSim {
 
     /** 지금 작업의 남은 시간 + 이미 예약한 차들의 (셋업 + 작업) + 내 셋업. */
     private double expectedWait(Cell cell, String model) {
-        double work = sc.workTime.getOrDefault(cell.def.type, 0.0);
         double wait = 0;
         String previous = cell.lastModel;
         if (cell.current >= 0) {
             Vehicle cur = vehicles.get(cell.current);
-            if (cur.state == State.SETUP) wait += cur.time - now + work;
+            if (cur.state == State.SETUP) wait += cur.time - now + workTime(cur, cell.def.type);
             else if (cur.state == State.WORKING) wait += cur.time - now;
         }
         for (int idx : cell.reserved) {
             Vehicle o = vehicles.get(idx);
             if (idx != cell.current && (o.state == State.MOVING || o.state == State.QUEUED)) {
-                wait += setupTime(cell, previous, o.order.model) + work;
+                wait += setupTime(cell, previous, o.order.model) + workTime(o, cell.def.type);
                 previous = o.order.model;
             }
         }
@@ -273,7 +272,24 @@ final class PlanSim {
 
     private double setupTime(Cell cell, String from, String to) {
         if (from.isEmpty() || from.equals(to)) return 0;
-        return sc.setupTime.getOrDefault(cell.def.type, 0.0);
+        if (sc.setupRules.isEmpty()) return sc.setupTime.getOrDefault(cell.def.type, 0.0);
+        Scenario.SetupRule rule = sc.setupRules.get(cell.def.type);
+        if (rule == null) return 0;
+        if (rule.modelChange >= 0) return rule.modelChange;
+        Scenario.ModelDef a = sc.models.get(from);
+        Scenario.ModelDef b = sc.models.get(to);
+        boolean same = a != null && b != null && a.powertrain.equals(b.powertrain);
+        return Math.max(0, same ? rule.samePowertrain : rule.otherPowertrain);
+    }
+
+    /** 차종의 공정별 작업 시간에 옵션의 추가 시간을 더한다. */
+    private double workTime(Vehicle v, String type) {
+        if (sc.models.isEmpty()) return sc.workTime.getOrDefault(type, 0.0);
+        double seconds = sc.models.get(v.order.model).workSec.getOrDefault(type, 0.0);
+        for (String option : v.order.options) {
+            seconds += sc.optionAddSec.getOrDefault(option, java.util.Collections.emptyMap()).getOrDefault(type, 0.0);
+        }
+        return seconds;
     }
 
     private boolean hasRoom(int cell) {
@@ -303,7 +319,7 @@ final class PlanSim {
     private void beginWork(int vehicle) {
         Vehicle v = vehicles.get(vehicle);
         v.state = State.WORKING;
-        v.time = now + sc.workTime.getOrDefault(cells.get(v.cell).def.type, 0.0);
+        v.time = now + workTime(v, cells.get(v.cell).def.type);
         add("vehicle.cellIn", v, v.cell, v.agv);
     }
 

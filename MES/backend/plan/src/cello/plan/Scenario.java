@@ -17,6 +17,19 @@ final class Scenario {
         String model;
         int seq;
         double releaseAt;
+        List<String> options = new ArrayList<>();
+    }
+
+    static final class ModelDef {
+        String powertrain;
+        Map<String, Double> workSec = new HashMap<>();
+    }
+
+    /** 쓰지 않는 값은 -1. */
+    static final class SetupRule {
+        double samePowertrain = -1;
+        double otherPowertrain = -1;
+        double modelChange = -1;
     }
 
     static final class CellDef {
@@ -34,6 +47,10 @@ final class Scenario {
     Map<String, List<String>> processFlow = new HashMap<>();
     Map<String, Double> workTime = new HashMap<>();
     Map<String, Double> setupTime = new HashMap<>();
+    /** 차종 표가 있으면 workTime, setupTime 대신 쓴다. 값은 분을 초로 바꾼 것. */
+    Map<String, ModelDef> models = new HashMap<>();
+    Map<String, Map<String, Double>> optionAddSec = new HashMap<>();
+    Map<String, SetupRule> setupRules = new HashMap<>();
     double travelTimeSec;
     /** null이면 고정 이동 시간을 쓴다. */
     Routes routes;
@@ -60,6 +77,7 @@ final class Scenario {
             v.model = (String) m.get("model");
             v.seq = (int) num(m.get("releaseSeq"));
             v.releaseAt = num(m.get("releaseAt"));
+            if (m.containsKey("options")) for (Object opt : Json.array(m.get("options"))) v.options.add((String) opt);
             sc.vehicles.add(v);
         }
         sc.vehicles.sort((a, b) -> Integer.compare(a.seq, b.seq));
@@ -77,8 +95,33 @@ final class Scenario {
             for (Object s : Json.array(e.getValue())) flow.add((String) s);
             sc.processFlow.put(e.getKey(), flow);
         }
-        for (Map.Entry<String, Object> e : Json.object(layout.get("workTimeSec")).entrySet()) sc.workTime.put(e.getKey(), num(e.getValue()));
-        for (Map.Entry<String, Object> e : Json.object(layout.get("setupTimeSec")).entrySet()) sc.setupTime.put(e.getKey(), num(e.getValue()));
+        if (layout.containsKey("models")) {
+            for (Map.Entry<String, Object> e : Json.object(layout.get("models")).entrySet()) {
+                Map<String, Object> m = Json.object(e.getValue());
+                ModelDef def = new ModelDef();
+                def.powertrain = (String) m.get("powertrain");
+                for (Map.Entry<String, Object> w : Json.object(m.get("workMin")).entrySet()) def.workSec.put(w.getKey(), num(w.getValue()) * 60.0);
+                sc.models.put(e.getKey(), def);
+            }
+            if (layout.containsKey("optionAddMin")) {
+                for (Map.Entry<String, Object> e : Json.object(layout.get("optionAddMin")).entrySet()) {
+                    Map<String, Double> add = new HashMap<>();
+                    for (Map.Entry<String, Object> p : Json.object(e.getValue()).entrySet()) add.put(p.getKey(), num(p.getValue()) * 60.0);
+                    sc.optionAddSec.put(e.getKey(), add);
+                }
+            }
+            for (Map.Entry<String, Object> e : Json.object(layout.get("setupRules")).entrySet()) {
+                Map<String, Object> m = Json.object(e.getValue());
+                SetupRule r = new SetupRule();
+                if (m.containsKey("samePowertrain")) r.samePowertrain = num(m.get("samePowertrain")) * 60.0;
+                if (m.containsKey("otherPowertrain")) r.otherPowertrain = num(m.get("otherPowertrain")) * 60.0;
+                if (m.containsKey("modelChange")) r.modelChange = num(m.get("modelChange")) * 60.0;
+                sc.setupRules.put(e.getKey(), r);
+            }
+        } else {
+            for (Map.Entry<String, Object> e : Json.object(layout.get("workTimeSec")).entrySet()) sc.workTime.put(e.getKey(), num(e.getValue()));
+            for (Map.Entry<String, Object> e : Json.object(layout.get("setupTimeSec")).entrySet()) sc.setupTime.put(e.getKey(), num(e.getValue()));
+        }
         sc.travelTimeSec = num(layout.get("travelTimeSec"));
 
         // layout.json의 "map"은 TestData 아래 폴더 이름. 없으면 시나리오 폴더.
