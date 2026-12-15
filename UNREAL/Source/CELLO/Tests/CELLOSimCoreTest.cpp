@@ -197,4 +197,50 @@ bool FCELLOSimExportTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimBackendTest, "CELLO.Sim.Backend",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+// 백엔드 계산 결과(Saved/Sim/plan_<시나리오>.json)와 언리얼 결과를 비교한다.
+// 백엔드 결과는 MES/backend/plan 의 계산기가 만든다. 파일이 없는 시나리오는 건너뛴다.
+bool FCELLOSimBackendTest::RunTest(const FString& Parameters)
+{
+	int32 Compared = 0;
+	for (const TCHAR* Scenario : { TEXT("small"), TEXT("route") })
+	{
+		const FString PlanPath = FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("Sim/plan_%s.json"), Scenario));
+		if (!FPaths::FileExists(PlanPath))
+		{
+			AddWarning(FString::Printf(TEXT("%s: 백엔드 결과 파일이 없어 건너뜀"), Scenario));
+			continue;
+		}
+
+		FCELLOSimInput Input;
+		FString Error;
+		if (!CELLOSimLoader::LoadFromDirectory(FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData"), Scenario), Input, Error))
+		{
+			AddError(Error);
+			continue;
+		}
+		FCELLOSimCore Sim(Input);
+		Sim.RunToEnd();
+		CELLOSimExport::Write(FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("Sim/unreal_%s.json"), Scenario)), Scenario, Sim.GetEvents(), Error);
+
+		TArray<FCELLOSimEvent> Plan;
+		if (!CELLOSimExport::Read(PlanPath, Plan, Error))
+		{
+			AddError(Error);
+			continue;
+		}
+		++Compared;
+		const TArray<FString> Diffs = CELLOSimExport::Compare(Plan, Sim.GetEvents());
+		for (const FString& Diff : Diffs)
+		{
+			AddError(FString::Printf(TEXT("%s: %s"), Scenario, *Diff));
+		}
+		UE_LOG(LogTemp, Display, TEXT("CELLO 비교 %s: 백엔드 사건 %d개, 언리얼 사건 %d개, 차이 %d건"), Scenario, Plan.Num(), Sim.GetEvents().Num(), Diffs.Num());
+	}
+	TestTrue(TEXT("비교한 시나리오가 있음"), Compared > 0);
+	return true;
+}
+
 #endif
