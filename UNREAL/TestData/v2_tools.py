@@ -1,0 +1,225 @@
+"""공장 문서(Confluence "공장 · 셀 구성") 기준 발주서·작업지시 생성과 비교 실행.
+
+기준값(모두 문서에서 가져옴)
+- 하루 960분(16시간), 하루 약 60대. 차 1대를 960초마다 투입한다.
+- 8종 주문 비중 A22 B16 C14 D12 E8 F8 G12 H8(%), 검증 3종은 A50 B30 C20(%).
+- 옵션 선택률 ADAS 40%, 선루프 30%, 시트 30% (주문 단위로 선택).
+- AGV 상한 16대, 셀 앞 버퍼 1칸, 작업시간 변동 0.
+- 파워트레인: HEV = A D E G, EV = B C F H.
+
+사용
+  python -I v2_tools.py make     # v2_* 시나리오 폴더를 만든다(orders.json, workorder.json, layout.json)
+  python -I v2_tools.py sweep    # Java 계산기로 순서 x 규칙 비교표를 출력한다
+"""
+import collections
+import json
+import os
+import random
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PLAN_OUT = os.path.join(HERE, '..', '..', 'MES', 'backend', 'plan', 'out')
+HEV = 'ADEG'
+MODELS = 'ABCDEFGH'
+SHARE8 = [22, 16, 14, 12, 8, 8, 12, 8]
+SHARE3 = [50, 30, 20, 0, 0, 0, 0, 0]
+OPTIONS = [('ADAS', 0.40), ('SUNROOF', 0.30), ('SEAT', 0.30)]
+DAY_SEC = 57600
+INTERVAL = 960
+TOTAL = 60
+
+# 시나리오 이름: (설명, 차종 비중, 주문당 차 대수, 시드)
+SCENARIOS = {
+    'v2_verify3': ('검증 3종: A·B·C 50/30/20, 같은 차종 3대씩 묶음', SHARE3, 3, 101),
+    'v2_base8': ('8종 기본: 같은 차종 3대씩 묶인 주문이 무작위 순서로 (문서의 1차 목표)', SHARE8, 3, 102),
+    'v2_mixed8': ('8종 완전 섞임: 주문이 1대씩 들어옴 (문서의 시연용)', SHARE8, 1, 103),
+    'v2_group5': ('8종, 5대씩 묶인 주문', SHARE8, 5, 104),
+    'v2_group10': ('8종, 10대씩 묶인 주문', SHARE8, 10, 105),
+}
+
+
+def counts(share, total):
+    raw = [total * s / sum(share) for s in share]
+    base = [int(x) for x in raw]
+    rest = sorted(range(len(raw)), key=lambda i: raw[i] - base[i], reverse=True)
+    for i in rest[:total - sum(base)]:
+        base[i] += 1
+    return base
+
+
+def make_orders(share, group, seed, total=TOTAL):
+    rnd = random.Random(seed)
+    seq = []
+    for model, count in zip(MODELS, counts(share, total)):
+        while count > 0:
+            q = min(group, count)
+            seq.append((model, q))
+            count -= q
+    rnd.shuffle(seq)
+    orders = []
+    for i, (model, q) in enumerate(seq):
+        opts = [name for name, p in OPTIONS if rnd.random() < p]
+        orders.append({'orderId': f'O-{i + 1:04d}', 'model': model, 'quantity': q, 'options': opts})
+    return orders
+
+
+def vehicles_from(orders):
+    out = []
+    for o in orders:
+        for _ in range(o['quantity']):
+            out.append({'orderId': o['orderId'], 'model': o['model'], 'options': o['options']})
+    return out
+
+
+def arrange(vehicles, kind):
+    if kind == 'FIFO':
+        return list(vehicles)
+    if kind == '파워트레인 묶음':
+        return sorted(vehicles, key=lambda v: v['model'] not in HEV)
+    if kind == '차종 묶음':
+        return sorted(vehicles, key=lambda v: (v['model'] not in HEV, v['model']))
+    raise ValueError(kind)
+
+
+def workorder(name, vehicles, rules, agv=16, buffer=1):
+    base = json.load(open(os.path.join(HERE, 'mixmap', 'workorder.json'), encoding='utf-8'))
+    vs = []
+    for i, v in enumerate(vehicles):
+        vs.append({'vehicleId': f'V-{i + 1:04d}', 'orderId': v['orderId'], 'model': v['model'],
+                   'options': v['options'], 'releaseSeq': i + 1, 'releaseAt': INTERVAL * i})
+    return {'runId': 'R-' + name.upper(), 'scheduleId': 'S-' + name.upper(), 'startAt': '2026-12-15T08:00:00+09:00',
+            'seed': base['seed'], 'stepSec': base['stepSec'], 'vehicles': vs, 'cellRules': rules,
+            'agvCount': agv, 'bufferSize': {k: buffer for k in ('TRIM', 'MRG', 'FLEX', 'FINAL', 'INSP')},
+            'variation': {'workTimePct': 0}}
+
+
+def dump(path, obj):
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(json.dumps(obj, ensure_ascii=False, indent='\t') + '\n')
+
+
+def make():
+    layout = os.path.join(HERE, 'mixmap', 'layout.json')
+    for name, (desc, share, group, seed) in SCENARIOS.items():
+        d = os.path.join(HERE, name)
+        os.makedirs(d, exist_ok=True)
+        shutil.copy(layout, d)
+        orders = make_orders(share, group, seed)
+        dump(os.path.join(d, 'orders.json'), {
+            'description': desc, 'startAt': '2026-12-15T08:00:00+09:00', 'releaseIntervalSec': INTERVAL,
+            'agvCount': 16, 'orders': orders})
+        dump(os.path.join(d, 'workorder.json'),
+             workorder(name, vehicles_from(orders), ['noSetup', 'shortestWait', 'nearest']))
+    # 같은 발주서(v2_base8)를 차종 묶음 + 대기 짧은 셀 우선으로 투입하는 비교용 시나리오
+    for suffix, kind, rules in (('power', '파워트레인 묶음', ['shortestWait', 'nearest']),
+                                ('model', '차종 묶음', ['shortestWait', 'nearest'])):
+        name = f'v2_base8_{suffix}'
+        d = os.path.join(HERE, name)
+        os.makedirs(d, exist_ok=True)
+        shutil.copy(layout, d)
+        orders = make_orders(SHARE8, 3, 102)
+        dump(os.path.join(d, 'workorder.json'), workorder(name, arrange(vehicles_from(orders), kind), rules))
+    print('만든 시나리오:', ', '.join(list(SCENARIOS) + ['v2_base8_power', 'v2_base8_model']))
+
+
+RULES = {
+    '가까운 셀만': ['nearest'],
+    '대기 짧은 셀': ['shortestWait', 'nearest'],
+    '셋업 없는 셀 우선': ['noSetup', 'shortestWait', 'nearest'],
+}
+ORDERS = ['FIFO', '파워트레인 묶음', '차종 묶음']
+
+
+def run_java(work_dir, wo, layout_src):
+    os.makedirs(work_dir, exist_ok=True)
+    shutil.copy(layout_src, work_dir)
+    dump(os.path.join(work_dir, 'workorder.json'), wo)
+    r = subprocess.run(['java', '-Dfile.encoding=UTF-8', '-cp', PLAN_OUT, 'cello.plan.Main', work_dir,
+                        os.path.join(work_dir, 'out.json')], capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.decode('utf-8', 'replace'))
+    return json.load(open(os.path.join(work_dir, 'out.json'), encoding='utf-8'))['events']
+
+
+def metrics(events):
+    done = {e['vehicleId']: e['t'] for e in events if e['kind'] == 'vehicle.completed'}
+    rel = {e['vehicleId']: e['t'] for e in events if e['kind'] == 'vehicle.released'}
+    end = max(done.values())
+    setups = [e for e in events if e['kind'] == 'vehicle.setup']
+    busy = collections.defaultdict(float)
+    start = {}
+    for e in events:
+        if e['kind'] == 'vehicle.cellIn':
+            start[(e['vehicleId'], e['cellId'])] = e['t']
+        elif e['kind'] == 'vehicle.cellOut':
+            busy[e['cellId']] += e['t'] - start[(e['vehicleId'], e['cellId'])]
+        elif e['kind'] == 'vehicle.setup':
+            busy[e['cellId']] += e['durationSec']
+    mrg = sum(b for c, b in busy.items() if c.startswith('MRG'))
+    mrg_setup = sum(e['durationSec'] for e in setups if e['cellId'].startswith('MRG'))
+    return {
+        'end_h': end / 3600,
+        'within_day': sum(t <= DAY_SEC for t in done.values()),
+        'lead_min': sum(done[v] - rel[v] for v in done) / len(done) / 60,
+        'setup_min': sum(e['durationSec'] for e in setups) / 60,
+        'mrg_setup_min': mrg_setup / 60,
+        'mrg_load': mrg / (2 * DAY_SEC),
+        'wait': sum(e['kind'] == 'vehicle.releaseWait' for e in events),
+        'block': sum(e['kind'] == 'vehicle.blockStart' for e in events),
+    }
+
+
+def sweep():
+    tmp = os.path.join(os.environ.get('TEMP', '.'), 'cello_v2_sweep')
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.copytree(os.path.join(HERE, 'map_grid5'), os.path.join(tmp, 'map_grid5'))
+    layout = os.path.join(HERE, 'mixmap', 'layout.json')
+    n = [0]
+
+    def go(vehicles, rules, agv=16, buffer=1):
+        n[0] += 1
+        return metrics(run_java(os.path.join(tmp, f'r{n[0]}'), workorder('sweep', vehicles, rules, agv, buffer), layout))
+
+    fixed = {name: vehicles_from(make_orders(sh, g, sd)) for name, (_, sh, g, sd) in SCENARIOS.items()}
+    print('## A. 투입 순서 x 셀 선택 규칙  (마지막 완료 시간 h / 하루 안에 끝난 대수 / 샤시 부하 %)')
+    for name in ('v2_verify3', 'v2_base8', 'v2_mixed8'):
+        print(f'\n### {name}')
+        print('| 투입 순서 | ' + ' | '.join(RULES) + ' |')
+        print('|---|' + '---|' * len(RULES))
+        for o in ORDERS:
+            cells = []
+            for rules in RULES.values():
+                m = go(arrange(fixed[name], o), rules)
+                cells.append(f"{m['end_h']:.1f} / {m['within_day']} / {m['mrg_load'] * 100:.0f}")
+            print(f'| {o} | ' + ' | '.join(cells) + ' |')
+    print('\n## B. 투입 순서 상세 (v2_base8, 대기 짧은 셀 우선)')
+    print('| 투입 순서 | 마지막 완료 h | 하루 안 완료 | 셋업 합계 분 | 샤시 셋업 분 | 샤시 부하 % | 차 1대 평균 분 | 투입 대기 | 블로킹 |')
+    print('|---|---|---|---|---|---|---|---|---|')
+    for o in ORDERS:
+        m = go(arrange(fixed['v2_base8'], o), RULES['대기 짧은 셀'])
+        print(f"| {o} | {m['end_h']:.1f} | {m['within_day']} | {m['setup_min']:.0f} | {m['mrg_setup_min']:.0f} | "
+              f"{m['mrg_load'] * 100:.0f} | {m['lead_min']:.0f} | {m['wait']} | {m['block']} |")
+    print('\n## C. 주문 묶음 크기 (FIFO, 셋업 없는 셀 우선)  샤시 부하 % / 샤시 셋업 분 / 마지막 완료 h')
+    print('| 묶음 | 샤시 부하 | 샤시 셋업 | 마지막 완료 |')
+    print('|---|---|---|---|')
+    for label, name in (('1대씩', 'v2_mixed8'), ('3대씩', 'v2_base8'), ('5대씩', 'v2_group5'), ('10대씩', 'v2_group10')):
+        m = go(arrange(fixed[name], 'FIFO'), RULES['셋업 없는 셀 우선'])
+        print(f"| {label} | {m['mrg_load'] * 100:.0f}% | {m['mrg_setup_min']:.0f}분 | {m['end_h']:.1f} |")
+    print('\n## D. AGV 대수 (v2_base8, 차종 묶음 + 대기 짧은 셀 우선)')
+    print('| AGV | 마지막 완료 h | 하루 안 완료 | 차 1대 평균 분 | 투입 대기 | 블로킹 |')
+    print('|---|---|---|---|---|---|')
+    for agv in (6, 8, 10, 12, 14, 16):
+        m = go(arrange(fixed['v2_base8'], '차종 묶음'), RULES['대기 짧은 셀'], agv=agv)
+        print(f"| {agv} | {m['end_h']:.1f} | {m['within_day']} | {m['lead_min']:.0f} | {m['wait']} | {m['block']} |")
+    print('\n## E. 셀 앞 버퍼 칸 수 (v2_base8, 차종 묶음 + 대기 짧은 셀 우선, AGV 16)')
+    print('| 버퍼 | 마지막 완료 h | 하루 안 완료 | 블로킹 |')
+    print('|---|---|---|---|')
+    for b in (0, 1, 2, 3):
+        m = go(arrange(fixed['v2_base8'], '차종 묶음'), RULES['대기 짧은 셀'], buffer=b)
+        print(f"| {b} | {m['end_h']:.1f} | {m['within_day']} | {m['block']} |")
+
+
+if __name__ == '__main__':
+    {'make': make, 'sweep': sweep}[sys.argv[1]]()
