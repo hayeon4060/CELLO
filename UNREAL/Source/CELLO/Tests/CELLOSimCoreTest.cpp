@@ -205,7 +205,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimBackendTest, "CELLO.Sim.Backend",
 bool FCELLOSimBackendTest::RunTest(const FString& Parameters)
 {
 	int32 Compared = 0;
-	for (const TCHAR* Scenario : { TEXT("small"), TEXT("route"), TEXT("mix"), TEXT("mixmap"), TEXT("mixmap16") })
+	for (const TCHAR* Scenario : { TEXT("small"), TEXT("route"), TEXT("mix"), TEXT("mixmap"), TEXT("mixmap16"), TEXT("day100") })
 	{
 		const FString PlanPath = FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("Sim/plan_%s.json"), Scenario));
 		if (!FPaths::FileExists(PlanPath))
