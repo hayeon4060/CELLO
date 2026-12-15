@@ -11,6 +11,11 @@ struct FCELLOSimVehicleOrder
 	double ReleaseAt = 0.0;
 	/** 납기. 시작 시각부터 지난 초. 없으면 -1. MES 작업지시의 dueAt에서 온다. */
 	double DueSec = -1.0;
+	/**
+	 * MES 작업지시의 셀 유형별 표준 작업시간(초). 비어 있으면 차종과 옵션으로 계산한다.
+	 * 셋업 시간은 포함하지 않는다. 필드 모양은 하연 님 확정 후 로더에서 바꾼다.
+	 */
+	TMap<FString, double> StdSec;
 	/** 옵션 이름 (예: ADAS, SUNROOF, SEAT). 작업 시간에 더해진다. */
 	TArray<FString> Options;
 };

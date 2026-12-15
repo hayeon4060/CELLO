@@ -3,6 +3,7 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/Paths.h"
 #include "../Sim/CELLOSimCore.h"
+#include "../Sim/CELLOSimMulti.h"
 #include "../Sim/CELLOSimLoader.h"
 #include "../Sim/CELLOSimExport.h"
 #include "../Sim/CELLOSimRoutes.h"
@@ -205,7 +206,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimBackendTest, "CELLO.Sim.Backend",
 bool FCELLOSimBackendTest::RunTest(const FString& Parameters)
 {
 	int32 Compared = 0;
-	for (const TCHAR* Scenario : { TEXT("small"), TEXT("route"), TEXT("mix"), TEXT("mixmap"), TEXT("mixmap16"), TEXT("day100"), TEXT("sample_1_base"), TEXT("sample_2_mixed"), TEXT("sample_3_hev"), TEXT("sample_4_ev"), TEXT("sample_5_opts"), TEXT("compare_fifo"), TEXT("compare_power"), TEXT("compare_model"), TEXT("v2_verify3"), TEXT("v2_base8"), TEXT("v2_mixed8"), TEXT("v2_group5"), TEXT("v2_group10"), TEXT("v2_base8_power"), TEXT("v2_base8_model"), TEXT("v2_hev8"), TEXT("v2_ev8"), TEXT("v2_base8_dedicated"), TEXT("v2_hev8_dedicated"), TEXT("v2_due30"), TEXT("v2_due50"), TEXT("v2_due70"), TEXT("v2_due50_edf"), TEXT("v2_due50_model"), TEXT("v2_due50_hybrid") })
+	for (const TCHAR* Scenario : { TEXT("small"), TEXT("route"), TEXT("mix"), TEXT("mixmap"), TEXT("mixmap16"), TEXT("day100"), TEXT("sample_1_base"), TEXT("sample_2_mixed"), TEXT("sample_3_hev"), TEXT("sample_4_ev"), TEXT("sample_5_opts"), TEXT("compare_fifo"), TEXT("compare_power"), TEXT("compare_model"), TEXT("v2_verify3"), TEXT("v2_base8"), TEXT("v2_mixed8"), TEXT("v2_group5"), TEXT("v2_group10"), TEXT("v2_base8_power"), TEXT("v2_base8_model"), TEXT("v2_hev8"), TEXT("v2_ev8"), TEXT("v2_base8_dedicated"), TEXT("v2_hev8_dedicated"), TEXT("v2_due30"), TEXT("v2_due50"), TEXT("v2_due70"), TEXT("v2_due50_edf"), TEXT("v2_due50_model"), TEXT("v2_due50_hybrid"), TEXT("v2_due50_std") })
 	{
 		const FString PlanPath = FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("Sim/plan_%s.json"), Scenario));
 		if (!FPaths::FileExists(PlanPath))
@@ -249,3 +250,40 @@ bool FCELLOSimBackendTest::RunTest(const FString& Parameters)
 }
 
 #endif
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimMultiTest, "CELLO.Sim.Multi",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+// 4개 안을 한 시계로 함께 돌린 결과가 각각 따로 돌린 결과와 같은지 본다.
+bool FCELLOSimMultiTest::RunTest(const FString& Parameters)
+{
+	const TCHAR* Plans[] = { TEXT("v2_due50"), TEXT("v2_due50_edf"), TEXT("v2_due50_model"), TEXT("v2_due50_hybrid") };
+	FCELLOSimMulti Multi;
+	TArray<TArray<FCELLOSimEvent>> Alone;
+	for (const TCHAR* Plan : Plans)
+	{
+		FCELLOSimInput Input;
+		FString Error;
+		if (!CELLOSimLoader::LoadFromDirectory(FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData"), Plan), Input, Error))
+		{
+			AddError(Error);
+			return false;
+		}
+		TestTrue(TEXT("공장 추가"), Multi.AddFactory(Plan, Input, Error) != INDEX_NONE);
+		FCELLOSimCore Single(Input);
+		Single.RunToEnd();
+		Alone.Add(Single.GetEvents());
+	}
+	TestTrue(TEXT("모두 끝남"), Multi.RunToEnd());
+	for (int32 Index = 0; Index < Multi.Num(); ++Index)
+	{
+		const TArray<FString> Diffs = CELLOSimExport::Compare(Alone[Index], Multi.Get(Index).GetEvents());
+		for (const FString& Diff : Diffs)
+		{
+			AddError(FString::Printf(TEXT("%s: %s"), *Multi.GetName(Index), *Diff));
+		}
+		const CELLOSimExport::FSummary Summary = CELLOSimExport::Summarize(Multi.Get(Index).GetEvents());
+		UE_LOG(LogTemp, Display, TEXT("CELLO 동시 %s: 차이 %d건, 지연 %d대, 최소 여유 %.0f분, 마지막 완료 %.1f시간"), *Multi.GetName(Index), Diffs.Num(), Summary.Late, Summary.MinMarginSec / 60.0, Summary.EndTime / 3600.0);
+	}
+	return true;
+}

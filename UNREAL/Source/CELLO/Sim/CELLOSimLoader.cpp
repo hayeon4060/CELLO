@@ -163,6 +163,13 @@ bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput&
 		Vehicle.Model = Item->GetStringField(TEXT("model"));
 		Vehicle.ReleaseSeq = static_cast<int32>(Item->GetNumberField(TEXT("releaseSeq")));
 		Vehicle.ReleaseAt = Item->GetNumberField(TEXT("releaseAt"));
+		if (const TSharedPtr<FJsonObject>* Std = nullptr; Item->TryGetObjectField(TEXT("stdSec"), Std))
+		{
+			for (const auto& Pair : (*Std)->Values)
+			{
+				Vehicle.StdSec.Add(FString(Pair.Key), Pair.Value->AsNumber());
+			}
+		}
 		FString DueAt;
 		FDateTime Due, Start;
 		if (Item->TryGetStringField(TEXT("dueAt"), DueAt) && FDateTime::ParseIso8601(*DueAt, Due) && FDateTime::ParseIso8601(*StartAt, Start))

@@ -18,6 +18,8 @@ public:
 	bool RunToEnd(double MaxTime = 7.0 * 24.0 * 3600.0);
 
 	bool IsFinished() const;
+	/** 모든 차가 끝났고 빈 AGV도 모두 복귀했다. 더 진행할 일이 없다. */
+	bool IsSettled() const;
 	double GetTime() const { return Now; }
 	const TArray<FCELLOSimEvent>& GetEvents() const { return Events; }
 

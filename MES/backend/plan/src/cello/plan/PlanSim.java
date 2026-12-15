@@ -308,6 +308,8 @@ final class PlanSim {
 
     /** 차종의 공정별 작업 시간에 옵션의 추가 시간을 더한다. */
     private double workTime(Vehicle v, String type) {
+        Double std = v.order.stdSec.get(type);
+        if (std != null) return std;
         if (sc.models.isEmpty()) return sc.workTime.getOrDefault(type, 0.0);
         double seconds = sc.models.get(v.order.model).workSec.getOrDefault(type, 0.0);
         for (String option : v.order.options) {

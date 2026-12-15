@@ -19,6 +19,8 @@ final class Scenario {
         double releaseAt;
         /** 납기. 시작 시각부터 지난 초. 없으면 -1. */
         double dueSec = -1;
+        /** 작업지시의 셀 유형별 표준 작업시간(초). 비어 있으면 차종과 옵션으로 계산한다. */
+        Map<String, Double> stdSec = new HashMap<>();
         List<String> options = new ArrayList<>();
     }
 
@@ -84,6 +86,7 @@ final class Scenario {
                 java.time.OffsetDateTime due = java.time.OffsetDateTime.parse((String) m.get("dueAt"));
                 v.dueSec = java.time.Duration.between(start, due).getSeconds();
             }
+            if (m.containsKey("stdSec")) for (Map.Entry<String, Object> e : Json.object(m.get("stdSec")).entrySet()) v.stdSec.put(e.getKey(), num(e.getValue()));
             if (m.containsKey("options")) for (Object opt : Json.array(m.get("options"))) v.options.add((String) opt);
             sc.vehicles.add(v);
         }

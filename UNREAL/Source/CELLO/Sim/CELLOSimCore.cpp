@@ -46,6 +46,11 @@ void FCELLOSimCore::Step()
 	Now += Input.StepSec;
 }
 
+bool FCELLOSimCore::IsSettled() const
+{
+	return IsFinished() && !Agvs.ContainsByPredicate([](const FAgv& Agv) { return Agv.bReturning; });
+}
+
 bool FCELLOSimCore::RunToEnd(double MaxTime)
 {
 	while (!IsFinished() && Now <= MaxTime)
@@ -399,6 +404,10 @@ double FCELLOSimCore::SetupTime(const FCell& Cell, const FString& FromModel, con
 
 double FCELLOSimCore::WorkTime(const FVehicle& Vehicle, const FString& CellType) const
 {
+	if (const double* Std = Vehicle.Order.StdSec.Find(CellType))
+	{
+		return *Std;
+	}
 	if (Input.Models.IsEmpty())
 	{
 		return Input.WorkTimeSec.FindRef(CellType);
