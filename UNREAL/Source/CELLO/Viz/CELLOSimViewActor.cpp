@@ -530,8 +530,8 @@ void ACELLOSimViewActor::UpdateAgvs(double Time)
 			Remaining -= Length;
 		}
 		Agv.Body->SetRelativeLocation(Location);
-		Agv.Car->SetRelativeLocation(Location + FVector(0.0, 0.0, 90.0));
-		Agv.Label->SetRelativeLocation(Location + FVector(0.0, 0.0, 260.0));
+		Agv.Car->SetRelativeLocation(Location + FVector(0.0, 0.0, 100.0));
+		Agv.Label->SetRelativeLocation(Location + FVector(0.0, 0.0, 300.0));
 	}
 }
 
@@ -542,10 +542,16 @@ ACELLOSimViewActor::FAgvView& ACELLOSimViewActor::FindOrAddAgv(const FString& Ag
 		return *Found;
 	}
 	FAgvView& Agv = Agvs.Add(AgvId);
-	Agv.Body = AddBox(EntryPos, FVector(400.0, 240.0, 40.0), FLinearColor(0.9f, 0.75f, 0.05f));
-	Agv.Car = AddBox(EntryPos + FVector(0.0, 0.0, 90.0), FVector(460.0, 190.0, 130.0), FLinearColor::White);
+	// 위에서 내려다볼 때 잘 보이도록 실제 AGV(약 1.7m × 3.8m)보다 크게 그리고, 눈에 띄는 색을 쓴다.
+	Agv.Body = AddBox(EntryPos, FVector(700.0, 400.0, 40.0), FLinearColor(1.0f, 0.3f, 0.0f));
+	Agv.Car = AddBox(EntryPos + FVector(0.0, 0.0, 100.0), FVector(620.0, 260.0, 150.0), FLinearColor::White);
 	Agv.Car->SetVisibility(false);
-	Agv.Label = AddLabel(EntryPos + FVector(0.0, 0.0, 260.0), FString(), 110.f);
+	Agv.Label = AddLabel(EntryPos + FVector(0.0, 0.0, 300.0), FString(), 200.f);
+	if (!bDrawMapGeometry)
+	{
+		// 밝은 바닥 위에서는 검은 글자가 읽힌다.
+		Agv.Label->SetTextRenderColor(FColor::Black);
+	}
 	Agv.Label->SetVisibility(false);
 	return Agv;
 }
