@@ -25,7 +25,7 @@ public:
 
 	/** TestData 아래의 시나리오 폴더 이름 */
 	UPROPERTY(EditAnywhere, Category = "CELLO")
-	FString Scenario = TEXT("mix");
+	FString Scenario = TEXT("mixmap");
 
 	/** 실제 1초에 흐르는 시뮬레이션 초 */
 	UPROPERTY(EditAnywhere, Category = "CELLO", meta = (ClampMin = "1"))
@@ -47,6 +47,10 @@ private:
 	};
 
 	bool Restart();
+	/** points.csv·edges.csv가 있으면 그 좌표대로, 없으면 임시 5열 격자로 그린다. */
+	void BuildMapLayout(const FCELLOSimInput& Input);
+	void BuildGridLayout(const FCELLOSimInput& Input);
+	void MovePath(FAgvView& Agv, const TArray<FVector>& Path, double Start, double Duration);
 	void ApplyEvents();
 	TArray<FVector> RouteTo(const FVector& From, const FVector& Target) const;
 	FVector TakeBay(const FString& CellId, const FString& AgvId);
@@ -54,7 +58,7 @@ private:
 	void MoveAgv(FAgvView& Agv, const FVector& Target, double Start, double Duration);
 	void UpdateAgvs(double Time);
 	FAgvView& FindOrAddAgv(const FString& AgvId);
-	UStaticMeshComponent* AddBox(const FVector& Location, const FVector& SizeCm, const FLinearColor& Color);
+	UStaticMeshComponent* AddBox(const FVector& Location, const FVector& SizeCm, const FLinearColor& Color, const FRotator& Rotation = FRotator::ZeroRotator);
 	UTextRenderComponent* AddLabel(const FVector& Location, const FString& Text, float Size);
 	void SetColor(UStaticMeshComponent* Box, const FLinearColor& Color);
 
@@ -83,6 +87,11 @@ private:
 	TMap<FString, FString> CarLabels;
 	TMap<FString, FString> VehicleAgv;
 	double TravelTime = 0.0;
+	bool bMapMode = false;
+	TMap<FString, FVector> PointPos;
+	FVector EntryPos;
+	double AgvSpeed = 0.0;
+	double StepSec = 1.0;
 	double ViewTime = 0.0;
 	int32 NextEvent = 0;
 	int32 CompletedCount = 0;

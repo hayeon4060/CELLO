@@ -147,6 +147,26 @@ bool ACELLOSimViewActor::Restart()
 	VehicleCount = Input.Vehicles.Num();
 	TravelTime = Input.TravelTimeSec;
 
+	bMapMode = !Input.Points.IsEmpty();
+	AgvSpeed = Input.AgvSpeedCmPerSec;
+	StepSec = Input.StepSec;
+	EntryPos = EntryPoint;
+	PointPos.Reset();
+	if (bMapMode)
+	{
+		BuildMapLayout(Input);
+	}
+	else
+	{
+		BuildGridLayout(Input);
+	}
+
+	Sim = MakeUnique<FCELLOSimCore>(Input);
+	return true;
+}
+
+void ACELLOSimViewActor::BuildGridLayout(const FCELLOSimInput& Input)
+{
 	// 공정 종류가 열. 셀 3개면 위·가운데·아래, 2개면 위·아래(가운데는 리페어·증설 자리).
 	const TArray<FString> Types = { TEXT("TRIM"), TEXT("MRG"), TEXT("FLEX"), TEXT("FINAL"), TEXT("INSP") };
 	TMap<FString, int32> Total;
@@ -185,9 +205,80 @@ bool ACELLOSimViewActor::Restart()
 		AddBox(FVector(Column * ColumnPitch + BranchOffset, 0.0, -22.0), FVector(260.0, 2.0 * RowPitch, 8.0), FLinearColor(0.05f, 0.05f, 0.05f));
 	}
 	AddLabel(EntryPoint + FVector(0.0, -300.0, 60.0), TEXT("IN"), 220.f);
+}
 
-	Sim = MakeUnique<FCELLOSimCore>(Input);
-	return true;
+void ACELLOSimViewActor::BuildMapLayout(const FCELLOSimInput& Input)
+{
+	FVector2D Min(TNumericLimits<double>::Max(), TNumericLimits<double>::Max());
+	FVector2D Max(TNumericLimits<double>::Lowest(), TNumericLimits<double>::Lowest());
+	for (const FCELLOSimPoint& Point : Input.Points)
+	{
+		PointPos.Add(Point.Id, FVector(Point.X, Point.Y, 0.0));
+		Min = FVector2D(FMath::Min(Min.X, Point.X), FMath::Min(Min.Y, Point.Y));
+		Max = FVector2D(FMath::Max(Max.X, Point.X), FMath::Max(Max.Y, Point.Y));
+	}
+
+	// 길: 같은 두 지점 사이는 한 번만 그린다(방향은 표시하지 않는다).
+	TSet<FString> Drawn;
+	for (const FCELLOSimEdge& Edge : Input.Edges)
+	{
+		const FString Key = Edge.From < Edge.To ? Edge.From + TEXT("|") + Edge.To : Edge.To + TEXT("|") + Edge.From;
+		if (Drawn.Contains(Key))
+		{
+			continue;
+		}
+		Drawn.Add(Key);
+		const FVector A = PointPos.FindChecked(Edge.From);
+		const FVector B = PointPos.FindChecked(Edge.To);
+		const FVector Delta = B - A;
+		AddBox((A + B) * 0.5 + FVector(0.0, 0.0, -20.0), FVector(Delta.Size() + 60.0, 180.0, 10.0), FLinearColor(0.08f, 0.08f, 0.08f), FRotator(0.0, FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X)), 0.0));
+	}
+
+	for (const FCELLOSimPoint& Point : Input.Points)
+	{
+		const FVector Position = PointPos.FindChecked(Point.Id);
+		if (Point.Type == TEXT("CELL"))
+		{
+			CellCenters.Add(Point.CellId, Position);
+			CellBoxes.Add(Point.CellId, AddBox(Position, FVector(1200.0, 800.0, 20.0), IdleColor));
+			AddLabel(Position + FVector(0.0, 520.0, 60.0), Point.CellId, 260.f);
+		}
+		else if (Point.Type == TEXT("WAIT"))
+		{
+			AddBox(Position + FVector(0.0, 0.0, -5.0), FVector(540.0, 260.0, 10.0), FLinearColor(0.12f, 0.16f, 0.3f));
+		}
+		else if (Point.Type == TEXT("JUNCTION"))
+		{
+			AddBox(Position + FVector(0.0, 0.0, -15.0), FVector(260.0, 260.0, 10.0), FLinearColor(0.2f, 0.2f, 0.05f));
+		}
+		else if (Point.Type == TEXT("INBOUND"))
+		{
+			EntryPos = Position + FVector(0.0, 0.0, 40.0);
+			AddLabel(Position + FVector(0.0, -300.0, 60.0), TEXT("IN"), 320.f);
+		}
+		else if (Point.Type == TEXT("OUTBOUND"))
+		{
+			AddLabel(Position + FVector(0.0, -300.0, 60.0), TEXT("OUT"), 320.f);
+		}
+		else if (Point.Type == TEXT("CHARGER"))
+		{
+			AddBox(Position + FVector(0.0, 0.0, -10.0), FVector(500.0, 400.0, 10.0), FLinearColor(0.1f, 0.4f, 0.1f));
+			AddLabel(Position + FVector(0.0, -300.0, 60.0), TEXT("CHG"), 260.f);
+		}
+	}
+
+	// 전체가 한눈에 보이게 카메라를 맞춘다. 남쪽(+Y)에서 북쪽을 내려다본다.
+	const FVector Center((Min.X + Max.X) * 0.5, (Min.Y + Max.Y) * 0.5, 0.0);
+	const double Distance = FMath::Max((Max.X - Min.X) * 0.85, (Max.Y - Min.Y) * 1.5) + 1500.0;
+	const double Pitch = FMath::DegreesToRadians(65.0);
+	Camera->SetRelativeLocationAndRotation(Center + FVector(0.0, Distance * FMath::Cos(Pitch), Distance * FMath::Sin(Pitch)), FRotator(-65.0, -90.0, 0.0));
+}
+
+void ACELLOSimViewActor::MovePath(FAgvView& Agv, const TArray<FVector>& Path, double Start, double Duration)
+{
+	Agv.Path = Path;
+	Agv.PathStart = Start;
+	Agv.PathDuration = Duration;
 }
 
 void ACELLOSimViewActor::Tick(float DeltaSeconds)
@@ -229,12 +320,29 @@ void ACELLOSimViewActor::ApplyEvents()
 		if (Event.Kind == TEXT("vehicle.released"))
 		{
 			FAgvView& Agv = FindOrAddAgv(Event.AgvId);
-			MoveAgv(Agv, EntryPoint, Event.Time, 0.0);
+			MoveAgv(Agv, EntryPos, Event.Time, 0.0);
 			Agv.Car->SetVisibility(true);
 			SetColor(Agv.Car, ModelColor(CarModels.FindRef(Event.VehicleId)));
 			Agv.Label->SetText(FText::FromString(CarLabels.FindRef(Event.VehicleId)));
 			Agv.Label->SetVisibility(true);
 			VehicleAgv.Add(Event.VehicleId, Event.AgvId);
+		}
+		else if (bMapMode && (Event.Kind == TEXT("agv.depart") || Event.Kind == TEXT("agv.returnStart")) && !Event.Route.IsEmpty())
+		{
+			// 코어가 계산한 경로의 지점 순서를 그대로 따라간다. 걸리는 시간도 코어와 같게 올림한다.
+			TArray<FString> Ids;
+			Event.Route.ParseIntoArray(Ids, TEXT(">"));
+			TArray<FVector> Path;
+			for (const FString& Id : Ids)
+			{
+				Path.Add(PointPos.FindChecked(Id) + FVector(0.0, 0.0, 40.0));
+			}
+			const double Duration = FMath::CeilToDouble(Event.Distance / AgvSpeed / StepSec - KINDA_SMALL_NUMBER) * StepSec;
+			MovePath(FindOrAddAgv(Event.AgvId), Path, Event.Time, Duration);
+		}
+		else if (bMapMode && (Event.Kind == TEXT("vehicle.setup") || Event.Kind == TEXT("vehicle.cellIn")))
+		{
+			SetColor(CellBoxes.FindRef(Event.CellId), Event.Kind == TEXT("vehicle.setup") ? SetupColor : WorkColor);
 		}
 		else if (Event.Kind == TEXT("agv.depart") && Center)
 		{
@@ -266,7 +374,7 @@ void ACELLOSimViewActor::ApplyEvents()
 			Agv.Car->SetVisibility(false);
 			Agv.Label->SetVisibility(false);
 		}
-		else if (Event.Kind == TEXT("agv.returnStart"))
+		else if (Event.Kind == TEXT("agv.returnStart") && !bMapMode)
 		{
 			MoveAgv(FindOrAddAgv(Event.AgvId), EntryPoint, Event.Time, TravelTime);
 		}
@@ -400,15 +508,15 @@ ACELLOSimViewActor::FAgvView& ACELLOSimViewActor::FindOrAddAgv(const FString& Ag
 		return *Found;
 	}
 	FAgvView& Agv = Agvs.Add(AgvId);
-	Agv.Body = AddBox(EntryPoint, FVector(400.0, 240.0, 40.0), FLinearColor(0.9f, 0.75f, 0.05f));
-	Agv.Car = AddBox(EntryPoint + FVector(0.0, 0.0, 90.0), FVector(460.0, 190.0, 130.0), FLinearColor::White);
+	Agv.Body = AddBox(EntryPos, FVector(400.0, 240.0, 40.0), FLinearColor(0.9f, 0.75f, 0.05f));
+	Agv.Car = AddBox(EntryPos + FVector(0.0, 0.0, 90.0), FVector(460.0, 190.0, 130.0), FLinearColor::White);
 	Agv.Car->SetVisibility(false);
-	Agv.Label = AddLabel(EntryPoint + FVector(0.0, 0.0, 260.0), FString(), 110.f);
+	Agv.Label = AddLabel(EntryPos + FVector(0.0, 0.0, 260.0), FString(), 110.f);
 	Agv.Label->SetVisibility(false);
 	return Agv;
 }
 
-UStaticMeshComponent* ACELLOSimViewActor::AddBox(const FVector& Location, const FVector& SizeCm, const FLinearColor& Color)
+UStaticMeshComponent* ACELLOSimViewActor::AddBox(const FVector& Location, const FVector& SizeCm, const FLinearColor& Color, const FRotator& Rotation)
 {
 	UStaticMeshComponent* Box = NewObject<UStaticMeshComponent>(this);
 	Box->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
@@ -416,6 +524,7 @@ UStaticMeshComponent* ACELLOSimViewActor::AddBox(const FVector& Location, const 
 	Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Box->SetupAttachment(RootComponent);
 	Box->SetRelativeLocation(Location);
+	Box->SetRelativeRotation(Rotation);
 	Box->SetRelativeScale3D(SizeCm / 100.0);
 	Box->RegisterComponent();
 	// 큐브의 기본 재질에는 색 파라미터가 없어 BasicShapeMaterial을 지정한다.
