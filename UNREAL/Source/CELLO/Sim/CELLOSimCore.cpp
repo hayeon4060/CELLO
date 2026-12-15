@@ -1,0 +1,395 @@
+#include "CELLOSimCore.h"
+
+FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput)
+	: Input(InInput)
+	, Random(InInput.Seed)
+{
+	Input.Vehicles.StableSort([](const FCELLOSimVehicleOrder& A, const FCELLOSimVehicleOrder& B) { return A.ReleaseSeq < B.ReleaseSeq; });
+	for (const FCELLOSimVehicleOrder& Order : Input.Vehicles)
+	{
+		Vehicles.AddDefaulted_GetRef().Order = Order;
+	}
+	for (const FCELLOSimCellDef& Def : Input.Cells)
+	{
+		Cells.AddDefaulted_GetRef().Def = Def;
+	}
+	Cells.StableSort([](const FCell& A, const FCell& B) { return A.Def.CellId < B.Def.CellId; });
+	Agvs.SetNum(Input.AgvCount);
+}
+
+void FCELLOSimCore::Step()
+{
+	ReturnAgvs();
+	FinishWork();
+	MoveBlocked();
+	Arrive();
+	StartWork();
+	Release();
+	Now += Input.StepSec;
+}
+
+bool FCELLOSimCore::RunToEnd(double MaxTime)
+{
+	while (!IsFinished() && Now <= MaxTime)
+	{
+		Step();
+	}
+	// 마지막 차 출고 뒤에 남은 빈 AGV 복귀까지 기록한다.
+	while (Agvs.ContainsByPredicate([](const FAgv& Agv) { return Agv.bReturning; }) && Now <= MaxTime)
+	{
+		Step();
+	}
+	return IsFinished();
+}
+
+bool FCELLOSimCore::IsFinished() const
+{
+	return !Vehicles.ContainsByPredicate([](const FVehicle& Vehicle) { return Vehicle.State != EState::Done; });
+}
+
+void FCELLOSimCore::ReturnAgvs()
+{
+	for (int32 Index = 0; Index < Agvs.Num(); ++Index)
+	{
+		FAgv& Agv = Agvs[Index];
+		if (Agv.bReturning && Agv.FreeSince <= Now)
+		{
+			Agv.bReturning = false;
+			Agv.bFree = true;
+			AddEvent(TEXT("agv.returnEnd"), nullptr, INDEX_NONE, Index);
+		}
+	}
+}
+
+void FCELLOSimCore::FinishWork()
+{
+	for (int32 Index = 0; Index < Vehicles.Num(); ++Index)
+	{
+		FVehicle& Vehicle = Vehicles[Index];
+		if (Vehicle.State == EState::Setup && Vehicle.Time <= Now)
+		{
+			BeginWork(Index);
+		}
+		if (Vehicle.State != EState::Working || Vehicle.Time > Now)
+		{
+			continue;
+		}
+
+		AddEvent(TEXT("vehicle.cellOut"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
+		++Vehicle.ProcessIndex;
+
+		if (Vehicle.ProcessIndex >= Input.ProcessFlow.FindChecked(Vehicle.Order.Model).Num())
+		{
+			AddEvent(TEXT("vehicle.completed"), &Vehicle, INDEX_NONE, Vehicle.Agv);
+			LeaveCell(Index);
+			Vehicle.State = EState::Done;
+			Agvs[Vehicle.Agv].bReturning = true;
+			Agvs[Vehicle.Agv].FreeSince = Now + Input.TravelTimeSec;
+			AddEvent(TEXT("agv.returnStart"), nullptr, INDEX_NONE, Vehicle.Agv);
+		}
+		else
+		{
+			FString Rule;
+			Vehicle.Target = SelectCell(Vehicle, Rule);
+			Vehicle.State = EState::Blocked;
+			Vehicle.BlockedSince = Now;
+			AddEvent(TEXT("vehicle.cellSelected"), &Vehicle, Vehicle.Target, Vehicle.Agv, Rule);
+			if (!HasRoom(Vehicle.Target))
+			{
+				AddEvent(TEXT("vehicle.blockStart"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
+			}
+		}
+	}
+}
+
+void FCELLOSimCore::MoveBlocked()
+{
+	// 한 대가 빠지면 다른 차의 자리가 생길 수 있어 더 못 움직일 때까지 반복한다.
+	while (true)
+	{
+		int32 Best = INDEX_NONE;
+		for (int32 Index = 0; Index < Vehicles.Num(); ++Index)
+		{
+			const FVehicle& Vehicle = Vehicles[Index];
+			if (Vehicle.State == EState::Blocked && HasRoom(Vehicle.Target)
+				&& (Best == INDEX_NONE || Vehicle.BlockedSince < Vehicles[Best].BlockedSince))
+			{
+				Best = Index;
+			}
+		}
+		if (Best == INDEX_NONE)
+		{
+			return;
+		}
+
+		FVehicle& Vehicle = Vehicles[Best];
+		if (Vehicle.BlockedSince < Now)
+		{
+			AddEvent(TEXT("vehicle.blockEnd"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
+		}
+		LeaveCell(Best);
+		BeginMove(Best, Vehicle.Target);
+	}
+}
+
+void FCELLOSimCore::Arrive()
+{
+	for (FVehicle& Vehicle : Vehicles)
+	{
+		if (Vehicle.State == EState::Moving && Vehicle.Time <= Now)
+		{
+			Vehicle.State = EState::Queued;
+			Vehicle.Cell = Vehicle.Target;
+			Vehicle.Time = Now;
+			AddEvent(TEXT("agv.arrive"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
+			if (Cells[Vehicle.Cell].Current != INDEX_NONE)
+			{
+				AddEvent(TEXT("vehicle.queueIn"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
+			}
+		}
+	}
+}
+
+void FCELLOSimCore::StartWork()
+{
+	for (int32 CellIndex = 0; CellIndex < Cells.Num(); ++CellIndex)
+	{
+		FCell& Cell = Cells[CellIndex];
+		if (Cell.Current != INDEX_NONE)
+		{
+			continue;
+		}
+
+		// 먼저 도착한 차, 같으면 투입 순서(Vehicles 배열 순).
+		int32 Next = INDEX_NONE;
+		for (int32 Index = 0; Index < Vehicles.Num(); ++Index)
+		{
+			const FVehicle& Vehicle = Vehicles[Index];
+			if (Vehicle.State == EState::Queued && Vehicle.Cell == CellIndex
+				&& (Next == INDEX_NONE || Vehicle.Time < Vehicles[Next].Time))
+			{
+				Next = Index;
+			}
+		}
+		if (Next == INDEX_NONE)
+		{
+			continue;
+		}
+
+		FVehicle& Vehicle = Vehicles[Next];
+		Cell.Current = Next;
+		const double Setup = SetupTime(Cell, Cell.LastModel, Vehicle.Order.Model);
+		Cell.LastModel = Vehicle.Order.Model;
+		if (Setup > 0.0)
+		{
+			Vehicle.State = EState::Setup;
+			Vehicle.Time = Now + Setup;
+			AddEvent(TEXT("vehicle.setup"), &Vehicle, CellIndex, Vehicle.Agv);
+		}
+		else
+		{
+			BeginWork(Next);
+		}
+	}
+}
+
+void FCELLOSimCore::Release()
+{
+	for (int32 Index = 0; Index < Vehicles.Num(); ++Index)
+	{
+		FVehicle& Vehicle = Vehicles[Index];
+		if (Vehicle.State != EState::Pending)
+		{
+			continue;
+		}
+		// 투입 순서를 지킨다. 앞 차가 못 나가면 뒤 차도 기다린다.
+		if (Vehicle.Order.ReleaseAt > Now)
+		{
+			return;
+		}
+
+		const int32 Agv = FindFreeAgv();
+		if (Agv == INDEX_NONE)
+		{
+			if (!Vehicle.bReportedReleaseWait)
+			{
+				Vehicle.bReportedReleaseWait = true;
+				AddEvent(TEXT("vehicle.releaseWait"), &Vehicle, INDEX_NONE, INDEX_NONE);
+			}
+			return;
+		}
+
+		FString Rule;
+		const int32 Cell = SelectCell(Vehicle, Rule);
+		if (!HasRoom(Cell))
+		{
+			return;
+		}
+
+		Agvs[Agv].bFree = false;
+		Vehicle.Agv = Agv;
+		AddEvent(TEXT("vehicle.released"), &Vehicle, INDEX_NONE, Agv);
+		AddEvent(TEXT("vehicle.cellSelected"), &Vehicle, Cell, Agv, Rule);
+		Vehicle.Target = Cell;
+		BeginMove(Index, Cell);
+	}
+}
+
+int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule) const
+{
+	const FString& Type = Input.ProcessFlow.FindChecked(Vehicle.Order.Model)[Vehicle.ProcessIndex];
+
+	// 규칙별 비교 값. 작을수록 좋다.
+	auto Score = [this, &Vehicle](const FCell& Cell, const FString& Rule) -> double
+	{
+		if (Rule == TEXT("noSetup"))
+		{
+			return Cell.LastModel == Vehicle.Order.Model ? 0.0 : 1.0;
+		}
+		if (Rule == TEXT("shortestWait"))
+		{
+			return ExpectedWait(Cell, Vehicle.Order.Model);
+		}
+		// nearest: 1차는 이동 시간이 모두 같아 구별하지 않는다.
+		return 0.0;
+	};
+
+	int32 Best = INDEX_NONE;
+	OutRule.Reset();
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		if (Cells[Index].Def.Type != Type)
+		{
+			continue;
+		}
+		if (Best == INDEX_NONE)
+		{
+			Best = Index;
+			continue;
+		}
+		for (const FString& Rule : Input.CellRules)
+		{
+			const double Mine = Score(Cells[Index], Rule);
+			const double Theirs = Score(Cells[Best], Rule);
+			if (!FMath::IsNearlyEqual(Mine, Theirs))
+			{
+				OutRule = Rule;
+				if (Mine < Theirs)
+				{
+					Best = Index;
+				}
+				break;
+			}
+		}
+	}
+	checkf(Best != INDEX_NONE, TEXT("공정 %s를 처리할 셀이 없습니다"), *Type);
+	return Best;
+}
+
+double FCELLOSimCore::ExpectedWait(const FCell& Cell, const FString& Model) const
+{
+	const double Work = Input.WorkTimeSec.FindRef(Cell.Def.Type);
+	double Wait = 0.0;
+	FString Previous = Cell.LastModel;
+
+	if (Cell.Current != INDEX_NONE)
+	{
+		const FVehicle& Current = Vehicles[Cell.Current];
+		if (Current.State == EState::Setup)
+		{
+			Wait += Current.Time - Now + Work;
+		}
+		else if (Current.State == EState::Working)
+		{
+			Wait += Current.Time - Now;
+		}
+	}
+
+	for (const int32 Index : Cell.Reserved)
+	{
+		const FVehicle& Other = Vehicles[Index];
+		// 아직 작업을 시작하지 않은 차(이동 중, 대기 중)
+		if (Index != Cell.Current && (Other.State == EState::Moving || Other.State == EState::Queued))
+		{
+			Wait += SetupTime(Cell, Previous, Other.Order.Model) + Work;
+			Previous = Other.Order.Model;
+		}
+	}
+	return Wait + SetupTime(Cell, Previous, Model);
+}
+
+double FCELLOSimCore::SetupTime(const FCell& Cell, const FString& FromModel, const FString& ToModel) const
+{
+	// 처음 쓰는 셀은 셋업이 없다.
+	if (FromModel.IsEmpty() || FromModel == ToModel)
+	{
+		return 0.0;
+	}
+	return Input.SetupTimeSec.FindRef(Cell.Def.Type);
+}
+
+bool FCELLOSimCore::HasRoom(int32 CellIndex) const
+{
+	const FCell& Cell = Cells[CellIndex];
+	return Cell.Reserved.Num() < 1 + Input.BufferSize.FindRef(Cell.Def.Type);
+}
+
+int32 FCELLOSimCore::FindFreeAgv() const
+{
+	int32 Best = INDEX_NONE;
+	for (int32 Index = 0; Index < Agvs.Num(); ++Index)
+	{
+		if (Agvs[Index].bFree && (Best == INDEX_NONE || Agvs[Index].FreeSince < Agvs[Best].FreeSince))
+		{
+			Best = Index;
+		}
+	}
+	return Best;
+}
+
+void FCELLOSimCore::BeginMove(int32 VehicleIndex, int32 CellIndex)
+{
+	FVehicle& Vehicle = Vehicles[VehicleIndex];
+	Cells[CellIndex].Reserved.Add(VehicleIndex);
+	Vehicle.State = EState::Moving;
+	Vehicle.Target = CellIndex;
+	Vehicle.Time = Now + Input.TravelTimeSec;
+	AddEvent(TEXT("agv.depart"), &Vehicle, CellIndex, Vehicle.Agv);
+}
+
+void FCELLOSimCore::BeginWork(int32 VehicleIndex)
+{
+	FVehicle& Vehicle = Vehicles[VehicleIndex];
+	double Duration = Input.WorkTimeSec.FindRef(Cells[Vehicle.Cell].Def.Type);
+	if (Input.WorkTimePct > 0.0)
+	{
+		const double Range = Input.WorkTimePct / 100.0;
+		Duration *= 1.0 + Random.FRandRange(-Range, Range);
+	}
+	Vehicle.State = EState::Working;
+	Vehicle.Time = Now + Duration;
+	AddEvent(TEXT("vehicle.cellIn"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
+}
+
+void FCELLOSimCore::LeaveCell(int32 VehicleIndex)
+{
+	FVehicle& Vehicle = Vehicles[VehicleIndex];
+	Cells[Vehicle.Cell].Reserved.Remove(VehicleIndex);
+	Cells[Vehicle.Cell].Current = INDEX_NONE;
+}
+
+void FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule)
+{
+	FCELLOSimEvent& Event = Events.AddDefaulted_GetRef();
+	Event.Time = Now;
+	Event.Kind = Kind;
+	Event.VehicleId = Vehicle ? Vehicle->Order.VehicleId : FString();
+	Event.CellId = CellIndex != INDEX_NONE ? Cells[CellIndex].Def.CellId : FString();
+	Event.AgvId = AgvIndex != INDEX_NONE ? AgvName(AgvIndex) : FString();
+	Event.Rule = Rule;
+}
+
+FString FCELLOSimCore::AgvName(int32 AgvIndex)
+{
+	return FString::Printf(TEXT("AGV-%02d"), AgvIndex + 1);
+}

@@ -1,0 +1,81 @@
+// 공장 1개의 시뮬레이션. 규칙은 docs/07_Unreal_시뮬레이션_상세설계.md 참고.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Math/RandomStream.h"
+#include "CELLOSimTypes.h"
+
+class FCELLOSimCore
+{
+public:
+	explicit FCELLOSimCore(const FCELLOSimInput& InInput);
+
+	/** 한 스텝(StepSec) 진행한다. */
+	void Step();
+
+	/** 모든 차가 끝날 때까지 진행한다. MaxTime 안에 못 끝나면 false. */
+	bool RunToEnd(double MaxTime = 7.0 * 24.0 * 3600.0);
+
+	bool IsFinished() const;
+	double GetTime() const { return Now; }
+	const TArray<FCELLOSimEvent>& GetEvents() const { return Events; }
+
+private:
+	enum class EState : uint8 { Pending, Moving, Queued, Setup, Working, Blocked, Done };
+
+	struct FVehicle
+	{
+		FCELLOSimVehicleOrder Order;
+		EState State = EState::Pending;
+		int32 ProcessIndex = 0;
+		int32 Cell = INDEX_NONE;
+		int32 Target = INDEX_NONE;
+		int32 Agv = INDEX_NONE;
+		/** 이동·셋업·작업이 끝나는 시각. 대기 중이면 도착 시각. */
+		double Time = 0.0;
+		double BlockedSince = 0.0;
+		bool bReportedReleaseWait = false;
+	};
+
+	struct FCell
+	{
+		FCELLOSimCellDef Def;
+		FString LastModel;
+		int32 Current = INDEX_NONE;
+		/** 이 셀 자리를 차지한 차. 이동 중인 예약분 포함. */
+		TArray<int32> Reserved;
+	};
+
+	struct FAgv
+	{
+		double FreeSince = 0.0;
+		bool bReturning = false;
+		bool bFree = true;
+	};
+
+	void ReturnAgvs();
+	void FinishWork();
+	void MoveBlocked();
+	void Arrive();
+	void StartWork();
+	void Release();
+
+	int32 SelectCell(const FVehicle& Vehicle, FString& OutRule) const;
+	double ExpectedWait(const FCell& Cell, const FString& Model) const;
+	double SetupTime(const FCell& Cell, const FString& FromModel, const FString& ToModel) const;
+	bool HasRoom(int32 CellIndex) const;
+	int32 FindFreeAgv() const;
+	void BeginMove(int32 VehicleIndex, int32 CellIndex);
+	void BeginWork(int32 VehicleIndex);
+	void LeaveCell(int32 VehicleIndex);
+	void AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule = FString());
+	static FString AgvName(int32 AgvIndex);
+
+	FCELLOSimInput Input;
+	TArray<FVehicle> Vehicles;
+	TArray<FCell> Cells;
+	TArray<FAgv> Agvs;
+	TArray<FCELLOSimEvent> Events;
+	FRandomStream Random;
+	double Now = 0.0;
+};
