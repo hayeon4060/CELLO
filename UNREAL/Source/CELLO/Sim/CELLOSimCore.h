@@ -64,6 +64,8 @@ private:
 	int32 SelectCell(const FVehicle& Vehicle, FString& OutRule) const;
 	double ExpectedWait(const FCell& Cell, const FString& Model) const;
 	double SetupTime(const FCell& Cell, const FString& FromModel, const FString& ToModel) const;
+	/** 차종과 옵션을 반영한 작업 시간(초). */
+	double WorkTime(const FVehicle& Vehicle, const FString& CellType) const;
 	bool HasRoom(int32 CellIndex) const;
 	int32 FindFreeAgv() const;
 	/** 셀 FromCell(INDEX_NONE이면 입고)에서 ToCell(INDEX_NONE이면 입고)까지. 길 표가 없으면 고정 이동 시간. */

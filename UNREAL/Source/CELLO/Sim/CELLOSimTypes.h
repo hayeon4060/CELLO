@@ -9,6 +9,8 @@ struct FCELLOSimVehicleOrder
 	FString Model;
 	int32 ReleaseSeq = 0;
 	double ReleaseAt = 0.0;
+	/** 옵션 이름 (예: ADAS, SUNROOF, SEAT). 작업 시간에 더해진다. */
+	TArray<FString> Options;
 };
 
 struct FCELLOSimCellDef
@@ -35,6 +37,24 @@ struct FCELLOSimEdge
 	double Distance = 0.0;
 };
 
+/** 차종. 파워트레인(HEV/EV)과 공정별 작업 시간(초). */
+struct FCELLOSimModelDef
+{
+	FString Powertrain;
+	TMap<FString, double> WorkSec;
+};
+
+/** 셀 종류별 셋업 규칙(초). 쓰지 않는 값은 -1. */
+struct FCELLOSimSetupRule
+{
+	/** 파워트레인이 같고 차종만 바뀔 때 */
+	double SamePowertrain = -1.0;
+	/** 파워트레인이 다를 때 */
+	double OtherPowertrain = -1.0;
+	/** 파워트레인과 상관없이 차종이 바뀔 때 */
+	double ModelChange = -1.0;
+};
+
 struct FCELLOSimInput
 {
 	int32 Seed = 0;
@@ -49,6 +69,12 @@ struct FCELLOSimInput
 	TMap<FString, TArray<FString>> ProcessFlow;
 	TMap<FString, double> WorkTimeSec;
 	TMap<FString, double> SetupTimeSec;
+
+	/** 차종·옵션·셋업 규칙이 있으면 WorkTimeSec, SetupTimeSec 대신 이것을 쓴다. */
+	TMap<FString, FCELLOSimModelDef> Models;
+	/** 옵션 → 공정 → 추가 시간(초) */
+	TMap<FString, TMap<FString, double>> OptionAddSec;
+	TMap<FString, FCELLOSimSetupRule> SetupRules;
 	/** 길 표가 없을 때 쓰는 고정 이동 시간 */
 	double TravelTimeSec = 0.0;
 

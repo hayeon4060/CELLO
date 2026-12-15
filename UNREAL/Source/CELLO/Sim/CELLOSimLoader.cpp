@@ -161,6 +161,14 @@ bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput&
 		Vehicle.Model = Item->GetStringField(TEXT("model"));
 		Vehicle.ReleaseSeq = static_cast<int32>(Item->GetNumberField(TEXT("releaseSeq")));
 		Vehicle.ReleaseAt = Item->GetNumberField(TEXT("releaseAt"));
+		const TArray<TSharedPtr<FJsonValue>>* Options = nullptr;
+		if (Item->TryGetArrayField(TEXT("options"), Options))
+		{
+			for (const TSharedPtr<FJsonValue>& Option : *Options)
+			{
+				Vehicle.Options.Add(Option->AsString());
+			}
+		}
 	}
 
 	for (const auto& Pair : Order->GetObjectField(TEXT("bufferSize"))->Values)
@@ -183,8 +191,47 @@ bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput&
 		}
 	}
 
-	ReadNumberMap(*Layout, TEXT("workTimeSec"), OutInput.WorkTimeSec);
-	ReadNumberMap(*Layout, TEXT("setupTimeSec"), OutInput.SetupTimeSec);
+	// 차종 표(models)가 있으면 분 단위 값을 초로 바꿔 쓴다. 없으면 workTimeSec, setupTimeSec(초).
+	const TSharedPtr<FJsonObject>* Models = nullptr;
+	if (Layout->TryGetObjectField(TEXT("models"), Models))
+	{
+		for (const auto& Pair : (*Models)->Values)
+		{
+			const TSharedPtr<FJsonObject> Model = Pair.Value->AsObject();
+			FCELLOSimModelDef& Def = OutInput.Models.Add(FString(Pair.Key));
+			Def.Powertrain = Model->GetStringField(TEXT("powertrain"));
+			for (const auto& Work : Model->GetObjectField(TEXT("workMin"))->Values)
+			{
+				Def.WorkSec.Add(FString(Work.Key), Work.Value->AsNumber() * 60.0);
+			}
+		}
+		const TSharedPtr<FJsonObject>* Options = nullptr;
+		if (Layout->TryGetObjectField(TEXT("optionAddMin"), Options))
+		{
+			for (const auto& Option : (*Options)->Values)
+			{
+				TMap<FString, double>& Add = OutInput.OptionAddSec.Add(FString(Option.Key));
+				for (const auto& Process : Option.Value->AsObject()->Values)
+				{
+					Add.Add(FString(Process.Key), Process.Value->AsNumber() * 60.0);
+				}
+			}
+		}
+		for (const auto& Rule : Layout->GetObjectField(TEXT("setupRules"))->Values)
+		{
+			const TSharedPtr<FJsonObject> Item = Rule.Value->AsObject();
+			FCELLOSimSetupRule& Def = OutInput.SetupRules.Add(FString(Rule.Key));
+			double Minutes = 0.0;
+			Def.SamePowertrain = Item->TryGetNumberField(TEXT("samePowertrain"), Minutes) ? Minutes * 60.0 : -1.0;
+			Def.OtherPowertrain = Item->TryGetNumberField(TEXT("otherPowertrain"), Minutes) ? Minutes * 60.0 : -1.0;
+			Def.ModelChange = Item->TryGetNumberField(TEXT("modelChange"), Minutes) ? Minutes * 60.0 : -1.0;
+		}
+	}
+	else
+	{
+		ReadNumberMap(*Layout, TEXT("workTimeSec"), OutInput.WorkTimeSec);
+		ReadNumberMap(*Layout, TEXT("setupTimeSec"), OutInput.SetupTimeSec);
+	}
 	OutInput.TravelTimeSec = Layout->GetNumberField(TEXT("travelTimeSec"));
 
 	// layout.json의 "map"에 TestData 아래 폴더 이름을 적으면 그 폴더의 points.csv, edges.csv를 쓴다.

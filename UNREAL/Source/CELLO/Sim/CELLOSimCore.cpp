@@ -315,7 +315,6 @@ int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule) const
 
 double FCELLOSimCore::ExpectedWait(const FCell& Cell, const FString& Model) const
 {
-	const double Work = Input.WorkTimeSec.FindRef(Cell.Def.Type);
 	double Wait = 0.0;
 	FString Previous = Cell.LastModel;
 
@@ -324,7 +323,7 @@ double FCELLOSimCore::ExpectedWait(const FCell& Cell, const FString& Model) cons
 		const FVehicle& Current = Vehicles[Cell.Current];
 		if (Current.State == EState::Setup)
 		{
-			Wait += Current.Time - Now + Work;
+			Wait += Current.Time - Now + WorkTime(Current, Cell.Def.Type);
 		}
 		else if (Current.State == EState::Working)
 		{
@@ -338,7 +337,7 @@ double FCELLOSimCore::ExpectedWait(const FCell& Cell, const FString& Model) cons
 		// 아직 작업을 시작하지 않은 차(이동 중, 대기 중)
 		if (Index != Cell.Current && (Other.State == EState::Moving || Other.State == EState::Queued))
 		{
-			Wait += SetupTime(Cell, Previous, Other.Order.Model) + Work;
+			Wait += SetupTime(Cell, Previous, Other.Order.Model) + WorkTime(Other, Cell.Def.Type);
 			Previous = Other.Order.Model;
 		}
 	}
@@ -352,7 +351,40 @@ double FCELLOSimCore::SetupTime(const FCell& Cell, const FString& FromModel, con
 	{
 		return 0.0;
 	}
-	return Input.SetupTimeSec.FindRef(Cell.Def.Type);
+	if (Input.SetupRules.IsEmpty())
+	{
+		return Input.SetupTimeSec.FindRef(Cell.Def.Type);
+	}
+	const FCELLOSimSetupRule* Rule = Input.SetupRules.Find(Cell.Def.Type);
+	if (!Rule)
+	{
+		return 0.0;
+	}
+	if (Rule->ModelChange >= 0.0)
+	{
+		return Rule->ModelChange;
+	}
+	const FCELLOSimModelDef* From = Input.Models.Find(FromModel);
+	const FCELLOSimModelDef* To = Input.Models.Find(ToModel);
+	const bool bSame = From && To && From->Powertrain == To->Powertrain;
+	return FMath::Max(0.0, bSame ? Rule->SamePowertrain : Rule->OtherPowertrain);
+}
+
+double FCELLOSimCore::WorkTime(const FVehicle& Vehicle, const FString& CellType) const
+{
+	if (Input.Models.IsEmpty())
+	{
+		return Input.WorkTimeSec.FindRef(CellType);
+	}
+	double Seconds = Input.Models.FindChecked(Vehicle.Order.Model).WorkSec.FindRef(CellType);
+	for (const FString& Option : Vehicle.Order.Options)
+	{
+		if (const TMap<FString, double>* Add = Input.OptionAddSec.Find(Option))
+		{
+			Seconds += Add->FindRef(CellType);
+		}
+	}
+	return Seconds;
 }
 
 bool FCELLOSimCore::HasRoom(int32 CellIndex) const
@@ -391,7 +423,7 @@ void FCELLOSimCore::BeginMove(int32 VehicleIndex, int32 CellIndex)
 void FCELLOSimCore::BeginWork(int32 VehicleIndex)
 {
 	FVehicle& Vehicle = Vehicles[VehicleIndex];
-	double Duration = Input.WorkTimeSec.FindRef(Cells[Vehicle.Cell].Def.Type);
+	double Duration = WorkTime(Vehicle, Cells[Vehicle.Cell].Def.Type);
 	if (Input.WorkTimePct > 0.0)
 	{
 		const double Range = Input.WorkTimePct / 100.0;
