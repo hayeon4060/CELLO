@@ -12,6 +12,7 @@
   python -I v2_tools.py sweep    # Java 계산기로 순서 x 규칙 비교표를 출력한다
 """
 import collections
+import datetime
 import json
 import os
 import random
@@ -71,7 +72,7 @@ def vehicles_from(orders):
     out = []
     for o in orders:
         for _ in range(o['quantity']):
-            out.append({'orderId': o['orderId'], 'model': o['model'], 'options': o['options']})
+            out.append({'orderId': o['orderId'], 'model': o['model'], 'options': o['options'], 'dueSec': o.get('dueSec')})
     return out
 
 
@@ -82,15 +83,41 @@ def arrange(vehicles, kind):
         return sorted(vehicles, key=lambda v: v['model'] not in HEV)
     if kind == '차종 묶음':
         return sorted(vehicles, key=lambda v: (v['model'] not in HEV, v['model']))
+    if kind == '납기 순':
+        return sorted(vehicles, key=lambda v: v['dueSec'])
+    if kind == '납기+차종 묶음':
+        return sorted(vehicles, key=lambda v: (v['dueSec'], v['model'] not in HEV, v['model']))
     raise ValueError(kind)
+
+
+START = datetime.datetime.fromisoformat('2026-12-15T06:00:00+09:00')
+# MES가 작업지시에 주는 납기(날짜+시각). D1 = 12/15, D2 = 12/16. 근무 06:00~22:00.
+DUE_D1 = [12 * 3600, 16 * 3600]                      # D1 18:00, 22:00
+DUE_D2 = [(24 + h) * 3600 for h in (4, 8, 12, 16)]   # D2 10:00, 14:00, 18:00, 22:00
+
+
+def due_iso(sec):
+    return (START + datetime.timedelta(seconds=sec)).isoformat()
+
+
+def add_due(orders, d1_ratio, seed):
+    """주문마다 납기를 붙인다. d1_ratio는 D1 납기 주문 비율(MES의 하루치 주문은 시기에 따라 다르다)."""
+    rnd = random.Random(seed + 1000)
+    for o in orders:
+        o['dueSec'] = rnd.choice(DUE_D1) if rnd.random() < d1_ratio else rnd.choice(DUE_D2)
+        o['dueAt'] = due_iso(o['dueSec'])
+    return orders
 
 
 def workorder(name, vehicles, rules, agv=16, buffer=1):
     base = json.load(open(os.path.join(HERE, 'mixmap', 'workorder.json'), encoding='utf-8'))
     vs = []
     for i, v in enumerate(vehicles):
-        vs.append({'vehicleId': f'V-{i + 1:04d}', 'orderId': v['orderId'], 'model': v['model'],
-                   'options': v['options'], 'releaseSeq': i + 1, 'releaseAt': INTERVAL * i})
+        item = {'vehicleId': f'V-{i + 1:04d}', 'orderId': v['orderId'], 'model': v['model'],
+                'options': v['options'], 'releaseSeq': i + 1, 'releaseAt': INTERVAL * i}
+        if v.get('dueSec') is not None:
+            item['dueAt'] = due_iso(v['dueSec'])
+        vs.append(item)
     return {'runId': 'R-' + name.upper(), 'scheduleId': 'S-' + name.upper(), 'startAt': '2026-12-15T06:00:00+09:00',
             'seed': base['seed'], 'stepSec': base['stepSec'], 'vehicles': vs, 'cellRules': rules,
             'agvCount': agv, 'bufferSize': {k: buffer for k in ('TRIM', 'MRG', 'FLEX', 'FINAL', 'INSP')},
@@ -132,6 +159,25 @@ def make():
         orders = make_orders(share, group, seed)
         dump(os.path.join(d, 'workorder.json'),
              workorder(name, vehicles_from(orders), ['dedicated', 'shortestWait', 'nearest']))
+    # 납기가 있는 시나리오: D1 납기 비율 30/50/70%
+    for pct in (30, 50, 70):
+        name = f'v2_due{pct}'
+        d = os.path.join(HERE, name)
+        os.makedirs(d, exist_ok=True)
+        shutil.copy(layout, d)
+        orders = add_due(make_orders(SHARE8, 3, 102), pct / 100, 102)
+        dump(os.path.join(d, 'orders.json'), {
+            'description': f'8종, 3대씩 묶음, D1 납기 {pct}% (납기는 임시 가정)', 'startAt': '2026-12-15T06:00:00+09:00',
+            'releaseIntervalSec': INTERVAL, 'agvCount': 16, 'orders': orders})
+        dump(os.path.join(d, 'workorder.json'), workorder(name, vehicles_from(orders), ['shortestWait', 'nearest']))
+        if pct == 50:
+            for suffix, kind in (('edf', '납기 순'), ('model', '차종 묶음'), ('hybrid', '납기+차종 묶음')):
+                nm = f'{name}_{suffix}'
+                dd = os.path.join(HERE, nm)
+                os.makedirs(dd, exist_ok=True)
+                shutil.copy(layout, dd)
+                dump(os.path.join(dd, 'workorder.json'),
+                     workorder(nm, arrange(vehicles_from(orders), kind), ['shortestWait', 'nearest']))
     print('만든 시나리오:', ', '.join(list(SCENARIOS) + ['v2_base8_power', 'v2_base8_model', 'v2_base8_dedicated', 'v2_hev8_dedicated']))
 
 
@@ -142,6 +188,7 @@ RULES = {
     '파워트레인 전담': ['dedicated', 'shortestWait', 'nearest'],
 }
 ORDERS = ['FIFO', '파워트레인 묶음', '차종 묶음']
+DUE_ORDERS = ['FIFO', '납기 순', '차종 묶음', '납기+차종 묶음']
 
 
 def run_java(work_dir, wo, layout_src):
@@ -184,6 +231,16 @@ def metrics(events):
     }
 
 
+def due_metrics(events, vehicles):
+    done = {e['vehicleId']: e['t'] for e in events if e['kind'] == 'vehicle.completed'}
+    late, slack = 0, None
+    for i, v in enumerate(vehicles):
+        margin = v['dueSec'] - done[f'V-{i + 1:04d}']
+        late += margin < 0
+        slack = margin if slack is None else min(slack, margin)
+    return late, slack / 60
+
+
 def sweep():
     tmp = os.path.join(os.environ.get('TEMP', '.'), 'cello_v2_sweep')
     shutil.rmtree(tmp, ignore_errors=True)
@@ -218,6 +275,20 @@ def sweep():
             m = go(arrange(vs, 'FIFO'), RULES[rk])
             cells.append(f"{m['end_h']:.1f} / {m['mrg_load'] * 100:.0f} / {m['mrg_setup_min']:.0f} / {m['mrg_cells']}")
         print(f'| {name} | {hev}/{len(vs) - hev} | ' + ' | '.join(cells) + ' |')
+    print('\n## G. 납기 (대기 짧은 셀 우선, 8종 3대씩 묶음)  지연 대수 / 최소 여유 분 / 샤시 셋업 분 / 마지막 완료 h')
+    print('| D1 납기 비율 | ' + ' | '.join(DUE_ORDERS) + ' |')
+    print('|---|' + '---|' * len(DUE_ORDERS))
+    for pct in (30, 50, 70):
+        vs = vehicles_from(add_due(make_orders(SHARE8, 3, 102), pct / 100, 102))
+        cells = []
+        for o in DUE_ORDERS:
+            arr = arrange(vs, o)
+            n[0] += 1
+            events = run_java(os.path.join(tmp, f'r{n[0]}'), workorder('sweep', arr, RULES['대기 짧은 셀']), layout)
+            m = metrics(events)
+            late, slack = due_metrics(events, arr)
+            cells.append(f"{late} / {slack:.0f} / {m['mrg_setup_min']:.0f} / {m['end_h']:.1f}")
+        print(f'| {pct}% | ' + ' | '.join(cells) + ' |')
     print('\n## B. 투입 순서 상세 (v2_base8, 대기 짧은 셀 우선)')
     print('| 투입 순서 | 마지막 완료 h | 하루 안 완료 | 셋업 합계 분 | 샤시 셋업 분 | 샤시 부하 % | 차 1대 평균 분 | 투입 대기 | 블로킹 |')
     print('|---|---|---|---|---|---|---|---|---|')
