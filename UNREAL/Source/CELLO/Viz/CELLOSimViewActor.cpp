@@ -1,6 +1,8 @@
 #include "CELLOSimViewActor.h"
 
 #include "Camera/CameraComponent.h"
+#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
 #include "Components/InputComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -77,6 +79,24 @@ ACELLOSimViewActor::~ACELLOSimViewActor() = default;
 void ACELLOSimViewActor::BeginPlay()
 {
 	Super::BeginPlay();
+
+	SetActorLocation(FVector(MapOffset.X, MapOffset.Y, 0.0));
+	if (FParse::Param(FCommandLine::Get(), TEXT("CELLONoMapGeometry")))
+	{
+		bDrawMapGeometry = false;
+	}
+	if (bHideRoof)
+	{
+		for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+		{
+			FVector Origin, Extent;
+			It->GetActorBounds(false, Origin, Extent);
+			if (Origin.Z > 600.0)
+			{
+				It->SetActorHiddenInGame(true);
+			}
+		}
+	}
 
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (Player)
@@ -222,6 +242,10 @@ void ACELLOSimViewActor::BuildMapLayout(const FCELLOSimInput& Input)
 	TSet<FString> Drawn;
 	for (const FCELLOSimEdge& Edge : Input.Edges)
 	{
+		if (!bDrawMapGeometry)
+		{
+			break;
+		}
 		const FString Key = Edge.From < Edge.To ? Edge.From + TEXT("|") + Edge.To : Edge.To + TEXT("|") + Edge.From;
 		if (Drawn.Contains(Key))
 		{
@@ -241,7 +265,17 @@ void ACELLOSimViewActor::BuildMapLayout(const FCELLOSimInput& Input)
 		{
 			CellCenters.Add(Point.CellId, Position);
 			CellBoxes.Add(Point.CellId, AddBox(Position, FVector(1200.0, 800.0, 20.0), IdleColor));
-			AddLabel(Position + FVector(0.0, 520.0, 60.0), Point.CellId, 260.f);
+			if (bDrawMapGeometry)
+			{
+				AddLabel(Position + FVector(0.0, 520.0, 60.0), Point.CellId, 260.f);
+			}
+		}
+		else if (!bDrawMapGeometry)
+		{
+			if (Point.Type == TEXT("INBOUND"))
+			{
+				EntryPos = Position + FVector(0.0, 0.0, 40.0);
+			}
 		}
 		else if (Point.Type == TEXT("WAIT"))
 		{

@@ -31,6 +31,21 @@ public:
 	UPROPERTY(EditAnywhere, Category = "CELLO", meta = (ClampMin = "1"))
 	float Speed = 240.f;
 
+	/**
+	 * 길 표(CSV) 좌표를 레벨 좌표로 옮기는 값(cm). CSV는 입고 지점이 0,0이고,
+	 * 유성 님 레벨(L_Dev_Yuseong_FactoryGrid5)은 입고 구역 중심이 (700, 3140)이다.
+	 */
+	UPROPERTY(EditAnywhere, Category = "CELLO")
+	FVector2D MapOffset = FVector2D(700.0, 3140.0);
+
+	/** 길·대기 칸·교차로를 직접 그린다. 실제 맵 레벨 위에서는 끈다(-CELLONoMapGeometry). */
+	UPROPERTY(EditAnywhere, Category = "CELLO")
+	bool bDrawMapGeometry = true;
+
+	/** 높이 6m 이상의 지붕·천장 구조물을 숨겨 위에서 보이게 한다. */
+	UPROPERTY(EditAnywhere, Category = "CELLO")
+	bool bHideRoof = true;
+
 	/** 시작할 때 전체가 보이는 카메라로 전환 */
 	UPROPERTY(EditAnywhere, Category = "CELLO")
 	bool bUseOverviewCamera = true;
