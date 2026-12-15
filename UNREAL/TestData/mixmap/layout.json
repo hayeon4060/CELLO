@@ -1,0 +1,216 @@
+{
+	"cells": [
+		{
+			"cellId": "TRIM-01",
+			"type": "TRIM"
+		},
+		{
+			"cellId": "TRIM-02",
+			"type": "TRIM"
+		},
+		{
+			"cellId": "TRIM-03",
+			"type": "TRIM"
+		},
+		{
+			"cellId": "MRG-01",
+			"type": "MRG"
+		},
+		{
+			"cellId": "MRG-02",
+			"type": "MRG"
+		},
+		{
+			"cellId": "FLEX-01",
+			"type": "FLEX"
+		},
+		{
+			"cellId": "FLEX-02",
+			"type": "FLEX"
+		},
+		{
+			"cellId": "FLEX-03",
+			"type": "FLEX"
+		},
+		{
+			"cellId": "FINAL-01",
+			"type": "FINAL"
+		},
+		{
+			"cellId": "FINAL-02",
+			"type": "FINAL"
+		},
+		{
+			"cellId": "INSP-01",
+			"type": "INSP"
+		},
+		{
+			"cellId": "INSP-02",
+			"type": "INSP"
+		}
+	],
+	"processFlow": {
+		"A": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"B": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"C": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"D": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"E": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"F": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"G": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"H": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		]
+	},
+	"models": {
+		"A": {
+			"powertrain": "HEV",
+			"workMin": {
+				"TRIM": 30,
+				"MRG": 28,
+				"FLEX": 15,
+				"FINAL": 24,
+				"INSP": 18
+			}
+		},
+		"B": {
+			"powertrain": "EV",
+			"workMin": {
+				"TRIM": 32,
+				"MRG": 32,
+				"FLEX": 16,
+				"FINAL": 22,
+				"INSP": 18
+			}
+		},
+		"C": {
+			"powertrain": "EV",
+			"workMin": {
+				"TRIM": 26,
+				"MRG": 26,
+				"FLEX": 14,
+				"FINAL": 20,
+				"INSP": 16
+			}
+		},
+		"D": {
+			"powertrain": "HEV",
+			"workMin": {
+				"TRIM": 33,
+				"MRG": 29,
+				"FLEX": 17,
+				"FINAL": 26,
+				"INSP": 19
+			}
+		},
+		"E": {
+			"powertrain": "HEV",
+			"workMin": {
+				"TRIM": 34,
+				"MRG": 30,
+				"FLEX": 16,
+				"FINAL": 28,
+				"INSP": 18
+			}
+		},
+		"F": {
+			"powertrain": "EV",
+			"workMin": {
+				"TRIM": 34,
+				"MRG": 36,
+				"FLEX": 18,
+				"FINAL": 24,
+				"INSP": 20
+			}
+		},
+		"G": {
+			"powertrain": "HEV",
+			"workMin": {
+				"TRIM": 27,
+				"MRG": 25,
+				"FLEX": 13,
+				"FINAL": 21,
+				"INSP": 17
+			}
+		},
+		"H": {
+			"powertrain": "EV",
+			"workMin": {
+				"TRIM": 35,
+				"MRG": 31,
+				"FLEX": 20,
+				"FINAL": 25,
+				"INSP": 20
+			}
+		}
+	},
+	"optionAddMin": {
+		"ADAS": {
+			"FLEX": 10,
+			"INSP": 4
+		},
+		"SUNROOF": {
+			"TRIM": 6
+		},
+		"SEAT": {
+			"FINAL": 4
+		}
+	},
+	"setupRules": {
+		"MRG": {
+			"samePowertrain": 5,
+			"otherPowertrain": 10
+		},
+		"FLEX": {
+			"modelChange": 6
+		}
+	},
+	"travelTimeSec": 60,
+	"map": "map_grid5",
+	"agvSpeedCmPerSec": 100
+}
