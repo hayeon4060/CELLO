@@ -212,5 +212,5 @@
 	},
 	"travelTimeSec": 60,
 	"map": "map_grid5",
-	"agvSpeedCmPerSec": 100
+	"agvSpeedCmPerSec": 40
 }
