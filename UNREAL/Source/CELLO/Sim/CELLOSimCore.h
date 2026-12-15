@@ -73,7 +73,8 @@ private:
 	void BeginMove(int32 VehicleIndex, int32 CellIndex);
 	void BeginWork(int32 VehicleIndex);
 	void LeaveCell(int32 VehicleIndex);
-	void AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule = FString(), const FString& Route = FString(), double Distance = 0.0);
+	FCELLOSimEvent& AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule = FString(), const FString& Route = FString(), double Distance = 0.0);
+	FString CellName(int32 CellIndex) const;
 	static FString AgvName(int32 AgvIndex);
 
 	FCELLOSimInput Input;

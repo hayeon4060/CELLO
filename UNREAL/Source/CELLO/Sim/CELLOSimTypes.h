@@ -69,4 +69,10 @@ struct FCELLOSimEvent
 	/** agv.depart, agv.returnStart의 경로(지점 id를 ">"로 이은 것)와 거리(cm) */
 	FString Route;
 	double Distance = 0.0;
+	/** docs/06 §5의 from/to, 셋업 정보. 입고는 "IN". */
+	FString From;
+	FString To;
+	FString FromModel;
+	FString ToModel;
+	double DurationSec = 0.0;
 };

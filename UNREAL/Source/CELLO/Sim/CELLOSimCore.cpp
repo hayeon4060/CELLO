@@ -105,7 +105,9 @@ void FCELLOSimCore::FinishWork()
 			double Distance = 0.0;
 			Agvs[Vehicle.Agv].bReturning = true;
 			Agvs[Vehicle.Agv].FreeSince = Now + MoveTime(Vehicle.Cell, INDEX_NONE, &Route, &Distance);
-			AddEvent(TEXT("agv.returnStart"), nullptr, INDEX_NONE, Vehicle.Agv, FString(), Route, Distance);
+			FCELLOSimEvent& Return = AddEvent(TEXT("agv.returnStart"), nullptr, INDEX_NONE, Vehicle.Agv, FString(), Route, Distance);
+			Return.From = CellName(Vehicle.Cell);
+			Return.To = CellName(INDEX_NONE);
 		}
 		else
 		{
@@ -198,13 +200,17 @@ void FCELLOSimCore::StartWork()
 
 		FVehicle& Vehicle = Vehicles[Next];
 		Cell.Current = Next;
+		const FString PreviousModel = Cell.LastModel;
 		const double Setup = SetupTime(Cell, Cell.LastModel, Vehicle.Order.Model);
 		Cell.LastModel = Vehicle.Order.Model;
 		if (Setup > 0.0)
 		{
 			Vehicle.State = EState::Setup;
 			Vehicle.Time = Now + Setup;
-			AddEvent(TEXT("vehicle.setup"), &Vehicle, CellIndex, Vehicle.Agv);
+			FCELLOSimEvent& SetupEvent = AddEvent(TEXT("vehicle.setup"), &Vehicle, CellIndex, Vehicle.Agv);
+			SetupEvent.FromModel = PreviousModel;
+			SetupEvent.ToModel = Vehicle.Order.Model;
+			SetupEvent.DurationSec = Setup;
 		}
 		else
 		{
@@ -377,7 +383,9 @@ void FCELLOSimCore::BeginMove(int32 VehicleIndex, int32 CellIndex)
 	FString Route;
 	double Distance = 0.0;
 	Vehicle.Time = Now + MoveTime(Vehicle.Cell, CellIndex, &Route, &Distance);
-	AddEvent(TEXT("agv.depart"), &Vehicle, CellIndex, Vehicle.Agv, FString(), Route, Distance);
+	FCELLOSimEvent& Depart = AddEvent(TEXT("agv.depart"), &Vehicle, CellIndex, Vehicle.Agv, FString(), Route, Distance);
+	Depart.From = CellName(Vehicle.Cell);
+	Depart.To = CellName(CellIndex);
 }
 
 void FCELLOSimCore::BeginWork(int32 VehicleIndex)
@@ -438,7 +446,12 @@ double FCELLOSimCore::MoveTime(int32 FromCell, int32 ToCell, FString* OutRoute, 
 	return FMath::CeilToDouble(Seconds / Input.StepSec - KINDA_SMALL_NUMBER) * Input.StepSec;
 }
 
-void FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule, const FString& Route, double Distance)
+FString FCELLOSimCore::CellName(int32 CellIndex) const
+{
+	return CellIndex == INDEX_NONE ? FString(TEXT("IN")) : Cells[CellIndex].Def.CellId;
+}
+
+FCELLOSimEvent& FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule, const FString& Route, double Distance)
 {
 	FCELLOSimEvent& Event = Events.AddDefaulted_GetRef();
 	Event.Time = Now;
@@ -449,6 +462,7 @@ void FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 C
 	Event.Rule = Rule;
 	Event.Route = Route;
 	Event.Distance = Distance;
+	return Event;
 }
 
 FString FCELLOSimCore::AgvName(int32 AgvIndex)

@@ -1,8 +1,10 @@
 // UNREAL/TestData/small/expected.md 와 비교한다.
+#include "Algo/Reverse.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Paths.h"
 #include "../Sim/CELLOSimCore.h"
 #include "../Sim/CELLOSimLoader.h"
+#include "../Sim/CELLOSimExport.h"
 #include "../Sim/CELLOSimRoutes.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -137,6 +139,61 @@ bool FCELLOSimRouteTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("일방통행을 지워도 길 표 자체는 읽힘"), BrokenRoutes.Build(Broken.Points, Broken.Edges, Error));
 	double Distance = 0.0;
 	TestFalse(TEXT("ARR-02에서 나가는 길이 없으면 갈 수 없음"), BrokenRoutes.Find(TEXT("ARR-02"), TEXT("ENTRY"), Distance));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimExportTest, "CELLO.Sim.Export",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FCELLOSimExportTest::RunTest(const FString& Parameters)
+{
+	FCELLOSimInput Input;
+	FString Error;
+	if (!CELLOSimLoader::LoadFromDirectory(FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData/small")), Input, Error))
+	{
+		AddError(Error);
+		return false;
+	}
+	FCELLOSimCore Sim(Input);
+	Sim.RunToEnd();
+
+	// 쓰고 다시 읽으면 같아야 한다.
+	const FString Path = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Sim/export_test.json"));
+	TestTrue(TEXT("파일 쓰기"), CELLOSimExport::Write(Path, TEXT("R-TEST-001"), Sim.GetEvents(), Error));
+	TArray<FCELLOSimEvent> Loaded;
+	TestTrue(TEXT("파일 읽기"), CELLOSimExport::Read(Path, Loaded, Error));
+	TestEqual(TEXT("사건 수"), Loaded.Num(), Sim.GetEvents().Num());
+	TestEqual(TEXT("같은 결과는 차이 없음"), CELLOSimExport::Compare(Sim.GetEvents(), Loaded).Num(), 0);
+
+	// 같은 시각의 사건 순서가 달라도 같은 결과다.
+	TArray<FCELLOSimEvent> Reversed = Loaded;
+	Algo::Reverse(Reversed);
+	TestEqual(TEXT("사건 순서만 다르면 차이 없음"), CELLOSimExport::Compare(Sim.GetEvents(), Reversed).Num(), 0);
+
+	// 시각 하나가 1초 다르면 그 차가 잡혀야 한다.
+	TArray<FCELLOSimEvent> Changed = Loaded;
+	for (FCELLOSimEvent& Event : Changed)
+	{
+		if (Event.Kind == TEXT("vehicle.completed") && Event.VehicleId == TEXT("V-0003"))
+		{
+			Event.Time += 1.0;
+		}
+	}
+	const TArray<FString> Diffs = CELLOSimExport::Compare(Sim.GetEvents(), Changed);
+	TestEqual(TEXT("차이 개수"), Diffs.Num(), 1);
+	TestTrue(TEXT("어느 차인지 알려줌"), Diffs.Num() == 1 && Diffs[0].StartsWith(TEXT("[V-0003]")));
+
+	// 셀을 바꾸면 잡혀야 한다.
+	Changed = Loaded;
+	for (FCELLOSimEvent& Event : Changed)
+	{
+		if (Event.Kind == TEXT("vehicle.cellSelected") && Event.VehicleId == TEXT("V-0002"))
+		{
+			Event.CellId = TEXT("TRIM-99");
+			break;
+		}
+	}
+	TestTrue(TEXT("셀 선택이 달라진 차 발견"), CELLOSimExport::Compare(Sim.GetEvents(), Changed).Num() >= 1);
 	return true;
 }
 
