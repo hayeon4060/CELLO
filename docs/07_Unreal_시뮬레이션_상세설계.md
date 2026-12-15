@@ -60,16 +60,17 @@
 
 ### 5.1 입력: 지점 표와 길 표
 
-맵 담당이 CSV 두 개를 준다. 시나리오 폴더(`UNREAL/TestData/<이름>/`)에 `nodes.csv`, `edges.csv`로 둔다. 단위는 cm, 입고 지점이 0,0이다.
+맵 담당이 CSV 두 개를 준다. 시나리오 폴더(`UNREAL/TestData/<이름>/`)에 `points.csv`, `edges.csv`로 둔다. 단위는 cm, 입고 지점이 0,0이다. 다른 폴더의 표를 쓰려면 `layout.json`의 `"map"`에 `TestData` 아래 폴더 이름을 적는다(예: `"map_grid5"`).
 
 | 파일 | 열 | 설명 |
 |---|---|---|
-| `nodes.csv` | `id, type, cellId, x, y` | `type`: `entry`(입고), `exit`(출고), `arrive`(셀 도착 지점), `bay`(대기 칸), `junction`(교차로) |
+| `points.csv` | `id, type, cellId, x, y` | `type`: `INBOUND`(입고), `OUTBOUND`(출고), `CELL`(셀 도착 지점), `WAIT`(대기 칸), `JUNCTION`(교차로), `LANE`(통로 위 지점), `CHARGER`(충전). 대소문자는 구분하지 않는다 |
 | `edges.csv` | `from, to, distance` | 한 방향 길. 양방향은 두 줄. `distance`는 cm |
 
-- 셀마다 `arrive` 지점이 하나 있고 `cellId`가 `layout.json`의 셀 id와 같아야 한다.
+- 셀마다 `CELL` 지점이 하나 있고 `cellId`가 `layout.json`의 셀 id와 같아야 한다.
 - 시간 계산에는 `distance`를 쓴다. `x, y`는 화면 표시와 검증에 쓴다(직선거리보다 `distance`가 짧으면 불러올 때 오류).
 - 대기 칸은 1차에서 시간 계산에 쓰지 않는다. 화면에서 차를 세우는 자리다.
+- 길 표를 쓰면 `layout.json`에 `agvSpeedCmPerSec`가 꼭 있어야 한다.
 - CSV가 없으면 지금처럼 `layout.json`의 `travelTimeSec`을 쓴다. 기존 `CELLO.Sim.Small`은 그대로 통과해야 한다.
 
 ### 5.2 이동 시간
@@ -86,7 +87,8 @@
 | 복귀 | 마지막 셀 도착 지점 → 입고. 출고를 지나 맨 아래 복귀로로 간다 |
 
 - 차량 완료(`vehicle.completed`)는 지금처럼 마지막 공정 작업이 끝난 때다. **[확인]** 출고까지 이동을 완료 시각에 넣을지는 팀 결정.
-- 도달할 수 없는 지점 쌍이 있으면 불러올 때 오류로 멈춘다(어느 셀 쌍인지 메시지에 포함).
+- 입고 → 셀, 셀 → 셀, 셀 → 입고 중 갈 수 없는 쌍이 있으면 불러올 때 오류로 멈춘다(어느 셀 쌍인지 메시지에 포함).
+- 지점의 `INBOUND`는 첫 번째 것을 입고로 쓴다.
 
 ### 5.3 규칙에 미치는 영향
 
@@ -109,9 +111,9 @@
 
 ### 5.6 검증
 
-1. 4지점 작은 길(입고 → 교차로 → 셀 2개, 일방통행 한 줄 포함)을 `TestData/route`에 만들고, 최단 경로와 이동 시간을 손으로 계산해 `expected.md`에 적는다.
-2. 자동 테스트 `CELLO.Sim.Route`: 경로 지점 순서, 거리, 올림한 이동 시간, 도달 불가 오류.
-3. 기존 `CELLO.Sim.Small` 그대로 통과(CSV 없는 경우의 호환).
+1. 4지점 작은 길(입고 → 교차로 → 셀 2개, 일방통행 두 줄 포함)을 `TestData/route`에 만들고, 최단 경로와 이동 시간을 손으로 계산해 `expected.md`에 적는다. (구현 완료)
+2. 자동 테스트 `CELLO.Sim.Route`: 경로 지점 순서, 거리, 올림한 이동 시간, 도달 불가. (구현 완료)
+3. 기존 `CELLO.Sim.Small` 그대로 통과(CSV 없는 경우의 호환). (확인 완료)
 4. `grid` 시나리오는 유성 님 CSV로 바꿔 돌려 보고, 차 8대가 모두 끝나는지와 `nearest`가 셀 id 순과 다른 선택을 하는지 본다.
 
 ## 6. 구현 순서
