@@ -1,10 +1,12 @@
 #include "CELLOSimLoader.h"
 
 #include "Dom/JsonObject.h"
+#include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "CELLOSimRoutes.h"
 
 namespace
 {
@@ -19,6 +21,111 @@ namespace
 			return nullptr;
 		}
 		return Object;
+	}
+
+	bool ReadCsv(const FString& Path, TArray<TArray<FString>>& OutRows, FString& OutError)
+	{
+		FString Text;
+		if (!FFileHelper::LoadFileToString(Text, *Path))
+		{
+			OutError = FString::Printf(TEXT("CSV를 읽을 수 없습니다: %s"), *Path);
+			return false;
+		}
+		TArray<FString> Lines;
+		Text.ParseIntoArrayLines(Lines);
+		// 첫 줄은 머리글이다.
+		for (int32 Index = 1; Index < Lines.Num(); ++Index)
+		{
+			if (Lines[Index].TrimStartAndEnd().IsEmpty())
+			{
+				continue;
+			}
+			TArray<FString>& Row = OutRows.AddDefaulted_GetRef();
+			Lines[Index].ParseIntoArray(Row, TEXT(","), false);
+			for (FString& Cell : Row)
+			{
+				Cell.TrimStartAndEndInline();
+			}
+		}
+		return true;
+	}
+
+	bool LoadMap(const FString& Directory, FCELLOSimInput& Input, FString& OutError)
+	{
+		TArray<TArray<FString>> PointRows, EdgeRows;
+		if (!ReadCsv(FPaths::Combine(Directory, TEXT("points.csv")), PointRows, OutError)
+			|| !ReadCsv(FPaths::Combine(Directory, TEXT("edges.csv")), EdgeRows, OutError))
+		{
+			return false;
+		}
+		for (const TArray<FString>& Row : PointRows)
+		{
+			if (Row.Num() < 5)
+			{
+				OutError = TEXT("points.csv는 id,type,cellId,x,y 5열이어야 합니다");
+				return false;
+			}
+			Input.Points.Add({ Row[0], Row[1].ToUpper(), Row[2], FCString::Atod(*Row[3]), FCString::Atod(*Row[4]) });
+		}
+		for (const TArray<FString>& Row : EdgeRows)
+		{
+			if (Row.Num() < 3)
+			{
+				OutError = TEXT("edges.csv는 from,to,distance 3열이어야 합니다");
+				return false;
+			}
+			Input.Edges.Add({ Row[0], Row[1], FCString::Atod(*Row[2]) });
+		}
+
+		FCELLOSimRoutes Routes;
+		if (!Routes.Build(Input.Points, Input.Edges, OutError))
+		{
+			return false;
+		}
+
+		FString Entry;
+		TMap<FString, FString> CellPoint;
+		for (const FCELLOSimPoint& Point : Input.Points)
+		{
+			if (Point.Type == TEXT("INBOUND") && Entry.IsEmpty())
+			{
+				Entry = Point.Id;
+			}
+			else if (Point.Type == TEXT("CELL"))
+			{
+				CellPoint.Add(Point.CellId, Point.Id);
+			}
+		}
+		if (Entry.IsEmpty())
+		{
+			OutError = TEXT("points.csv에 INBOUND 지점이 없습니다");
+			return false;
+		}
+		// 입고 → 셀, 셀 → 셀, 셀 → 입고가 모두 이어져 있어야 한다.
+		double Distance = 0.0;
+		for (const FCELLOSimCellDef& Def : Input.Cells)
+		{
+			const FString* Point = CellPoint.Find(Def.CellId);
+			if (!Point)
+			{
+				OutError = FString::Printf(TEXT("셀 %s의 CELL 지점이 points.csv에 없습니다"), *Def.CellId);
+				return false;
+			}
+			if (!Routes.Find(Entry, *Point, Distance) || !Routes.Find(*Point, Entry, Distance))
+			{
+				OutError = FString::Printf(TEXT("입고와 셀 %s 사이에 길이 없습니다"), *Def.CellId);
+				return false;
+			}
+			for (const FCELLOSimCellDef& Other : Input.Cells)
+			{
+				if (!Routes.Find(*Point, CellPoint.FindRef(Other.CellId), Distance))
+				{
+					OutError = FString::Printf(TEXT("셀 %s에서 셀 %s로 가는 길이 없습니다"), *Def.CellId, *Other.CellId);
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	void ReadNumberMap(const FJsonObject& Root, const TCHAR* Field, TMap<FString, double>& Out)
@@ -79,6 +186,28 @@ bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput&
 	ReadNumberMap(*Layout, TEXT("workTimeSec"), OutInput.WorkTimeSec);
 	ReadNumberMap(*Layout, TEXT("setupTimeSec"), OutInput.SetupTimeSec);
 	OutInput.TravelTimeSec = Layout->GetNumberField(TEXT("travelTimeSec"));
+
+	// layout.json의 "map"에 TestData 아래 폴더 이름을 적으면 그 폴더의 points.csv, edges.csv를 쓴다.
+	// 없으면 시나리오 폴더에 points.csv가 있을 때만 쓴다.
+	FString MapName;
+	FString MapDirectory = Directory;
+	if (Layout->TryGetStringField(TEXT("map"), MapName))
+	{
+		MapDirectory = FPaths::Combine(FPaths::GetPath(Directory), MapName);
+	}
+	if (IFileManager::Get().FileExists(*FPaths::Combine(MapDirectory, TEXT("points.csv"))))
+	{
+		OutInput.AgvSpeedCmPerSec = Layout->GetNumberField(TEXT("agvSpeedCmPerSec"));
+		if (OutInput.AgvSpeedCmPerSec <= 0.0)
+		{
+			OutError = TEXT("agvSpeedCmPerSec는 0보다 커야 합니다");
+			return false;
+		}
+		if (!LoadMap(MapDirectory, OutInput, OutError))
+		{
+			return false;
+		}
+	}
 
 	if (OutInput.StepSec <= 0.0 || OutInput.AgvCount <= 0 || OutInput.Vehicles.IsEmpty())
 	{

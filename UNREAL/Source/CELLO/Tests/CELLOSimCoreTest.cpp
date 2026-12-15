@@ -3,6 +3,7 @@
 #include "Misc/Paths.h"
 #include "../Sim/CELLOSimCore.h"
 #include "../Sim/CELLOSimLoader.h"
+#include "../Sim/CELLOSimRoutes.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -62,6 +63,80 @@ bool FCELLOSimSmallTest::RunTest(const FString& Parameters)
 	FCELLOSimCore Again(Input);
 	Again.RunToEnd();
 	TestEqual(TEXT("같은 입력이면 같은 사건 수"), Again.GetEvents().Num(), Sim.GetEvents().Num());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimRouteTest, "CELLO.Sim.Route",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+// UNREAL/TestData/route/expected.md 와 비교한다.
+bool FCELLOSimRouteTest::RunTest(const FString& Parameters)
+{
+	FCELLOSimInput Input;
+	FString Error;
+	if (!CELLOSimLoader::LoadFromDirectory(FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData/route")), Input, Error))
+	{
+		AddError(Error);
+		return false;
+	}
+
+	FCELLOSimRoutes Routes;
+	TestTrue(TEXT("길 표 읽기"), Routes.Build(Input.Points, Input.Edges, Error));
+
+	auto Check = [this, &Routes](const TCHAR* From, const TCHAR* To, double ExpectedDistance, const TCHAR* ExpectedPath)
+	{
+		double Distance = 0.0;
+		TArray<FString> Path;
+		TestTrue(*FString::Printf(TEXT("%s -> %s 경로 있음"), From, To), Routes.Find(From, To, Distance, &Path));
+		TestEqual(*FString::Printf(TEXT("%s -> %s 거리"), From, To), Distance, ExpectedDistance);
+		TestEqual(*FString::Printf(TEXT("%s -> %s 경로"), From, To), FString::Join(Path, TEXT(">")), FString(ExpectedPath));
+	};
+	Check(TEXT("ENTRY"), TEXT("ARR-01"), 1500.0, TEXT("ENTRY>J1>ARR-01"));
+	Check(TEXT("ENTRY"), TEXT("ARR-02"), 2200.0, TEXT("ENTRY>ARR-02"));
+	Check(TEXT("ARR-01"), TEXT("ENTRY"), 1500.0, TEXT("ARR-01>J1>ENTRY"));
+	Check(TEXT("ARR-02"), TEXT("ENTRY"), 2500.0, TEXT("ARR-02>J1>ENTRY"));
+	Check(TEXT("ARR-01"), TEXT("ARR-02"), 2000.0, TEXT("ARR-01>J1>ARR-02"));
+
+	double Unused = 0.0;
+	TestFalse(TEXT("없는 지점은 갈 수 없음"), Routes.Find(TEXT("ENTRY"), TEXT("NOWHERE"), Unused));
+
+	FCELLOSimCore Sim(Input);
+	TestTrue(TEXT("모든 차 완료"), Sim.RunToEnd());
+
+	auto At = [&Sim](const TCHAR* Kind, const TCHAR* Key, bool bAgv)
+	{
+		for (const FCELLOSimEvent& Event : Sim.GetEvents())
+		{
+			if (Event.Kind == Kind && (bAgv ? Event.AgvId : Event.VehicleId) == Key)
+			{
+				return Event.Time;
+			}
+		}
+		return -1.0;
+	};
+	TestEqual(TEXT("V-0001 도착"), At(TEXT("agv.arrive"), TEXT("V-0001"), false), 10.0);
+	TestEqual(TEXT("V-0001 완료"), At(TEXT("vehicle.completed"), TEXT("V-0001"), false), 110.0);
+	TestEqual(TEXT("V-0002 도착"), At(TEXT("agv.arrive"), TEXT("V-0002"), false), 15.0);
+	TestEqual(TEXT("V-0002 완료"), At(TEXT("vehicle.completed"), TEXT("V-0002"), false), 210.0);
+	TestEqual(TEXT("AGV-01 복귀"), At(TEXT("agv.returnEnd"), TEXT("AGV-01"), true), 120.0);
+	TestEqual(TEXT("AGV-02 복귀"), At(TEXT("agv.returnEnd"), TEXT("AGV-02"), true), 220.0);
+
+	for (const FCELLOSimEvent& Event : Sim.GetEvents())
+	{
+		if (Event.Kind == TEXT("agv.depart") && Event.VehicleId == TEXT("V-0001"))
+		{
+			TestEqual(TEXT("V-0001 경로"), Event.Route, FString(TEXT("ENTRY>J1>ARR-01")));
+			TestEqual(TEXT("V-0001 거리"), Event.Distance, 1500.0);
+		}
+	}
+
+	// 갈 수 없는 길이 있으면 불러올 때 막는다.
+	FCELLOSimInput Broken = Input;
+	Broken.Edges.RemoveAll([](const FCELLOSimEdge& Edge) { return Edge.From == TEXT("ARR-02"); });
+	FCELLOSimRoutes BrokenRoutes;
+	TestTrue(TEXT("일방통행을 지워도 길 표 자체는 읽힘"), BrokenRoutes.Build(Broken.Points, Broken.Edges, Error));
+	double Distance = 0.0;
+	TestFalse(TEXT("ARR-02에서 나가는 길이 없으면 갈 수 없음"), BrokenRoutes.Find(TEXT("ARR-02"), TEXT("ENTRY"), Distance));
 	return true;
 }
 

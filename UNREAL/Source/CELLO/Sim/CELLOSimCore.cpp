@@ -15,6 +15,24 @@ FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput)
 	}
 	Cells.StableSort([](const FCell& A, const FCell& B) { return A.Def.CellId < B.Def.CellId; });
 	Agvs.SetNum(Input.AgvCount);
+
+	// 길 표가 있으면 입고와 셀 도착 지점을 찾아 둔다. 검증은 로더가 한다.
+	if (!Input.Points.IsEmpty())
+	{
+		FString Error;
+		verify(Routes.Build(Input.Points, Input.Edges, Error));
+		for (const FCELLOSimPoint& Point : Input.Points)
+		{
+			if (Point.Type == TEXT("INBOUND") && EntryPoint.IsEmpty())
+			{
+				EntryPoint = Point.Id;
+			}
+			else if (Point.Type == TEXT("CELL"))
+			{
+				CellPoint.Add(Point.CellId, Point.Id);
+			}
+		}
+	}
 }
 
 void FCELLOSimCore::Step()
@@ -83,9 +101,11 @@ void FCELLOSimCore::FinishWork()
 			AddEvent(TEXT("vehicle.completed"), &Vehicle, INDEX_NONE, Vehicle.Agv);
 			LeaveCell(Index);
 			Vehicle.State = EState::Done;
+			FString Route;
+			double Distance = 0.0;
 			Agvs[Vehicle.Agv].bReturning = true;
-			Agvs[Vehicle.Agv].FreeSince = Now + Input.TravelTimeSec;
-			AddEvent(TEXT("agv.returnStart"), nullptr, INDEX_NONE, Vehicle.Agv);
+			Agvs[Vehicle.Agv].FreeSince = Now + MoveTime(Vehicle.Cell, INDEX_NONE, &Route, &Distance);
+			AddEvent(TEXT("agv.returnStart"), nullptr, INDEX_NONE, Vehicle.Agv, FString(), Route, Distance);
 		}
 		else
 		{
@@ -250,8 +270,9 @@ int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule) const
 		{
 			return ExpectedWait(Cell, Vehicle.Order.Model);
 		}
-		// nearest: 1차는 이동 시간이 모두 같아 구별하지 않는다.
-		return 0.0;
+		// nearest: 지금 있는 지점(입고 또는 셀)에서 셀 도착 지점까지의 최단 거리.
+		// 길 표가 없으면 모든 셀이 같아 구별하지 않는다.
+		return RouteDistance(Vehicle.Cell, static_cast<int32>(&Cell - Cells.GetData()));
 	};
 
 	int32 Best = INDEX_NONE;
@@ -353,8 +374,10 @@ void FCELLOSimCore::BeginMove(int32 VehicleIndex, int32 CellIndex)
 	Cells[CellIndex].Reserved.Add(VehicleIndex);
 	Vehicle.State = EState::Moving;
 	Vehicle.Target = CellIndex;
-	Vehicle.Time = Now + Input.TravelTimeSec;
-	AddEvent(TEXT("agv.depart"), &Vehicle, CellIndex, Vehicle.Agv);
+	FString Route;
+	double Distance = 0.0;
+	Vehicle.Time = Now + MoveTime(Vehicle.Cell, CellIndex, &Route, &Distance);
+	AddEvent(TEXT("agv.depart"), &Vehicle, CellIndex, Vehicle.Agv, FString(), Route, Distance);
 }
 
 void FCELLOSimCore::BeginWork(int32 VehicleIndex)
@@ -378,7 +401,44 @@ void FCELLOSimCore::LeaveCell(int32 VehicleIndex)
 	Cells[Vehicle.Cell].Current = INDEX_NONE;
 }
 
-void FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule)
+FString FCELLOSimCore::PointOf(int32 CellIndex) const
+{
+	return CellIndex == INDEX_NONE ? EntryPoint : CellPoint.FindRef(Cells[CellIndex].Def.CellId);
+}
+
+double FCELLOSimCore::RouteDistance(int32 FromCell, int32 ToCell) const
+{
+	double Distance = 0.0;
+	if (Input.Points.IsEmpty() || !Routes.Find(PointOf(FromCell), PointOf(ToCell), Distance))
+	{
+		return 0.0;
+	}
+	return Distance;
+}
+
+double FCELLOSimCore::MoveTime(int32 FromCell, int32 ToCell, FString* OutRoute, double* OutDistance) const
+{
+	if (Input.Points.IsEmpty())
+	{
+		return Input.TravelTimeSec;
+	}
+	double Distance = 0.0;
+	TArray<FString> Path;
+	verify(Routes.Find(PointOf(FromCell), PointOf(ToCell), Distance, &Path));
+	if (OutRoute)
+	{
+		*OutRoute = FString::Join(Path, TEXT(">"));
+	}
+	if (OutDistance)
+	{
+		*OutDistance = Distance;
+	}
+	// 이동 시간은 StepSec의 배수로 올린다.
+	const double Seconds = Distance / Input.AgvSpeedCmPerSec;
+	return FMath::CeilToDouble(Seconds / Input.StepSec - KINDA_SMALL_NUMBER) * Input.StepSec;
+}
+
+void FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule, const FString& Route, double Distance)
 {
 	FCELLOSimEvent& Event = Events.AddDefaulted_GetRef();
 	Event.Time = Now;
@@ -387,6 +447,8 @@ void FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 C
 	Event.CellId = CellIndex != INDEX_NONE ? Cells[CellIndex].Def.CellId : FString();
 	Event.AgvId = AgvIndex != INDEX_NONE ? AgvName(AgvIndex) : FString();
 	Event.Rule = Rule;
+	Event.Route = Route;
+	Event.Distance = Distance;
 }
 
 FString FCELLOSimCore::AgvName(int32 AgvIndex)

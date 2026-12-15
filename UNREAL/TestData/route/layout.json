@@ -1,0 +1,25 @@
+{
+	"cells": [
+		{
+			"cellId": "TRIM-01",
+			"type": "TRIM"
+		},
+		{
+			"cellId": "TRIM-02",
+			"type": "TRIM"
+		}
+	],
+	"processFlow": {
+		"M01": [
+			"TRIM"
+		]
+	},
+	"workTimeSec": {
+		"TRIM": 100
+	},
+	"setupTimeSec": {
+		"TRIM": 0
+	},
+	"travelTimeSec": 60,
+	"agvSpeedCmPerSec": 150
+}

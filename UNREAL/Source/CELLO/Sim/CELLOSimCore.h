@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Math/RandomStream.h"
 #include "CELLOSimTypes.h"
+#include "CELLOSimRoutes.h"
 
 class FCELLOSimCore
 {
@@ -65,10 +66,14 @@ private:
 	double SetupTime(const FCell& Cell, const FString& FromModel, const FString& ToModel) const;
 	bool HasRoom(int32 CellIndex) const;
 	int32 FindFreeAgv() const;
+	/** 셀 FromCell(INDEX_NONE이면 입고)에서 ToCell(INDEX_NONE이면 입고)까지. 길 표가 없으면 고정 이동 시간. */
+	double MoveTime(int32 FromCell, int32 ToCell, FString* OutRoute = nullptr, double* OutDistance = nullptr) const;
+	double RouteDistance(int32 FromCell, int32 ToCell) const;
+	FString PointOf(int32 CellIndex) const;
 	void BeginMove(int32 VehicleIndex, int32 CellIndex);
 	void BeginWork(int32 VehicleIndex);
 	void LeaveCell(int32 VehicleIndex);
-	void AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule = FString());
+	void AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule = FString(), const FString& Route = FString(), double Distance = 0.0);
 	static FString AgvName(int32 AgvIndex);
 
 	FCELLOSimInput Input;
@@ -77,5 +82,8 @@ private:
 	TArray<FAgv> Agvs;
 	TArray<FCELLOSimEvent> Events;
 	FRandomStream Random;
+	FCELLOSimRoutes Routes;
+	FString EntryPoint;
+	TMap<FString, FString> CellPoint;
 	double Now = 0.0;
 };

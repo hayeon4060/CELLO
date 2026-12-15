@@ -1,0 +1,30 @@
+{
+	"runId": "R-ROUTE-001",
+	"scheduleId": "S-ROUTE-001",
+	"seed": 1,
+	"stepSec": 1,
+	"agvCount": 2,
+	"variation": {
+		"workTimePct": 0
+	},
+	"cellRules": [
+		"nearest"
+	],
+	"bufferSize": {
+		"TRIM": 1
+	},
+	"vehicles": [
+		{
+			"vehicleId": "V-0001",
+			"model": "M01",
+			"releaseSeq": 1,
+			"releaseAt": 0
+		},
+		{
+			"vehicleId": "V-0002",
+			"model": "M01",
+			"releaseSeq": 2,
+			"releaseAt": 5
+		}
+	]
+}
