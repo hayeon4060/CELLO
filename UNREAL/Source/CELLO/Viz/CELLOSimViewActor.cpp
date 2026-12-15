@@ -18,10 +18,17 @@
 
 namespace
 {
-	constexpr double CellPitch = 1400.0;
-	constexpr double RowOffset = 1000.0;
-	constexpr double WaitOffset = 450.0;
-	const FVector EntryPoint(-CellPitch, 0.0, 40.0);
+	// 열 간격 23m × 5열, 행 간격 22m × 3행. 카메라에서 -Y가 위쪽이다.
+	constexpr double ColumnPitch = 2300.0;
+	constexpr double RowPitch = 2200.0;
+	constexpr double UpperAisle = -1100.0;
+	constexpr double LowerAisle = 1100.0;
+	constexpr double ReturnLane = 3300.0;
+	/** 통로에서 셀로 꺾는 지점(열 중심 기준) */
+	constexpr double BranchOffset = -1000.0;
+	constexpr double BayDepth = 750.0;
+	constexpr double BayPitch = 600.0;
+	const FVector EntryPoint(-1900.0, UpperAisle, 40.0);
 
 	const FLinearColor IdleColor(0.25f, 0.25f, 0.28f);
 	const FLinearColor SetupColor(0.9f, 0.6f, 0.05f);
@@ -41,7 +48,7 @@ ACELLOSimViewActor::ACELLOSimViewActor()
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("OverviewCamera"));
 	Camera->SetupAttachment(RootComponent);
-	Camera->SetRelativeLocationAndRotation(FVector(2600.0, 4200.0, 5000.0), FRotator(-50.0, -90.0, 0.0));
+	Camera->SetRelativeLocationAndRotation(FVector(3900.0, 5800.0, 9000.0), FRotator(-60.0, -90.0, 0.0));
 	Camera->SetFieldOfView(70.f);
 }
 
@@ -88,7 +95,8 @@ bool ACELLOSimViewActor::Restart()
 	}
 	Spawned.Reset();
 	CellCenters.Reset();
-	CellSide.Reset();
+	CellAisle.Reset();
+	Bays.Reset();
 	CellBoxes.Reset();
 	Agvs.Reset();
 	CarModels.Reset();
@@ -112,22 +120,44 @@ bool ACELLOSimViewActor::Restart()
 	VehicleCount = Input.Vehicles.Num();
 	TravelTime = Input.TravelTimeSec;
 
-	// 공정 종류가 열, 같은 종류의 두 번째 셀은 통로 건너편.
+	// 공정 종류가 열. 셀 3개면 위·가운데·아래, 2개면 위·아래(가운데는 리페어·증설 자리).
 	const TArray<FString> Types = { TEXT("TRIM"), TEXT("MRG"), TEXT("FLEX"), TEXT("FINAL"), TEXT("INSP") };
+	TMap<FString, int32> Total;
+	for (const FCELLOSimCellDef& Def : Input.Cells)
+	{
+		++Total.FindOrAdd(Def.Type);
+	}
 	TMap<FString, int32> Count;
 	for (const FCELLOSimCellDef& Def : Input.Cells)
 	{
 		const int32 Column = FMath::Max(Types.Find(Def.Type), 0);
 		const int32 Order = Count.FindOrAdd(Def.Type)++;
-		const double Side = Order % 2 == 0 ? -1.0 : 1.0;
-		const FVector Center((Column + (Order / 2) * 0.5) * CellPitch, Side * RowOffset, 0.0);
+		const int32 Row = Total.FindRef(Def.Type) == 2 ? Order * 2 : Order;
+		const FVector Center(Column * ColumnPitch, (Row - 1) * RowPitch, 0.0);
+		const double Aisle = Row == 2 ? LowerAisle : UpperAisle;
 		CellCenters.Add(Def.CellId, Center);
-		CellSide.Add(Def.CellId, Side);
-		CellBoxes.Add(Def.CellId, AddBox(Center, FVector(1100.0, 700.0, 20.0), IdleColor));
-		AddLabel(Center + FVector(0.0, Side * 500.0, 60.0), Def.CellId, 150.f);
+		CellAisle.Add(Def.CellId, Aisle);
+		Bays.Add(Def.CellId).SetNum(3);
+		CellBoxes.Add(Def.CellId, AddBox(Center, FVector(1200.0, 800.0, 20.0), IdleColor));
+		AddLabel(Center + FVector(0.0, Aisle > Center.Y ? -300.0 : 300.0, 60.0), Def.CellId, 170.f);
+
+		const double BayY = Center.Y + (Aisle > Center.Y ? BayDepth : -BayDepth);
+		for (int32 Bay = 0; Bay < 3; ++Bay)
+		{
+			AddBox(FVector(Center.X + (Bay - 1) * BayPitch, BayY, -5.0), FVector(540.0, 260.0, 10.0), FLinearColor(0.12f, 0.16f, 0.3f));
+		}
 	}
-	AddBox(FVector(1.75 * CellPitch, 0.0, -20.0), FVector(7.0 * CellPitch, 600.0, 10.0), FLinearColor(0.08f, 0.08f, 0.08f));
-	AddLabel(EntryPoint + FVector(-300.0, 0.0, 60.0), TEXT("IN"), 180.f);
+
+	const double MiddleX = 2.0 * ColumnPitch;
+	for (const double Y : { UpperAisle, LowerAisle, ReturnLane })
+	{
+		AddBox(FVector(MiddleX, Y, -20.0), FVector(5.0 * ColumnPitch + 1000.0, 320.0, 10.0), FLinearColor(0.08f, 0.08f, 0.08f));
+	}
+	for (int32 Column = 0; Column < Types.Num(); ++Column)
+	{
+		AddBox(FVector(Column * ColumnPitch + BranchOffset, 0.0, -22.0), FVector(260.0, 2.0 * RowPitch, 8.0), FLinearColor(0.05f, 0.05f, 0.05f));
+	}
+	AddLabel(EntryPoint + FVector(0.0, -300.0, 60.0), TEXT("IN"), 220.f);
 
 	Sim = MakeUnique<FCELLOSimCore>(Input);
 	return true;
@@ -168,8 +198,7 @@ void ACELLOSimViewActor::ApplyEvents()
 	{
 		const FCELLOSimEvent& Event = Events[NextEvent];
 		const FVector* Center = CellCenters.Find(Event.CellId);
-		const double Side = CellSide.FindRef(Event.CellId);
-
+	
 		if (Event.Kind == TEXT("vehicle.released"))
 		{
 			FAgvView& Agv = FindOrAddAgv(Event.AgvId);
@@ -182,13 +211,12 @@ void ACELLOSimViewActor::ApplyEvents()
 		}
 		else if (Event.Kind == TEXT("agv.depart") && Center)
 		{
-			// 도착 지점은 셀 앞 대기 칸. 뒤에 온 차는 옆으로 세운다.
-			const int32 AgvNumber = FCString::Atoi(*Event.AgvId.Right(2));
-			const FVector Wait = *Center + FVector((AgvNumber % 2 == 0 ? 250.0 : -250.0), -Side * WaitOffset, 40.0);
-			MoveAgv(FindOrAddAgv(Event.AgvId), Wait, Event.Time, TravelTime);
+			FreeBay(Event.AgvId);
+			MoveAgv(FindOrAddAgv(Event.AgvId), TakeBay(Event.CellId, Event.AgvId), Event.Time, TravelTime);
 		}
 		else if ((Event.Kind == TEXT("vehicle.setup") || Event.Kind == TEXT("vehicle.cellIn")) && Center)
 		{
+			FreeBay(Event.AgvId);
 			MoveAgv(FindOrAddAgv(Event.AgvId), *Center + FVector(0.0, 0.0, 40.0), Event.Time, 5.0);
 			SetColor(CellBoxes.FindRef(Event.CellId), Event.Kind == TEXT("vehicle.setup") ? SetupColor : WorkColor);
 		}
@@ -221,17 +249,87 @@ void ACELLOSimViewActor::ApplyEvents()
 void ACELLOSimViewActor::MoveAgv(FAgvView& Agv, const FVector& Target, double Start, double Duration)
 {
 	const FVector From = Agv.Body->GetRelativeLocation();
-	Agv.Path.Reset();
-	Agv.Path.Add(From);
-	// 통로를 따라 간다.
-	if (Duration > 5.0)
-	{
-		Agv.Path.Add(FVector(From.X, 0.0, From.Z));
-		Agv.Path.Add(FVector(Target.X, 0.0, Target.Z));
-	}
-	Agv.Path.Add(Target);
+	Agv.Path = Duration > 5.0 ? RouteTo(From, Target) : TArray<FVector>{ From, Target };
 	Agv.PathStart = Start;
 	Agv.PathDuration = Duration;
+}
+
+TArray<FVector> ACELLOSimViewActor::RouteTo(const FVector& From, const FVector& Target) const
+{
+	// 가로 통로는 동쪽 일방통행, 빈 AGV는 맨 아래 복귀로로 입고에 돌아온다.
+	auto AisleAt = [this](const FVector& Point) -> double
+	{
+		for (const TPair<FString, FVector>& Pair : CellCenters)
+		{
+			if (FMath::Abs(Point.X - Pair.Value.X) <= BayPitch + 1.0 && FMath::Abs(Point.Y - Pair.Value.Y) <= BayDepth + 1.0)
+			{
+				return CellAisle.FindRef(Pair.Key);
+			}
+		}
+		return UpperAisle;
+	};
+	auto Branch = [](double X)
+	{
+		return FMath::RoundToDouble(X / ColumnPitch) * ColumnPitch + BranchOffset;
+	};
+
+	const double FromAisle = AisleAt(From);
+	TArray<FVector> Path = { From };
+	const bool bFromEntry = From.X < BranchOffset;
+	if (!bFromEntry)
+	{
+		Path.Add(FVector(From.X, FromAisle, From.Z));
+	}
+
+	if (Target.Equals(EntryPoint, 1.0))
+	{
+		// 다음 열 앞의 세로 통로로 내려가 복귀로를 탄다.
+		const double Down = Branch(From.X) + ColumnPitch;
+		Path.Add(FVector(Down, FromAisle, From.Z));
+		Path.Add(FVector(Down, ReturnLane, From.Z));
+		Path.Add(FVector(EntryPoint.X, ReturnLane, From.Z));
+	}
+	else
+	{
+		const double ToAisle = AisleAt(Target);
+		const double Turn = Branch(Target.X);
+		Path.Add(FVector(Turn, FromAisle, From.Z));
+		Path.Add(FVector(Turn, ToAisle, Target.Z));
+		Path.Add(FVector(Target.X, ToAisle, Target.Z));
+	}
+	Path.Add(Target);
+	return Path;
+}
+
+FVector ACELLOSimViewActor::TakeBay(const FString& CellId, const FString& AgvId)
+{
+	const FVector Center = CellCenters.FindRef(CellId);
+	const double BayY = Center.Y + (CellAisle.FindRef(CellId) > Center.Y ? BayDepth : -BayDepth);
+	TArray<FString>& BaySlots = Bays.FindChecked(CellId);
+	// 동쪽 칸부터 채운다. 자리가 없으면(작업 위치만 있는 버퍼 0) 가운데로 표시한다.
+	for (int32 Bay = BaySlots.Num() - 1; Bay >= 0; --Bay)
+	{
+		if (BaySlots[Bay].IsEmpty())
+		{
+			BaySlots[Bay] = AgvId;
+			return FVector(Center.X + (Bay - 1) * BayPitch, BayY, 40.0);
+		}
+	}
+	return FVector(Center.X, BayY, 40.0);
+}
+
+void ACELLOSimViewActor::FreeBay(const FString& AgvId)
+{
+	for (TPair<FString, TArray<FString>>& Pair : Bays)
+	{
+		for (FString& Slot : Pair.Value)
+		{
+			if (Slot == AgvId)
+			{
+				Slot.Reset();
+			}
+		}
+	}
 }
 
 void ACELLOSimViewActor::UpdateAgvs(double Time)

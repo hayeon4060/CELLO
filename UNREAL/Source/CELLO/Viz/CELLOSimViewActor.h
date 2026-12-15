@@ -1,5 +1,5 @@
 // 시뮬레이션 코어의 사건 기록을 읽어 상자 모양으로 보여준다. 계산은 하지 않는다.
-// 좌표는 유성 님 맵 좌표를 받기 전의 임시값(셀 간격 14m)이다.
+// 배치는 공정별 5열 격자(최유성 님 제안)를 글 설명으로 옮긴 임시값이다. 좌표표를 받으면 교체한다.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -25,7 +25,7 @@ public:
 
 	/** TestData 아래의 시나리오 폴더 이름 */
 	UPROPERTY(EditAnywhere, Category = "CELLO")
-	FString Scenario = TEXT("small");
+	FString Scenario = TEXT("grid");
 
 	/** 실제 1초에 흐르는 시뮬레이션 초 */
 	UPROPERTY(EditAnywhere, Category = "CELLO", meta = (ClampMin = "1"))
@@ -48,6 +48,9 @@ private:
 
 	bool Restart();
 	void ApplyEvents();
+	TArray<FVector> RouteTo(const FVector& From, const FVector& Target) const;
+	FVector TakeBay(const FString& CellId, const FString& AgvId);
+	void FreeBay(const FString& AgvId);
 	void MoveAgv(FAgvView& Agv, const FVector& Target, double Start, double Duration);
 	void UpdateAgvs(double Time);
 	FAgvView& FindOrAddAgv(const FString& AgvId);
@@ -69,7 +72,10 @@ private:
 
 	TUniquePtr<FCELLOSimCore> Sim;
 	TMap<FString, FVector> CellCenters;
-	TMap<FString, double> CellSide;
+	/** 셀 입구 통로의 Y */
+	TMap<FString, double> CellAisle;
+	/** 셀마다 대기 칸 3개를 쓰고 있는 AGV */
+	TMap<FString, TArray<FString>> Bays;
 	TMap<FString, TObjectPtr<UStaticMeshComponent>> CellBoxes;
 	TMap<FString, FAgvView> Agvs;
 	TMap<FString, FString> CarModels;
