@@ -1,0 +1,139 @@
+package cello.plan;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** 시나리오 폴더(workorder.json, layout.json, 선택: points.csv·edges.csv)를 읽은 입력. */
+final class Scenario {
+    static final class VehicleOrder {
+        String id;
+        String model;
+        int seq;
+        double releaseAt;
+    }
+
+    static final class CellDef {
+        String id;
+        String type;
+    }
+
+    String runId;
+    double stepSec;
+    int agvCount;
+    List<String> cellRules = new ArrayList<>();
+    Map<String, Integer> bufferSize = new HashMap<>();
+    List<VehicleOrder> vehicles = new ArrayList<>();
+    List<CellDef> cells = new ArrayList<>();
+    Map<String, List<String>> processFlow = new HashMap<>();
+    Map<String, Double> workTime = new HashMap<>();
+    Map<String, Double> setupTime = new HashMap<>();
+    double travelTimeSec;
+    /** null이면 고정 이동 시간을 쓴다. */
+    Routes routes;
+    double agvSpeedCmPerSec;
+    String entryPoint;
+    Map<String, String> cellPoint = new HashMap<>();
+
+    static Scenario load(Path dir) throws IOException {
+        Map<String, Object> order = Json.object(Json.parse(read(dir.resolve("workorder.json"))));
+        Map<String, Object> layout = Json.object(Json.parse(read(dir.resolve("layout.json"))));
+        Scenario sc = new Scenario();
+        sc.runId = (String) order.get("runId");
+        sc.stepSec = num(order.get("stepSec"));
+        sc.agvCount = (int) num(order.get("agvCount"));
+        double pct = num(Json.object(order.get("variation")).get("workTimePct"));
+        if (pct != 0.0) throw new IllegalArgumentException("workTimePct가 0이 아닌 시나리오는 아직 계산하지 않습니다 (난수 흐름을 맞추지 않음)");
+        Object rules = order.get("cellRules");
+        if (rules != null) for (Object r : Json.array(rules)) sc.cellRules.add((String) r);
+        for (Map.Entry<String, Object> e : Json.object(order.get("bufferSize")).entrySet()) sc.bufferSize.put(e.getKey(), (int) num(e.getValue()));
+        for (Object o : Json.array(order.get("vehicles"))) {
+            Map<String, Object> m = Json.object(o);
+            VehicleOrder v = new VehicleOrder();
+            v.id = (String) m.get("vehicleId");
+            v.model = (String) m.get("model");
+            v.seq = (int) num(m.get("releaseSeq"));
+            v.releaseAt = num(m.get("releaseAt"));
+            sc.vehicles.add(v);
+        }
+        sc.vehicles.sort((a, b) -> Integer.compare(a.seq, b.seq));
+
+        for (Object o : Json.array(layout.get("cells"))) {
+            Map<String, Object> m = Json.object(o);
+            CellDef c = new CellDef();
+            c.id = (String) m.get("cellId");
+            c.type = (String) m.get("type");
+            sc.cells.add(c);
+        }
+        sc.cells.sort((a, b) -> a.id.compareToIgnoreCase(b.id));
+        for (Map.Entry<String, Object> e : Json.object(layout.get("processFlow")).entrySet()) {
+            List<String> flow = new ArrayList<>();
+            for (Object s : Json.array(e.getValue())) flow.add((String) s);
+            sc.processFlow.put(e.getKey(), flow);
+        }
+        for (Map.Entry<String, Object> e : Json.object(layout.get("workTimeSec")).entrySet()) sc.workTime.put(e.getKey(), num(e.getValue()));
+        for (Map.Entry<String, Object> e : Json.object(layout.get("setupTimeSec")).entrySet()) sc.setupTime.put(e.getKey(), num(e.getValue()));
+        sc.travelTimeSec = num(layout.get("travelTimeSec"));
+
+        // layout.json의 "map"은 TestData 아래 폴더 이름. 없으면 시나리오 폴더.
+        Path mapDir = layout.containsKey("map") ? dir.toAbsolutePath().getParent().resolve((String) layout.get("map")) : dir;
+        if (Files.exists(mapDir.resolve("points.csv"))) {
+            sc.agvSpeedCmPerSec = num(layout.get("agvSpeedCmPerSec"));
+            if (sc.agvSpeedCmPerSec <= 0) throw new IllegalArgumentException("agvSpeedCmPerSec는 0보다 커야 합니다");
+            sc.loadMap(mapDir);
+        }
+        if (sc.stepSec <= 0 || sc.agvCount <= 0 || sc.vehicles.isEmpty()) throw new IllegalArgumentException("stepSec, agvCount, vehicles 값을 확인하세요");
+        return sc;
+    }
+
+    private void loadMap(Path dir) throws IOException {
+        Map<String, double[]> xy = new LinkedHashMap<>();
+        Map<String, String> pointType = new HashMap<>();
+        for (String[] row : csv(dir.resolve("points.csv"), 5)) {
+            String id = row[0];
+            String type = row[1].toUpperCase();
+            xy.put(id, new double[] {Double.parseDouble(row[3]), Double.parseDouble(row[4])});
+            pointType.put(id, type);
+            if (type.equals("INBOUND") && entryPoint == null) entryPoint = id;
+            else if (type.equals("CELL")) cellPoint.put(row[2], id);
+        }
+        routes = new Routes(xy.keySet());
+        for (String[] row : csv(dir.resolve("edges.csv"), 3)) {
+            double d = Double.parseDouble(row[2]);
+            double[] a = xy.get(row[0]);
+            double[] b = xy.get(row[1]);
+            if (a == null || b == null) throw new IllegalArgumentException("길 표에 없는 지점: " + row[0] + " -> " + row[1]);
+            double straight = Math.hypot(a[0] - b[0], a[1] - b[1]);
+            if (d <= 0 || d < straight - 1.0) throw new IllegalArgumentException("길 거리가 직선거리보다 짧습니다: " + row[0] + " -> " + row[1]);
+            routes.addEdge(row[0], row[1], d);
+        }
+        if (entryPoint == null) throw new IllegalArgumentException("INBOUND 지점이 없습니다");
+    }
+
+    private static List<String[]> csv(Path path, int minColumns) throws IOException {
+        List<String[]> rows = new ArrayList<>();
+        List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+        for (int k = 1; k < lines.size(); k++) {
+            if (lines.get(k).trim().isEmpty()) continue;
+            String[] cols = lines.get(k).split(",", -1);
+            for (int c = 0; c < cols.length; c++) cols[c] = cols[c].trim();
+            if (cols.length < minColumns) throw new IllegalArgumentException(path.getFileName() + " 열이 부족합니다: " + lines.get(k));
+            rows.add(cols);
+        }
+        return rows;
+    }
+
+    private static String read(Path p) throws IOException {
+        return new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
+    }
+
+    static double num(Object o) {
+        return ((Number) o).doubleValue();
+    }
+}

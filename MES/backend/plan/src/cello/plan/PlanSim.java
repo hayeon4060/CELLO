@@ -1,0 +1,343 @@
+package cello.plan;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 백엔드 쪽 계산. docs/07_Unreal_시뮬레이션_상세설계.md §2~§5 를 보고 따로 만든 것이다.
+ * Unreal 코어의 코드를 옮겨 쓰지 않았고, 두 결과가 같으면 규칙 해석이 같다는 뜻이다.
+ */
+final class PlanSim {
+    enum State { PENDING, MOVING, QUEUED, SETUP, WORKING, BLOCKED, DONE }
+
+    static final class Event {
+        double t;
+        String kind;
+        String vehicleId = "", agvId = "", cellId = "", rule = "", from = "", to = "", fromModel = "", toModel = "";
+        double durationSec;
+    }
+
+    private static final class Vehicle {
+        Scenario.VehicleOrder order;
+        State state = State.PENDING;
+        int process;
+        int cell = -1;
+        int target = -1;
+        int agv = -1;
+        double time;
+        double blockedSince;
+        boolean reportedWait;
+    }
+
+    private static final class Cell {
+        Scenario.CellDef def;
+        String lastModel = "";
+        int current = -1;
+        final List<Integer> reserved = new ArrayList<>();
+    }
+
+    private static final class Agv {
+        double freeSince;
+        boolean returning;
+        boolean free = true;
+    }
+
+    private final Scenario sc;
+    private final List<Vehicle> vehicles = new ArrayList<>();
+    private final List<Cell> cells = new ArrayList<>();
+    private final List<Agv> agvs = new ArrayList<>();
+    final List<Event> events = new ArrayList<>();
+    private double now;
+
+    PlanSim(Scenario sc) {
+        this.sc = sc;
+        for (Scenario.VehicleOrder o : sc.vehicles) {
+            Vehicle v = new Vehicle();
+            v.order = o;
+            vehicles.add(v);
+        }
+        for (Scenario.CellDef d : sc.cells) {
+            Cell c = new Cell();
+            c.def = d;
+            cells.add(c);
+        }
+        for (int k = 0; k < sc.agvCount; k++) agvs.add(new Agv());
+    }
+
+    boolean runToEnd(double maxTime) {
+        while (!finished() && now <= maxTime) step();
+        while (agvs.stream().anyMatch(a -> a.returning) && now <= maxTime) step();
+        return finished();
+    }
+
+    private boolean finished() {
+        return vehicles.stream().allMatch(v -> v.state == State.DONE);
+    }
+
+    private void step() {
+        returnAgvs();
+        finishWork();
+        moveBlocked();
+        arrive();
+        startWork();
+        release();
+        now += sc.stepSec;
+    }
+
+    // 1. 작업 완료(다음 셀 선택), 셋업 완료, 빈 AGV 복귀
+    private void returnAgvs() {
+        for (int k = 0; k < agvs.size(); k++) {
+            Agv a = agvs.get(k);
+            if (a.returning && a.freeSince <= now) {
+                a.returning = false;
+                a.free = true;
+                add("agv.returnEnd", null, -1, k);
+            }
+        }
+    }
+
+    private void finishWork() {
+        for (int k = 0; k < vehicles.size(); k++) {
+            Vehicle v = vehicles.get(k);
+            if (v.state == State.SETUP && v.time <= now) beginWork(k);
+            if (v.state != State.WORKING || v.time > now) continue;
+
+            add("vehicle.cellOut", v, v.cell, v.agv);
+            v.process++;
+            if (v.process >= sc.processFlow.get(v.order.model).size()) {
+                add("vehicle.completed", v, -1, v.agv);
+                leaveCell(k);
+                v.state = State.DONE;
+                Agv a = agvs.get(v.agv);
+                a.returning = true;
+                a.freeSince = now + moveTime(v.cell, -1);
+                Event e = add("agv.returnStart", null, -1, v.agv);
+                e.from = cellName(v.cell);
+                e.to = "IN";
+            } else {
+                String[] rule = new String[1];
+                v.target = selectCell(v, rule);
+                v.state = State.BLOCKED;
+                v.blockedSince = now;
+                add("vehicle.cellSelected", v, v.target, v.agv).rule = rule[0];
+                if (!hasRoom(v.target)) add("vehicle.blockStart", v, v.cell, v.agv);
+            }
+        }
+    }
+
+    // 2. 블로킹 차량 출발 (먼저 막힌 순, 같으면 투입 순서)
+    private void moveBlocked() {
+        while (true) {
+            int best = -1;
+            for (int k = 0; k < vehicles.size(); k++) {
+                Vehicle v = vehicles.get(k);
+                if (v.state == State.BLOCKED && hasRoom(v.target) && (best < 0 || v.blockedSince < vehicles.get(best).blockedSince)) best = k;
+            }
+            if (best < 0) return;
+            Vehicle v = vehicles.get(best);
+            if (v.blockedSince < now) add("vehicle.blockEnd", v, v.cell, v.agv);
+            leaveCell(best);
+            beginMove(best, v.target);
+        }
+    }
+
+    // 3. 도착
+    private void arrive() {
+        for (Vehicle v : vehicles) {
+            if (v.state == State.MOVING && v.time <= now) {
+                v.state = State.QUEUED;
+                v.cell = v.target;
+                v.time = now;
+                add("agv.arrive", v, v.cell, v.agv);
+                if (cells.get(v.cell).current >= 0) add("vehicle.queueIn", v, v.cell, v.agv);
+            }
+        }
+    }
+
+    // 4. 셀 작업 시작 (먼저 도착한 순, 같으면 투입 순서)
+    private void startWork() {
+        for (int c = 0; c < cells.size(); c++) {
+            Cell cell = cells.get(c);
+            if (cell.current >= 0) continue;
+            int next = -1;
+            for (int k = 0; k < vehicles.size(); k++) {
+                Vehicle v = vehicles.get(k);
+                if (v.state == State.QUEUED && v.cell == c && (next < 0 || v.time < vehicles.get(next).time)) next = k;
+            }
+            if (next < 0) continue;
+            Vehicle v = vehicles.get(next);
+            cell.current = next;
+            String previous = cell.lastModel;
+            double setup = setupTime(cell, previous, v.order.model);
+            cell.lastModel = v.order.model;
+            if (setup > 0) {
+                v.state = State.SETUP;
+                v.time = now + setup;
+                Event e = add("vehicle.setup", v, c, v.agv);
+                e.fromModel = previous;
+                e.toModel = v.order.model;
+                e.durationSec = setup;
+            } else {
+                beginWork(next);
+            }
+        }
+    }
+
+    // 5. 투입 (투입 순서대로, 앞 차가 못 나가면 뒤 차도 기다린다)
+    private void release() {
+        for (int k = 0; k < vehicles.size(); k++) {
+            Vehicle v = vehicles.get(k);
+            if (v.state != State.PENDING) continue;
+            if (v.order.releaseAt > now) return;
+
+            int agv = freeAgv();
+            if (agv < 0) {
+                if (!v.reportedWait) {
+                    v.reportedWait = true;
+                    add("vehicle.releaseWait", v, -1, -1);
+                }
+                return;
+            }
+            String[] rule = new String[1];
+            int cell = selectCell(v, rule);
+            if (!hasRoom(cell)) return;
+
+            agvs.get(agv).free = false;
+            v.agv = agv;
+            add("vehicle.released", v, -1, agv);
+            add("vehicle.cellSelected", v, cell, agv).rule = rule[0];
+            v.target = cell;
+            beginMove(k, cell);
+        }
+    }
+
+    /** 규칙 순서대로 비교한다. 값이 다른 첫 규칙이 그 비교를 결정하고, 그 규칙 이름을 남긴다. */
+    private int selectCell(Vehicle v, String[] outRule) {
+        String type = sc.processFlow.get(v.order.model).get(v.process);
+        outRule[0] = "";
+        int best = -1;
+        for (int k = 0; k < cells.size(); k++) {
+            if (!cells.get(k).def.type.equals(type)) continue;
+            if (best < 0) {
+                best = k;
+                continue;
+            }
+            for (String rule : sc.cellRules) {
+                double mine = score(rule, v, cells.get(k), k);
+                double theirs = score(rule, v, cells.get(best), best);
+                if (Math.abs(mine - theirs) > 1e-4) {
+                    outRule[0] = rule;
+                    if (mine < theirs) best = k;
+                    break;
+                }
+            }
+        }
+        if (best < 0) throw new IllegalStateException("공정 " + type + "를 처리할 셀이 없습니다");
+        return best;
+    }
+
+    private double score(String rule, Vehicle v, Cell cell, int cellIndex) {
+        switch (rule) {
+            case "noSetup":
+                return cell.lastModel.equals(v.order.model) ? 0 : 1;
+            case "shortestWait":
+                return expectedWait(cell, v.order.model);
+            case "nearest":
+                if (sc.routes == null) return 0;
+                double d = sc.routes.distance(pointOf(v.cell), pointOf(cellIndex));
+                return d < 0 ? 0 : d;
+            default:
+                throw new IllegalArgumentException("알 수 없는 셀 규칙: " + rule);
+        }
+    }
+
+    /** 지금 작업의 남은 시간 + 이미 예약한 차들의 (셋업 + 작업) + 내 셋업. */
+    private double expectedWait(Cell cell, String model) {
+        double work = sc.workTime.getOrDefault(cell.def.type, 0.0);
+        double wait = 0;
+        String previous = cell.lastModel;
+        if (cell.current >= 0) {
+            Vehicle cur = vehicles.get(cell.current);
+            if (cur.state == State.SETUP) wait += cur.time - now + work;
+            else if (cur.state == State.WORKING) wait += cur.time - now;
+        }
+        for (int idx : cell.reserved) {
+            Vehicle o = vehicles.get(idx);
+            if (idx != cell.current && (o.state == State.MOVING || o.state == State.QUEUED)) {
+                wait += setupTime(cell, previous, o.order.model) + work;
+                previous = o.order.model;
+            }
+        }
+        return wait + setupTime(cell, previous, model);
+    }
+
+    private double setupTime(Cell cell, String from, String to) {
+        if (from.isEmpty() || from.equals(to)) return 0;
+        return sc.setupTime.getOrDefault(cell.def.type, 0.0);
+    }
+
+    private boolean hasRoom(int cell) {
+        Cell c = cells.get(cell);
+        return c.reserved.size() < 1 + sc.bufferSize.getOrDefault(c.def.type, 0);
+    }
+
+    private int freeAgv() {
+        int best = -1;
+        for (int k = 0; k < agvs.size(); k++) {
+            if (agvs.get(k).free && (best < 0 || agvs.get(k).freeSince < agvs.get(best).freeSince)) best = k;
+        }
+        return best;
+    }
+
+    private void beginMove(int vehicle, int cell) {
+        Vehicle v = vehicles.get(vehicle);
+        cells.get(cell).reserved.add(vehicle);
+        v.state = State.MOVING;
+        v.target = cell;
+        v.time = now + moveTime(v.cell, cell);
+        Event e = add("agv.depart", v, cell, v.agv);
+        e.from = cellName(v.cell);
+        e.to = cellName(cell);
+    }
+
+    private void beginWork(int vehicle) {
+        Vehicle v = vehicles.get(vehicle);
+        v.state = State.WORKING;
+        v.time = now + sc.workTime.getOrDefault(cells.get(v.cell).def.type, 0.0);
+        add("vehicle.cellIn", v, v.cell, v.agv);
+    }
+
+    private void leaveCell(int vehicle) {
+        Vehicle v = vehicles.get(vehicle);
+        cells.get(v.cell).reserved.remove(Integer.valueOf(vehicle));
+        cells.get(v.cell).current = -1;
+    }
+
+    /** 셀 from(-1이면 입고)에서 셀 to(-1이면 입고)까지. 길 표가 없으면 고정 시간, 있으면 거리 ÷ 속도를 스텝 단위로 올림. */
+    private double moveTime(int from, int to) {
+        if (sc.routes == null) return sc.travelTimeSec;
+        double distance = sc.routes.distance(pointOf(from), pointOf(to));
+        if (distance < 0) throw new IllegalStateException("갈 수 없는 길: " + cellName(from) + " -> " + cellName(to));
+        double seconds = distance / sc.agvSpeedCmPerSec;
+        return Math.ceil(seconds / sc.stepSec - 1e-4) * sc.stepSec;
+    }
+
+    private String pointOf(int cell) {
+        return cell < 0 ? sc.entryPoint : sc.cellPoint.get(cells.get(cell).def.id);
+    }
+
+    private String cellName(int cell) {
+        return cell < 0 ? "IN" : cells.get(cell).def.id;
+    }
+
+    private Event add(String kind, Vehicle v, int cell, int agv) {
+        Event e = new Event();
+        e.t = now;
+        e.kind = kind;
+        if (v != null) e.vehicleId = v.order.id;
+        if (cell >= 0) e.cellId = cells.get(cell).def.id;
+        if (agv >= 0) e.agvId = String.format("AGV-%02d", agv + 1);
+        events.add(e);
+        return e;
+    }
+}
