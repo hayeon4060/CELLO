@@ -242,6 +242,8 @@ final class PlanSim {
                 return cell.lastModel.equals(v.order.model) ? 0 : 1;
             case "shortestWait":
                 return expectedWait(cell, v.order.model);
+            case "dedicated":
+                return dedicatedPenalty(cell, cellIndex, v.order.model);
             case "nearest":
                 if (sc.routes == null) return 0;
                 double d = sc.routes.distance(pointOf(v.cell), pointOf(cellIndex));
@@ -249,6 +251,21 @@ final class PlanSim {
             default:
                 throw new IllegalArgumentException("알 수 없는 셀 규칙: " + rule);
         }
+    }
+
+    /**
+     * 파워트레인 전담. 파워트레인에 따라 셋업이 갈리는 셀 종류(예: 샤시 메리지)에서만 적용한다.
+     * 같은 종류 셀을 순서대로 세어 짝수 번째(0, 2, ...)는 HEV 전담, 홀수 번째는 EV 전담으로 본다.
+     * 전담 셀이면 0, 아니면 1. 적용 대상이 아니면 0이라 구별하지 않는다.
+     */
+    private double dedicatedPenalty(Cell cell, int cellIndex, String model) {
+        Scenario.SetupRule rule = sc.setupRules.get(cell.def.type);
+        Scenario.ModelDef def = sc.models.get(model);
+        if (rule == null || def == null || rule.modelChange >= 0 || rule.otherPowertrain <= rule.samePowertrain) return 0;
+        int ordinal = 0;
+        for (int k = 0; k < cellIndex; k++) if (cells.get(k).def.type.equals(cell.def.type)) ordinal++;
+        boolean hevCell = ordinal % 2 == 0;
+        return hevCell == def.powertrain.equals("HEV") ? 0 : 1;
     }
 
     /** 지금 작업의 남은 시간 + 이미 예약한 차들의 (셋업 + 작업) + 내 셋업. */

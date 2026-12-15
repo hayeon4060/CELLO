@@ -37,6 +37,8 @@ SCENARIOS = {
     'v2_mixed8': ('8종 완전 섞임: 주문이 1대씩 들어옴 (문서의 시연용)', SHARE8, 1, 103),
     'v2_group5': ('8종, 5대씩 묶인 주문', SHARE8, 5, 104),
     'v2_group10': ('8종, 10대씩 묶인 주문', SHARE8, 10, 105),
+    'v2_hev8': ('8종, HEV 편중(약 70%), 3대씩 묶음', [30, 6, 6, 20, 14, 3, 17, 4], 3, 106),
+    'v2_ev8': ('8종, EV 편중(약 70%), 3대씩 묶음', [8, 25, 22, 5, 3, 15, 5, 17], 3, 107),
 }
 
 
@@ -121,13 +123,23 @@ def make():
         shutil.copy(layout, d)
         orders = make_orders(SHARE8, 3, 102)
         dump(os.path.join(d, 'workorder.json'), workorder(name, arrange(vehicles_from(orders), kind), rules))
-    print('만든 시나리오:', ', '.join(list(SCENARIOS) + ['v2_base8_power', 'v2_base8_model']))
+    # 파워트레인 전담 규칙을 켠 비교용 시나리오 (FIFO 투입)
+    for src, (desc, share, group, seed) in (('v2_base8', SCENARIOS['v2_base8']), ('v2_hev8', SCENARIOS['v2_hev8'])):
+        name = f'{src}_dedicated'
+        d = os.path.join(HERE, name)
+        os.makedirs(d, exist_ok=True)
+        shutil.copy(layout, d)
+        orders = make_orders(share, group, seed)
+        dump(os.path.join(d, 'workorder.json'),
+             workorder(name, vehicles_from(orders), ['dedicated', 'shortestWait', 'nearest']))
+    print('만든 시나리오:', ', '.join(list(SCENARIOS) + ['v2_base8_power', 'v2_base8_model', 'v2_base8_dedicated', 'v2_hev8_dedicated']))
 
 
 RULES = {
     '가까운 셀만': ['nearest'],
     '대기 짧은 셀': ['shortestWait', 'nearest'],
     '셋업 없는 셀 우선': ['noSetup', 'shortestWait', 'nearest'],
+    '파워트레인 전담': ['dedicated', 'shortestWait', 'nearest'],
 }
 ORDERS = ['FIFO', '파워트레인 묶음', '차종 묶음']
 
@@ -166,6 +178,7 @@ def metrics(events):
         'setup_min': sum(e['durationSec'] for e in setups) / 60,
         'mrg_setup_min': mrg_setup / 60,
         'mrg_load': mrg / (2 * DAY_SEC),
+        'mrg_cells': '/'.join(f'{b / end * 100:.0f}%' for c, b in sorted(busy.items()) if c.startswith('MRG')),
         'wait': sum(e['kind'] == 'vehicle.releaseWait' for e in events),
         'block': sum(e['kind'] == 'vehicle.blockStart' for e in events),
     }
@@ -184,7 +197,7 @@ def sweep():
 
     fixed = {name: vehicles_from(make_orders(sh, g, sd)) for name, (_, sh, g, sd) in SCENARIOS.items()}
     print('## A. 투입 순서 x 셀 선택 규칙  (마지막 완료 시간 h / 하루 안에 끝난 대수 / 샤시 부하 %)')
-    for name in ('v2_verify3', 'v2_base8', 'v2_mixed8'):
+    for name in ('v2_verify3', 'v2_base8', 'v2_mixed8', 'v2_hev8', 'v2_ev8'):
         print(f'\n### {name}')
         print('| 투입 순서 | ' + ' | '.join(RULES) + ' |')
         print('|---|' + '---|' * len(RULES))
@@ -194,6 +207,17 @@ def sweep():
                 m = go(arrange(fixed[name], o), rules)
                 cells.append(f"{m['end_h']:.1f} / {m['within_day']} / {m['mrg_load'] * 100:.0f}")
             print(f'| {o} | ' + ' | '.join(cells) + ' |')
+    print('\n## F. 파워트레인 전담 있음/없음 (FIFO, 마지막 완료 h / 샤시 부하 % / 샤시 셋업 분 / 두 샤시 셀 가동률)')
+    print('| 발주서 | HEV/EV | 전담 없음 (대기 짧은 셀) | 전담 있음 |')
+    print('|---|---|---|---|')
+    for name in ('v2_base8', 'v2_mixed8', 'v2_hev8', 'v2_ev8'):
+        vs = fixed[name]
+        hev = sum(v['model'] in HEV for v in vs)
+        cells = []
+        for rk in ('대기 짧은 셀', '파워트레인 전담'):
+            m = go(arrange(vs, 'FIFO'), RULES[rk])
+            cells.append(f"{m['end_h']:.1f} / {m['mrg_load'] * 100:.0f} / {m['mrg_setup_min']:.0f} / {m['mrg_cells']}")
+        print(f'| {name} | {hev}/{len(vs) - hev} | ' + ' | '.join(cells) + ' |')
     print('\n## B. 투입 순서 상세 (v2_base8, 대기 짧은 셀 우선)')
     print('| 투입 순서 | 마지막 완료 h | 하루 안 완료 | 셋업 합계 분 | 샤시 셋업 분 | 샤시 부하 % | 차 1대 평균 분 | 투입 대기 | 블로킹 |')
     print('|---|---|---|---|---|---|---|---|---|')

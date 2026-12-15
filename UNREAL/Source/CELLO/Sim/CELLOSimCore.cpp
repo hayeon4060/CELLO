@@ -276,6 +276,28 @@ int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule) const
 		{
 			return ExpectedWait(Cell, Vehicle.Order.Model);
 		}
+		if (Rule == TEXT("dedicated"))
+		{
+			// 파워트레인 전담: 셋업이 파워트레인에 따라 갈리는 셀 종류에서만 적용한다.
+			// 같은 종류 셀을 순서대로 세어 짝수 번째는 HEV 전담, 홀수 번째는 EV 전담으로 본다.
+			const FCELLOSimSetupRule* SetupRule = Input.SetupRules.Find(Cell.Def.Type);
+			const FCELLOSimModelDef* ModelDef = Input.Models.Find(Vehicle.Order.Model);
+			if (!SetupRule || !ModelDef || SetupRule->ModelChange >= 0.0 || SetupRule->OtherPowertrain <= SetupRule->SamePowertrain)
+			{
+				return 0.0;
+			}
+			const int32 CellIndex = static_cast<int32>(&Cell - Cells.GetData());
+			int32 Ordinal = 0;
+			for (int32 K = 0; K < CellIndex; ++K)
+			{
+				if (Cells[K].Def.Type == Cell.Def.Type)
+				{
+					++Ordinal;
+				}
+			}
+			const bool bHevCell = (Ordinal % 2) == 0;
+			return bHevCell == (ModelDef->Powertrain == TEXT("HEV")) ? 0.0 : 1.0;
+		}
 		// nearest: 지금 있는 지점(입고 또는 셀)에서 셀 도착 지점까지의 최단 거리.
 		// 길 표가 없으면 모든 셀이 같아 구별하지 않는다.
 		return RouteDistance(Vehicle.Cell, static_cast<int32>(&Cell - Cells.GetData()));
