@@ -25,11 +25,11 @@ public:
 
 	/** TestData 아래의 시나리오 폴더 이름 */
 	UPROPERTY(EditAnywhere, Category = "CELLO")
-	FString Scenario = TEXT("grid");
+	FString Scenario = TEXT("mix");
 
 	/** 실제 1초에 흐르는 시뮬레이션 초 */
 	UPROPERTY(EditAnywhere, Category = "CELLO", meta = (ClampMin = "1"))
-	float Speed = 120.f;
+	float Speed = 240.f;
 
 	/** 시작할 때 전체가 보이는 카메라로 전환 */
 	UPROPERTY(EditAnywhere, Category = "CELLO")
@@ -79,6 +79,8 @@ private:
 	TMap<FString, TObjectPtr<UStaticMeshComponent>> CellBoxes;
 	TMap<FString, FAgvView> Agvs;
 	TMap<FString, FString> CarModels;
+	/** 차 위에 보여줄 글자 (차번호, 차종, 옵션) */
+	TMap<FString, FString> CarLabels;
 	TMap<FString, FString> VehicleAgv;
 	double TravelTime = 0.0;
 	double ViewTime = 0.0;

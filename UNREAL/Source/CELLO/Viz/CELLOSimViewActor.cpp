@@ -35,9 +35,29 @@ namespace
 	const FLinearColor WorkColor(0.05f, 0.55f, 0.15f);
 	const FLinearColor BlockedColor(0.8f, 0.05f, 0.05f);
 
+	// 차종 A~H는 차례로 색을 달리한다(인기 님 표의 차체 색을 따름). 그 밖의 차종은 흰색/파랑.
 	FLinearColor ModelColor(const FString& Model)
 	{
+		static const FLinearColor Colors[] = {
+			FLinearColor(0.05f, 0.15f, 0.7f),  // A 남색
+			FLinearColor(0.9f, 0.9f, 0.9f),    // B 흰색
+			FLinearColor(0.0f, 0.6f, 0.6f),    // C 청록색
+			FLinearColor(0.02f, 0.02f, 0.02f), // D 검정
+			FLinearColor(0.6f, 0.6f, 0.65f),   // E 은색
+			FLinearColor(0.85f, 0.05f, 0.05f), // F 빨강
+			FLinearColor(0.95f, 0.45f, 0.0f),  // G 주황
+			FLinearColor(0.0f, 0.3f, 0.12f),   // H 진녹색
+		};
+		if (Model.Len() == 1 && Model[0] >= TEXT('A') && Model[0] <= TEXT('H'))
+		{
+			return Colors[Model[0] - TEXT('A')];
+		}
 		return Model == TEXT("M01") ? FLinearColor(0.05f, 0.3f, 0.9f) : FLinearColor(0.85f, 0.85f, 0.85f);
+	}
+
+	FString OptionShort(const FString& Option)
+	{
+		return Option == TEXT("ADAS") ? TEXT("AD") : Option == TEXT("SUNROOF") ? TEXT("SR") : Option == TEXT("SEAT") ? TEXT("ST") : Option;
 	}
 }
 
@@ -100,6 +120,7 @@ bool ACELLOSimViewActor::Restart()
 	CellBoxes.Reset();
 	Agvs.Reset();
 	CarModels.Reset();
+	CarLabels.Reset();
 	VehicleAgv.Reset();
 	Sim.Reset();
 	ViewTime = 0.0;
@@ -116,6 +137,12 @@ bool ACELLOSimViewActor::Restart()
 	for (const FCELLOSimVehicleOrder& Vehicle : Input.Vehicles)
 	{
 		CarModels.Add(Vehicle.VehicleId, Vehicle.Model);
+		FString Label = FString::Printf(TEXT("%s %s"), *Vehicle.VehicleId.Right(1), *Vehicle.Model);
+		for (const FString& Option : Vehicle.Options)
+		{
+			Label += TEXT("+") + OptionShort(Option);
+		}
+		CarLabels.Add(Vehicle.VehicleId, Label);
 	}
 	VehicleCount = Input.Vehicles.Num();
 	TravelTime = Input.TravelTimeSec;
@@ -205,7 +232,7 @@ void ACELLOSimViewActor::ApplyEvents()
 			MoveAgv(Agv, EntryPoint, Event.Time, 0.0);
 			Agv.Car->SetVisibility(true);
 			SetColor(Agv.Car, ModelColor(CarModels.FindRef(Event.VehicleId)));
-			Agv.Label->SetText(FText::FromString(Event.VehicleId));
+			Agv.Label->SetText(FText::FromString(CarLabels.FindRef(Event.VehicleId)));
 			Agv.Label->SetVisibility(true);
 			VehicleAgv.Add(Event.VehicleId, Event.AgvId);
 		}
