@@ -1,6 +1,6 @@
 {
 	"description": "검증 3종: A·B·C 50/30/20, 같은 차종 3대씩 묶음",
-	"startAt": "2026-12-15T08:00:00+09:00",
+	"startAt": "2026-12-15T06:00:00+09:00",
 	"releaseIntervalSec": 960,
 	"agvCount": 16,
 	"orders": [

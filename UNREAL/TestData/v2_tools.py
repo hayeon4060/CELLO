@@ -91,7 +91,7 @@ def workorder(name, vehicles, rules, agv=16, buffer=1):
     for i, v in enumerate(vehicles):
         vs.append({'vehicleId': f'V-{i + 1:04d}', 'orderId': v['orderId'], 'model': v['model'],
                    'options': v['options'], 'releaseSeq': i + 1, 'releaseAt': INTERVAL * i})
-    return {'runId': 'R-' + name.upper(), 'scheduleId': 'S-' + name.upper(), 'startAt': '2026-12-15T08:00:00+09:00',
+    return {'runId': 'R-' + name.upper(), 'scheduleId': 'S-' + name.upper(), 'startAt': '2026-12-15T06:00:00+09:00',
             'seed': base['seed'], 'stepSec': base['stepSec'], 'vehicles': vs, 'cellRules': rules,
             'agvCount': agv, 'bufferSize': {k: buffer for k in ('TRIM', 'MRG', 'FLEX', 'FINAL', 'INSP')},
             'variation': {'workTimePct': 0}}
@@ -110,7 +110,7 @@ def make():
         shutil.copy(layout, d)
         orders = make_orders(share, group, seed)
         dump(os.path.join(d, 'orders.json'), {
-            'description': desc, 'startAt': '2026-12-15T08:00:00+09:00', 'releaseIntervalSec': INTERVAL,
+            'description': desc, 'startAt': '2026-12-15T06:00:00+09:00', 'releaseIntervalSec': INTERVAL,
             'agvCount': 16, 'orders': orders})
         dump(os.path.join(d, 'workorder.json'),
              workorder(name, vehicles_from(orders), ['noSetup', 'shortestWait', 'nearest']))

@@ -1,6 +1,6 @@
 {
 	"description": "8종, HEV 편중(약 70%), 3대씩 묶음",
-	"startAt": "2026-12-15T08:00:00+09:00",
+	"startAt": "2026-12-15T06:00:00+09:00",
 	"releaseIntervalSec": 960,
 	"agvCount": 16,
 	"orders": [
