@@ -64,14 +64,14 @@ def make_orders(share, group, seed, total=TOTAL):
     orders = []
     for i, (model, q) in enumerate(seq):
         opts = [name for name, p in OPTIONS if rnd.random() < p]
-        orders.append({'orderId': f'O-{i + 1:04d}', 'model': model, 'quantity': q, 'options': opts})
+        orders.append({'orderId': f'O-{i + 1:04d}', 'model': model, 'qty': q, 'options': opts})
     return orders
 
 
 def vehicles_from(orders):
     out = []
     for o in orders:
-        for _ in range(o['quantity']):
+        for _ in range(o['qty']):
             out.append({'orderId': o['orderId'], 'model': o['model'], 'options': o['options'], 'dueSec': o.get('dueSec')})
     return out
 
@@ -178,6 +178,20 @@ def make():
                 shutil.copy(layout, dd)
                 dump(os.path.join(dd, 'workorder.json'),
                      workorder(nm, arrange(vehicles_from(orders), kind), ['shortestWait', 'nearest']))
+    # MES가 stdSec(셀 유형별 작업시간, 옵션 반영)를 주는 경우. v2_due50과 같은 결과가 나와야 한다.
+    lay = json.load(open(layout, encoding='utf-8'))
+    name = 'v2_due50_std'
+    d = os.path.join(HERE, name)
+    os.makedirs(d, exist_ok=True)
+    shutil.copy(layout, d)
+    wo = json.load(open(os.path.join(HERE, 'v2_due50', 'workorder.json'), encoding='utf-8'))
+    wo['runId'], wo['scheduleId'] = 'R-' + name.upper(), 'S-' + name.upper()
+    for v in wo['vehicles']:
+        std = {}
+        for t, m in lay['models'][v['model']]['workMin'].items():
+            std[t] = (m + sum(lay['optionAddMin'].get(o, {}).get(t, 0) for o in v['options'])) * 60
+        v['stdSec'] = std
+    dump(os.path.join(d, 'workorder.json'), wo)
     print('만든 시나리오:', ', '.join(list(SCENARIOS) + ['v2_base8_power', 'v2_base8_model', 'v2_base8_dedicated', 'v2_hev8_dedicated']))
 
 

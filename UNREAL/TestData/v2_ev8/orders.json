@@ -7,7 +7,7 @@
 		{
 			"orderId": "O-0001",
 			"model": "B",
-			"quantity": 3,
+			"qty": 3,
 			"options": [
 				"SEAT"
 			]
@@ -15,7 +15,7 @@
 		{
 			"orderId": "O-0002",
 			"model": "H",
-			"quantity": 3,
+			"qty": 3,
 			"options": [
 				"ADAS",
 				"SUNROOF",
@@ -25,7 +25,7 @@
 		{
 			"orderId": "O-0003",
 			"model": "B",
-			"quantity": 3,
+			"qty": 3,
 			"options": [
 				"SUNROOF",
 				"SEAT"
@@ -34,7 +34,7 @@
 		{
 			"orderId": "O-0004",
 			"model": "H",
-			"quantity": 1,
+			"qty": 1,
 			"options": [
 				"ADAS"
 			]
@@ -42,7 +42,7 @@
 		{
 			"orderId": "O-0005",
 			"model": "C",
-			"quantity": 1,
+			"qty": 1,
 			"options": [
 				"ADAS"
 			]
@@ -50,7 +50,7 @@
 		{
 			"orderId": "O-0006",
 			"model": "B",
-			"quantity": 3,
+			"qty": 3,
 			"options": [
 				"ADAS",
 				"SUNROOF"
@@ -59,13 +59,13 @@
 		{
 			"orderId": "O-0007",
 			"model": "F",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		},
 		{
 			"orderId": "O-0008",
 			"model": "F",
-			"quantity": 3,
+			"qty": 3,
 			"options": [
 				"SUNROOF",
 				"SEAT"
@@ -74,43 +74,43 @@
 		{
 			"orderId": "O-0009",
 			"model": "A",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		},
 		{
 			"orderId": "O-0010",
 			"model": "C",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		},
 		{
 			"orderId": "O-0011",
 			"model": "G",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		},
 		{
 			"orderId": "O-0012",
 			"model": "A",
-			"quantity": 2,
+			"qty": 2,
 			"options": []
 		},
 		{
 			"orderId": "O-0013",
 			"model": "D",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		},
 		{
 			"orderId": "O-0014",
 			"model": "C",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		},
 		{
 			"orderId": "O-0015",
 			"model": "B",
-			"quantity": 3,
+			"qty": 3,
 			"options": [
 				"ADAS"
 			]
@@ -118,7 +118,7 @@
 		{
 			"orderId": "O-0016",
 			"model": "B",
-			"quantity": 3,
+			"qty": 3,
 			"options": [
 				"SEAT"
 			]
@@ -126,13 +126,13 @@
 		{
 			"orderId": "O-0017",
 			"model": "C",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		},
 		{
 			"orderId": "O-0018",
 			"model": "F",
-			"quantity": 3,
+			"qty": 3,
 			"options": [
 				"SUNROOF"
 			]
@@ -140,25 +140,25 @@
 		{
 			"orderId": "O-0019",
 			"model": "E",
-			"quantity": 2,
+			"qty": 2,
 			"options": []
 		},
 		{
 			"orderId": "O-0020",
 			"model": "H",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		},
 		{
 			"orderId": "O-0021",
 			"model": "H",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		},
 		{
 			"orderId": "O-0022",
 			"model": "C",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		}
 	]

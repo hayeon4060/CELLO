@@ -7,7 +7,7 @@
 		{
 			"orderId": "O-0001",
 			"model": "C",
-			"quantity": 8,
+			"qty": 8,
 			"options": [
 				"SUNROOF"
 			]
@@ -15,7 +15,7 @@
 		{
 			"orderId": "O-0002",
 			"model": "F",
-			"quantity": 5,
+			"qty": 5,
 			"options": [
 				"ADAS"
 			]
@@ -23,19 +23,19 @@
 		{
 			"orderId": "O-0003",
 			"model": "G",
-			"quantity": 7,
+			"qty": 7,
 			"options": []
 		},
 		{
 			"orderId": "O-0004",
 			"model": "H",
-			"quantity": 5,
+			"qty": 5,
 			"options": []
 		},
 		{
 			"orderId": "O-0005",
 			"model": "D",
-			"quantity": 7,
+			"qty": 7,
 			"options": [
 				"SUNROOF"
 			]
@@ -43,13 +43,13 @@
 		{
 			"orderId": "O-0006",
 			"model": "B",
-			"quantity": 10,
+			"qty": 10,
 			"options": []
 		},
 		{
 			"orderId": "O-0007",
 			"model": "A",
-			"quantity": 10,
+			"qty": 10,
 			"options": [
 				"ADAS"
 			]
@@ -57,13 +57,13 @@
 		{
 			"orderId": "O-0008",
 			"model": "A",
-			"quantity": 3,
+			"qty": 3,
 			"options": []
 		},
 		{
 			"orderId": "O-0009",
 			"model": "E",
-			"quantity": 5,
+			"qty": 5,
 			"options": [
 				"SUNROOF"
 			]
