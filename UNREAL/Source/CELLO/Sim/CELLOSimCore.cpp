@@ -286,7 +286,7 @@ int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule) const
 		{
 			return ExpectedWait(Cell, Vehicle.Order.Model);
 		}
-		if (Rule == TEXT("dedicated"))
+		if (Rule == TEXT("dedicated") || Rule == TEXT("powertrainDedicated"))
 		{
 			// 파워트레인 전담: 셋업이 파워트레인에 따라 갈리는 셀 종류에서만 적용한다.
 			// 같은 종류 셀을 순서대로 세어 짝수 번째는 HEV 전담, 홀수 번째는 EV 전담으로 본다.

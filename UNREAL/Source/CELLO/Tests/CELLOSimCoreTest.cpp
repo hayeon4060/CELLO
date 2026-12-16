@@ -50,6 +50,26 @@ bool FCELLOSimMesCellCodesTest::RunTest(const FString& Parameters)
 	{
 		AddError(Difference);
 	}
+	FCELLOSimInput Dedicated;
+	if (!CELLOSimLoader::LoadFromDirectory(FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData/v2_base8_dedicated")), Dedicated, Error))
+	{
+		AddError(Error);
+		return false;
+	}
+	FCELLOSimInput MesDedicated = Dedicated;
+	MesDedicated.CellRules[0] = TEXT("powertrainDedicated");
+	FCELLOSimCore LegacyDedicated(Dedicated), CurrentDedicated(MesDedicated);
+	TestTrue(TEXT("legacy dedicated completes"), LegacyDedicated.RunToEnd());
+	TestTrue(TEXT("MES dedicated completes"), CurrentDedicated.RunToEnd());
+	TArray<FCELLOSimEvent> NormalizedEvents = CurrentDedicated.GetEvents();
+	for (FCELLOSimEvent& Event : NormalizedEvents)
+	{
+		if (Event.Rule == TEXT("powertrainDedicated")) Event.Rule = TEXT("dedicated");
+	}
+	for (const FString& Difference : CELLOSimExport::Compare(LegacyDedicated.GetEvents(), NormalizedEvents))
+	{
+		AddError(Difference);
+	}
 	return true;
 }
 
