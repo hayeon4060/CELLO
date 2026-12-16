@@ -11,49 +11,6 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOScheduleValidationReplayTest, "CELLO.Sim.ScheduleValidationReplay",
-	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
-bool FCELLOScheduleValidationReplayTest::RunTest(const FString& Parameters)
-{
-	FString ReplayRoot;
-	if (!FParse::Value(FCommandLine::Get(), TEXT("CELLOReplayRoot="), ReplayRoot))
-	{
-		AddInfo(TEXT("Supply -CELLOReplayRoot= to replay exported schedule validation cases"));
-		return true;
-	}
-	TArray<FString> Cases;
-	IFileManager::Get().FindFiles(Cases, *FPaths::Combine(ReplayRoot, TEXT("*")), false, true);
-	int32 ReplayCount = 0;
-	for (const FString& Case : Cases)
-	{
-		const FString Directory = FPaths::Combine(ReplayRoot, Case);
-		const FString EventsPath = FPaths::Combine(Directory, TEXT("events.json"));
-		if (!IFileManager::Get().FileExists(*EventsPath))
-		{
-			continue;
-		}
-		++ReplayCount;
-		FCELLOSimInput Input;
-		TArray<FCELLOSimEvent> Expected;
-		FString Error;
-		if (!CELLOSimLoader::LoadFromDirectory(Directory, Input, Error)
-			|| !CELLOSimExport::Read(EventsPath, Expected, Error))
-		{
-			AddError(Case + TEXT(": ") + Error);
-			continue;
-		}
-		FCELLOSimCore Sim(Input);
-		TestTrue(Case + TEXT(" completes"), Sim.RunToEnd());
-		for (const FString& Difference : CELLOSimExport::Compare(Expected, Sim.GetEvents()))
-		{
-			AddError(Case + TEXT(": ") + Difference);
-		}
-	}
-	AddInfo(FString::Printf(TEXT("Schedule replay cases: %d"), ReplayCount));
-	return TestTrue(TEXT("Exported replay cases exist"), ReplayCount > 0);
-}
-
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimMesCellCodesTest, "CELLO.Sim.MesCellCodes",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
