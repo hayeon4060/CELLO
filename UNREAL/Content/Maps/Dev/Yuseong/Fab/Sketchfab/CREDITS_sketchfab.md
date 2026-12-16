@@ -12,4 +12,3 @@
 
 변경: 언리얼로 가져와 메시 합치기, 크기 조정, 재질 그대로.
 
-- **Hyundai Ioniq 5 - Lowpoly** by andikapratamaw — https://sketchfab.com/3d-models/hyundai-ioniq-5-lowpoly-675e78311e8440d88714bd212cb7a8fb — CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Temporary stand-in car, /Game/Maps/Dev/Yuseong/Fab/Sketchfab/Ioniq5.
