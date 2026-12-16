@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "../Sim/CELLOSimCore.h"
+#include "../Sim/CELLOMesClient.h"
 #include "CELLOSimViewActor.generated.h"
 
 class UCameraComponent;
@@ -50,9 +51,18 @@ public:
 	UPROPERTY(EditAnywhere, Category = "CELLO")
 	bool bUseOverviewCamera = true;
 
+	/** MES 백엔드 주소 */
+	UPROPERTY(EditAnywhere, Category = "CELLO|MES")
+	FString MesBaseUrl = TEXT("http://localhost:8080/api");
+
+	/** 연동 중인 실행 ID (비어 있으면 실적을 전송하지 않음) */
+	UPROPERTY(EditAnywhere, Category = "CELLO|MES")
+	FString RunId;
+
 private:
 	struct FAgvView
 	{
+		TObjectPtr<AActor> Actor;
 		TObjectPtr<UStaticMeshComponent> Body;
 		TObjectPtr<UStaticMeshComponent> Car;
 		TObjectPtr<UTextRenderComponent> Label;
@@ -89,6 +99,12 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<USceneComponent>> Spawned;
 
+	UPROPERTY()
+	TArray<TObjectPtr<AActor>> SpawnedActors;
+
+	UPROPERTY()
+	TObjectPtr<UClass> AgvBlueprintClass;
+
 	TUniquePtr<FCELLOSimCore> Sim;
 	TMap<FString, FVector> CellCenters;
 	/** 셀 입구 통로의 Y */
@@ -111,5 +127,8 @@ private:
 	int32 NextEvent = 0;
 	int32 CompletedCount = 0;
 	int32 VehicleCount = 0;
+	TUniquePtr<FCELLOMesClient> MesClient;
+	TArray<FCELLOSimEvent> PendingActuals;
+	double ActualsFlushTimer = 0.0;
 	bool bPaused = false;
 };

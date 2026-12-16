@@ -126,6 +126,14 @@ void ACELLOSimViewActor::BeginPlay()
 
 bool ACELLOSimViewActor::Restart()
 {
+	for (AActor* Actor : SpawnedActors)
+	{
+		if (IsValid(Actor))
+		{
+			Actor->Destroy();
+		}
+	}
+	SpawnedActors.Reset();
 	for (USceneComponent* Component : Spawned)
 	{
 		if (Component)
@@ -134,6 +142,10 @@ bool ACELLOSimViewActor::Restart()
 		}
 	}
 	Spawned.Reset();
+	if (!AgvBlueprintClass)
+	{
+		AgvBlueprintClass = StaticLoadClass(AActor::StaticClass(), nullptr, TEXT("/Game/Blueprints/Logistics/BP_AGV.BP_AGV_C"));
+	}
 	CellCenters.Reset();
 	CellAisle.Reset();
 	Bays.Reset();
@@ -146,6 +158,16 @@ bool ACELLOSimViewActor::Restart()
 	ViewTime = 0.0;
 	NextEvent = 0;
 	CompletedCount = 0;
+	PendingActuals.Reset();
+	ActualsFlushTimer = 0.0;
+	if (!MesClient.IsValid())
+	{
+		MesClient = MakeUnique<FCELLOMesClient>(MesBaseUrl);
+	}
+	else
+	{
+		MesClient->SetBaseUrl(MesBaseUrl);
+	}
 
 	FCELLOSimInput Input;
 	FString Error;
@@ -334,6 +356,18 @@ void ACELLOSimViewActor::Tick(float DeltaSeconds)
 	ApplyEvents();
 	UpdateAgvs(ViewTime);
 
+	if (MesClient.IsValid() && !RunId.IsEmpty())
+	{
+		ActualsFlushTimer += DeltaSeconds;
+		const double Interval = bPaused ? 2.0 : 1.0;
+		if (ActualsFlushTimer >= Interval || (!bPaused && PendingActuals.Num() >= 200))
+		{
+			MesClient->PostRunActuals(RunId, PendingActuals, ViewTime, bPaused, Speed, FCELLOJsonResponseDelegate());
+			PendingActuals.Reset();
+			ActualsFlushTimer = 0.0;
+		}
+	}
+
 	if (GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()), 0.f, FColor::White,
@@ -349,14 +383,37 @@ void ACELLOSimViewActor::ApplyEvents()
 	for (; NextEvent < Events.Num(); ++NextEvent)
 	{
 		const FCELLOSimEvent& Event = Events[NextEvent];
+		if (!RunId.IsEmpty())
+		{
+			PendingActuals.Add(Event);
+		}
 		const FVector* Center = CellCenters.Find(Event.CellId);
 	
 		if (Event.Kind == TEXT("vehicle.released"))
 		{
 			FAgvView& Agv = FindOrAddAgv(Event.AgvId);
 			MoveAgv(Agv, EntryPos, Event.Time, 0.0);
-			Agv.Car->SetVisibility(true);
-			SetColor(Agv.Car, ModelColor(CarModels.FindRef(Event.VehicleId)));
+			const FString Model = CarModels.FindRef(Event.VehicleId);
+			if (Agv.Actor)
+			{
+				const int32 TypeIdx = (!Model.IsEmpty() && Model[0] >= TEXT('A') && Model[0] <= TEXT('H')) ? (Model[0] - TEXT('A')) : 0;
+				if (FIntProperty* TypeProp = FindFProperty<FIntProperty>(Agv.Actor->GetClass(), TEXT("VehicleType")))
+				{
+					TypeProp->SetPropertyValue_InContainer(Agv.Actor, TypeIdx);
+				}
+				if (UFunction* SetBuildFn = Agv.Actor->FindFunction(TEXT("SetBuild")))
+				{
+					struct FSetBuildParams { int32 Stage; bool Sunroof; bool ADAS; };
+					const FString& Label = CarLabels.FindRef(Event.VehicleId);
+					FSetBuildParams Params{ 0, Label.Contains(TEXT("SUNROOF")), Label.Contains(TEXT("ADAS")) };
+					Agv.Actor->ProcessEvent(SetBuildFn, &Params);
+				}
+			}
+			if (Agv.Car)
+			{
+				Agv.Car->SetVisibility(true);
+				SetColor(Agv.Car, ModelColor(Model));
+			}
 			Agv.Label->SetText(FText::FromString(CarLabels.FindRef(Event.VehicleId)));
 			Agv.Label->SetVisibility(true);
 			VehicleAgv.Add(Event.VehicleId, Event.AgvId);
@@ -392,6 +449,27 @@ void ACELLOSimViewActor::ApplyEvents()
 		else if (Event.Kind == TEXT("vehicle.cellOut"))
 		{
 			SetColor(CellBoxes.FindRef(Event.CellId), IdleColor);
+			if (FAgvView* Agv = Agvs.Find(VehicleAgv.FindRef(Event.VehicleId)))
+			{
+				if (Agv->Actor)
+				{
+					int32 Stage = 0;
+					if (Event.CellId.StartsWith(TEXT("TR"))) Stage = 1;
+					else if (Event.CellId.StartsWith(TEXT("CM"))) Stage = 2;
+					else if (Event.CellId.StartsWith(TEXT("FX"))) Stage = 3;
+					else if (Event.CellId.StartsWith(TEXT("FN"))) Stage = 4;
+					if (Stage > 0)
+					{
+						if (UFunction* SetBuildFn = Agv->Actor->FindFunction(TEXT("SetBuild")))
+						{
+							struct FSetBuildParams { int32 Stage; bool Sunroof; bool ADAS; };
+							const FString& Label = CarLabels.FindRef(Event.VehicleId);
+							FSetBuildParams Params{ Stage, Label.Contains(TEXT("SUNROOF")), Label.Contains(TEXT("ADAS")) };
+							Agv->Actor->ProcessEvent(SetBuildFn, &Params);
+						}
+					}
+				}
+			}
 		}
 		else if (Event.Kind == TEXT("vehicle.blockStart"))
 		{
@@ -405,7 +483,10 @@ void ACELLOSimViewActor::ApplyEvents()
 		{
 			++CompletedCount;
 			FAgvView& Agv = FindOrAddAgv(VehicleAgv.FindRef(Event.VehicleId));
-			Agv.Car->SetVisibility(false);
+			if (Agv.Car)
+			{
+				Agv.Car->SetVisibility(false);
+			}
 			Agv.Label->SetVisibility(false);
 		}
 		else if (Event.Kind == TEXT("agv.returnStart") && !bMapMode)
@@ -417,7 +498,7 @@ void ACELLOSimViewActor::ApplyEvents()
 
 void ACELLOSimViewActor::MoveAgv(FAgvView& Agv, const FVector& Target, double Start, double Duration)
 {
-	const FVector From = Agv.Body->GetRelativeLocation();
+	const FVector From = Agv.Actor ? (Agv.Actor->GetActorLocation() - GetActorLocation()) : Agv.Body->GetRelativeLocation();
 	Agv.Path = Duration > 5.0 ? RouteTo(From, Target) : TArray<FVector>{ From, Target };
 	Agv.PathStart = Start;
 	Agv.PathDuration = Duration;
@@ -519,18 +600,34 @@ void ACELLOSimViewActor::UpdateAgvs(double Time)
 		}
 		double Remaining = Total * Alpha;
 		FVector Location = Agv.Path.Last();
+		FVector Dir = FVector::ZeroVector;
 		for (int32 Index = 1; Index < Agv.Path.Num(); ++Index)
 		{
 			const double Length = FVector::Dist(Agv.Path[Index - 1], Agv.Path[Index]);
 			if (Remaining <= Length && Length > 0.0)
 			{
 				Location = FMath::Lerp(Agv.Path[Index - 1], Agv.Path[Index], Remaining / Length);
+				Dir = (Agv.Path[Index] - Agv.Path[Index - 1]).GetSafeNormal2D();
 				break;
 			}
 			Remaining -= Length;
 		}
-		Agv.Body->SetRelativeLocation(Location);
-		Agv.Car->SetRelativeLocation(Location + FVector(0.0, 0.0, 100.0));
+		if (Agv.Actor)
+		{
+			Agv.Actor->SetActorLocation(GetActorLocation() + Location);
+			if (!Dir.IsNearlyZero())
+			{
+				Agv.Actor->SetActorRotation(Dir.Rotation());
+			}
+		}
+		if (Agv.Body)
+		{
+			Agv.Body->SetRelativeLocation(Location);
+		}
+		if (Agv.Car)
+		{
+			Agv.Car->SetRelativeLocation(Location + FVector(0.0, 0.0, 100.0));
+		}
 		Agv.Label->SetRelativeLocation(Location + FVector(0.0, 0.0, 300.0));
 	}
 }
@@ -542,10 +639,23 @@ ACELLOSimViewActor::FAgvView& ACELLOSimViewActor::FindOrAddAgv(const FString& Ag
 		return *Found;
 	}
 	FAgvView& Agv = Agvs.Add(AgvId);
-	// 위에서 내려다볼 때 잘 보이도록 실제 AGV(약 1.7m × 3.8m)보다 크게 그리고, 눈에 띄는 색을 쓴다.
-	Agv.Body = AddBox(EntryPos, FVector(700.0, 400.0, 40.0), FLinearColor(1.0f, 0.3f, 0.0f));
-	Agv.Car = AddBox(EntryPos + FVector(0.0, 0.0, 100.0), FVector(620.0, 260.0, 150.0), FLinearColor::White);
-	Agv.Car->SetVisibility(false);
+	if (AgvBlueprintClass && GetWorld())
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Agv.Actor = GetWorld()->SpawnActor<AActor>(AgvBlueprintClass, GetActorLocation() + EntryPos, FRotator::ZeroRotator, Params);
+		if (Agv.Actor)
+		{
+			SpawnedActors.Add(Agv.Actor);
+		}
+	}
+	if (!Agv.Actor)
+	{
+		// 위에서 내려다볼 때 잘 보이도록 실제 AGV(약 1.7m × 3.8m)보다 크게 그리고, 눈에 띄는 색을 쓴다.
+		Agv.Body = AddBox(EntryPos, FVector(700.0, 400.0, 40.0), FLinearColor(1.0f, 0.3f, 0.0f));
+		Agv.Car = AddBox(EntryPos + FVector(0.0, 0.0, 100.0), FVector(620.0, 260.0, 150.0), FLinearColor::White);
+		Agv.Car->SetVisibility(false);
+	}
 	Agv.Label = AddLabel(EntryPos + FVector(0.0, 0.0, 300.0), FString(), 200.f);
 	if (!bDrawMapGeometry)
 	{
