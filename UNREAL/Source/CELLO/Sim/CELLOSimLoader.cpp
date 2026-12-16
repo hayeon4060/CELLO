@@ -135,6 +135,16 @@ namespace
 			Out.Add(FString(Pair.Key), Pair.Value->AsNumber());
 		}
 	}
+
+	FString CanonicalCellType(const FString& Type)
+	{
+		if (Type == TEXT("TR")) return TEXT("TRIM");
+		if (Type == TEXT("CM")) return TEXT("MRG");
+		if (Type == TEXT("FX")) return TEXT("FLEX");
+		if (Type == TEXT("FN")) return TEXT("FINAL");
+		if (Type == TEXT("IN")) return TEXT("INSP");
+		return Type;
+	}
 }
 
 static bool ParseInput(const TSharedPtr<FJsonObject>& Order, const TSharedPtr<FJsonObject>& Layout, const FString& Directory, FCELLOSimInput& OutInput, FString& OutError)
@@ -165,7 +175,7 @@ static bool ParseInput(const TSharedPtr<FJsonObject>& Order, const TSharedPtr<FJ
 					OutError = TEXT("Invalid stdSec");
 					return false;
 				}
-				Vehicle.StdSec.Add(FString(Pair.Key), Pair.Value->AsNumber());
+				Vehicle.StdSec.Add(CanonicalCellType(FString(Pair.Key)), Pair.Value->AsNumber());
 			}
 		}
 		FString DueAt;
@@ -186,13 +196,13 @@ static bool ParseInput(const TSharedPtr<FJsonObject>& Order, const TSharedPtr<FJ
 
 	for (const auto& Pair : Order->GetObjectField(TEXT("bufferSize"))->Values)
 	{
-		OutInput.BufferSize.Add(FString(Pair.Key), static_cast<int32>(Pair.Value->AsNumber()));
+		OutInput.BufferSize.Add(CanonicalCellType(FString(Pair.Key)), static_cast<int32>(Pair.Value->AsNumber()));
 	}
 
 	for (const TSharedPtr<FJsonValue>& Value : Layout->GetArrayField(TEXT("cells")))
 	{
 		const TSharedPtr<FJsonObject>& Item = Value->AsObject();
-		OutInput.Cells.Add({ Item->GetStringField(TEXT("cellId")), Item->GetStringField(TEXT("type")) });
+		OutInput.Cells.Add({ Item->GetStringField(TEXT("cellId")), CanonicalCellType(Item->GetStringField(TEXT("type"))) });
 	}
 
 	for (const auto& Pair : Layout->GetObjectField(TEXT("processFlow"))->Values)
@@ -200,7 +210,7 @@ static bool ParseInput(const TSharedPtr<FJsonObject>& Order, const TSharedPtr<FJ
 		TArray<FString>& Flow = OutInput.ProcessFlow.Add(FString(Pair.Key));
 		for (const TSharedPtr<FJsonValue>& Step : Pair.Value->AsArray())
 		{
-			Flow.Add(Step->AsString());
+			Flow.Add(CanonicalCellType(Step->AsString()));
 		}
 	}
 
@@ -215,7 +225,7 @@ static bool ParseInput(const TSharedPtr<FJsonObject>& Order, const TSharedPtr<FJ
 			Def.Powertrain = Model->GetStringField(TEXT("powertrain"));
 			for (const auto& Work : Model->GetObjectField(TEXT("workMin"))->Values)
 			{
-				Def.WorkSec.Add(FString(Work.Key), Work.Value->AsNumber() * 60.0);
+				Def.WorkSec.Add(CanonicalCellType(FString(Work.Key)), Work.Value->AsNumber() * 60.0);
 			}
 		}
 		const TSharedPtr<FJsonObject>* Options = nullptr;
@@ -226,14 +236,14 @@ static bool ParseInput(const TSharedPtr<FJsonObject>& Order, const TSharedPtr<FJ
 				TMap<FString, double>& Add = OutInput.OptionAddSec.Add(FString(Option.Key));
 				for (const auto& Process : Option.Value->AsObject()->Values)
 				{
-					Add.Add(FString(Process.Key), Process.Value->AsNumber() * 60.0);
+					Add.Add(CanonicalCellType(FString(Process.Key)), Process.Value->AsNumber() * 60.0);
 				}
 			}
 		}
 		for (const auto& Rule : Layout->GetObjectField(TEXT("setupRules"))->Values)
 		{
 			const TSharedPtr<FJsonObject> Item = Rule.Value->AsObject();
-			FCELLOSimSetupRule& Def = OutInput.SetupRules.Add(FString(Rule.Key));
+			FCELLOSimSetupRule& Def = OutInput.SetupRules.Add(CanonicalCellType(FString(Rule.Key)));
 			double Minutes = 0.0;
 			Def.SamePowertrain = Item->TryGetNumberField(TEXT("samePowertrain"), Minutes) ? Minutes * 60.0 : -1.0;
 			Def.OtherPowertrain = Item->TryGetNumberField(TEXT("otherPowertrain"), Minutes) ? Minutes * 60.0 : -1.0;

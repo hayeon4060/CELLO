@@ -2,6 +2,7 @@
 #include "Algo/Reverse.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
 #include "../Sim/CELLOSimCore.h"
 #include "../Sim/CELLOSimMulti.h"
 #include "../Sim/CELLOSimLoader.h"
@@ -9,6 +10,48 @@
 #include "../Sim/CELLOSimRoutes.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimMesCellCodesTest, "CELLO.Sim.MesCellCodes",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FCELLOSimMesCellCodesTest::RunTest(const FString& Parameters)
+{
+	const FString Directory = FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData/v2_due50_std"));
+	FString Orders, Layout, Error;
+	if (!FFileHelper::LoadFileToString(Orders, *FPaths::Combine(Directory, TEXT("workorder.json")))
+		|| !FFileHelper::LoadFileToString(Layout, *FPaths::Combine(Directory, TEXT("layout.json"))))
+	{
+		AddError(TEXT("MES fixture files missing"));
+		return false;
+	}
+	FCELLOSimInput Original, ShortCodes;
+	if (!CELLOSimLoader::LoadFromDirectory(Directory, Original, Error))
+	{
+		AddError(Error);
+		return false;
+	}
+	for (FString* Json : { &Orders, &Layout })
+	{
+		Json->ReplaceInline(TEXT("\"TRIM\""), TEXT("\"TR\""));
+		Json->ReplaceInline(TEXT("\"MRG\""), TEXT("\"CM\""));
+		Json->ReplaceInline(TEXT("\"FLEX\""), TEXT("\"FX\""));
+		Json->ReplaceInline(TEXT("\"FINAL\""), TEXT("\"FN\""));
+		Json->ReplaceInline(TEXT("\"INSP\""), TEXT("\"IN\""));
+	}
+	if (!CELLOSimLoader::LoadJson(Orders, Layout, TEXT("R-V2_DUE50_STD"), ShortCodes, Error))
+	{
+		AddError(Error);
+		return false;
+	}
+	FCELLOSimCore A(Original), B(ShortCodes);
+	TestTrue(TEXT("original completes"), A.RunToEnd());
+	TestTrue(TEXT("short-code MES input completes"), B.RunToEnd());
+	for (const FString& Difference : CELLOSimExport::Compare(A.GetEvents(), B.GetEvents()))
+	{
+		AddError(Difference);
+	}
+	return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimSmallTest, "CELLO.Sim.Small",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
