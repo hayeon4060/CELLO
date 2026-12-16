@@ -72,6 +72,9 @@ private:
 	};
 
 	bool Restart();
+	void AddCell(const FString& Id, const FString& Type, const FVector& Position);
+	TMap<FString, int32> CellStages;
+	TMap<FString, TArray<FString>> CarOptions;
 	/** points.csv·edges.csv가 있으면 그 좌표대로, 없으면 임시 5열 격자로 그린다. */
 	void BuildMapLayout(const FCELLOSimInput& Input);
 	void BuildGridLayout(const FCELLOSimInput& Input);
@@ -90,7 +93,19 @@ private:
 	void TogglePause() { bPaused = !bPaused; }
 	void Faster() { Speed = FMath::Min(Speed * 2.f, 3840.f); }
 	void Slower() { Speed = FMath::Max(Speed / 2.f, 1.f); }
-	void RestartSim() { Restart(); }
+	void RestartSim() { if (RunId.IsEmpty()) { Restart(); } }
+	bool StartInput(const FCELLOSimInput& Input);
+	void LoadRun();
+	void Report(float DeltaSeconds);
+	int32 Seq = 1;
+	int32 BatchSize = -1;
+	double BatchTime = 0;
+	float BatchSpeed = 0;
+	bool bBatchPaused = false;
+	bool bSending = false;
+	bool bRunStarted = false;
+	bool bReported = false;
+	float RetryDelay = 0;
 
 	UPROPERTY()
 	TObjectPtr<UCameraComponent> Camera;

@@ -71,8 +71,12 @@ def make_orders(share, group, seed, total=TOTAL):
 def vehicles_from(orders):
     out = []
     for o in orders:
-        for _ in range(o['qty']):
-            out.append({'orderId': o['orderId'], 'model': o['model'], 'options': o['options'], 'dueSec': o.get('dueSec')})
+        qty = o.get('qty', o.get('quantity'))
+        if type(qty) is not int or qty < 1 or o.get('quantity', qty) != qty:
+            raise ValueError(f"Invalid order quantity: {o['orderId']}")
+        for _ in range(qty):
+            out.append({'orderId': o['orderId'], 'model': o['model'], 'options': o['options'], 'dueSec': o.get('dueSec'),
+                        **{k: o[k] for k in ('dueAt', 'stdSec') if k in o}})
     return out
 
 
@@ -117,6 +121,9 @@ def workorder(name, vehicles, rules, agv=16, buffer=1):
                 'options': v['options'], 'releaseSeq': i + 1, 'releaseAt': INTERVAL * i}
         if v.get('dueSec') is not None:
             item['dueAt'] = due_iso(v['dueSec'])
+        for key in ('dueAt', 'stdSec'):
+            if key in v:
+                item[key] = v[key]
         vs.append(item)
     return {'runId': 'R-' + name.upper(), 'scheduleId': 'S-' + name.upper(), 'startAt': '2026-12-15T06:00:00+09:00',
             'seed': base['seed'], 'stepSec': base['stepSec'], 'vehicles': vs, 'cellRules': rules,

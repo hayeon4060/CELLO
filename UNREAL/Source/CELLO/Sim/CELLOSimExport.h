@@ -5,8 +5,11 @@
 #include "CoreMinimal.h"
 #include "CELLOSimTypes.h"
 
+class FJsonValue;
+
 namespace CELLOSimExport
 {
+	TArray<TSharedPtr<FJsonValue>> EventValues(TConstArrayView<FCELLOSimEvent> Events);
 	/** { "runId": ..., "events": [ { "t", "kind", ... } ] } */
 	bool Write(const FString& Path, const FString& RunId, const TArray<FCELLOSimEvent>& Events, FString& OutError);
 	bool Read(const FString& Path, TArray<FCELLOSimEvent>& OutEvents, FString& OutError);

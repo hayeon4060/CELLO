@@ -1,4 +1,5 @@
 #include "CELLOMesClient.h"
+#include "CELLOSimExport.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
@@ -25,7 +26,7 @@ void FCELLOMesClient::GetRunLayout(const FString& RunId, FCELLOJsonResponseDeleg
 	SendGet(FString::Printf(TEXT("/runs/%s/layout"), *RunId), OnComplete);
 }
 
-void FCELLOMesClient::PostRunActuals(const FString& RunId, const TArray<FCELLOSimEvent>& Events, double SimTime, bool bPaused, float Speed, FCELLOJsonResponseDelegate OnComplete)
+void FCELLOMesClient::PostRunActuals(const FString& RunId, int32 Seq, TConstArrayView<FCELLOSimEvent> Events, double SimTime, bool bPaused, float Speed, FCELLOJsonResponseDelegate OnComplete)
 {
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 
@@ -35,20 +36,8 @@ void FCELLOMesClient::PostRunActuals(const FString& RunId, const TArray<FCELLOSi
 	Clock->SetNumberField(TEXT("speed"), Speed);
 	Root->SetObjectField(TEXT("clock"), Clock);
 
-	TArray<TSharedPtr<FJsonValue>> EventArray;
-	for (const FCELLOSimEvent& Ev : Events)
-	{
-		TSharedRef<FJsonObject> EvObj = MakeShared<FJsonObject>();
-		EvObj->SetNumberField(TEXT("t"), Ev.Time);
-		EvObj->SetStringField(TEXT("kind"), Ev.Kind);
-		if (!Ev.VehicleId.IsEmpty()) EvObj->SetStringField(TEXT("vehicleId"), Ev.VehicleId);
-		if (!Ev.CellId.IsEmpty()) EvObj->SetStringField(TEXT("cellId"), Ev.CellId);
-		if (!Ev.AgvId.IsEmpty()) EvObj->SetStringField(TEXT("agvId"), Ev.AgvId);
-		if (!Ev.Route.IsEmpty()) EvObj->SetStringField(TEXT("route"), Ev.Route);
-		if (Ev.Distance > 0.0) EvObj->SetNumberField(TEXT("distance"), Ev.Distance);
-		EventArray.Add(MakeShared<FJsonValueObject>(EvObj));
-	}
-	Root->SetArrayField(TEXT("events"), EventArray);
+	Root->SetNumberField(TEXT("seq"), Seq);
+	Root->SetArrayField(TEXT("events"), CELLOSimExport::EventValues(Events));
 
 	FString Body;
 	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Body);
@@ -67,7 +56,12 @@ void FCELLOMesClient::SendGet(const FString& Path, FCELLOJsonResponseDelegate On
 		const bool bSuccess = bOk && Res.IsValid() && EHttpResponseCodes::IsOk(Res->GetResponseCode());
 		OnComplete.ExecuteIfBound(bSuccess, Res.IsValid() ? Res->GetContentAsString() : FString());
 	});
-	Req->ProcessRequest();
+	Req->SetTimeout(5.f);
+	if (!Req->ProcessRequest())
+	{
+		Req->OnProcessRequestComplete().Unbind();
+		OnComplete.ExecuteIfBound(false, FString());
+	}
 }
 
 void FCELLOMesClient::SendPost(const FString& Path, const FString& Body, FCELLOJsonResponseDelegate OnComplete)
@@ -82,5 +76,21 @@ void FCELLOMesClient::SendPost(const FString& Path, const FString& Body, FCELLOJ
 		const bool bSuccess = bOk && Res.IsValid() && EHttpResponseCodes::IsOk(Res->GetResponseCode());
 		OnComplete.ExecuteIfBound(bSuccess, Res.IsValid() ? Res->GetContentAsString() : FString());
 	});
-	Req->ProcessRequest();
+	Req->SetTimeout(5.f);
+	if (!Req->ProcessRequest())
+	{
+		Req->OnProcessRequestComplete().Unbind();
+		OnComplete.ExecuteIfBound(false, FString());
+	}
+}
+
+void FCELLOMesClient::PostStart(const FString& RunId, FCELLOJsonResponseDelegate Callback)
+{
+	SendPost(FString::Printf(TEXT("/runs/%s/start"), *RunId), TEXT("{}"), Callback);
+}
+
+void FCELLOMesClient::PostComplete(const FString& RunId, int32 LastSeq, double EndTime, FCELLOJsonResponseDelegate Callback)
+{
+	const FString Body = FString::Printf(TEXT("{\"status\":\"completed\",\"endT\":%.6f,\"lastSeq\":%d}"), EndTime, LastSeq);
+	SendPost(FString::Printf(TEXT("/runs/%s/complete"), *RunId), Body, Callback);
 }

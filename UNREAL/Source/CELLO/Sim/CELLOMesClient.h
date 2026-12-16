@@ -19,7 +19,10 @@ public:
 	void GetCompare(const FString& CompareId, FCELLOJsonResponseDelegate OnComplete);
 	void GetRunWorkOrders(const FString& RunId, FCELLOJsonResponseDelegate OnComplete);
 	void GetRunLayout(const FString& RunId, FCELLOJsonResponseDelegate OnComplete);
-	void PostRunActuals(const FString& RunId, const TArray<FCELLOSimEvent>& Events, double SimTime, bool bPaused, float Speed, FCELLOJsonResponseDelegate OnComplete);
+	void PostRunActuals(const FString& RunId, int32 Seq, TConstArrayView<FCELLOSimEvent> Events, double SimTime, bool bPaused, float Speed, FCELLOJsonResponseDelegate OnComplete);
+
+	void PostStart(const FString& RunId, FCELLOJsonResponseDelegate Callback);
+	void PostComplete(const FString& RunId, int32 LastSeq, double EndTime, FCELLOJsonResponseDelegate Callback);
 
 private:
 	void SendGet(const FString& Path, FCELLOJsonResponseDelegate OnComplete);

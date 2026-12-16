@@ -69,7 +69,7 @@ namespace
 	}
 }
 
-bool CELLOSimExport::Write(const FString& Path, const FString& RunId, const TArray<FCELLOSimEvent>& Events, FString& OutError)
+TArray<TSharedPtr<FJsonValue>> CELLOSimExport::EventValues(TConstArrayView<FCELLOSimEvent> Events)
 {
 	TArray<TSharedPtr<FJsonValue>> Items;
 	for (const FCELLOSimEvent& Event : Events)
@@ -102,9 +102,14 @@ bool CELLOSimExport::Write(const FString& Path, const FString& RunId, const TArr
 		Items.Add(MakeShared<FJsonValueObject>(Item));
 	}
 
+	return Items;
+}
+
+bool CELLOSimExport::Write(const FString& Path, const FString& RunId, const TArray<FCELLOSimEvent>& Events, FString& OutError)
+{
 	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetStringField(TEXT("runId"), RunId);
-	Root->SetArrayField(TEXT("events"), Items);
+	Root->SetArrayField(TEXT("events"), EventValues(Events));
 
 	FString Text;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Text);

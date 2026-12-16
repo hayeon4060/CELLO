@@ -1,5 +1,6 @@
 #include "CELLOSimViewActor.h"
 
+#include "Components/ChildActorComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
@@ -111,6 +112,9 @@ void ACELLOSimViewActor::BeginPlay()
 		InputComponent->BindKey(EKeys::Hyphen, IE_Pressed, this, &ACELLOSimViewActor::Slower);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ACELLOSimViewActor::RestartSim);
 	}
+	FParse::Value(FCommandLine::Get(), TEXT("CELLOScenario="), Scenario);
+	FParse::Value(FCommandLine::Get(), TEXT("CELLORunId="), RunId);
+	FParse::Value(FCommandLine::Get(), TEXT("CELLOMesUrl="), MesBaseUrl);
 	Restart();
 
 #if !UE_BUILD_SHIPPING
@@ -152,6 +156,8 @@ bool ACELLOSimViewActor::Restart()
 	CellBoxes.Reset();
 	Agvs.Reset();
 	CarModels.Reset();
+	CarOptions.Reset();
+	CellStages.Reset();
 	CarLabels.Reset();
 	VehicleAgv.Reset();
 	Sim.Reset();
@@ -169,6 +175,12 @@ bool ACELLOSimViewActor::Restart()
 		MesClient->SetBaseUrl(MesBaseUrl);
 	}
 
+	if (!RunId.IsEmpty())
+	{
+		LoadRun();
+		return true;
+	}
+
 	FCELLOSimInput Input;
 	FString Error;
 	if (!CELLOSimLoader::LoadFromDirectory(FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData"), Scenario), Input, Error))
@@ -176,9 +188,49 @@ bool ACELLOSimViewActor::Restart()
 		UE_LOG(LogTemp, Error, TEXT("CELLO 시뮬레이션: %s"), *Error);
 		return false;
 	}
+	return StartInput(Input);
+}
+
+void ACELLOSimViewActor::LoadRun()
+{
+	MesClient->GetRunWorkOrders(RunId, FCELLOJsonResponseDelegate::CreateWeakLambda(this, [this](bool bOk, const FString& Orders)
+	{
+		if (!bOk)
+		{
+			UE_LOG(LogTemp, Error, TEXT("MES %s work-orders failed"), *RunId);
+			return;
+		}
+		MesClient->GetRunLayout(RunId, FCELLOJsonResponseDelegate::CreateWeakLambda(this, [this, Orders](bool bLoaded, const FString& Layout)
+		{
+			FCELLOSimInput Input;
+			FString Error;
+			if (!bLoaded || !CELLOSimLoader::LoadJson(Orders, Layout, RunId, Input, Error))
+			{
+				UE_LOG(LogTemp, Error, TEXT("MES %s input failed: %s"), *RunId, *Error);
+				return;
+			}
+			StartInput(Input);
+			MesClient->PostStart(RunId, FCELLOJsonResponseDelegate::CreateWeakLambda(this, [this](bool bStarted, const FString&)
+			{
+				if (bStarted)
+				{
+					bRunStarted = true;
+				}
+				else
+				{
+					UE_LOG(LogTemp, Error, TEXT("MES %s start failed"), *RunId);
+				}
+			}));
+		}));
+	}));
+}
+
+bool ACELLOSimViewActor::StartInput(const FCELLOSimInput& Input)
+{
 	for (const FCELLOSimVehicleOrder& Vehicle : Input.Vehicles)
 	{
 		CarModels.Add(Vehicle.VehicleId, Vehicle.Model);
+		CarOptions.Add(Vehicle.VehicleId, Vehicle.Options);
 		FString Label = FString::Printf(TEXT("%s %s"), *Vehicle.VehicleId.Right(1), *Vehicle.Model);
 		for (const FString& Option : Vehicle.Options)
 		{
@@ -207,6 +259,31 @@ bool ACELLOSimViewActor::Restart()
 	return true;
 }
 
+void ACELLOSimViewActor::AddCell(const FString& Id, const FString& Type, const FVector& Position)
+{
+	static const TArray<FString> Types = { TEXT("TRIM"), TEXT("MRG"), TEXT("FLEX"), TEXT("FINAL"), TEXT("INSP") };
+	static const TCHAR* Codes[] = { TEXT("TR"), TEXT("CM"), TEXT("FX"), TEXT("FN"), TEXT("IN") };
+	const int32 Index = Types.Find(Type);
+	if (Index != INDEX_NONE)
+	{
+		CellStages.Add(Id, Index < 4 ? Index + 1 : 0);
+		const FString Path = FString::Printf(TEXT("/Game/Blueprints/Cells/BP_Cell_%s.BP_Cell_%s_C"), Codes[Index], Codes[Index]);
+		if (UClass* CellClass = StaticLoadClass(AActor::StaticClass(), nullptr, *Path))
+		{
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			if (AActor* Cell = GetWorld()->SpawnActor<AActor>(CellClass, GetActorLocation() + Position, FRotator::ZeroRotator, Params))
+			{
+				Cell->SetActorEnableCollision(false);
+				SpawnedActors.Add(Cell);
+				CellBoxes.Add(Id, AddBox(Position + FVector(0, -480, 30), FVector(1200, 65, 20), IdleColor));
+				return;
+			}
+		}
+	}
+	CellBoxes.Add(Id, AddBox(Position, FVector(1200, 800, 20), IdleColor));
+}
+
 void ACELLOSimViewActor::BuildGridLayout(const FCELLOSimInput& Input)
 {
 	// 공정 종류가 열. 셀 3개면 위·가운데·아래, 2개면 위·아래(가운데는 리페어·증설 자리).
@@ -227,7 +304,7 @@ void ACELLOSimViewActor::BuildGridLayout(const FCELLOSimInput& Input)
 		CellCenters.Add(Def.CellId, Center);
 		CellAisle.Add(Def.CellId, Aisle);
 		Bays.Add(Def.CellId).SetNum(3);
-		CellBoxes.Add(Def.CellId, AddBox(Center, FVector(1200.0, 800.0, 20.0), IdleColor));
+		AddCell(Def.CellId, Def.Type, Center);
 		AddLabel(Center + FVector(0.0, Aisle > Center.Y ? -300.0 : 300.0, 60.0), Def.CellId, 170.f);
 
 		const double BayY = Center.Y + (Aisle > Center.Y ? BayDepth : -BayDepth);
@@ -286,7 +363,8 @@ void ACELLOSimViewActor::BuildMapLayout(const FCELLOSimInput& Input)
 		if (Point.Type == TEXT("CELL"))
 		{
 			CellCenters.Add(Point.CellId, Position);
-			CellBoxes.Add(Point.CellId, AddBox(Position, FVector(1200.0, 800.0, 20.0), IdleColor));
+			const auto* Def = Input.Cells.FindByPredicate([&](const auto& Cell) { return Cell.CellId == Point.CellId; });
+			AddCell(Point.CellId, Def ? Def->Type : FString(), Position);
 			if (bDrawMapGeometry)
 			{
 				AddLabel(Position + FVector(0.0, 520.0, 60.0), Point.CellId, 260.f);
@@ -340,32 +418,25 @@ void ACELLOSimViewActor::MovePath(FAgvView& Agv, const TArray<FVector>& Path, do
 void ACELLOSimViewActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (!Sim)
+	if (!Sim || (!RunId.IsEmpty() && !bRunStarted))
 	{
 		return;
 	}
 
-	if (!bPaused)
+	if (!bPaused && !Sim->IsSettled())
 	{
 		ViewTime += static_cast<double>(DeltaSeconds) * Speed;
 	}
-	while (!Sim->IsFinished() && Sim->GetTime() <= ViewTime)
+	while (!Sim->IsSettled() && Sim->GetTime() <= ViewTime)
 	{
 		Sim->Step();
 	}
 	ApplyEvents();
 	UpdateAgvs(ViewTime);
 
-	if (MesClient.IsValid() && !RunId.IsEmpty())
+	if (!RunId.IsEmpty())
 	{
-		ActualsFlushTimer += DeltaSeconds;
-		const double Interval = bPaused ? 2.0 : 1.0;
-		if (ActualsFlushTimer >= Interval || (!bPaused && PendingActuals.Num() >= 200))
-		{
-			MesClient->PostRunActuals(RunId, PendingActuals, ViewTime, bPaused, Speed, FCELLOJsonResponseDelegate());
-			PendingActuals.Reset();
-			ActualsFlushTimer = 0.0;
-		}
+		Report(DeltaSeconds);
 	}
 
 	if (GEngine)
@@ -374,6 +445,58 @@ void ACELLOSimViewActor::Tick(float DeltaSeconds)
 			FString::Printf(TEXT("t = %.0f s   done %d / %d   x%.0f %s   [P] pause  [=/-] speed  [R] restart"),
 				ViewTime, CompletedCount, VehicleCount, Speed, bPaused ? TEXT("(paused)") : TEXT("")),
 			true, FVector2D(1.5, 1.5));
+	}
+}
+
+void ACELLOSimViewActor::Report(float DeltaSeconds)
+{
+	ActualsFlushTimer += DeltaSeconds;
+	RetryDelay -= DeltaSeconds;
+	if (bSending || bReported || RetryDelay > 0)
+	{
+		return;
+	}
+	const bool bComplete = Sim->IsSettled() && PendingActuals.IsEmpty() && BatchSize < 0;
+	if (!bComplete && BatchSize < 0)
+	{
+		if (!Sim->IsSettled() && PendingActuals.Num() < 200 && ActualsFlushTimer < (bPaused ? 2.0 : 1.0)
+			&& !(bPaused && !PendingActuals.IsEmpty()))
+		{
+			return;
+		}
+		BatchSize = FMath::Min(PendingActuals.Num(), 200);
+		BatchTime = ViewTime;
+		BatchSpeed = Speed;
+		bBatchPaused = bPaused;
+		ActualsFlushTimer = 0;
+	}
+
+	bSending = true;
+	auto Callback = FCELLOJsonResponseDelegate::CreateWeakLambda(this, [this, bComplete](bool bSuccess, const FString&)
+	{
+		bSending = false;
+		if (!bSuccess)
+		{
+			RetryDelay = 1.f;
+			UE_LOG(LogTemp, Warning, TEXT("MES %s report failed, retrying seq %d"), *RunId, Seq);
+			return;
+		}
+		if (bComplete)
+		{
+			bReported = true;
+			return;
+		}
+		PendingActuals.RemoveAt(0, BatchSize, EAllowShrinking::No);
+		BatchSize = -1;
+		++Seq;
+	});
+	if (bComplete)
+	{
+		MesClient->PostComplete(RunId, Seq - 1, Sim->GetTime(), Callback);
+	}
+	else
+	{
+		MesClient->PostRunActuals(RunId, Seq, MakeArrayView(PendingActuals).Left(BatchSize), BatchTime, bBatchPaused, BatchSpeed, Callback);
 	}
 }
 
@@ -401,11 +524,19 @@ void ACELLOSimViewActor::ApplyEvents()
 				{
 					TypeProp->SetPropertyValue_InContainer(Agv.Actor, TypeIdx);
 				}
+				if (UChildActorComponent* Carrier = Agv.Actor->FindComponentByClass<UChildActorComponent>())
+				{
+					if (Model.Len() == 1 && Model[0] >= 'A' && Model[0] <= 'H')
+					{
+						const FString Path = FString::Printf(TEXT("/Game/Blueprints/Vehicles/BP_Vehicle_%s.BP_Vehicle_%s_C"), *Model, *Model);
+						Carrier->SetChildActorClass(StaticLoadClass(AActor::StaticClass(), nullptr, *Path));
+					}
+				}
 				if (UFunction* SetBuildFn = Agv.Actor->FindFunction(TEXT("SetBuild")))
 				{
 					struct FSetBuildParams { int32 Stage; bool Sunroof; bool ADAS; };
-					const FString& Label = CarLabels.FindRef(Event.VehicleId);
-					FSetBuildParams Params{ 0, Label.Contains(TEXT("SUNROOF")), Label.Contains(TEXT("ADAS")) };
+					const auto& Options = CarOptions.FindChecked(Event.VehicleId);
+					FSetBuildParams Params{ 0, Options.Contains(TEXT("SUNROOF")), Options.Contains(TEXT("ADAS")) };
 					Agv.Actor->ProcessEvent(SetBuildFn, &Params);
 				}
 			}
@@ -453,18 +584,14 @@ void ACELLOSimViewActor::ApplyEvents()
 			{
 				if (Agv->Actor)
 				{
-					int32 Stage = 0;
-					if (Event.CellId.StartsWith(TEXT("TR"))) Stage = 1;
-					else if (Event.CellId.StartsWith(TEXT("CM"))) Stage = 2;
-					else if (Event.CellId.StartsWith(TEXT("FX"))) Stage = 3;
-					else if (Event.CellId.StartsWith(TEXT("FN"))) Stage = 4;
+					const int32 Stage = CellStages.FindRef(Event.CellId);
 					if (Stage > 0)
 					{
 						if (UFunction* SetBuildFn = Agv->Actor->FindFunction(TEXT("SetBuild")))
 						{
 							struct FSetBuildParams { int32 Stage; bool Sunroof; bool ADAS; };
-							const FString& Label = CarLabels.FindRef(Event.VehicleId);
-							FSetBuildParams Params{ Stage, Label.Contains(TEXT("SUNROOF")), Label.Contains(TEXT("ADAS")) };
+							const auto& Options = CarOptions.FindChecked(Event.VehicleId);
+							FSetBuildParams Params{ Stage, Options.Contains(TEXT("SUNROOF")), Options.Contains(TEXT("ADAS")) };
 							Agv->Actor->ProcessEvent(SetBuildFn, &Params);
 						}
 					}
@@ -486,6 +613,13 @@ void ACELLOSimViewActor::ApplyEvents()
 			if (Agv.Car)
 			{
 				Agv.Car->SetVisibility(false);
+			}
+			if (Agv.Actor)
+			{
+				if (UChildActorComponent* Carrier = Agv.Actor->FindComponentByClass<UChildActorComponent>())
+				{
+					Carrier->SetChildActorClass(nullptr);
+				}
 			}
 			Agv.Label->SetVisibility(false);
 		}

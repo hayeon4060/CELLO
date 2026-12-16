@@ -137,15 +137,8 @@ namespace
 	}
 }
 
-bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput& OutInput, FString& OutError)
+static bool ParseInput(const TSharedPtr<FJsonObject>& Order, const TSharedPtr<FJsonObject>& Layout, const FString& Directory, FCELLOSimInput& OutInput, FString& OutError)
 {
-	const TSharedPtr<FJsonObject> Order = ReadJson(FPaths::Combine(Directory, TEXT("workorder.json")), OutError);
-	const TSharedPtr<FJsonObject> Layout = ReadJson(FPaths::Combine(Directory, TEXT("layout.json")), OutError);
-	if (!Order || !Layout)
-	{
-		return false;
-	}
-
 	OutInput = FCELLOSimInput();
 	OutInput.Seed = static_cast<int32>(Order->GetNumberField(TEXT("seed")));
 	OutInput.StepSec = Order->GetNumberField(TEXT("stepSec"));
@@ -167,6 +160,11 @@ bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput&
 		{
 			for (const auto& Pair : (*Std)->Values)
 			{
+				if (Pair.Value->Type != EJson::Number || Pair.Value->AsNumber() < 0.0)
+				{
+					OutError = TEXT("Invalid stdSec");
+					return false;
+				}
 				Vehicle.StdSec.Add(FString(Pair.Key), Pair.Value->AsNumber());
 			}
 		}
@@ -277,4 +275,78 @@ bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput&
 		return false;
 	}
 	return true;
+}
+
+bool CELLOSimLoader::LoadJson(const FString& Orders, const FString& LayoutText, const FString& RunId, FCELLOSimInput& OutInput, FString& OutError)
+{
+	TSharedPtr<FJsonObject> Order, Layout;
+	FString Id, Map;
+	OutError = TEXT("Invalid MES work order or layout");
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Orders), Order)
+		|| !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(LayoutText), Layout)
+		|| !Order->TryGetStringField(TEXT("runId"), Id) || Id != RunId
+		|| !Order->HasTypedField<EJson::Array>(TEXT("vehicles"))
+		|| !Order->HasTypedField<EJson::Object>(TEXT("variation"))
+		|| !Order->HasTypedField<EJson::Object>(TEXT("bufferSize"))
+		|| !Layout->HasTypedField<EJson::Array>(TEXT("cells"))
+		|| !Layout->HasTypedField<EJson::Object>(TEXT("processFlow")))
+	{
+		return false;
+	}
+	if (Layout->TryGetStringField(TEXT("map"), Map))
+	{
+		if (Map.IsEmpty() || Map.Contains(TEXT("..")) || FPaths::GetCleanFilename(Map) != Map || Map.Contains(TEXT(":"))
+			|| !IFileManager::Get().FileExists(*FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData"), Map, TEXT("points.csv"))))
+		{
+			return false;
+		}
+	}
+	for (const auto& Row : Order->GetArrayField(TEXT("vehicles")))
+	{
+		if (Row->Type != EJson::Object)
+		{
+			return false;
+		}
+		const auto& Item = Row->AsObject();
+		if (Item->HasField(TEXT("stdSec")) && !Item->HasTypedField<EJson::Object>(TEXT("stdSec")))
+		{
+			return false;
+		}
+	}
+	if (!ParseInput(Order, Layout, FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData/MES")), OutInput, OutError))
+	{
+		return false;
+	}
+	TSet<FString> Ids;
+	for (const auto& Vehicle : OutInput.Vehicles)
+	{
+		const auto* Flow = OutInput.ProcessFlow.Find(Vehicle.Model);
+		if (!Flow || Flow->IsEmpty() || Vehicle.VehicleId.IsEmpty() || Ids.Contains(Vehicle.VehicleId)
+			|| (!OutInput.Models.IsEmpty() && !OutInput.Models.Contains(Vehicle.Model)))
+		{
+			return false;
+		}
+		Ids.Add(Vehicle.VehicleId);
+		for (const auto& Type : *Flow)
+		{
+			if (!OutInput.Cells.ContainsByPredicate([&](const auto& Cell) { return Cell.Type == Type; }))
+			{
+				return false;
+			}
+		}
+	}
+	OutError.Reset();
+	return true;
+}
+
+bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput& OutInput, FString& OutError)
+{
+	const TSharedPtr<FJsonObject> Order = ReadJson(FPaths::Combine(Directory, TEXT("workorder.json")), OutError);
+	const TSharedPtr<FJsonObject> Layout = ReadJson(FPaths::Combine(Directory, TEXT("layout.json")), OutError);
+	if (!Order || !Layout)
+	{
+		return false;
+	}
+
+	return ParseInput(Order, Layout, Directory, OutInput, OutError);
 }
