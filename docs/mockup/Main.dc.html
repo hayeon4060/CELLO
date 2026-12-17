@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>대시보드 · 운영 현황</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F1F5F9}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+a.nav:hover{background:#F1F5F9;color:#0F172A}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;font-size:14px}
+.t th{text-align:left;font-weight:600;color:#475569;background:#F8FAFC;padding:0.9vh 0.8vw;border-bottom:1px solid #E2E8F0;font-size:clamp(11px,1.3vh,14px)}
+.t thead th{position:sticky;top:0;z-index:1;white-space:nowrap}
+.t td{padding:1vh 0.8vw;border-bottom:1px solid #E2E8F0;color:#0F172A;font-size:clamp(12px,1.4vh,15px)}
+.t tbody th{padding:1vh 0.8vw;font-size:clamp(12px,1.4vh,15px);border-bottom:1px solid #E2E8F0}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+button{font-family:inherit}
+
+</style>
+</helmet>
+<div style="height: 100vh; overflow: hidden; display: flex; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #0F172A; background: #F1F5F9">
+<nav aria-label="메인 메뉴" style="flex: none; width: 220px; height: 100vh; overflow: hidden; background: #FFFFFF; border-right: 1px solid #E2E8F0; color: #334155; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 20px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #2563EB; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px">C</div>
+<div style="display: flex; flex-direction: column"><span style="color: #0F172A; font-weight: 700; font-size: 16px">CELLO MES</span><span style="font-size: 12px; color: #64748B">셀 공장 2호 · 디지털 트윈</span></div></div>
+<a class="nav" href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 0 12px; min-height: 44px; border-radius: 8px; text-decoration: none; font-size: 15px; background: #EFF6FF; color: #1D4ED8; font-weight: 700" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>대시보드</a>
+<a class="nav" href="Orders.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 0 12px; min-height: 44px; border-radius: 8px; text-decoration: none; font-size: 15px; color: #334155"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h8M9 17h8"/></svg>생산계획</a>
+<a class="nav" href="Schedule.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 0 12px; min-height: 44px; border-radius: 8px; text-decoration: none; font-size: 15px; color: #334155"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg>스케줄 최적화</a>
+<a class="nav" href="Stats.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 0 12px; min-height: 44px; border-radius: 8px; text-decoration: none; font-size: 15px; color: #334155"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>통계·리포트</a>
+<a class="nav" href="Master.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 0 12px; min-height: 44px; border-radius: 8px; text-decoration: none; font-size: 15px; color: #334155"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>기준정보</a>
+<div style="margin-top: auto; padding: 12px 10px; border-top: 1px solid #E2E8F0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #64748B">
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #22C55E"></span>가상 ERP 정상 <span style="color: #94A3B8">· 00:00 수신</span></span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #22C55E"></span>Unreal 정상 <span style="color: #94A3B8">· 1초 전 수신</span></span></div>
+<div style="padding: 12px 6px 0; border-top: 1px solid #E2E8F0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="flex: none; width: 34px; height: 34px; border-radius: 17px; background: #DBEAFE; color: #1D4ED8; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px">김</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #0F172A; white-space: nowrap">김관리 <span style="font-weight: 500; color: #64748B; font-size: 12px">생산관리자</span></span><span style="font-size: 12px; color: #64748B; white-space: nowrap">admin01 · 09:02 로그인</span></div></div>
+<a href="Login.dc.html" style="height: 34px; border: 1px solid #CBD5E1; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; text-decoration: none"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>로그아웃</a></div></nav>
+<main style="flex: 1 1 auto; min-width: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column">
+<header style="flex: none; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 20px; background: #FFFFFF; border-bottom: 1px solid #E2E8F0; font-size: 13px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 8px; white-space: nowrap"><h1 style="margin: 0; font-size: 16px; font-weight: 700">대시보드 · 운영 현황</h1></div>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 8px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px dashed #94A3B8; border-radius: 6px; font-size: 12px; color: #64748B; white-space: nowrap">(목업) 연결<sc-for list="{{connOpts}}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{c.pick}}" style="height: 24px; padding: 0 6px; border-radius: 4px; border: 1px solid #CBD5E1; background: {{c.bg}}; color: {{c.fg}}; font-size: 12px; font-family: inherit; cursor: pointer">{{c.label}}</button></sc-for></span><span style="padding: 5px 10px; border-radius: 999px; background: #FEF2F2; color: #B91C1C; font-size: 12px; font-weight: 600">샘플 데이터</span></div>
+</header>
+<div style="flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px">
+
+
+
+<section aria-label="운영 공장 3D" style="position: relative; flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; background: #E2E8F0">
+<div style="position: absolute; left: 0; right: 0; top: 9%; bottom: 9%; container-type: size; display: flex; align-items: center; justify-content: center; perspective: 1600px">
+<div style="position: relative; width: min(96cqw, 300cqh); aspect-ratio: 5 / 2; transform: rotateX(30deg); transform-origin: 50% 60%">
+<div style="position: absolute; inset: 0; background: #B9B5AE; border-radius: 4px; box-shadow: inset 0 0 0 1px #A8A29E"></div>
+<div style="position: absolute; left: 12%; right: 13%; top: 37%; height: 12%; background: #A8A29E; border-top: 2px solid #EAB308; border-bottom: 2px solid #EAB308"></div>
+<div style="position: absolute; left: 2%; top: 37%; width: 9%; height: 12%; background: #F5F5F4; color: #44403C; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">INBOUND</div>
+<div style="position: absolute; right: 3%; top: 37%; width: 9%; height: 12%; background: #F5F5F4; color: #44403C; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">OUTBOUND</div>
+<div style="position: absolute; left: 10.5%; top: 49%; width: 1.6%; height: 37%; background: #3B82B6"></div>
+<div style="position: absolute; left: 83%; top: 56%; width: 8.5%; height: 22%; background: #DC2626; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">REPAIR</div>
+<div style="position: absolute; left: 16%; top: 84%; width: 21%; height: 11%; background: #3B82B6; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">AGV CHARGING</div>
+<div style="position: absolute; left: 50%; top: 84%; width: 21%; height: 11%; background: #D6B98A; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">PARTS KITTING</div>
+<div style="position: absolute; left: 23%; top: 56%; width: 8.5%; height: 22%; border: 1px dashed #8A857E; color: #78716C; font-size: 11px; display: flex; align-items: center; justify-content: center">EMPTY</div>
+<div style="position: absolute; left: 53%; top: 56%; width: 8.5%; height: 22%; border: 1px dashed #8A857E; color: #78716C; font-size: 11px; display: flex; align-items: center; justify-content: center">EMPTY</div>
+<sc-for list="{{m.cells}}" as="cell" hint-placeholder-count="12">
+<button type="button" onClick="{{cell.pick}}" aria-label="{{cell.aria}}" style="position: absolute; left: {{cell.l}}; top: {{cell.t}}; width: 8.5%; height: 22%; background: {{cell.bg}}; border: 3px solid {{cell.ring}}; border-radius: 999px; box-shadow: {{cell.shadow}}; box-sizing: border-box; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-family: inherit; color: #0F172A"><span style="font-size: 13px; font-weight: 700">{{cell.code}}</span><span style="font-size: 11px; color: #475569">{{cell.car}}</span></button>
+</sc-for>
+<sc-for list="{{m.agvs}}" as="a" hint-placeholder-count="8">
+<span aria-hidden="true" style="position: absolute; left: {{a.l}}; top: {{a.t}}; transform: translate(-50%, -50%); width: 14px; height: 14px; border-radius: 3px; background: #F97316; border: 2px solid #FFFFFF; box-sizing: border-box"></span>
+</sc-for>
+</div>
+</div>
+<div style="position: absolute; top: 16px; left: 16px; width: 300px; display: flex; flex-direction: column; gap: 10px">
+<div style="padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; background: rgba(255, 255, 255, 0.95); border: 1px solid #E2E8F0; border-radius: 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); color: #0F172A">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700"><span style="padding: 2px 8px; border-radius: 999px; background: #DC2626; color: #FFFFFF; font-size: 11px">LIVE</span>운영 현황 · RUN-1215-01</span>
+<span style="font-size: 12px; color: #475569">배포안 납기 여유 최대 · 시뮬 D2 13:42 · x60</span>
+<span style="font-size: 12px; color: #64748B">AGV 12대 중 운행 10 · 복귀 2</span>
+<div style="display: flex; gap: 6px; margin-top: 6px"><button type="button" onClick="{{openWo}}" style="min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #93C5FD; background: #FFFFFF; color: #1D4ED8; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap">작업지시 보기</button><span style="align-self: center; font-size: 11px; color: #64748B; white-space: nowrap">다 만들면 자동 완료</span><button type="button" onClick="{{askStop}}" style="margin-left: auto; min-height: 32px; padding: 0 8px; border: 0; background: none; color: #64748B; font-size: 12px; text-decoration: underline; cursor: pointer; white-space: nowrap">운영 중지</button></div>
+</div>
+<div role="region" aria-label="알림" style="padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; background: rgba(255, 255, 255, 0.97); border: 1px solid #FCA5A5; border-left: 4px solid #DC2626; border-radius: 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); color: #0F172A">
+<button type="button" onClick="{{toggleAlerts}}" style="display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font-family: inherit; font-size: 13px; font-weight: 700; color: #0F172A; cursor: pointer">알림 <span style="padding: 1px 8px; border-radius: 999px; background: #DC2626; color: #FFFFFF; font-size: 11px">2</span><span style="margin-left: auto; color: #64748B; font-weight: 500">{{alertToggle}}</span></button>
+<sc-if value="{{alertsOpen}}" hint-placeholder-val="{{ true }}">
+<a href="Orders.dc.html" style="line-height: 1.5; color: #0F172A; text-decoration: none"><b style="color: #B91C1C">13:41 완료 기한 넘김 예상</b><br>SO-24121506-12~16 (5대) · 20분 초과 예상<br><span style="color: #1D4ED8">차량 보기 ›</span></a>
+<span style="line-height: 1.5"><b style="color: #B91C1C">13:36 블로킹</b><br>TR3 → CM1 버퍼 가득</span>
+</sc-if>
+</div>
+</div>
+<div style="position: absolute; top: 16px; left: calc(16px + 300px); display: flex; gap: 10px; align-items: center; padding: 6px 10px; background: rgba(255, 255, 255, 0.95); border: 1px solid #E2E8F0; border-radius: 10px; font-size: 12px; color: #334155"><span style="color: #64748B">테두리 = 공정 · 안쪽 색 = 상태</span><span style="display: flex; align-items: center; gap: 5px"><span style="width: 12px; height: 12px; border-radius: 6px; background: #FFFFFF; border: 1px solid #94A3B8"></span>작업 중</span><span style="display: flex; align-items: center; gap: 5px"><span style="width: 12px; height: 12px; border-radius: 6px; background: #FEF3C7; border: 1px solid #94A3B8"></span>앞에 대기</span><span style="display: flex; align-items: center; gap: 5px"><span style="width: 12px; height: 12px; border-radius: 6px; background: #FECACA; border: 1px solid #94A3B8"></span>블로킹(막힘)</span><span style="display: flex; align-items: center; gap: 5px"><span style="width: 12px; height: 12px; border-radius: 6px; background: #E2E8F0; border: 1px solid #94A3B8"></span>유휴(쉼)</span></div>
+<div style="position: absolute; top: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: 60%">
+<div style="padding: 8px 14px; display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.95); border: 1px solid #E2E8F0; border-radius: 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); color: #0F172A"><span style="font-size: 11px; color: #64748B">완료</span><span style="font-size: 20px; font-weight: 700">74 / 120</span></div>
+<div style="padding: 8px 14px; display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.95); border: 1px solid #E2E8F0; border-radius: 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); color: #0F172A"><span style="font-size: 11px; color: #64748B">예상 완료 (계획 16:50 · 연장 없음)</span><span style="font-size: 20px; font-weight: 700">D2 17:35</span></div>
+<a href="Orders.dc.html" style="padding: 8px 14px; display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.95); border: 1px solid #FCA5A5; border-radius: 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); color: #0F172A; text-decoration: none"><span style="font-size: 11px; color: #64748B">기한 위험</span><span style="font-size: 20px; font-weight: 700; color: #B91C1C">1건 · 5대</span><span style="font-size: 11px; color: #1D4ED8">SO-24121506 보기 ›</span></a>
+<div style="padding: 8px 14px; display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.95); border: 1px solid #E2E8F0; border-radius: 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); color: #0F172A"><span style="font-size: 11px; color: #64748B">셀 가동률</span><span style="font-size: 20px; font-weight: 700">82%</span></div>
+</div>
+<div style="position: absolute; left: 16px; bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 58%; padding: 8px 10px; background: rgba(255, 255, 255, 0.95); border: 1px solid #E2E8F0; border-radius: 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12)">
+<span style="font-size: 12px; color: #475569; font-weight: 600; padding-right: 4px">3D 카메라 시점</span>
+<sc-for list="{{cams}}" as="cam" hint-placeholder-count="5">
+<button type="button" onClick="{{cam.pick}}" style="min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{cam.border}}; background: {{cam.bg}}; color: {{cam.fg}}; font-size: 13px; font-weight: 600; cursor: pointer">{{cam.label}}</button>
+</sc-for>
+<sc-if value="{{following}}" hint-placeholder-val="{{ false }}">
+<span style="display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; padding: 0 4px 0 10px; min-height: 40px; border: 1px solid #2563EB; border-radius: 8px; background: #EFF6FF; font-size: 13px; color: #1E3A8A"><b>{{agv.id}}</b><span style="color: #475569">· {{agv.car}} · {{agv.where}}</span><button type="button" onClick="{{agvPrev}}" aria-label="이전 AGV" style="width: 32px; height: 32px; border: 1px solid #BFDBFE; border-radius: 6px; background: #FFFFFF; cursor: pointer">◀</button><button type="button" onClick="{{agvNext}}" aria-label="다음 AGV" style="width: 32px; height: 32px; border: 1px solid #BFDBFE; border-radius: 6px; background: #FFFFFF; cursor: pointer">▶</button></span>
+</sc-if>
+</div>
+<div style="position: absolute; right: 16px; bottom: 16px; width: 34%; min-width: 260px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; background: rgba(255, 255, 255, 0.95); border: 1px solid #E2E8F0; border-radius: 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); color: #0F172A">
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 13px; font-weight: 700">{{sel.code}} · {{sel.state}}</span>
+<span style="color: #475569">작업 차량 {{sel.car}} · 남은 4분 · 버퍼 1/3 · 가동률 86%</span>
+</sc-if>
+<sc-if value="{{noSel}}" hint-placeholder-val="{{ false }}">
+<span style="color: #64748B">셀을 누르면 그 셀의 상세가 여기 떠요</span>
+</sc-if>
+</div>
+<sc-if value="{{wo}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); display: flex; align-items: center; justify-content: center; z-index: 10">
+<section role="dialog" aria-label="작업지시 보기" style="background: #FFFFFF; border-radius: 14px; padding: 22px 26px; width: min(900px, 90vw); max-height: 88vh; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><b style="font-size: 18px; color: #0F172A">작업지시 · 납기 여유 최대 <span style="font-weight: 500; font-size: 13px; color: #64748B">RUN-1215-01 · 120대 · 기준정보 v3</span></b><button type="button" onClick="{{closeWo}}" aria-label="닫기" style="min-width: 40px; min-height: 40px; border: 0; background: transparent; font-size: 20px; cursor: pointer">×</button></div>
+<span style="font-size: 13px; color: #475569">배포할 때 확정한 작업지시예요. Unreal은 이 순서대로 차를 투입해요.</span>
+<div class="tw" style="flex: 1 1 auto; min-height: 0; overflow: auto">
+<table class="t" style="width: 100%">
+<thead><tr><th scope="col" style="width: 8%">순번</th><th scope="col" style="width: 24%">차량 번호</th><th scope="col" style="width: 10%">차종</th><th scope="col" style="width: 22%">옵션</th><th scope="col" style="width: 18%">투입 시각</th><th scope="col" style="width: 18%">완료 기한</th></tr></thead>
+<tbody>
+<tr><td style="color: #64748B">1</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121501-01</th><td>A</td><td>ADAS · 선루프</td><td>D1 06:00</td><td>D1 18:00</td></tr>
+<tr><td style="color: #64748B">2</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121501-02</th><td>A</td><td>ADAS · 선루프</td><td>D1 06:16</td><td>D1 18:00</td></tr>
+<tr><td style="color: #64748B">3</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121501-03</th><td>A</td><td>ADAS · 선루프</td><td>D1 06:32</td><td>D1 18:00</td></tr>
+<tr><td style="color: #64748B">4</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121501-04</th><td>A</td><td>ADAS · 선루프</td><td>D1 06:48</td><td>D1 18:00</td></tr>
+<tr><td style="color: #64748B">5</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121502-01</th><td>B</td><td>-</td><td>D1 07:04</td><td>D1 20:00</td></tr>
+<tr><td style="color: #64748B">6</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121502-02</th><td>B</td><td>-</td><td>D1 07:20</td><td>D1 20:00</td></tr>
+<tr><td style="color: #64748B">7</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121502-03</th><td>B</td><td>-</td><td>D1 07:36</td><td>D1 20:00</td></tr>
+<tr><td style="color: #64748B">8</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121503-01</th><td>C</td><td>시트</td><td>D1 07:52</td><td>D1 21:30</td></tr>
+<tr><td style="color: #64748B">9</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121503-02</th><td>C</td><td>시트</td><td>D1 08:08</td><td>D1 21:30</td></tr>
+<tr><td style="color: #64748B">10</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121503-03</th><td>C</td><td>시트</td><td>D1 08:24</td><td>D1 21:30</td></tr>
+<tr><td style="color: #64748B">11</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121503-04</th><td>C</td><td>시트</td><td>D1 08:40</td><td>D1 21:30</td></tr>
+<tr><td style="color: #64748B">12</td><th scope="row" style="font-weight: 600; text-align: left; background: #FFFFFF; color: #0F172A">SO-24121503-05</th><td>C</td><td>시트</td><td>D1 08:56</td><td>D1 21:30</td></tr>
+</tbody>
+</table>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #64748B"><span>1–12 / 120대 · 투입 순서대로</span><span style="display: flex; gap: 4px"><button type="button" aria-label="이전" style="width: 30px; height: 30px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF">‹</button><button type="button" style="width: 30px; height: 30px; border: 0; border-radius: 6px; background: #2563EB; color: #FFFFFF; font-weight: 700">1</button><button type="button" style="width: 30px; height: 30px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF">2</button><button type="button" style="width: 30px; height: 30px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF">…</button><button type="button" style="width: 30px; height: 30px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF">10</button><button type="button" aria-label="다음" style="width: 30px; height: 30px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF">›</button></span></div>
+</section></div>
+</sc-if>
+<sc-if value="{{confirmStop}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(15, 23, 42, 0.35); display: flex; align-items: center; justify-content: center">
+<div role="dialog" aria-label="운영 중지 확인" style="background: #FFFFFF; border-radius: 14px; padding: 24px 28px; width: 420px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25)">
+<b style="font-size: 17px; color: #0F172A">운영 실행을 중지할까요?</b>
+<span style="font-size: 14px; color: #475569; line-height: 1.5">아직 생산 완료 안 된 차량이 <b style="color: #B91C1C">46대</b> 남아 있어요. 중지한 실행은 "중지"로 기록되고, 정상 완료와 구분돼요.</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px"><button type="button" onClick="{{cancelStop}}" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; font-size: 13px; cursor: pointer">계속 운영</button><button type="button" onClick="{{stopRun}}" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 0; background: #DC2626; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer">중지하기</button></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{idle}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(241, 245, 249, 0.92); display: flex; align-items: center; justify-content: center">
+<div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; box-shadow: 0 8px 28px rgba(15, 23, 42, 0.12); padding: 28px 32px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 440px">
+<b style="font-size: 18px; color: #0F172A">운영 중인 계획이 없어요</b>
+<span style="font-size: 14px; color: #475569; line-height: 1.5">스케줄 최적화에서 카드 하나를 골라 운영에 배포하면 여기서 운영 현황을 볼 수 있어요.</span>
+<div style="display: flex; gap: 8px; margin-top: 6px"><a href="Schedule.dc.html" style="height: 40px; padding: 0 16px; border-radius: 8px; background: #2563EB; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; display: flex; align-items: center">스케줄 최적화로 →</a><button type="button" onClick="{{startRun}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #334155; font-size: 13px; cursor: pointer">(목업) 운영 화면 다시 보기</button></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{connVideo}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="position: absolute; inset: 0; z-index: 8; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center">
+<div style="background: #FFFFFF; border-radius: 14px; box-shadow: 0 8px 28px rgba(15, 23, 42, 0.25); padding: 24px 30px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; max-width: 440px">
+<b style="font-size: 17px; color: #0F172A">3D 영상 연결이 끊겼어요</b>
+<span style="font-size: 14px; color: #475569; line-height: 1.5">다시 연결하는 중이에요 (3초마다 시도). 시뮬레이션은 Unreal에서 그대로 돌고 있고, 실적도 계속 들어와요.</span>
+<button type="button" onClick="{{connFix}}" style="margin-top: 6px; height: 38px; padding: 0 16px; border-radius: 8px; border: 0; background: #2563EB; color: #FFFFFF; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer">지금 다시 연결</button>
+</div></div>
+</sc-if>
+<sc-if value="{{connReport}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); font-size: 13px; color: #7F1D1D; white-space: nowrap">
+<b style="color: #B91C1C">Unreal 보고 끊김 · 12초째</b><span>실적 수집이 멈췄어요. 계속 안 오면 이 운영 실행은 "연결 끊김"으로 표시돼요.</span>
+<button type="button" onClick="{{connFix}}" style="height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid #FCA5A5; background: #FFFFFF; color: #B91C1C; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer">다시 연결</button>
+</div>
+</sc-if>
+</section>
+
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: null, cam: '공장 전체', idle: false, confirm: false, alerts: true, conn: 'ok', agv: 0, wo: false }; }
+
+  fmap(sts, seed, sel, onPick, prefix) {
+    const top = [['TR1',13],['TR2',23],['CM1',33],['FX1',43],['FX2',53],['FN1',63],['IN1',73]];
+    const bot = [['TR3',13],['CM2',33],['FX3',43],['FN2',63],['IN2',73]];
+    const typeColor = { TR: '#2563EB', CM: '#F59E0B', FX: '#16A34A', FN: '#9333EA', IN: '#DC2626' };
+    const look = { W: ['#FFFFFF', '작업 중', '#2563EB'], Q: ['#FEF3C7', '앞에 대기', '#B45309'], B: ['#FECACA', '블로킹', '#B91C1C'], I: ['#E2E8F0', '유휴', '#64748B'] };
+    const order = ['TR1','TR2','TR3','CM1','CM2','FX1','FX2','FX3','FN1','FN2','IN1','IN2'];
+    const all = top.map((c) => [c[0], c[1], 8]).concat(bot.map((c) => [c[0], c[1], 56]));
+    const cells = all.map((c) => {
+      const idx = order.indexOf(c[0]); const s = sts[idx]; const l = look[s]; const key = prefix + idx;
+      const on = sel === key;
+      return { code: c[0], key, state: l[1], stateColor: l[2], bg: l[0], ring: typeColor[c[0].slice(0, 2)],
+        car: s === 'I' ? '비어 있음' : 'SO-241215' + String((seed + idx) % 8 + 1).padStart(2, '0') + '-' + String((seed * 3 + idx * 5) % 12 + 1).padStart(2, '0'),
+        util: (78 + (idx * 7 + seed * 5) % 20) + '%',
+        l: c[1] + '%', t: c[2] + '%',
+        shadow: on ? '0 0 0 3px #0F172A, 0 4px 0 rgba(0,0,0,0.25)' : '0 4px 0 rgba(0,0,0,0.25)',
+        aria: c[0] + ' ' + l[1], pick: () => onPick(key) };
+    });
+    const spots = [[16,44],[27,45],[38,44],[49,45],[60,44],[71,45],[80,44],[12,70],[12,82],[47,62],[67,30],[30,30]];
+    const agvs = spots.slice(0, 8 + (seed % 4)).map((p) => ({ l: p[0] + '%', t: p[1] + '%' }));
+    return { cells, agvs };
+  }
+
+  renderVals() {
+    const S = this.state;
+    const m = this.fmap('WIBWWWQWWIWW', 2, S.sel, (k) => this.setState({ sel: S.sel === k ? null : k }), 'm');
+    const sel = m.cells.find((c) => c.key === S.sel) || m.cells[0];
+    const btn = (on) => on ? { bg: '#2563EB', fg: '#FFFFFF', border: '#2563EB' } : { bg: '#FFFFFF', fg: '#0F172A', border: '#CBD5E1' };
+    const cams = ['공장 전체', '트림·샤시 구역', '유연·파이널 구역', '검차·출고 구역', 'AGV 따라가기'].map((label) => ({ label, ...btn(S.cam === label), pick: () => this.setState({ cam: label }) }));
+    const AG = [['AGV-07','SO-24121506-11','CM1 앞 대기 · 지연 위험'],['AGV-02','SO-24121505-03','FX2 작업 중'],['AGV-11','SO-24121503-14','TR3 작업 중'],['AGV-04','SO-24121501-12','IN1 검차 중'],['AGV-09','SO-24121508-02','FN1 작업 중']];
+    const ai = ((S.agv % AG.length) + AG.length) % AG.length; const agv = { id: AG[ai][0], car: AG[ai][1], where: AG[ai][2] };
+    const CN = this.state.conn || 'ok';
+    const connVals = { connVideo: CN === 'video', connReport: CN === 'report', connFix: () => this.setState({ conn: 'ok' }),
+      connOpts: [['ok', '정상'], ['video', '영상 끊김'], ['report', '보고 끊김']].map(([k, l]) => ({ label: l, bg: CN === k ? '#0F172A' : '#FFFFFF', fg: CN === k ? '#FFFFFF' : '#334155', pick: () => this.setState({ conn: k }) })) };
+    return { ...connVals, wo: S.wo, openWo: () => this.setState({ wo: true }), closeWo: () => this.setState({ wo: false }), m, cams, sel, agv, following: S.cam === 'AGV 따라가기', agvPrev: () => this.setState({ agv: S.agv - 1 }), agvNext: () => this.setState({ agv: S.agv + 1 }), hasSel: !!S.sel, noSel: !S.sel, idle: S.idle, confirmStop: S.confirm, askStop: () => this.setState({ confirm: true }), cancelStop: () => this.setState({ confirm: false }), stopRun: () => this.setState({ idle: true, confirm: false }), startRun: () => this.setState({ idle: false }), alertsOpen: S.alerts, alertToggle: S.alerts ? '접기 ▴' : '펼치기 ▾', toggleAlerts: () => this.setState({ alerts: !S.alerts }) };
+  }
+}
+</script>
+</body>
+</html>
