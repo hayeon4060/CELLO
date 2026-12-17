@@ -126,8 +126,8 @@ button{font-family:inherit}
 <div style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); display: flex; align-items: center; justify-content: center; z-index: 10">
 <div role="dialog" aria-label="운영에 배포" style="background: #FFFFFF; border-radius: 14px; padding: 24px 28px; width: 500px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25)">
 <h2 style="margin: 0; font-size: 18px">{{playName}}을 운영에 배포할까요?</h2>
-<dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: 14px; color: #334155"><dt style="color: #64748B">선택안</dt><dd style="margin: 0; font-weight: 600">{{playName}} · 셀 배정 {{playShort}}</dd><dt style="color: #64748B">작업지시</dt><dd style="margin: 0">60대 (12/15 생산분)</dd><dt style="color: #64748B">22:00 넘김 예상</dt><dd style="margin: 0; font-weight: 700; color: {{depLateColor}}">{{depLate}}</dd><dt style="color: #64748B">연장 필요</dt><dd style="margin: 0">{{depOver}}</dd><dt style="color: #64748B">기준정보</dt><dd style="margin: 0">v3</dd></dl>
-<p style="display: {{depWarnD}}; margin: 0; padding: 10px 12px; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; font-size: 13px; color: #B91C1C">이 안은 22:00 안에 다 못 끝내요. 그래도 배포할 수 있지만, 연장 근무가 필요해요.</p>
+<dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: 14px; color: #334155"><dt style="color: #64748B">선택안</dt><dd style="margin: 0; font-weight: 600">{{playName}} · 셀 배정 {{playShort}}</dd><dt style="color: #64748B">작업지시</dt><dd style="margin: 0">60대 (12/15 생산분)</dd><dt style="color: #64748B">22:00 넘김 예상</dt><dd style="margin: 0; font-weight: 700; color: {{depLateColor}}">{{depLate}}</dd><dt style="color: #64748B">22:00 대비</dt><dd style="margin: 0">{{depOver}}</dd><dt style="color: #64748B">기준정보</dt><dd style="margin: 0">v3</dd></dl>
+<p style="display: {{depWarnD}}; margin: 0; padding: 10px 12px; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; font-size: 13px; color: #B91C1C">22:00 대비 마지막 완료 예상 {{depOver}}. 이 안도 배포할 수 있어요.</p>
 <span style="font-size: 13px; color: #64748B">배포하면 작업지시를 확정하고 Unreal 공장에서 06:00부터 운영을 시작해요.</span>
 <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px"><button type="button" onClick="{{closeAll}}" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; font-size: 14px; font-family: inherit; cursor: pointer">취소</button><a href="Main.dc.html" style="height: 40px; padding: 0 18px; border-radius: 8px; background: #2563EB; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">배포하고 대시보드로</a></div>
 </div></div>
@@ -151,26 +151,27 @@ class Component extends DCLogic {
       { name: '자원 부하 균형', goal: '고르게 쓰기', color: '#9333EA', lab: '셀 가동률 편차 (이하)', sh: '≤', base: 10, step: 1, fmt: (v) => v + '%p', best: 3.2, ok: (v, b) => v >= b }
     ];
     const val = (i) => OB[i].base + S.lim[i] * OB[i].step;
-    const A = S.ap, anyFail = OB.some((o, i) => A.on[i] && !o.ok(o.base + A.lim[i] * o.step, o.best));
+    const A = S.ap;
     const objs = OB.map((o, i) => ({ name: o.name, goal: o.goal, color: o.color, on: S.on[i] ? 'true' : 'false', mark: S.on[i] ? '✓' : '', boxBg: S.on[i] ? '#2563EB' : '#FFFFFF', boxBorder: S.on[i] ? '#2563EB' : '#94A3B8',
       bg: S.on[i] ? '#FFFFFF' : '#F8FAFC', border: '#E2E8F0', fg: S.on[i] ? '#334155' : '#94A3B8', limitLabel: o.lab, short: o.sh, nameC: S.on[i] ? '#0F172A' : '#94A3B8', limit: S.on[i] ? o.fmt(val(i)) : '—', offB: !S.on[i], btnBg: S.on[i] ? '#FFFFFF' : '#F1F5F9', btnCur: S.on[i] ? 'pointer' : 'not-allowed',
       toggle: () => { const q = S.on.slice(); q[i] = !q[i]; this.setState({ on: q, dirty: true }); },
       dec: () => { if (!S.on[i]) return; const q = S.lim.slice(); q[i]--; this.setState({ lim: q, dirty: true }); },
       inc: () => { if (!S.on[i]) return; const q = S.lim.slice(); q[i]++; this.setState({ lim: q, dirty: true }); } }));
     const P = [
-      { name: 'FIFO 기준안', tag: '비교 기준 · 현재 조건 미달', main: '들어온 순서대로 투입', color: '#64748B', lateN: '7대', rule: '셋업 없는 셀 → 대기 짧은 셀 → 가까운 셀 · 샤시 전담 끔', short: '셋업→대기→거리 · 전담 끔', end: '22:40', lead: '262분', sw: '38회', st: '232분', cv: '12.4%p', acv: '9.8%p', ot: '40분' },
-      { name: '생산성 최대', tag: '생산성 최대 추천 · 기본 목적', big: '마지막 완료 20:35', color: '#2563EB', lateN: '0대', rule: '대기 짧은 셀 → 셋업 없는 셀 → 가까운 셀 · 샤시 전담 켬', short: '대기→셋업→거리 · 전담 켬', end: '20:35', lead: '214분', sw: '24회', st: '160분', cv: '8.1%p', acv: '6.0%p', ot: '없음' },
-      { name: '납기 여유 최대', tag: '납기 여유 최대 추천', big: '최소 여유 140분', color: '#0D9488', lateN: '0대', rule: '셋업 없는 셀 → 대기 짧은 셀 → 가까운 셀 · 샤시 전담 켬', short: '셋업→대기→거리 · 전담 켬', end: '21:15', lead: '198분', sw: '27회', st: '178분', cv: '6.4%p', acv: '5.1%p', ot: '없음' },
-      { name: '공정 전환 최소', tag: '공정 전환 최소 추천', big: '전환 14회 · 셋업 92분', color: '#D97706', lateN: '0대', rule: '셋업 없는 셀 → 가까운 셀 → 대기 짧은 셀 · 샤시 전담 켬', short: '셋업→거리→대기 · 전담 켬', end: '21:10', lead: '221분', sw: '14회', st: '92분', cv: '7.2%p', acv: '6.6%p', ot: '없음' },
-      { name: '자원 부하 균형', tag: '자원 부하 균형 추천', big: '셀 가동률 편차 3.2%p', color: '#9333EA', lateN: '0대', rule: '대기 짧은 셀 → 가까운 셀 → 셋업 없는 셀 · 샤시 전담 끔', short: '대기→거리→셋업 · 전담 끔', end: '20:55', lead: '209분', sw: '22회', st: '148분', cv: '3.2%p', acv: '2.7%p', ot: '없음' }
+      { name: 'FIFO 기준안', tag: '비교 기준', main: '들어온 순서대로 투입', color: '#64748B', lateN: '7대', end: '22:40', lead: '262분', sw: '38회', st: '232분', cv: '12.4%p', acv: '9.8%p', ot: '40분' },
+      { name: '생산성 최대', tag: '생산성 최대 추천 · 기본 목적', big: '마지막 완료 20:35', color: '#2563EB', lateN: '0대', end: '20:35', lead: '214분', sw: '24회', st: '160분', cv: '8.1%p', acv: '6.0%p', ot: '없음' },
+      { name: '납기 여유 최대', tag: '납기 여유 최대 추천', big: '최소 여유 140분', color: '#0D9488', lateN: '0대', end: '21:15', lead: '198분', sw: '27회', st: '178분', cv: '6.4%p', acv: '5.1%p', ot: '없음' },
+      { name: '공정 전환 최소', tag: '공정 전환 최소 추천', big: '전환 14회 · 셋업 92분', color: '#D97706', lateN: '0대', end: '21:10', lead: '221분', sw: '14회', st: '92분', cv: '7.2%p', acv: '6.6%p', ot: '없음' },
+      { name: '자원 부하 균형', tag: '자원 부하 균형 추천', big: '셀 가동률 편차 3.2%p', color: '#9333EA', lateN: '0대', end: '20:55', lead: '209분', sw: '22회', st: '148분', cv: '3.2%p', acv: '2.7%p', ot: '없음' }
     ];
-    const SL = ['−40분', '85분', '140분', '50분', '65분']; P.forEach((p, k) => { p.slack = SL[k]; p.over = p.lateN === '0대' ? '없음' : p.lateN + ' · 연장 ' + p.ot; });
-    const avail = (k) => k === 0 || (A.on[k - 1] && !anyFail);
+    const SL = ['−40분', '85분', '140분', '50분', '65분']; P.forEach((p, k) => { p.slack = SL[k]; p.over = p.lateN === '0대' ? '—' : p.lateN + ' · +' + p.ot; });
+    const avail = (k) => k === 0 || A.on[k - 1];
+    const failed = (k) => k > 0 && A.on[k - 1] && !OB[k - 1].ok(OB[k - 1].base + A.lim[k - 1] * OB[k - 1].step, OB[k - 1].best);
     const rows = P.map((p, k) => { const a = avail(k), sel = S.sel === k, bad = p.lateN !== '0대', bold = (j) => (a && k === j + 1 ? '800' : '400');
-      return { name: p.name, color: p.color, tag: a ? (k === 0 ? '비교 기준' : k === 1 ? '기본 목적' : '') : (A.on[k - 1] ? '조건 미달' : '꺼짐'), tagD: !a || k <= 1 ? 'block' : 'none', abbr: ['FIFO', '생산', '납기', '전환', '균형'][k], railBd: sel ? '2px solid ' + p.color : '1px solid #E2E8F0', tagColor: k === 0 ? '#B91C1C' : '#64748B',
-        late: a ? p.lateN : '—', ot: a && bad ? '연장 ' + p.ot : '', lateC: a ? (bad ? '#B91C1C' : '#166534') : '#94A3B8',
+      return { name: p.name, color: p.color, tag: k === 0 ? '비교 기준' : !a ? '꺼짐' : failed(k) ? '조건 미달' : k === 1 ? '기본 목적' : '', tagD: k === 0 || !a || failed(k) || k === 1 ? 'block' : 'none', abbr: ['FIFO', '생산', '납기', '전환', '균형'][k], railBd: sel ? '2px solid ' + p.color : '1px solid #E2E8F0', tagColor: failed(k) ? '#B45309' : '#64748B',
+        late: a ? p.lateN : '—', ot: a && bad ? '+' + p.ot : '', lateC: a ? (bad ? '#B91C1C' : '#166534') : '#94A3B8',
         end: a ? p.end : '—', slack: a ? p.slack : '—', slackC: a && k === 0 ? '#B91C1C' : '#0F172A', sw: a ? p.sw : '—', st: a ? p.st : '—', cv: a ? p.cv.replace('%p', '') : '—', w0: bold(0), w1: bold(1), w2: bold(2), w3: bold(3),
-        sel: sel ? 'true' : 'false', bg: sel ? '#EFF6FF' : '#FFFFFF', op: a ? '1' : '0.5', cursor: a ? 'pointer' : 'default', playD: sel ? 'inline-block' : 'none',
+        sel: sel ? 'true' : 'false', bg: sel ? '#EFF6FF' : '#FFFFFF', op: a && !failed(k) ? '1' : '0.5', cursor: a ? 'pointer' : 'default', playD: sel ? 'inline-block' : 'none',
         pick: () => { if (a && S.sel !== k) this.setState({ sel: k, t: 0, play: true, woPage: 0 }); } }; });
     const cur = P[avail(S.sel) ? S.sel : 0];
     const top = [['TR1',13],['TR2',23],['CM1',33],['FX1',43],['FX2',53],['FN1',63],['IN1',73]], bot = [['TR3',13],['CM2',33],['FX3',43],['FN2',63],['IN2',73]];
@@ -194,11 +195,11 @@ class Component extends DCLogic {
     const woRows = cars.slice(S.woPage * 12, S.woPage * 12 + 12).map(([l, k], j) => { const i = S.woPage * 12 + j; const inM = Math.round(360 + i * gap); const e = Math.round(inM + lead + (i - 59) * (S.sel === 0 ? 1.2 : 0.3)); const late = e > 22 * 60;
       return { n: i + 1, id: 'SO-241215' + String(l).padStart(2, '0') + '-' + String(k).padStart(2, '0'), car: LN[l][0], opt: LN[l][1], in: 'D1 ' + this.hm(inM), end: this.hm(e) + (late ? ' (넘김)' : ''), fc: late ? '#B91C1C' : '#0F172A', fw: late ? '700' : '400' }; });
     return { agvN: AGV, leftTxt: '1:20 남음', objs, asideW: S.panel ? '24%' : '56px', panelOpen: S.panel, panelClosed: !S.panel, togglePanel: () => this.setState({ panel: !S.panel }), seqChips, utilBars, asideAlign: S.panel ? 'stretch' : 'flex-start', calcTxt: S.dirty ? '계산하기' : '✓ 계산됨 · ' + [0.4, 0.6, 0.5][S.calc % 3] + '초', calcC: S.dirty ? '#B45309' : '#166534', calcBg: S.dirty ? '#2563EB' : '#F0FDF4', calcFg: S.dirty ? '#FFFFFF' : '#166534', calcBd: S.dirty ? '0' : '1px solid #BBF7D0', runCalc: () => this.setState({ dirty: false, calc: S.calc + 1, t: 0, ap: { on: S.on.slice(), lim: S.lim.slice() }, sel: !S.on[S.sel - 1] && S.sel > 0 ? 0 : S.sel }), rows, cells, agvs, speeds,
-      playName: cur.name, playColor: cur.color, playRule: cur.rule, simTime: this.clock(S.t), prog: (S.t / 1000 * 100).toFixed(1) + '%',
+      playName: cur.name, playColor: cur.color, playRule: '대기 짧은 셀 → 셋업 없는 셀 → 가까운 셀', simTime: this.clock(S.t), prog: (S.t / 1000 * 100).toFixed(1) + '%',
       playIcon: S.play ? '❚❚' : '▶', playAria: S.play ? '일시정지' : '재생', togglePlay: () => this.setState({ play: !S.play }),
       pickNote: cur.lateN === '0대' ? '' : '22:00 넘김 ' + cur.lateN,
       woRows, estEnd: cur.end, liveEnd: this.hm(+cur.end.slice(0, 2) * 60 + +cur.end.slice(3) + 6 + (tick % 3)), liveC: '#B45309', agvWait: (14 + tick % 9) + '분',
-      woOpen: S.dlg === 'wo', depOpen: S.dlg === 'dep', depOver: cur.ot === '없음' ? '없음 (22:00 안에 끝나요)' : cur.ot + ' (마지막 완료 ' + cur.end + ')', depLate: cur.lateN === '0대' ? '없음' : cur.lateN, depLateColor: cur.lateN === '0대' ? '#166534' : '#B91C1C', depWarnD: cur.lateN === '0대' ? 'none' : 'block',
+      woOpen: S.dlg === 'wo', depOpen: S.dlg === 'dep', depOver: cur.ot === '없음' ? '22:00 안에 완료' : '+' + cur.ot, depLate: cur.lateN === '0대' ? '없음' : cur.lateN, depLateColor: cur.lateN === '0대' ? '#166534' : '#B91C1C', depWarnD: cur.lateN === '0대' ? 'none' : 'block',
       playShort: '대기 → 셋업 → 거리', woRange: (S.woPage * 12 + 1) + '–' + (S.woPage * 12 + 12) + ' / 60대', woPrev: () => this.setState({ woPage: Math.max(0, S.woPage - 1) }), woNext: () => this.setState({ woPage: Math.min(4, S.woPage + 1) }),
       openWo: () => this.setState({ dlg: 'wo' }), openDeploy: () => this.setState({ dlg: 'dep' }), closeAll: () => this.setState({ dlg: '' }) };
   }
