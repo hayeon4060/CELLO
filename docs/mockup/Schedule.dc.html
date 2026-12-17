@@ -19,6 +19,7 @@ a.nav:hover{background:#F1F5F9;color:#0F172A}
 .t thead th{position:sticky;top:0;z-index:1;white-space:nowrap}
 .t td{padding:1vh 0.8vw;border-bottom:1px solid #E2E8F0;color:#0F172A;font-size:clamp(12px,1.4vh,15px)}
 .t tbody th{padding:1vh 0.8vw;font-size:clamp(12px,1.4vh,15px);border-bottom:1px solid #E2E8F0}
+.tn th,.tn td,.tn tbody th{padding:0.9vh 0.45vw;font-size:13px}
 .t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
 button{font-family:inherit}
 
@@ -39,7 +40,7 @@ button{font-family:inherit}
 <span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #22C55E"></span>Unreal 정상 <span style="color: #94A3B8">· 1초 전 수신</span></span></div>
 <div style="padding: 12px 6px 0; border-top: 1px solid #E2E8F0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="flex: none; width: 34px; height: 34px; border-radius: 17px; background: #DBEAFE; color: #1D4ED8; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px">김</span>
-<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #0F172A; white-space: nowrap">김관리 <span style="font-weight: 500; color: #64748B; font-size: 12px">생산관리자</span></span><span style="font-size: 12px; color: #64748B; white-space: nowrap">admin01 · 09:02 로그인</span></div></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #0F172A; white-space: nowrap">김관리 <span style="font-weight: 500; color: #64748B; font-size: 12px">생산관리자</span></span><span style="font-size: 12px; color: #64748B; white-space: nowrap">admin01 · 04:30 로그인</span></div></div>
 <a href="Login.dc.html" style="height: 34px; border: 1px solid #CBD5E1; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; text-decoration: none"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>로그아웃</a></div></nav>
 <main style="flex: 1 1 auto; min-width: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column">
 <header style="flex: none; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 20px; background: #FFFFFF; border-bottom: 1px solid #E2E8F0; font-size: 13px; overflow: hidden">
@@ -47,39 +48,40 @@ button{font-family:inherit}
 <div style="margin-left: auto; display: flex; align-items: center; gap: 8px; white-space: nowrap"><span style="padding: 5px 10px; border-radius: 999px; background: #FEF2F2; color: #B91C1C; font-size: 12px; font-weight: 600">샘플 데이터</span></div>
 </header>
 <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 1.6vh 1.4vw; box-sizing: border-box; display: flex; gap: 1vw">
-<aside style="flex: 0 0 23%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 1.4vh">
-<section aria-label="밤 계산" style="flex: none; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1.2vh 1vw; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.8vh">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 6px"><span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700"><span style="padding: 2px 8px; border-radius: 999px; background: #DCFCE7; color: #166534; font-size: 12px">✓ 계산 끝 00:33</span></span><button type="button" title="기준정보나 생산계획이 바뀌었을 때만 써요. 약 30분 걸려요." style="height: 28px; padding: 0 10px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF; font-size: 12px; font-family: inherit; cursor: pointer">지금 다시 계산</button></div>
-<span style="font-size: 13px; color: #0F172A">계획 기간 <b>12/15~12/16 · 2일</b> · 계획 10건 · 총 120대 <a href="Orders.dc.html" style="white-space: nowrap">생산계획 보기</a></span>
-<details style="font-size: 12px; color: #475569"><summary style="cursor: pointer">계산 과정 보기</summary>
-<ol style="margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px">
-<li>00:00 ERP 생산계획 가져옴</li><li>00:02 모든 경우 43,545,600개 계산 (투입 순서 3,628,800 × 셀 배정 규칙 12)</li><li>00:33 결과 저장 (31분)</li>
-<li>AGV {{agvN}}대 · 셀 앞 버퍼 3칸 (맵 고정) · 기준정보 v3</li></ol></details>
-</section>
-<form aria-label="조건" style="flex: 1 1 0; min-height: 0; overflow: auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1.4vh 1vw; box-sizing: border-box; display: flex; flex-direction: column; gap: 1.3vh">
-<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px">조건</h2><span style="font-size: 12px; color: #64748B">바꾸면 바로 다시 골라요</span></div>
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; font-size: 13px; color: #166534"><b style="white-space: nowrap">꼭 지킬 것</b>모든 차가 완료 기한 안에 끝나기</div>
+<aside style="flex: 0 0 {{asideW}}; align-self: {{asideAlign}}; max-height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; box-sizing: border-box; overflow: hidden">
+<sc-if value="{{panelOpen}}" hint-placeholder-val="{{ true }}">
+<div style="flex: none; display: flex; align-items: center; gap: 8px; padding: 1.2vh 1vw 0.6vh"><b style="font-size: 15px">12/15 · 60대</b><span title="안 고르면 생산성 최대 자동 배포" style="padding: 2px 8px; border-radius: 999px; background: #FFF7ED; color: #9A3412; font-size: 12px; font-weight: 600">05:50 마감 · {{leftTxt}}</span><button type="button" onClick="{{togglePanel}}" aria-label="접기" title="접기" style="margin-left: auto; width: 28px; height: 28px; border: 0; border-radius: 6px; background: #F1F5F9; color: #475569; font-size: 14px; cursor: pointer">‹</button></div>
+<form aria-label="조건" style="flex: none; padding: 0.4vh 1vw 1.4vh; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #475569; letter-spacing: 0.5px">조건 · 계산</span>
 <sc-for list="{{objs}}" as="o" hint-placeholder-count="4">
-<div style="display: flex; flex-direction: column; gap: 6px; padding: 1vh 10px; border: 1px solid {{o.border}}; border-left: 4px solid {{o.color}}; border-radius: 8px; background: {{o.bg}}">
-<button type="button" role="checkbox" aria-checked="{{o.on}}" onClick="{{o.toggle}}" style="display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 14px; font-weight: 700; color: #0F172A; cursor: pointer; text-align: left"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 4px; border: 2px solid {{o.boxBorder}}; background: {{o.boxBg}}; color: #FFFFFF; font-size: 12px; display: flex; align-items: center; justify-content: center; box-sizing: border-box">{{o.mark}}</span>{{o.name}}<span style="margin-left: auto; font-size: 12px; font-weight: 500; color: #64748B">{{o.goal}}</span></button>
-<div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: {{o.fg}}"><span style="flex: 1 1 auto">{{o.limitLabel}}</span><b style="min-width: 70px; text-align: right; font-size: 15px">{{o.limit}}</b><button type="button" aria-label="줄이기" disabled="{{o.offB}}" onClick="{{o.dec}}" style="width: 30px; height: 30px; border: 1px solid #CBD5E1; border-radius: 6px; background: {{o.btnBg}}; cursor: {{o.btnCur}}; font-size: 15px">−</button><button type="button" aria-label="늘리기" disabled="{{o.offB}}" onClick="{{o.inc}}" style="width: 30px; height: 30px; border: 1px solid #CBD5E1; border-radius: 6px; background: {{o.btnBg}}; cursor: {{o.btnCur}}; font-size: 15px">+</button></div>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 34px">
+<button type="button" role="checkbox" aria-checked="{{o.on}}" onClick="{{o.toggle}}" style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 14px; font-weight: 600; color: {{o.nameC}}; cursor: pointer; text-align: left; white-space: nowrap"><span aria-hidden="true" style="flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid {{o.boxBorder}}; background: {{o.boxBg}}; color: #FFFFFF; font-size: 11px; display: flex; align-items: center; justify-content: center; box-sizing: border-box">{{o.mark}}</span><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: {{o.color}}"></span>{{o.name}}</button>
+<b title="{{o.limitLabel}}" style="min-width: 70px; text-align: right; font-size: 14px; color: {{o.fg}}; white-space: nowrap">{{o.short}} {{o.limit}}</b><button type="button" aria-label="줄이기" disabled="{{o.offB}}" onClick="{{o.dec}}" style="width: 26px; height: 26px; border: 1px solid #E2E8F0; border-radius: 6px; background: {{o.btnBg}}; cursor: {{o.btnCur}}; font-size: 14px; color: #475569">−</button><button type="button" aria-label="늘리기" disabled="{{o.offB}}" onClick="{{o.inc}}" style="width: 26px; height: 26px; border: 1px solid #E2E8F0; border-radius: 6px; background: {{o.btnBg}}; cursor: {{o.btnCur}}; font-size: 14px; color: #475569">+</button>
 </div>
 </sc-for>
-<div role="status" style="margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding: {{passPad}}; background: {{passBg}}; border: 1px solid {{passBd}}; border-radius: 8px; font-size: 12px; color: {{passFg}}"><span>{{passText}}</span><span style="display: {{passHintD}}; font-size: 13px; font-weight: 600">한도를 조금 풀거나 목적 체크를 꺼 보세요. FIFO 기준안은 계속 볼 수 있어요.</span></div>
+<button type="button" onClick="{{runCalc}}" style="margin-top: 4px; height: 36px; border-radius: 8px; border: {{calcBd}}; background: {{calcBg}}; color: {{calcFg}}; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer">{{calcTxt}}</button>
 </form>
+<div style="flex: none; border-top: 10px solid #EDF1F6"><div style="padding: 1vh 1vw 0.6vh"><span style="font-size: 12px; font-weight: 700; color: #475569; letter-spacing: 0.5px">안 비교</span></div><table class="t tn" style="white-space: nowrap; width: 100%"><thead><tr><th scope="col">안</th><th scope="col" style="text-align: right" title="22:00 넘김 대수">넘김</th><th scope="col" style="text-align: right" title="마지막 완료">완료</th><th scope="col" style="text-align: right" title="가장 빠듯한 차의 납기 여유">여유</th><th scope="col" style="text-align: right" title="공정 전환 횟수">전환</th><th scope="col" style="text-align: right" title="셀 가동률 편차 %p">편차</th></tr></thead>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr onClick="{{r.pick}}" aria-selected="{{r.sel}}" style="cursor: {{r.cursor}}; background: {{r.bg}}; opacity: {{r.op}}"><th scope="row" style="text-align: left; background: {{r.bg}}; box-shadow: inset 3px 0 0 {{r.color}}; padding-left: 12px; font-size: 14px; font-weight: 700; color: #0F172A">{{r.name}}</th>
+<td style="text-align: right; font-weight: 700; color: {{r.lateC}}">{{r.late}}</td><td style="text-align: right; font-weight: {{r.w0}}">{{r.end}}</td><td style="text-align: right; font-weight: {{r.w1}}; color: {{r.slackC}}">{{r.slack}}</td><td style="text-align: right; font-weight: {{r.w2}}">{{r.sw}}</td><td style="text-align: right; font-weight: {{r.w3}}">{{r.cv}}</td></tr></sc-for></tbody></table></div>
+<div style="flex: 1 1 0; min-height: 0; overflow: auto; border-top: 10px solid #EDF1F6; background: #F8FAFC; padding: 1vh 1vw 1.4vh; display: flex; flex-direction: column; gap: 1.4vh">
+<div style="display: flex; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #475569; letter-spacing: 0.5px">선택안</span><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: {{playColor}}"></span><b style="font-size: 14px; color: #0F172A">{{playName}}</b></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: #475569">투입 순서</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><sc-for list="{{seqChips}}" as="q" hint-placeholder-count="10"><span title="{{q.id}} · {{q.opt}}" style="display: inline-flex; align-items: baseline; gap: 3px; padding: 4px 8px; border-radius: 6px; background: #FFFFFF; border: 1px solid #E2E8F0; font-size: 13px; font-weight: 700; color: #0F172A">{{q.car}}<span style="font-size: 11px; font-weight: 500; color: #64748B">{{q.qty}}</span></span><span style="display: {{q.arrD}}; color: #CBD5E1; font-size: 12px">›</span></sc-for></div></div>
+<div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: #475569">셀 가동률 (예상)</span>
+<div style="flex: 1 1 0; min-height: 10vh; display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end"><sc-for list="{{utilBars}}" as="u" hint-placeholder-count="12"><div title="{{u.code}} {{u.v}}%" style="height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px"><span style="font-size: 10px; color: #475569">{{u.v}}</span><div style="width: 100%; height: {{u.h}}; border-radius: 3px 3px 0 0; background: {{u.c}}"></div></div></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px"><sc-for list="{{utilBars}}" as="u" hint-placeholder-count="12"><span style="font-size: 10px; text-align: center; color: #64748B">{{u.code}}</span></sc-for></div></div>
+</div>
+</sc-if>
+<sc-if value="{{panelClosed}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 1.2vh 0; display: flex; flex-direction: column; align-items: center; gap: 8px">
+<button type="button" onClick="{{togglePanel}}" aria-label="펼치기" title="펼치기" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: #F1F5F9; color: #475569; font-size: 14px; cursor: pointer">›</button>
+<div role="radiogroup" aria-label="안 고르기" style="margin-top: 6px; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><button type="button" role="radio" aria-checked="{{r.sel}}" aria-label="{{r.name}}" title="{{r.name}} · 넘김 {{r.late}} · 완료 {{r.end}}" onClick="{{r.pick}}" style="width: 40px; height: 40px; border-radius: 8px; border: {{r.railBd}}; background: {{r.bg}}; color: {{r.color}}; font-size: 12px; font-weight: 800; font-family: inherit; cursor: {{r.cursor}}; opacity: {{r.op}}">{{r.abbr}}</button></sc-for>
+</div>
+</div>
+</sc-if>
 </aside>
 <div style="flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 1.4vh">
-<div role="radiogroup" aria-label="안 고르기" style="flex: none; display: flex; gap: 0.8vw">
-<sc-for list="{{cards}}" as="c" hint-placeholder-count="5">
-<div role="radio" tabindex="0" aria-checked="{{c.sel}}" aria-disabled="{{c.off}}" onClick="{{c.pick}}" style="flex: 1 1 0; min-width: 0; background: {{c.bg}}; border: {{c.bd}}; border-top: {{c.bt}}; border-radius: 10px; padding: 1.1vh 0.8vw; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; opacity: {{c.op}}; cursor: {{c.cursor}}">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 6px"><b style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</b><span style="display: {{c.playD}}; padding: 2px 8px; border-radius: 999px; background: #2563EB; color: #FFFFFF; font-size: 11px; font-weight: 700; white-space: nowrap">▶ 재생 중</span></div>
-<span style="font-size: 12px; color: {{c.tagColor}}; font-weight: {{c.tagW}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.tag}}</span>
-<b style="font-size: 18px; color: {{c.lateColor}}">{{c.late}}</b>
-<span style="font-size: 13px; color: #0F172A; font-weight: 600">{{c.main}}</span>
-<span style="font-size: 12px; color: #475569">{{c.end}}</span>
-</div>
-</sc-for>
-</div>
 <section aria-label="Unreal 공장" style="position: relative; flex: 1 1 0; min-height: 0; border-radius: 12px; overflow: hidden; background: #E2E8F0">
 <div style="position: absolute; left: 0; right: 0; top: 10%; bottom: 8%; container-type: size; display: flex; align-items: center; justify-content: center; perspective: 1600px">
 <div style="position: relative; width: min(96cqw, 300cqh); aspect-ratio: 5 / 2; transform: rotateX(30deg); transform-origin: 50% 60%">
@@ -97,7 +99,7 @@ button{font-family:inherit}
 <span aria-hidden="true" style="position: absolute; left: {{a.l}}; top: {{a.t}}; transform: translate(-50%, -50%); width: 14px; height: 14px; border-radius: 3px; background: #F97316; border: 2px solid #FFFFFF; box-sizing: border-box"></span>
 </sc-for>
 </div></div>
-<div style="position: absolute; left: 14px; top: 12px; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: rgba(255,255,255,0.92); border-radius: 8px; font-size: 13px; color: #0F172A; box-shadow: 0 1px 3px rgba(15,23,42,0.15)"><b>{{playName}} 재생</b><span title="{{playRule}}" style="font-size: 12px; color: #475569">셀 배정: {{playShort}}</span></div>
+<div style="position: absolute; left: 14px; top: 12px; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: rgba(255,255,255,0.92); border-radius: 8px; font-size: 13px; color: #0F172A; box-shadow: 0 1px 3px rgba(15,23,42,0.15)"><b>{{playName}}</b><span style="font-size: 12px; color: #475569">예상 {{estEnd}} · 실제 페이스 <b style="color: {{liveC}}">{{liveEnd}}</b> · AGV 대기 {{agvWait}}</span></div>
 <div style="position: absolute; right: 14px; top: 12px; display: flex; align-items: center; gap: 6px; padding: 6px; background: rgba(255,255,255,0.92); border-radius: 8px; box-shadow: 0 1px 3px rgba(15,23,42,0.15)">
 <button type="button" onClick="{{togglePlay}}" aria-label="{{playAria}}" style="width: 34px; height: 30px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF; cursor: pointer; font-size: 13px">{{playIcon}}</button>
 <sc-for list="{{speeds}}" as="s" hint-placeholder-count="3"><button type="button" onClick="{{s.pick}}" style="height: 30px; padding: 0 10px; border: 1px solid {{s.border}}; border-radius: 6px; background: {{s.bg}}; color: {{s.fg}}; cursor: pointer; font-size: 12px; font-weight: 600; font-family: inherit">{{s.label}}</button></sc-for>
@@ -105,29 +107,18 @@ button{font-family:inherit}
 <div style="position: absolute; left: 14px; right: 14px; bottom: 10px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.7)"><div style="width: {{prog}}; height: 100%; border-radius: 3px; background: #2563EB"></div></div>
 </section>
 <div style="flex: none; display: flex; align-items: center; gap: 8px">
-<button type="button" onClick="{{openCmp}}" style="height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; font-size: 14px; font-family: inherit; cursor: pointer">안 비교 표</button>
 <button type="button" onClick="{{openWo}}" style="height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; font-size: 14px; font-family: inherit; cursor: pointer">작업지시 보기</button>
-<span style="margin-left: auto; font-size: 13px; color: #334155; text-align: right">{{pickNote}}</span>
+<span style="margin-left: auto; font-size: 13px; font-weight: 600; color: #B91C1C; text-align: right">{{pickNote}}</span>
 <button type="button" onClick="{{openDeploy}}" style="flex: none; height: 44px; padding: 0 22px; border-radius: 8px; border: 0; background: #2563EB; color: #FFFFFF; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">이 안을 운영에 배포</button>
 </div>
 </div>
 </div>
-<sc-if value="{{cmpOpen}}" hint-placeholder-val="{{ false }}">
-<div style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); display: flex; align-items: center; justify-content: center; z-index: 10">
-<div role="dialog" aria-label="안 비교" style="background: #FFFFFF; border-radius: 14px; padding: 22px 26px; width: min(1100px, 80vw); max-height: 86vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25)">
-<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 18px">안 비교</h2><span style="font-size: 13px; color: #64748B">계산값 (평균 작업시간) · 회색 칸 = 그 목적이 꺼져 있음</span></div>
-<table class="t"><thead><tr><th scope="col">항목</th><sc-for list="{{cmpHead}}" as="h" hint-placeholder-count="5"><th scope="col" style="text-align: right; box-shadow: inset 0 3px 0 {{h.color}}">{{h.name}}</th></sc-for></tr></thead>
-<tbody><sc-for list="{{cmpRows}}" as="r" hint-placeholder-count="9"><tr><th scope="row" style="text-align: left; font-weight: 600; color: #334155; white-space: nowrap">{{r.label}}</th><td style="text-align: right; color: {{r.f0}}; background: {{r.b0}}">{{r.v0}}</td><td style="text-align: right; color: {{r.f1}}; background: {{r.b1}}">{{r.v1}}</td><td style="text-align: right; color: {{r.f2}}; background: {{r.b2}}">{{r.v2}}</td><td style="text-align: right; color: {{r.f3}}; background: {{r.b3}}">{{r.v3}}</td><td style="text-align: right; color: {{r.f4}}; background: {{r.b4}}">{{r.v4}}</td></tr></sc-for></tbody></table>
-<div style="padding: 10px 12px; background: #F8FAFC; border-radius: 8px; font-size: 13px; color: #334155"><b>{{playName}}</b>의 셀 배정 규칙: {{playRule}}</div>
-<div style="display: flex; justify-content: flex-end"><button type="button" onClick="{{closeAll}}" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; font-size: 13px; font-family: inherit; cursor: pointer">닫기</button></div>
-</div></div>
-</sc-if>
 <sc-if value="{{woOpen}}" hint-placeholder-val="{{ false }}">
 <div style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); display: flex; align-items: center; justify-content: center; z-index: 10">
 <div role="dialog" aria-label="작업지시" style="background: #FFFFFF; border-radius: 14px; padding: 22px 26px; width: min(900px, 70vw); max-height: 86vh; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25)">
 <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 18px">작업지시 · {{playName}}</h2><span style="font-size: 13px; color: #64748B">셀 배정: {{playShort}}</span></div>
-<div style="min-height: 0; overflow: auto"><table class="t"><thead><tr><th scope="col" style="text-align: right">순번</th><th scope="col">차량 번호</th><th scope="col">차종</th><th scope="col">옵션</th><th scope="col">투입 시각</th><th scope="col">완료 기한</th><th scope="col" style="text-align: right">예상 여유</th></tr></thead>
-<tbody><sc-for list="{{woRows}}" as="w" hint-placeholder-count="12"><tr><td style="text-align: right; color: #475569">{{w.n}}</td><td>{{w.id}}</td><td>{{w.car}}</td><td>{{w.opt}}</td><td>{{w.in}}</td><td>{{w.due}}</td><td style="text-align: right">{{w.slack}}</td></tr></sc-for></tbody></table></div>
+<div style="min-height: 0; overflow: auto"><table class="t"><thead><tr><th scope="col" style="text-align: right">순번</th><th scope="col">차량 번호</th><th scope="col">차종</th><th scope="col">옵션</th><th scope="col">투입 시각</th><th scope="col" style="text-align: right">예상 완료</th></tr></thead>
+<tbody><sc-for list="{{woRows}}" as="w" hint-placeholder-count="12"><tr><td style="text-align: right; color: #475569">{{w.n}}</td><td>{{w.id}}</td><td>{{w.car}}</td><td>{{w.opt}}</td><td>{{w.in}}</td><td style="text-align: right; color: {{w.fc}}; font-weight: {{w.fw}}">{{w.end}}</td></tr></sc-for></tbody></table></div>
 <div style="display: flex; align-items: center; gap: 8px"><button type="button" aria-label="이전 쪽" onClick="{{woPrev}}" style="height: 34px; width: 34px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF; cursor: pointer">‹</button><span style="font-size: 13px; color: #334155; font-variant-numeric: tabular-nums">{{woRange}}</span><button type="button" aria-label="다음 쪽" onClick="{{woNext}}" style="height: 34px; width: 34px; border: 1px solid #CBD5E1; border-radius: 6px; background: #FFFFFF; cursor: pointer">›</button><button type="button" onClick="{{closeAll}}" style="margin-left: auto; height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; font-size: 13px; font-family: inherit; cursor: pointer">닫기</button></div>
 </div></div>
 </sc-if>
@@ -135,8 +126,8 @@ button{font-family:inherit}
 <div style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); display: flex; align-items: center; justify-content: center; z-index: 10">
 <div role="dialog" aria-label="운영에 배포" style="background: #FFFFFF; border-radius: 14px; padding: 24px 28px; width: 500px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25)">
 <h2 style="margin: 0; font-size: 18px">{{playName}}을 운영에 배포할까요?</h2>
-<dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: 14px; color: #334155"><dt style="color: #64748B">선택안</dt><dd style="margin: 0; font-weight: 600">{{playName}} · 셀 배정 {{playShort}}</dd><dt style="color: #64748B">작업지시</dt><dd style="margin: 0">120대 (12/15~12/16)</dd><dt style="color: #64748B">기한 초과 예상</dt><dd style="margin: 0; font-weight: 700; color: {{depLateColor}}">{{depLate}}</dd><dt style="color: #64748B">연장 필요</dt><dd style="margin: 0">{{depOver}}</dd><dt style="color: #64748B">기준정보</dt><dd style="margin: 0">v3</dd></dl>
-<p style="display: {{depWarnD}}; margin: 0; padding: 10px 12px; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; font-size: 13px; color: #B91C1C">FIFO 기준안은 꼭 지킬 조건을 못 지켜요. 그래도 배포할 수 있지만, 기한을 넘는 차가 생겨요.</p>
+<dl style="margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: 14px; color: #334155"><dt style="color: #64748B">선택안</dt><dd style="margin: 0; font-weight: 600">{{playName}} · 셀 배정 {{playShort}}</dd><dt style="color: #64748B">작업지시</dt><dd style="margin: 0">60대 (12/15 생산분)</dd><dt style="color: #64748B">22:00 넘김 예상</dt><dd style="margin: 0; font-weight: 700; color: {{depLateColor}}">{{depLate}}</dd><dt style="color: #64748B">연장 필요</dt><dd style="margin: 0">{{depOver}}</dd><dt style="color: #64748B">기준정보</dt><dd style="margin: 0">v3</dd></dl>
+<p style="display: {{depWarnD}}; margin: 0; padding: 10px 12px; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; font-size: 13px; color: #B91C1C">이 안은 22:00 안에 다 못 끝내요. 그래도 배포할 수 있지만, 연장 근무가 필요해요.</p>
 <span style="font-size: 13px; color: #64748B">배포하면 작업지시를 확정하고 Unreal 공장에서 06:00부터 운영을 시작해요.</span>
 <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px"><button type="button" onClick="{{closeAll}}" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; font-size: 14px; font-family: inherit; cursor: pointer">취소</button><a href="Main.dc.html" style="height: 40px; padding: 0 18px; border-radius: 8px; background: #2563EB; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">배포하고 대시보드로</a></div>
 </div></div>
@@ -146,41 +137,40 @@ button{font-family:inherit}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { on: [true, true, true, true], lim: [0, 0, 0, 0], sel: 1, play: true, speed: 1, t: 162, dlg: '', woPage: 0 }; }
-  componentDidMount() { this.timer = setInterval(() => { if (this.state.play) this.setState({ t: (this.state.t + [1, 10, 60][this.state.speed] * 0.5) % 1565 }); }, 500); }
+  constructor(p) { super(p); this.state = { on: [true, true, true, true], lim: [0, 0, 0, 0], sel: 1, play: true, speed: 1, t: 192, dlg: '', woPage: 0, panel: true, calc: 0, dirty: false, ap: { on: [true, true, true, true], lim: [0, 0, 0, 0] } }; }
+  componentDidMount() { this.timer = setInterval(() => { if (this.state.play) this.setState({ t: (this.state.t + [1, 10, 60][this.state.speed] * 0.5) % 1000 }); }, 500); }
   componentWillUnmount() { clearInterval(this.timer); }
-  clock(m) { const d = m < 960 ? 1 : 2; const mm = d === 1 ? 360 + m : 360 + m - 960; return 'D' + d + ' ' + String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(Math.floor(mm % 60)).padStart(2, '0'); }
+  hm(mm) { return String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(Math.floor(mm % 60)).padStart(2, '0'); }
+  clock(m) { return 'D1 ' + this.hm(360 + m); }
   renderVals() {
     const S = this.state, AGV = 12;
     const OB = [
-      { name: '생산성 최대', goal: '빨리 끝내기', color: '#2563EB', lab: '마지막 완료 (이 시각까지)', base: 18 * 60, step: 30, fmt: (v) => 'D2 ' + String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'), best: 16 * 60 + 5, ok: (v, b) => v >= b },
-      { name: '납기 여유 최대', goal: '여유 크게', color: '#0D9488', lab: '최소 여유 (이상)', base: 30, step: 10, fmt: (v) => v + '분', best: 74, ok: (v, b) => v <= b },
-      { name: '공정 전환 최소', goal: '셋업 적게', color: '#D97706', lab: '전환 횟수 (이하)', base: 25, step: 1, fmt: (v) => v + '회', best: 14, ok: (v, b) => v >= b },
-      { name: '자원 부하 균형', goal: '고르게 쓰기', color: '#9333EA', lab: '셀 가동률 편차 (이하)', base: 10, step: 1, fmt: (v) => v + '%p', best: 3.2, ok: (v, b) => v >= b }
+      { name: '생산성 최대', goal: '빨리 끝내기', color: '#2563EB', lab: '마지막 완료 (이 시각까지)', sh: '≤', base: 21 * 60 + 30, step: 10, fmt: (v) => this.hm(v), best: 20 * 60 + 35, ok: (v, b) => v >= b },
+      { name: '납기 여유 최대', goal: '납기 여유 크게', color: '#0D9488', lab: '가장 빠듯한 차의 납기 여유 (이상)', sh: '≥', base: 60, step: 10, fmt: (v) => v + '분', best: 140, ok: (v, b) => v <= b },
+      { name: '공정 전환 최소', goal: '셋업 적게', color: '#D97706', lab: '전환 횟수 (이하)', sh: '≤', base: 25, step: 1, fmt: (v) => v + '회', best: 14, ok: (v, b) => v >= b },
+      { name: '자원 부하 균형', goal: '고르게 쓰기', color: '#9333EA', lab: '셀 가동률 편차 (이하)', sh: '≤', base: 10, step: 1, fmt: (v) => v + '%p', best: 3.2, ok: (v, b) => v >= b }
     ];
     const val = (i) => OB[i].base + S.lim[i] * OB[i].step;
-    const anyFail = OB.some((o, i) => S.on[i] && !o.ok(val(i), o.best));
-    let pass = 1284310; OB.forEach((o, i) => { if (S.on[i]) pass = Math.round(pass * Math.pow(0.82, S.lim[i] * (i === 1 ? 1 : -1))); });
-    if (anyFail) pass = 0; pass = Math.min(pass, 9800000);
+    const A = S.ap, anyFail = OB.some((o, i) => A.on[i] && !o.ok(o.base + A.lim[i] * o.step, o.best));
     const objs = OB.map((o, i) => ({ name: o.name, goal: o.goal, color: o.color, on: S.on[i] ? 'true' : 'false', mark: S.on[i] ? '✓' : '', boxBg: S.on[i] ? '#2563EB' : '#FFFFFF', boxBorder: S.on[i] ? '#2563EB' : '#94A3B8',
-      bg: S.on[i] ? '#FFFFFF' : '#F8FAFC', border: '#E2E8F0', fg: S.on[i] ? '#334155' : '#94A3B8', limitLabel: o.lab, limit: S.on[i] ? o.fmt(val(i)) : '—', offB: !S.on[i], btnBg: S.on[i] ? '#FFFFFF' : '#F1F5F9', btnCur: S.on[i] ? 'pointer' : 'not-allowed',
-      toggle: () => { const q = S.on.slice(); q[i] = !q[i]; this.setState({ on: q, sel: !q[i] && S.sel === i + 1 ? 0 : S.sel }); },
-      dec: () => { if (!S.on[i]) return; const q = S.lim.slice(); q[i]--; this.setState({ lim: q }); },
-      inc: () => { if (!S.on[i]) return; const q = S.lim.slice(); q[i]++; this.setState({ lim: q }); } }));
+      bg: S.on[i] ? '#FFFFFF' : '#F8FAFC', border: '#E2E8F0', fg: S.on[i] ? '#334155' : '#94A3B8', limitLabel: o.lab, short: o.sh, nameC: S.on[i] ? '#0F172A' : '#94A3B8', limit: S.on[i] ? o.fmt(val(i)) : '—', offB: !S.on[i], btnBg: S.on[i] ? '#FFFFFF' : '#F1F5F9', btnCur: S.on[i] ? 'pointer' : 'not-allowed',
+      toggle: () => { const q = S.on.slice(); q[i] = !q[i]; this.setState({ on: q, dirty: true }); },
+      dec: () => { if (!S.on[i]) return; const q = S.lim.slice(); q[i]--; this.setState({ lim: q, dirty: true }); },
+      inc: () => { if (!S.on[i]) return; const q = S.lim.slice(); q[i]++; this.setState({ lim: q, dirty: true }); } }));
     const P = [
-      { name: 'FIFO 기준안', tag: '비교 기준 · 현재 조건 미달', main: '들어온 순서대로 투입', color: '#64748B', lateN: '7대', rule: '셋업 없는 셀 → 대기 짧은 셀 → 가까운 셀 · 샤시 전담 끔', short: '셋업→대기→거리 · 전담 끔', end: 'D2 21:40', slack: '−95분', sw: '38회', st: '232분', cv: '12.4%p', acv: '9.8%p', ot: '없음' },
-      { name: '생산성 최대', tag: '생산성 최대 1등', main: '마지막 완료 가장 빠름', color: '#2563EB', lateN: '0대', rule: '대기 짧은 셀 → 셋업 없는 셀 → 가까운 셀 · 샤시 전담 켬', short: '대기→셋업→거리 · 전담 켬', end: 'D2 16:05', slack: '22분', sw: '24회', st: '160분', cv: '8.1%p', acv: '6.0%p', ot: '없음' },
-      { name: '납기 여유 최대', tag: '납기 여유 최대 1등', main: '최소 여유 74분', color: '#0D9488', lateN: '0대', rule: '셋업 없는 셀 → 대기 짧은 셀 → 가까운 셀 · 샤시 전담 켬', short: '셋업→대기→거리 · 전담 켬', end: 'D2 16:50', slack: '74분', sw: '27회', st: '178분', cv: '6.4%p', acv: '5.1%p', ot: '없음' },
-      { name: '공정 전환 최소', tag: '공정 전환 최소 1등', main: '전환 14회 · 셋업 92분', color: '#D97706', lateN: '0대', rule: '셋업 없는 셀 → 가까운 셀 → 대기 짧은 셀 · 샤시 전담 켬', short: '셋업→거리→대기 · 전담 켬', end: 'D2 16:38', slack: '41분', sw: '14회', st: '92분', cv: '7.2%p', acv: '6.6%p', ot: '없음' },
-      { name: '자원 부하 균형', tag: '자원 부하 균형 1등', main: '셀 가동률 편차 3.2%p', color: '#9333EA', lateN: '0대', rule: '대기 짧은 셀 → 가까운 셀 → 셋업 없는 셀 · 샤시 전담 끔', short: '대기→거리→셋업 · 전담 끔', end: 'D2 16:30', slack: '38분', sw: '22회', st: '148분', cv: '3.2%p', acv: '2.7%p', ot: '없음' }
+      { name: 'FIFO 기준안', tag: '비교 기준 · 현재 조건 미달', main: '들어온 순서대로 투입', color: '#64748B', lateN: '7대', rule: '셋업 없는 셀 → 대기 짧은 셀 → 가까운 셀 · 샤시 전담 끔', short: '셋업→대기→거리 · 전담 끔', end: '22:40', lead: '262분', sw: '38회', st: '232분', cv: '12.4%p', acv: '9.8%p', ot: '40분' },
+      { name: '생산성 최대', tag: '생산성 최대 추천 · 기본 목적', big: '마지막 완료 20:35', color: '#2563EB', lateN: '0대', rule: '대기 짧은 셀 → 셋업 없는 셀 → 가까운 셀 · 샤시 전담 켬', short: '대기→셋업→거리 · 전담 켬', end: '20:35', lead: '214분', sw: '24회', st: '160분', cv: '8.1%p', acv: '6.0%p', ot: '없음' },
+      { name: '납기 여유 최대', tag: '납기 여유 최대 추천', big: '최소 여유 140분', color: '#0D9488', lateN: '0대', rule: '셋업 없는 셀 → 대기 짧은 셀 → 가까운 셀 · 샤시 전담 켬', short: '셋업→대기→거리 · 전담 켬', end: '21:15', lead: '198분', sw: '27회', st: '178분', cv: '6.4%p', acv: '5.1%p', ot: '없음' },
+      { name: '공정 전환 최소', tag: '공정 전환 최소 추천', big: '전환 14회 · 셋업 92분', color: '#D97706', lateN: '0대', rule: '셋업 없는 셀 → 가까운 셀 → 대기 짧은 셀 · 샤시 전담 켬', short: '셋업→거리→대기 · 전담 켬', end: '21:10', lead: '221분', sw: '14회', st: '92분', cv: '7.2%p', acv: '6.6%p', ot: '없음' },
+      { name: '자원 부하 균형', tag: '자원 부하 균형 추천', big: '셀 가동률 편차 3.2%p', color: '#9333EA', lateN: '0대', rule: '대기 짧은 셀 → 가까운 셀 → 셋업 없는 셀 · 샤시 전담 끔', short: '대기→거리→셋업 · 전담 끔', end: '20:55', lead: '209분', sw: '22회', st: '148분', cv: '3.2%p', acv: '2.7%p', ot: '없음' }
     ];
-    P.forEach((p) => { const q = p.short.split(' · '); p.seq = q[0]; p.ded = q[1].replace('전담 ', ''); });
-    const avail = (k) => k === 0 || (S.on[k - 1] && !anyFail);
-    const cards = P.map((p, k) => { const a = avail(k), sel = S.sel === k, bad = p.lateN !== '0대';
-      return { name: p.name, tag: a ? p.tag : (S.on[k - 1] ? '조건에 맞는 안이 없어요' : '목적 꺼짐 · 체크하면 보여요'), tagColor: k === 0 ? '#B91C1C' : '#64748B', tagW: k === 0 ? '600' : '400',
-        late: a ? '기한 초과 ' + p.lateN : '—', lateColor: a ? (bad ? '#B91C1C' : '#166534') : '#94A3B8', main: a ? p.main : '', end: a ? '마지막 완료 ' + p.end : '',
-        sel: sel ? 'true' : 'false', off: a ? 'false' : 'true', bg: sel ? '#EFF6FF' : '#FFFFFF', bd: sel ? '2px solid ' + p.color : '1px solid #E2E8F0', bt: sel ? '5px solid ' + p.color : '3px solid ' + p.color,
-        op: a ? '1' : '0.5', cursor: a ? 'pointer' : 'default', playD: sel ? 'inline-block' : 'none',
+    const SL = ['−40분', '85분', '140분', '50분', '65분']; P.forEach((p, k) => { p.slack = SL[k]; p.over = p.lateN === '0대' ? '없음' : p.lateN + ' · 연장 ' + p.ot; });
+    const avail = (k) => k === 0 || (A.on[k - 1] && !anyFail);
+    const rows = P.map((p, k) => { const a = avail(k), sel = S.sel === k, bad = p.lateN !== '0대', bold = (j) => (a && k === j + 1 ? '800' : '400');
+      return { name: p.name, color: p.color, tag: a ? (k === 0 ? '비교 기준' : k === 1 ? '기본 목적' : '') : (A.on[k - 1] ? '조건 미달' : '꺼짐'), tagD: !a || k <= 1 ? 'block' : 'none', abbr: ['FIFO', '생산', '납기', '전환', '균형'][k], railBd: sel ? '2px solid ' + p.color : '1px solid #E2E8F0', tagColor: k === 0 ? '#B91C1C' : '#64748B',
+        late: a ? p.lateN : '—', ot: a && bad ? '연장 ' + p.ot : '', lateC: a ? (bad ? '#B91C1C' : '#166534') : '#94A3B8',
+        end: a ? p.end : '—', slack: a ? p.slack : '—', slackC: a && k === 0 ? '#B91C1C' : '#0F172A', sw: a ? p.sw : '—', st: a ? p.st : '—', cv: a ? p.cv.replace('%p', '') : '—', w0: bold(0), w1: bold(1), w2: bold(2), w3: bold(3),
+        sel: sel ? 'true' : 'false', bg: sel ? '#EFF6FF' : '#FFFFFF', op: a ? '1' : '0.5', cursor: a ? 'pointer' : 'default', playD: sel ? 'inline-block' : 'none',
         pick: () => { if (a && S.sel !== k) this.setState({ sel: k, t: 0, play: true, woPage: 0 }); } }; });
     const cur = P[avail(S.sel) ? S.sel : 0];
     const top = [['TR1',13],['TR2',23],['CM1',33],['FX1',43],['FX2',53],['FN1',63],['IN1',73]], bot = [['TR3',13],['CM2',33],['FX3',43],['FN2',63],['IN2',73]];
@@ -189,23 +179,28 @@ class Component extends DCLogic {
     const cells = top.map((c) => [c[0], c[1], 8]).concat(bot.map((c) => [c[0], c[1], 56])).map((c, i) => { const r = (i * 5 + tick + seed * 3) % 9;
       const st = r < 6 ? 'W' : r < 7 ? 'Q' : r < 8 && S.sel === 0 ? 'B' : 'I';
       const bg = { W: '#FFFFFF', Q: '#FEF3C7', B: '#FECACA', I: '#E2E8F0' }[st];
-      return { code: c[0], l: c[1] + '%', t: c[2] + '%', bg, ring: typeColor[c[0].slice(0, 2)], car: st === 'I' ? '비어 있음' : 'SO-241215' + String((seed + i + tick) % 8 + 1).padStart(2, '0') + '-' + String((i * 5 + tick) % 12 + 1).padStart(2, '0') }; });
+      return { code: c[0], l: c[1] + '%', t: c[2] + '%', bg, ring: typeColor[c[0].slice(0, 2)], car: st === 'I' ? '비어 있음' : 'SO-241215' + String((seed + i + tick) % 10 + 1).padStart(2, '0') + '-' + String((i * 5 + tick) % 3 + 1).padStart(2, '0') }; });
     const spots = [[16,44],[27,45],[38,44],[49,45],[60,44],[71,45],[80,44],[12,70],[12,82],[47,62],[67,30],[30,30]];
     const agvs = spots.slice(0, 8 + (tick % 4)).map((p, i) => ({ l: ((p[0] + tick * (i % 3 + 1)) % 72 + 12) + '%', t: p[1] + '%' }));
     const speeds = ['1×', '10×', '60×'].map((label, i) => ({ label, bg: S.speed === i ? '#2563EB' : '#FFFFFF', fg: S.speed === i ? '#FFFFFF' : '#0F172A', border: S.speed === i ? '#2563EB' : '#CBD5E1', pick: () => this.setState({ speed: i }) }));
-    const heads = P.map((p, k) => ({ name: p.name, color: p.color }));
-    const row = (label, key, bad) => { const r = { label }; P.forEach((p, k) => { const a = avail(k); r['v' + k] = a ? p[key] : '—'; r['b' + k] = a ? '#FFFFFF' : '#F1F5F9'; r['f' + k] = a && bad && bad(p[key]) ? '#B91C1C' : '#0F172A'; }); return r; };
-    const cmpRows = [row('기한 초과', 'lateN', (v) => v !== '0대'), row('마지막 완료', 'end'), row('최소 여유', 'slack', (v) => v.startsWith('−')), row('공정 전환 횟수', 'sw'), row('셋업 시간 합', 'st'), row('셀 가동률 편차', 'cv'), row('AGV 부하 편차', 'acv'), row('연장 필요 (22:00 넘김)', 'ot'), row('셀 배정 순서', 'seq'), row('샤시 HEV/EV 전담', 'ded')];
-    const cars = ['A','B','C','D','E','F','G','H'], opts = ['ADAS','SUNROOF','SEAT','—','ADAS · SEAT','—'];
-    const woRows = Array.from({ length: 12 }, (_, j) => { const i = S.woPage * 12 + j; const o = (i * 3 + S.sel * 2) % 10 + 1; return { n: i + 1, id: 'SO-241215' + String(o).padStart(2, '0') + '-' + String(Math.floor(i / 10) + 1).padStart(2, '0'), car: cars[(o + S.sel) % 8], opt: opts[o % 6], in: this.clock(i * 9), due: o < 5 ? 'D1 22:00' : 'D2 18:00', slack: S.sel === 0 && i % 5 === 4 ? '−12분' : (40 + (i * 13) % 60) + '분' }; });
-    return { agvN: AGV, objs, passText: pass ? '조건에 맞는 경우 ' + pass.toLocaleString('ko-KR') + ' / 43,545,600개' : '조건에 맞는 경우가 없어요', passHintD: pass ? 'none' : 'block', passPad: pass ? '6px 10px' : '1.2vh 12px', passBg: pass ? '#F8FAFC' : '#FEF2F2', passBd: pass ? '#E2E8F0' : '#FECACA', passFg: pass ? '#64748B' : '#B91C1C', cards, cells, agvs, speeds,
-      playName: cur.name, playRule: cur.rule, simTime: this.clock(S.t), prog: (S.t / 1565 * 100).toFixed(1) + '%',
+    const LN = [null, ['A','ADAS · 선루프',6], ['B','—',5], ['C','시트',9], ['D','ADAS',4], ['E','선루프 · 시트',8], ['F','ADAS',8], ['G','—',3], ['H','ADAS · 선루프 · 시트',10], ['B','선루프',4], ['C','—',3]];
+    const SEQ = [[1,2,3,4,5,6,7,8,9,10], [2,4,1,3,5,6,8,7,10,9], [4,2,7,10,9,1,5,6,3,8], [1,4,5,7,2,9,3,10,6,8], [2,1,3,6,4,8,5,9,7,10]][S.sel];
+    const seqChips = SEQ.map((l, j) => ({ car: LN[l][0], qty: LN[l][2], opt: LN[l][1], id: 'SO-241215' + String(l).padStart(2, '0'), arrD: j < SEQ.length - 1 ? 'inline' : 'none' }));
+    const UT = [[92, 88, 70, 97, 99, 74, 80, 66, 85, 79, 62, 71], [86, 84, 80, 93, 91, 82, 81, 78, 84, 82, 76, 79], [84, 82, 79, 92, 90, 80, 79, 77, 83, 81, 75, 78], [90, 81, 72, 95, 85, 79, 83, 71, 80, 84, 73, 77], [83, 82, 81, 87, 86, 82, 81, 80, 82, 81, 80, 81]][S.sel];
+    const tc = { TR: '#93C5FD', CM: '#FCD34D', FX: '#86EFAC', FN: '#D8B4FE', IN: '#FCA5A5' };
+    const utilBars = ['TR1', 'TR2', 'TR3', 'CM1', 'CM2', 'FX1', 'FX2', 'FX3', 'FN1', 'FN2', 'IN1', 'IN2'].map((code, i) => ({ code, v: UT[i], h: (UT[i] - 40) / 60 * 100 + '%', c: tc[code.slice(0, 2)] }));
+    const cars = SEQ.flatMap((l) => Array.from({ length: LN[l][2] }, (_, k) => [l, k + 1]));
+    const endM = +cur.end.slice(0, 2) * 60 + +cur.end.slice(3), lead = parseInt(cur.lead, 10), gap = (endM - lead - 360) / 59;
+    const woRows = cars.slice(S.woPage * 12, S.woPage * 12 + 12).map(([l, k], j) => { const i = S.woPage * 12 + j; const inM = Math.round(360 + i * gap); const e = Math.round(inM + lead + (i - 59) * (S.sel === 0 ? 1.2 : 0.3)); const late = e > 22 * 60;
+      return { n: i + 1, id: 'SO-241215' + String(l).padStart(2, '0') + '-' + String(k).padStart(2, '0'), car: LN[l][0], opt: LN[l][1], in: 'D1 ' + this.hm(inM), end: this.hm(e) + (late ? ' (넘김)' : ''), fc: late ? '#B91C1C' : '#0F172A', fw: late ? '700' : '400' }; });
+    return { agvN: AGV, leftTxt: '1:20 남음', objs, asideW: S.panel ? '24%' : '56px', panelOpen: S.panel, panelClosed: !S.panel, togglePanel: () => this.setState({ panel: !S.panel }), seqChips, utilBars, asideAlign: S.panel ? 'stretch' : 'flex-start', calcTxt: S.dirty ? '계산하기' : '✓ 계산됨 · ' + [0.4, 0.6, 0.5][S.calc % 3] + '초', calcC: S.dirty ? '#B45309' : '#166534', calcBg: S.dirty ? '#2563EB' : '#F0FDF4', calcFg: S.dirty ? '#FFFFFF' : '#166534', calcBd: S.dirty ? '0' : '1px solid #BBF7D0', runCalc: () => this.setState({ dirty: false, calc: S.calc + 1, t: 0, ap: { on: S.on.slice(), lim: S.lim.slice() }, sel: !S.on[S.sel - 1] && S.sel > 0 ? 0 : S.sel }), rows, cells, agvs, speeds,
+      playName: cur.name, playColor: cur.color, playRule: cur.rule, simTime: this.clock(S.t), prog: (S.t / 1000 * 100).toFixed(1) + '%',
       playIcon: S.play ? '❚❚' : '▶', playAria: S.play ? '일시정지' : '재생', togglePlay: () => this.setState({ play: !S.play }),
-      pickNote: cur.name + ' · 120대 · 기한 초과 ' + cur.lateN + ' · 마지막 완료 ' + cur.end,
-      cmpHead: heads, cmpRows, woRows,
-      cmpOpen: S.dlg === 'cmp', woOpen: S.dlg === 'wo', depOpen: S.dlg === 'dep', depOver: cur.ot === '없음' ? '없음 (22:00 안에 끝나요)' : cur.ot, depLate: cur.lateN === '0대' ? '없음' : cur.lateN + ' (완료 기한 넘김)', depLateColor: cur.lateN === '0대' ? '#166534' : '#B91C1C', depWarnD: cur.lateN === '0대' ? 'none' : 'block',
-      playShort: cur.short, woRange: (S.woPage * 12 + 1) + '–' + (S.woPage * 12 + 12) + ' / 120대', woPrev: () => this.setState({ woPage: Math.max(0, S.woPage - 1) }), woNext: () => this.setState({ woPage: Math.min(9, S.woPage + 1) }),
-      openCmp: () => this.setState({ dlg: 'cmp' }), openWo: () => this.setState({ dlg: 'wo' }), openDeploy: () => this.setState({ dlg: 'dep' }), closeAll: () => this.setState({ dlg: '' }) };
+      pickNote: cur.lateN === '0대' ? '' : '22:00 넘김 ' + cur.lateN,
+      woRows, estEnd: cur.end, liveEnd: this.hm(+cur.end.slice(0, 2) * 60 + +cur.end.slice(3) + 6 + (tick % 3)), liveC: '#B45309', agvWait: (14 + tick % 9) + '분',
+      woOpen: S.dlg === 'wo', depOpen: S.dlg === 'dep', depOver: cur.ot === '없음' ? '없음 (22:00 안에 끝나요)' : cur.ot + ' (마지막 완료 ' + cur.end + ')', depLate: cur.lateN === '0대' ? '없음' : cur.lateN, depLateColor: cur.lateN === '0대' ? '#166534' : '#B91C1C', depWarnD: cur.lateN === '0대' ? 'none' : 'block',
+      playShort: '대기 → 셋업 → 거리', woRange: (S.woPage * 12 + 1) + '–' + (S.woPage * 12 + 12) + ' / 60대', woPrev: () => this.setState({ woPage: Math.max(0, S.woPage - 1) }), woNext: () => this.setState({ woPage: Math.min(4, S.woPage + 1) }),
+      openWo: () => this.setState({ dlg: 'wo' }), openDeploy: () => this.setState({ dlg: 'dep' }), closeAll: () => this.setState({ dlg: '' }) };
   }
 }
 </script>
