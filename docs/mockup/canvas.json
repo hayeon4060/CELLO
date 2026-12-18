@@ -1,0 +1,19 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Login.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "0 로그인", "w": 1920, "x": -2000, "y": 0},
+    "Main.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "1 대시보드 · 운영 현황", "w": 1920, "x": -80, "y": 0},
+    "Orders.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "2 생산계획", "w": 1920, "x": 2000, "y": 0},
+    "Schedule.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "3 스케줄 최적화", "w": 1920, "x": 4000, "y": 0},
+    "Stats.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "4 통계·리포트", "w": 1920, "x": 6000, "y": 0},
+    "Master.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "5 기준정보", "w": 1920, "x": 8000, "y": 0}
+  },
+  "createdOnFiles": {"at": "2026-12-15T01:45:00Z", "v": 1},
+  "designSystems": [],
+  "launch": {"view": "canvas"},
+  "notes": {"t1": {"kind": "title1", "maxW": 8000, "text": "CELLO MES 화면 목업 (샘플 데이터)", "w": 240, "x": -2000, "y": -300}},
+  "order": ["Login.dc.html", "Main.dc.html", "Orders.dc.html", "Schedule.dc.html", "Stats.dc.html", "Master.dc.html"],
+  "pages": [],
+  "title": "CELLO MES 화면 목업"
+}
