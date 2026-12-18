@@ -5,6 +5,7 @@
 #include "Math/RandomStream.h"
 #include "CELLOSimTypes.h"
 #include "CELLOSimRoutes.h"
+#include "CELLOSimTraffic.h"
 
 class FCELLOSimCore
 {
@@ -22,9 +23,10 @@ public:
 	bool IsSettled() const;
 	double GetTime() const { return Now; }
 	const TArray<FCELLOSimEvent>& GetEvents() const { return Events; }
+	TArray<double> GetRouteOffsets(const TArray<FString>& Path) const { return Routes.PathOffsets(Path); }
 
 private:
-	enum class EState : uint8 { Pending, Moving, Queued, Setup, Working, Blocked, Done };
+	enum class EState : uint8 { Pending, WaitingMove, Moving, Queued, Setup, Working, Blocked, Done };
 
 	struct FVehicle
 	{
@@ -51,12 +53,24 @@ private:
 
 	struct FAgv
 	{
+		struct FTrip
+		{
+			int32 VehicleIndex = INDEX_NONE;
+			int32 Target = INDEX_NONE;
+			double Departure = 0.0;
+			double Duration = 0.0;
+			double Wait = 0.0;
+			FString Route;
+			double Distance = 0.0;
+		};
+		TOptional<FTrip> PendingTrip;
 		double FreeSince = 0.0;
 		bool bReturning = false;
 		bool bFree = true;
 	};
 
 	void ReturnAgvs();
+	void DepartReadyAgvs();
 	void FinishWork();
 	void MoveBlocked();
 	void Arrive();
@@ -75,6 +89,8 @@ private:
 	double RouteDistance(int32 FromCell, int32 ToCell) const;
 	FString PointOf(int32 CellIndex) const;
 	void BeginMove(int32 VehicleIndex, int32 CellIndex);
+	void ScheduleTrip(int32 VehicleIndex, int32 Target);
+	void DepartTrip(int32 AgvIndex);
 	void BeginWork(int32 VehicleIndex);
 	void LeaveCell(int32 VehicleIndex);
 	FCELLOSimEvent& AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule = FString(), const FString& Route = FString(), double Distance = 0.0);
@@ -88,6 +104,7 @@ private:
 	TArray<FCELLOSimEvent> Events;
 	FRandomStream Random;
 	FCELLOSimRoutes Routes;
+	FCELLOSimTraffic Traffic;
 	FString EntryPoint;
 	TMap<FString, FString> CellPoint;
 	double Now = 0.0;

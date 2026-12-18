@@ -43,6 +43,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "CELLO")
 	bool bDrawMapGeometry = true;
 
+	/** 실제 실행에서 AGV 간선·교차로 점유를 반영한다. */
+	UPROPERTY(EditAnywhere, Category = "CELLO")
+	bool bEnableTraffic = true;
+
 	/** 높이 6m 이상의 지붕·천장 구조물을 숨겨 위에서 보이게 한다. */
 	UPROPERTY(EditAnywhere, Category = "CELLO")
 	bool bHideRoof = true;
@@ -67,6 +71,7 @@ private:
 		TObjectPtr<UStaticMeshComponent> Car;
 		TObjectPtr<UTextRenderComponent> Label;
 		TArray<FVector> Path;
+		TArray<double> PathOffsets;
 		double PathStart = 0.0;
 		double PathDuration = 0.0;
 	};
@@ -78,7 +83,7 @@ private:
 	/** points.csv·edges.csv가 있으면 그 좌표대로, 없으면 임시 5열 격자로 그린다. */
 	void BuildMapLayout(const FCELLOSimInput& Input);
 	void BuildGridLayout(const FCELLOSimInput& Input);
-	void MovePath(FAgvView& Agv, const TArray<FVector>& Path, double Start, double Duration);
+	void MovePath(FAgvView& Agv, const TArray<FVector>& Path, double Start, double Duration, const TArray<double>& Offsets = {});
 	void ApplyEvents();
 	TArray<FVector> RouteTo(const FVector& From, const FVector& Target) const;
 	FVector TakeBay(const FString& CellId, const FString& AgvId);
@@ -145,6 +150,8 @@ private:
 	int32 DueCompletedCount = 0;
 	int32 LateCount = 0;
 	int32 SetupCount = 0;
+	double AgvWaitSec = 0.0;
+	TMap<FString, double> ActiveAgvWaits;
 	bool bCompletionLogged = false;
 	TUniquePtr<FCELLOMesClient> MesClient;
 	TArray<FCELLOSimEvent> PendingActuals;

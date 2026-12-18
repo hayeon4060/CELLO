@@ -86,6 +86,10 @@ void ACELLOSimViewActor::BeginPlay()
 	{
 		bDrawMapGeometry = false;
 	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("CELLONoTraffic")))
+	{
+		bEnableTraffic = false;
+	}
 	if (bHideRoof)
 	{
 		for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
@@ -184,6 +188,8 @@ bool ACELLOSimViewActor::Restart()
 	DueCompletedCount = 0;
 	LateCount = 0;
 	SetupCount = 0;
+	AgvWaitSec = 0.0;
+	ActiveAgvWaits.Reset();
 	bCompletionLogged = false;
 	PendingActuals.Reset();
 	ActualsFlushTimer = 0.0;
@@ -276,7 +282,9 @@ bool ACELLOSimViewActor::StartInput(const FCELLOSimInput& Input)
 		BuildGridLayout(Input);
 	}
 
-	Sim = MakeUnique<FCELLOSimCore>(Input);
+	FCELLOSimInput RunInput = Input;
+	RunInput.bEnableTraffic = bEnableTraffic;
+	Sim = MakeUnique<FCELLOSimCore>(RunInput);
 	return true;
 }
 
@@ -442,9 +450,19 @@ void ACELLOSimViewActor::BuildMapLayout(const FCELLOSimInput& Input)
 	Camera->SetRelativeLocationAndRotation(Center + FVector(0.0, Distance * FMath::Cos(Pitch), Distance * FMath::Sin(Pitch)), FRotator(-65.0, -90.0, 0.0));
 }
 
-void ACELLOSimViewActor::MovePath(FAgvView& Agv, const TArray<FVector>& Path, double Start, double Duration)
+void ACELLOSimViewActor::MovePath(FAgvView& Agv, const TArray<FVector>& Path, double Start, double Duration, const TArray<double>& Offsets)
 {
 	Agv.Path = Path;
+	Agv.PathOffsets = Offsets;
+	if (Offsets.Num() != Path.Num())
+	{
+		Agv.PathOffsets.Reset();
+		Agv.PathOffsets.Add(0.0);
+		for (int32 Index = 1; Index < Path.Num(); ++Index)
+		{
+			Agv.PathOffsets.Add(Agv.PathOffsets.Last() + FVector::Dist(Path[Index - 1], Path[Index]));
+		}
+	}
 	Agv.PathStart = Start;
 	Agv.PathDuration = Duration;
 }
@@ -466,12 +484,16 @@ void ACELLOSimViewActor::Tick(float DeltaSeconds)
 		Sim->Step();
 	}
 	ApplyEvents();
+	if (Sim->IsSettled())
+	{
+		ViewTime = Sim->GetTime();
+	}
 	UpdateAgvs(ViewTime);
 	if (Sim->IsSettled() && !bCompletionLogged)
 	{
 		bCompletionLogged = true;
-		UE_LOG(LogTemp, Display, TEXT("CELLO run settled: completed %d/%d, on time %d/%d, setups %d, t=%.0f s"),
-			CompletedCount, VehicleCount, DueCompletedCount - LateCount, DueCompletedCount, SetupCount, Sim->GetTime());
+		UE_LOG(LogTemp, Display, TEXT("CELLO run settled: completed %d/%d, on time %d/%d, setups %d, AGV wait %.0f s, t=%.0f s"),
+			CompletedCount, VehicleCount, DueCompletedCount - LateCount, DueCompletedCount, SetupCount, AgvWaitSec, Sim->GetTime());
 #if !UE_BUILD_SHIPPING
 		if (FParse::Param(FCommandLine::Get(), TEXT("CELLOShotOnComplete")))
 		{
@@ -487,10 +509,15 @@ void ACELLOSimViewActor::Tick(float DeltaSeconds)
 
 	if (GEngine)
 	{
+		double DisplayWait = AgvWaitSec;
+		for (const auto& Wait : ActiveAgvWaits)
+		{
+			DisplayWait += FMath::Max(0.0, ViewTime - Wait.Value);
+		}
 		GEngine->AddOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()), 0.f, FColor::White,
-			FString::Printf(TEXT("t = %.0f s   done %d / %d   setups %d   on time %d / %d\n x%.0f %s   [P] pause  [=/-] speed  [R] restart"),
+			FString::Printf(TEXT("t = %.0f s   done %d / %d   setups %d   on time %d / %d   AGV wait %.0f s\n x%.0f %s   [P] pause  [=/-] speed  [R] restart"),
 				ViewTime, CompletedCount, VehicleCount, SetupCount, DueCompletedCount - LateCount, DueCompletedCount,
-				Speed, bPaused ? TEXT("(paused)") : TEXT("")),
+				DisplayWait, Speed, bPaused ? TEXT("(paused)") : TEXT("")),
 			true, FVector2D(1.5, 1.5));
 	}
 }
@@ -557,6 +584,17 @@ void ACELLOSimViewActor::ApplyEvents()
 		{
 			++SetupCount;
 		}
+		if (Event.Kind == TEXT("agv.blockStart"))
+		{
+			ActiveAgvWaits.Add(Event.AgvId, Event.Time);
+			SetColor(CellBoxes.FindRef(Event.CellId), BlockedColor);
+		}
+		else if (Event.Kind == TEXT("agv.blockEnd"))
+		{
+			AgvWaitSec += Event.DurationSec;
+			ActiveAgvWaits.Remove(Event.AgvId);
+			SetColor(CellBoxes.FindRef(Event.CellId), IdleColor);
+		}
 		if (!RunId.IsEmpty())
 		{
 			PendingActuals.Add(Event);
@@ -611,7 +649,7 @@ void ACELLOSimViewActor::ApplyEvents()
 				Path.Add(PointPos.FindChecked(Id) + FVector(0.0, 0.0, 40.0));
 			}
 			const double Duration = FMath::CeilToDouble(Event.Distance / AgvSpeed / StepSec - KINDA_SMALL_NUMBER) * StepSec;
-			MovePath(FindOrAddAgv(Event.AgvId), Path, Event.Time, Duration);
+			MovePath(FindOrAddAgv(Event.AgvId), Path, Event.Time, Duration, Sim->GetRouteOffsets(Ids));
 		}
 		else if (bMapMode && (Event.Kind == TEXT("vehicle.setup") || Event.Kind == TEXT("vehicle.cellIn")))
 		{
@@ -689,9 +727,7 @@ void ACELLOSimViewActor::ApplyEvents()
 void ACELLOSimViewActor::MoveAgv(FAgvView& Agv, const FVector& Target, double Start, double Duration)
 {
 	const FVector From = Agv.Actor ? (Agv.Actor->GetActorLocation() - GetActorLocation()) : Agv.Body->GetRelativeLocation();
-	Agv.Path = Duration > 5.0 ? RouteTo(From, Target) : TArray<FVector>{ From, Target };
-	Agv.PathStart = Start;
-	Agv.PathDuration = Duration;
+	MovePath(Agv, Duration > 5.0 ? RouteTo(From, Target) : TArray<FVector>{ From, Target }, Start, Duration);
 }
 
 TArray<FVector> ACELLOSimViewActor::RouteTo(const FVector& From, const FVector& Target) const
@@ -783,17 +819,12 @@ void ACELLOSimViewActor::UpdateAgvs(double Time)
 		}
 		const double Alpha = Agv.PathDuration > 0.0 ? FMath::Clamp((Time - Agv.PathStart) / Agv.PathDuration, 0.0, 1.0) : 1.0;
 
-		double Total = 0.0;
-		for (int32 Index = 1; Index < Agv.Path.Num(); ++Index)
-		{
-			Total += FVector::Dist(Agv.Path[Index - 1], Agv.Path[Index]);
-		}
-		double Remaining = Total * Alpha;
+		double Remaining = Agv.PathOffsets.Last() * Alpha;
 		FVector Location = Agv.Path.Last();
 		FVector Dir = FVector::ZeroVector;
 		for (int32 Index = 1; Index < Agv.Path.Num(); ++Index)
 		{
-			const double Length = FVector::Dist(Agv.Path[Index - 1], Agv.Path[Index]);
+			const double Length = Agv.PathOffsets[Index] - Agv.PathOffsets[Index - 1];
 			if (Remaining <= Length && Length > 0.0)
 			{
 				Location = FMath::Lerp(Agv.Path[Index - 1], Agv.Path[Index], Remaining / Length);

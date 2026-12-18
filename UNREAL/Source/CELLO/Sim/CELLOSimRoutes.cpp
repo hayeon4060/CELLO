@@ -123,3 +123,29 @@ bool FCELLOSimRoutes::Find(const FString& FromId, const FString& ToId, double& O
 	}
 	return true;
 }
+
+TArray<double> FCELLOSimRoutes::PathOffsets(const TArray<FString>& Path) const
+{
+	TArray<double> Offsets;
+	if (Path.IsEmpty())
+	{
+		return Offsets;
+	}
+	Offsets.Add(0.0);
+	for (int32 I = 1; I < Path.Num(); ++I)
+	{
+		const int32 From = Index.FindChecked(Path[I - 1]);
+		const int32 To = Index.FindChecked(Path[I]);
+		double Distance = TNumericLimits<double>::Max();
+		for (const auto& Edge : Out[From])
+		{
+			if (Edge.Key == To)
+			{
+				Distance = FMath::Min(Distance, Edge.Value);
+			}
+		}
+		check(Distance < TNumericLimits<double>::Max());
+		Offsets.Add(Offsets.Last() + Distance);
+	}
+	return Offsets;
+}
