@@ -1,0 +1,125 @@
+{
+	"cells": [
+		{
+			"cellId": "TRIM-01",
+			"type": "TRIM"
+		},
+		{
+			"cellId": "TRIM-02",
+			"type": "TRIM"
+		},
+		{
+			"cellId": "TRIM-03",
+			"type": "TRIM"
+		},
+		{
+			"cellId": "MRG-01",
+			"type": "MRG"
+		},
+		{
+			"cellId": "MRG-02",
+			"type": "MRG"
+		},
+		{
+			"cellId": "FLEX-01",
+			"type": "FLEX"
+		},
+		{
+			"cellId": "FLEX-02",
+			"type": "FLEX"
+		},
+		{
+			"cellId": "FLEX-03",
+			"type": "FLEX"
+		},
+		{
+			"cellId": "FINAL-01",
+			"type": "FINAL"
+		},
+		{
+			"cellId": "FINAL-02",
+			"type": "FINAL"
+		},
+		{
+			"cellId": "INSP-01",
+			"type": "INSP"
+		},
+		{
+			"cellId": "INSP-02",
+			"type": "INSP"
+		}
+	],
+	"processFlow": {
+		"M01": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"M02": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"M03": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"M04": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"M05": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"M06": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"M07": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		],
+		"M08": [
+			"TRIM",
+			"MRG",
+			"FLEX",
+			"FINAL",
+			"INSP"
+		]
+	},
+	"workTimeSec": {
+		"TRIM": 90,
+		"MRG": 90,
+		"FLEX": 90,
+		"FINAL": 90,
+		"INSP": 60
+	},
+	"setupTimeSec": {
+		"TRIM": 0,
+		"MRG": 8,
+		"FLEX": 6,
+		"FINAL": 0,
+		"INSP": 0
+	},
+	"travelTimeSec": 40
+}
