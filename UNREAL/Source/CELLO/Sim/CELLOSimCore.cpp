@@ -4,6 +4,11 @@ FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput)
 	: Input(InInput)
 	, Random(InInput.Seed)
 {
+	// MES v0.8 작업지시는 셀 규칙을 생략한다. 비교용 기존 시나리오의 명시한 규칙은 유지한다.
+	if (Input.CellRules.IsEmpty())
+	{
+		Input.CellRules = { TEXT("shortestWait"), TEXT("noSetup"), TEXT("nearest") };
+	}
 	Input.Vehicles.StableSort([](const FCELLOSimVehicleOrder& A, const FCELLOSimVehicleOrder& B) { return A.ReleaseSeq < B.ReleaseSeq; });
 	for (const FCELLOSimVehicleOrder& Order : Input.Vehicles)
 	{

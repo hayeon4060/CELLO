@@ -30,13 +30,10 @@ void FCELLOMesClient::PostRunActuals(const FString& RunId, int32 Seq, TConstArra
 {
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 
-	TSharedRef<FJsonObject> Clock = MakeShared<FJsonObject>();
-	Clock->SetNumberField(TEXT("t"), SimTime);
-	Clock->SetBoolField(TEXT("paused"), bPaused);
-	Clock->SetNumberField(TEXT("speed"), Speed);
-	Root->SetObjectField(TEXT("clock"), Clock);
-
 	Root->SetNumberField(TEXT("seq"), Seq);
+	Root->SetNumberField(TEXT("t"), SimTime);
+	Root->SetBoolField(TEXT("paused"), bPaused);
+	Root->SetNumberField(TEXT("speed"), Speed);
 	Root->SetArrayField(TEXT("events"), CELLOSimExport::EventValues(Events));
 
 	FString Body;

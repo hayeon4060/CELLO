@@ -50,6 +50,17 @@ bool FCELLOSimMesCellCodesTest::RunTest(const FString& Parameters)
 	{
 		AddError(Difference);
 	}
+	FCELLOSimInput FixedRules = ShortCodes;
+	FixedRules.CellRules = { TEXT("shortestWait"), TEXT("noSetup"), TEXT("nearest") };
+	FCELLOSimInput ImplicitRules = FixedRules;
+	ImplicitRules.CellRules.Reset();
+	FCELLOSimCore Explicit(FixedRules), Implicit(ImplicitRules);
+	TestTrue(TEXT("explicit MES v0.8 cell rules complete"), Explicit.RunToEnd());
+	TestTrue(TEXT("MES v0.8 omitted cell rules complete"), Implicit.RunToEnd());
+	for (const FString& Difference : CELLOSimExport::Compare(Explicit.GetEvents(), Implicit.GetEvents()))
+	{
+		AddError(Difference);
+	}
 	FCELLOSimInput Dedicated;
 	if (!CELLOSimLoader::LoadFromDirectory(FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData/v2_base8_dedicated")), Dedicated, Error))
 	{

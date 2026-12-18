@@ -73,6 +73,9 @@ final class Scenario {
         if (pct != 0.0) throw new IllegalArgumentException("workTimePct가 0이 아닌 시나리오는 아직 계산하지 않습니다 (난수 흐름을 맞추지 않음)");
         Object rules = order.get("cellRules");
         if (rules != null) for (Object r : Json.array(rules)) sc.cellRules.add((String) r);
+        if (sc.cellRules.isEmpty()) {
+            sc.cellRules.addAll(List.of("shortestWait", "noSetup", "nearest"));
+        }
         for (Map.Entry<String, Object> e : Json.object(order.get("bufferSize")).entrySet()) sc.bufferSize.put(e.getKey(), (int) num(e.getValue()));
         for (Object o : Json.array(order.get("vehicles"))) {
             Map<String, Object> m = Json.object(o);
