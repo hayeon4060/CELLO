@@ -217,6 +217,112 @@ bool FCELLOSimRouteTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimTrafficTest, "CELLO.Sim.Traffic",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FCELLOSimTrafficTest::RunTest(const FString& Parameters)
+{
+	FCELLOSimTraffic Traffic;
+	const TArray<double> Offsets = {0.0, 100.0, 200.0};
+	TestEqual(TEXT("first trip leaves immediately"), Traffic.Reserve({TEXT("A"), TEXT("J"), TEXT("B")}, Offsets, 0, 20, 1, 2), 0.0);
+	TestEqual(TEXT("crossing trip waits for junction clearance"), Traffic.Reserve({TEXT("C"), TEXT("J"), TEXT("D")}, Offsets, 0, 20, 1, 2), 2.0);
+	TestEqual(TEXT("unrelated route stays available"), Traffic.Reserve({TEXT("E"), TEXT("F"), TEXT("G")}, Offsets, 0, 20, 1, 2), 0.0);
+	TestTrue(TEXT("opposite trip waits for shared edges"), Traffic.Reserve({TEXT("B"), TEXT("J"), TEXT("A")}, Offsets, 0, 20, 1, 2) >= 12.0);
+
+	for (const TCHAR* Scenario : {TEXT("route"), TEXT("mixmap"), TEXT("v2_due50_std")})
+	{
+		FCELLOSimInput Input;
+		FString Error;
+		if (!CELLOSimLoader::LoadFromDirectory(FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData"), Scenario), Input, Error))
+		{
+			AddError(Error);
+			continue;
+		}
+		Input.bEnableTraffic = true;
+		FCELLOSimCore Sim(Input);
+		TestTrue(*FString::Printf(TEXT("%s settles including empty AGV returns"), Scenario), Sim.RunToEnd());
+		TMap<FString, double> Waiting;
+		int32 Completed = 0;
+		int32 Released = 0;
+		int32 Returned = 0;
+		double WaitSec = 0.0;
+		TMap<FString, TArray<TPair<double, double>>> TravelWindows;
+		bool bCollisionFree = true;
+		const double HalfClearance = Input.AgvClearanceCm / Input.AgvSpeedCmPerSec * 0.5;
+		auto CheckWindow = [&TravelWindows, &bCollisionFree](const FString& Key, double Start, double End)
+		{
+			auto& Windows = TravelWindows.FindOrAdd(Key);
+			for (const auto& Window : Windows)
+			{
+				if (Start < Window.Value - KINDA_SMALL_NUMBER && End > Window.Key + KINDA_SMALL_NUMBER)
+				{
+					bCollisionFree = false;
+				}
+			}
+			Windows.Emplace(Start, End);
+		};
+		for (const FCELLOSimEvent& Event : Sim.GetEvents())
+		{
+			if (Event.Kind == TEXT("agv.blockStart"))
+			{
+				TestFalse(TEXT("one active wait per AGV"), Waiting.Contains(Event.AgvId));
+				Waiting.Add(Event.AgvId, Event.Time);
+			}
+			else if (Event.Kind == TEXT("agv.blockEnd"))
+			{
+				const double* Start = Waiting.Find(Event.AgvId);
+				if (TestNotNull(TEXT("wait has a start"), Start))
+				{
+					TestEqual(TEXT("recorded wait duration"), Event.DurationSec, Event.Time - *Start);
+				}
+				Waiting.Remove(Event.AgvId);
+				WaitSec += Event.DurationSec;
+			}
+			else if (Event.Kind == TEXT("vehicle.completed"))
+			{
+				++Completed;
+			}
+			else if (Event.Kind == TEXT("vehicle.released"))
+			{
+				++Released;
+			}
+			else if (Event.Kind == TEXT("agv.returnEnd"))
+			{
+				++Returned;
+			}
+			else if ((Event.Kind == TEXT("agv.depart") || Event.Kind == TEXT("agv.returnStart")) && !Event.Route.IsEmpty())
+			{
+				TArray<FString> Path;
+				Event.Route.ParseIntoArray(Path, TEXT(">"));
+				const TArray<double> Distances = Sim.GetRouteOffsets(Path);
+				const double Duration = FMath::CeilToDouble(Event.Distance / Input.AgvSpeedCmPerSec / Input.StepSec - KINDA_SMALL_NUMBER) * Input.StepSec;
+				const double SecondsPerCm = Duration / Event.Distance;
+				for (int32 I = 0; I < Path.Num(); ++I)
+				{
+					const double At = Event.Time + Distances[I] * SecondsPerCm;
+					CheckWindow(TEXT("node:") + Path[I], At - HalfClearance, At + HalfClearance);
+					if (I > 0)
+					{
+						const FString& A = Path[I - 1];
+						const FString& B = Path[I];
+						CheckWindow(TEXT("edge:") + (A < B ? A + TEXT("|") + B : B + TEXT("|") + A),
+							Event.Time + Distances[I - 1] * SecondsPerCm - HalfClearance, At + HalfClearance);
+					}
+				}
+			}
+		}
+		TestEqual(TEXT("all vehicles complete"), Completed, Input.Vehicles.Num());
+		TestEqual(TEXT("one return per released vehicle"), Returned, Released);
+		TestTrue(TEXT("all AGV waits end"), Waiting.IsEmpty());
+		TestTrue(TEXT("traffic creates recorded delay"), WaitSec > 0.0);
+		TestTrue(TEXT("departures never overlap shared route resources"), bCollisionFree);
+		TestTrue(TEXT("traffic events exported"), CELLOSimExport::Write(
+			FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("Sim/traffic_%s.json"), Scenario)), Scenario, Sim.GetEvents(), Error));
+		UE_LOG(LogTemp, Display, TEXT("CELLO traffic %s: completed=%d, returned=%d, wait=%.0f s, end=%.0f s"), Scenario, Completed, Returned, WaitSec, Sim.GetTime());
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimExportTest, "CELLO.Sim.Export",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

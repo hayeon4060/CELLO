@@ -89,6 +89,9 @@ struct FCELLOSimInput
 	TArray<FCELLOSimPoint> Points;
 	TArray<FCELLOSimEdge> Edges;
 	double AgvSpeedCmPerSec = 0.0;
+	/** 실제 실행에서는 AGV 길이만큼 간선·지점 점유 여유를 둔다. 계산기 비교 시에는 끈다. */
+	bool bEnableTraffic = false;
+	double AgvClearanceCm = 486.0;
 };
 
 struct FCELLOSimEvent

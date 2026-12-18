@@ -42,6 +42,7 @@ FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput)
 
 void FCELLOSimCore::Step()
 {
+	DepartReadyAgvs();
 	ReturnAgvs();
 	FinishWork();
 	MoveBlocked();
@@ -67,7 +68,7 @@ bool FCELLOSimCore::RunToEnd(double MaxTime)
 	{
 		Step();
 	}
-	return IsFinished();
+	return IsSettled();
 }
 
 bool FCELLOSimCore::IsFinished() const
@@ -80,7 +81,7 @@ void FCELLOSimCore::ReturnAgvs()
 	for (int32 Index = 0; Index < Agvs.Num(); ++Index)
 	{
 		FAgv& Agv = Agvs[Index];
-		if (Agv.bReturning && Agv.FreeSince <= Now)
+		if (Agv.bReturning && !Agv.PendingTrip.IsSet() && Agv.FreeSince <= Now)
 		{
 			Agv.bReturning = false;
 			Agv.bFree = true;
@@ -114,15 +115,9 @@ void FCELLOSimCore::FinishWork()
 				Completed.DueSec = Vehicle.Order.DueSec;
 				Completed.MarginSec = Vehicle.Order.DueSec - Completed.Time;
 			}
-			LeaveCell(Index);
 			Vehicle.State = EState::Done;
-			FString Route;
-			double Distance = 0.0;
 			Agvs[Vehicle.Agv].bReturning = true;
-			Agvs[Vehicle.Agv].FreeSince = Now + MoveTime(Vehicle.Cell, INDEX_NONE, &Route, &Distance);
-			FCELLOSimEvent& Return = AddEvent(TEXT("agv.returnStart"), nullptr, INDEX_NONE, Vehicle.Agv, FString(), Route, Distance);
-			Return.From = CellName(Vehicle.Cell);
-			Return.To = CellName(INDEX_NONE);
+			ScheduleTrip(Index, INDEX_NONE);
 		}
 		else
 		{
@@ -164,7 +159,6 @@ void FCELLOSimCore::MoveBlocked()
 		{
 			AddEvent(TEXT("vehicle.blockEnd"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
 		}
-		LeaveCell(Best);
 		BeginMove(Best, Vehicle.Target);
 	}
 }
@@ -236,6 +230,14 @@ void FCELLOSimCore::StartWork()
 
 void FCELLOSimCore::Release()
 {
+	// While an assigned vehicle is waiting for the entry route, keep the entry staging position clear.
+	if (Vehicles.ContainsByPredicate([](const FVehicle& Vehicle)
+	{
+		return Vehicle.State == EState::WaitingMove && Vehicle.Cell == INDEX_NONE;
+	}))
+	{
+		return;
+	}
 	for (int32 Index = 0; Index < Vehicles.Num(); ++Index)
 	{
 		FVehicle& Vehicle = Vehicles[Index];
@@ -273,6 +275,10 @@ void FCELLOSimCore::Release()
 		AddEvent(TEXT("vehicle.cellSelected"), &Vehicle, Cell, Agv, Rule);
 		Vehicle.Target = Cell;
 		BeginMove(Index, Cell);
+		if (Vehicle.State == EState::WaitingMove)
+		{
+			return;
+		}
 	}
 }
 
@@ -366,13 +372,17 @@ double FCELLOSimCore::ExpectedWait(const FCell& Cell, const FString& Model) cons
 		{
 			Wait += Current.Time - Now;
 		}
+		else if (Current.State == EState::WaitingMove || Current.State == EState::Done)
+		{
+			Wait += FMath::Max(0.0, Current.Time - Now);
+		}
 	}
 
 	for (const int32 Index : Cell.Reserved)
 	{
 		const FVehicle& Other = Vehicles[Index];
 		// 아직 작업을 시작하지 않은 차(이동 중, 대기 중)
-		if (Index != Cell.Current && (Other.State == EState::Moving || Other.State == EState::Queued))
+		if (Index != Cell.Current && (Other.State == EState::WaitingMove || Other.State == EState::Moving || Other.State == EState::Queued))
 		{
 			Wait += SetupTime(Cell, Previous, Other.Order.Model) + WorkTime(Other, Cell.Def.Type);
 			Previous = Other.Order.Model;
@@ -451,14 +461,83 @@ void FCELLOSimCore::BeginMove(int32 VehicleIndex, int32 CellIndex)
 {
 	FVehicle& Vehicle = Vehicles[VehicleIndex];
 	Cells[CellIndex].Reserved.Add(VehicleIndex);
-	Vehicle.State = EState::Moving;
 	Vehicle.Target = CellIndex;
-	FString Route;
-	double Distance = 0.0;
-	Vehicle.Time = Now + MoveTime(Vehicle.Cell, CellIndex, &Route, &Distance);
-	FCELLOSimEvent& Depart = AddEvent(TEXT("agv.depart"), &Vehicle, CellIndex, Vehicle.Agv, FString(), Route, Distance);
+	Vehicle.State = EState::WaitingMove;
+	ScheduleTrip(VehicleIndex, CellIndex);
+}
+
+void FCELLOSimCore::ScheduleTrip(int32 VehicleIndex, int32 Target)
+{
+	FVehicle& Vehicle = Vehicles[VehicleIndex];
+	FAgv& Agv = Agvs[Vehicle.Agv];
+	FAgv::FTrip Trip;
+	Trip.VehicleIndex = VehicleIndex;
+	Trip.Target = Target;
+	Trip.Duration = MoveTime(Vehicle.Cell, Target, &Trip.Route, &Trip.Distance);
+	Trip.Departure = Now;
+	if (Input.bEnableTraffic && !Trip.Route.IsEmpty())
+	{
+		TArray<FString> Path;
+		Trip.Route.ParseIntoArray(Path, TEXT(">"));
+		Trip.Departure = Traffic.Reserve(Path, Routes.PathOffsets(Path), Now, Trip.Duration,
+			Input.StepSec, Input.AgvClearanceCm / Input.AgvSpeedCmPerSec);
+	}
+	Trip.Wait = Trip.Departure - Now;
+	Vehicle.Time = Trip.Departure;
+	Agv.PendingTrip = MoveTemp(Trip);
+	if (Agv.PendingTrip->Wait > 0.0)
+	{
+		AddEvent(TEXT("agv.blockStart"), Target == INDEX_NONE ? nullptr : &Vehicle, Vehicle.Cell, Vehicle.Agv);
+	}
+	else
+	{
+		DepartTrip(Vehicle.Agv);
+	}
+}
+
+void FCELLOSimCore::DepartReadyAgvs()
+{
+	for (int32 Index = 0; Index < Agvs.Num(); ++Index)
+	{
+		if (Agvs[Index].PendingTrip.IsSet() && Agvs[Index].PendingTrip->Departure <= Now)
+		{
+			DepartTrip(Index);
+		}
+	}
+}
+
+void FCELLOSimCore::DepartTrip(int32 AgvIndex)
+{
+	FAgv& Agv = Agvs[AgvIndex];
+	const FAgv::FTrip Trip = MoveTemp(Agv.PendingTrip.GetValue());
+	Agv.PendingTrip.Reset();
+	FVehicle& Vehicle = Vehicles[Trip.VehicleIndex];
+	const bool bReturning = Trip.Target == INDEX_NONE;
+	if (Trip.Wait > 0.0)
+	{
+		AddEvent(TEXT("agv.blockEnd"), bReturning ? nullptr : &Vehicle, Vehicle.Cell, AgvIndex).DurationSec = Now - (Trip.Departure - Trip.Wait);
+	}
+	if (Vehicle.Cell != INDEX_NONE)
+	{
+		LeaveCell(Trip.VehicleIndex);
+		if (Vehicle.Cell == Trip.Target)
+		{
+			Cells[Trip.Target].Reserved.Add(Trip.VehicleIndex);
+		}
+	}
+	if (bReturning)
+	{
+		Agv.FreeSince = Now + Trip.Duration;
+	}
+	else
+	{
+		Vehicle.State = EState::Moving;
+		Vehicle.Time = Now + Trip.Duration;
+	}
+	FCELLOSimEvent& Depart = AddEvent(bReturning ? TEXT("agv.returnStart") : TEXT("agv.depart"),
+		bReturning ? nullptr : &Vehicle, Trip.Target, AgvIndex, FString(), Trip.Route, Trip.Distance);
 	Depart.From = CellName(Vehicle.Cell);
-	Depart.To = CellName(CellIndex);
+	Depart.To = CellName(Trip.Target);
 }
 
 void FCELLOSimCore::BeginWork(int32 VehicleIndex)
