@@ -13,7 +13,11 @@
 레벨은 x가 동쪽, y가 남쪽이다(위에서 보면 y가 아래로 커진다).
 CSV는 입고 지점이 (0,0)이다. 레벨 좌표(cm) = CSV + LEVEL_OFFSET.
 """
-import csv, math, os
+import csv, math, os, sys
+
+# 사용법: python make_map.py            -> 이 폴더에 기본안(남쪽 복귀 차선)
+#         python make_map.py north <폴더> -> 북쪽 공급 차선으로 복귀하는 변형을 <폴더>에
+VARIANT = sys.argv[1] if len(sys.argv) > 1 else 'south'
 
 INB = (700.0, 3500.0)          # 입고 지점 (Zone_Inbound 중심)
 OUTB = (13700.0, 3500.0)       # 출고 지점 (Zone_Outbound 중심)
@@ -34,6 +38,7 @@ CELLS = {  # (열, 줄): cellId    ※ 빈 자리 (2,2) (4,2) (5,2)는 증설 �
 SLOT = 280.0                   # 대기 칸 간격
 # 레벨의 대기 칸 번호: 1줄은 W1이 북쪽, 2·3줄은 W1이 남쪽이다.
 W1_SIGN = {1: -1, 2: 1, 3: 1}
+SUP_Y = 350.0                  # 북쪽 공급 차선 중심 (SupplyLane)
 RET_Y = 6700.0                 # 복귀 차선 중심 (ReturnLane)
 RET_E, RET_W = (OUTB[0], RET_Y), (INB[0], RET_Y)
 CHG_IN, CHG, CHG_OUT = (700.0, 6000.0), (400.0, 5400.0), (700.0, 4800.0)   # Zone_AGVCharging
@@ -99,18 +104,31 @@ P('INBOUND', 'INBOUND', INB)
 Ed('INBOUND', lane_id(0, 'B', INB[1]))
 P('OUTBOUND', 'OUTBOUND', OUTB)
 Ed(lane_id(5, 'B', OUTB[1]), 'OUTBOUND')
-P('RET-E', 'LANE', RET_E); P('RET-W', 'LANE', RET_W)
-P('CHG-IN', 'LANE', CHG_IN); P('CHARGE', 'CHARGER', CHG); P('CHG-OUT', 'LANE', CHG_OUT)
-Ed('OUTBOUND', 'RET-E'); Ed('RET-E', 'RET-W'); Ed('RET-W', 'CHG-IN')
-Ed('CHG-IN', 'CHG-OUT')                 # 충전하지 않는 AGV는 그냥 지나간다
-Ed('CHG-IN', 'CHARGE'); Ed('CHARGE', 'CHG-OUT')
-Ed('CHG-OUT', 'INBOUND')
+if VARIANT == 'north':
+    # 변형: 빈 AGV가 출고 -> V5 북행 -> 북쪽 공급 차선(서행) -> V0 남행 -> 입고로 돌아온다
+    v5, v0 = V_LANES[5][0], V_LANES[0][0]
+    P('SUP-E', 'LANE', (v5, SUP_Y)); P('SUP-W', 'LANE', (v0, SUP_Y))
+    Ed('OUTBOUND', lane_id(5, 'B', OUTB[1]))
+    Ed(lane_id(5, 'B', YS[0]), 'SUP-E'); Ed('SUP-E', 'SUP-W'); Ed('SUP-W', lane_id(0, 'B', YS[0]))
+    Ed(lane_id(0, 'B', INB[1]), 'INBOUND')
+    # 충전 구역은 복귀 길에서 벗어나므로 입고에서 드나든다
+    P('CHG-OUT', 'LANE', CHG_OUT); P('CHARGE', 'CHARGER', CHG)
+    Ed('INBOUND', 'CHG-OUT'); Ed('CHG-OUT', 'CHARGE'); Ed('CHARGE', 'CHG-OUT'); Ed('CHG-OUT', 'INBOUND')
+else:
+    P('RET-E', 'LANE', RET_E); P('RET-W', 'LANE', RET_W)
+    P('CHG-IN', 'LANE', CHG_IN); P('CHARGE', 'CHARGER', CHG); P('CHG-OUT', 'LANE', CHG_OUT)
+    Ed('OUTBOUND', 'RET-E'); Ed('RET-E', 'RET-W'); Ed('RET-W', 'CHG-IN')
+    Ed('CHG-IN', 'CHG-OUT')                 # 충전하지 않는 AGV는 그냥 지나간다
+    Ed('CHG-IN', 'CHARGE'); Ed('CHARGE', 'CHG-OUT')
+    Ed('CHG-OUT', 'INBOUND')
 
 # 쓰이지 않는 지점(어느 길에도 안 붙은 차로 지점)은 뺀다
 used = {a for a, _, _ in edges} | {b for _, b, _ in edges}
 points = {k: v for k, v in points.items() if k in used}
 
 here = os.path.dirname(os.path.abspath(__file__))
+if len(sys.argv) > 2:
+    here = os.path.abspath(sys.argv[2]); os.makedirs(here, exist_ok=True)
 with open(os.path.join(here, 'points.csv'), 'w', newline='', encoding='utf-8') as f:
     w = csv.writer(f, lineterminator='\n'); w.writerow(['id', 'type', 'cellId', 'x', 'y'])
     for pid, (typ, cell, (x, y)) in sorted(points.items(), key=lambda kv: (kv[1][0] != 'CELL', kv[0])):
