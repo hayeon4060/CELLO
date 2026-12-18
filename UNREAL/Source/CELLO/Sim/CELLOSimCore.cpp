@@ -4,6 +4,11 @@ FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput)
 	: Input(InInput)
 	, Random(InInput.Seed)
 {
+	// MES v0.8 작업지시는 셀 규칙을 생략한다. 비교용 기존 시나리오의 명시한 규칙은 유지한다.
+	if (Input.CellRules.IsEmpty())
+	{
+		Input.CellRules = { TEXT("shortestWait"), TEXT("noSetup"), TEXT("nearest") };
+	}
 	Input.Vehicles.StableSort([](const FCELLOSimVehicleOrder& A, const FCELLOSimVehicleOrder& B) { return A.ReleaseSeq < B.ReleaseSeq; });
 	for (const FCELLOSimVehicleOrder& Order : Input.Vehicles)
 	{
@@ -15,6 +20,24 @@ FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput)
 	}
 	Cells.StableSort([](const FCell& A, const FCell& B) { return A.Def.CellId < B.Def.CellId; });
 	Agvs.SetNum(Input.AgvCount);
+
+	// 길 표가 있으면 입고와 셀 도착 지점을 찾아 둔다. 검증은 로더가 한다.
+	if (!Input.Points.IsEmpty())
+	{
+		FString Error;
+		verify(Routes.Build(Input.Points, Input.Edges, Error));
+		for (const FCELLOSimPoint& Point : Input.Points)
+		{
+			if (Point.Type == TEXT("INBOUND") && EntryPoint.IsEmpty())
+			{
+				EntryPoint = Point.Id;
+			}
+			else if (Point.Type == TEXT("CELL"))
+			{
+				CellPoint.Add(Point.CellId, Point.Id);
+			}
+		}
+	}
 }
 
 void FCELLOSimCore::Step()
@@ -26,6 +49,11 @@ void FCELLOSimCore::Step()
 	StartWork();
 	Release();
 	Now += Input.StepSec;
+}
+
+bool FCELLOSimCore::IsSettled() const
+{
+	return IsFinished() && !Agvs.ContainsByPredicate([](const FAgv& Agv) { return Agv.bReturning; });
 }
 
 bool FCELLOSimCore::RunToEnd(double MaxTime)
@@ -80,12 +108,21 @@ void FCELLOSimCore::FinishWork()
 
 		if (Vehicle.ProcessIndex >= Input.ProcessFlow.FindChecked(Vehicle.Order.Model).Num())
 		{
-			AddEvent(TEXT("vehicle.completed"), &Vehicle, INDEX_NONE, Vehicle.Agv);
+			FCELLOSimEvent& Completed = AddEvent(TEXT("vehicle.completed"), &Vehicle, INDEX_NONE, Vehicle.Agv);
+			if (Vehicle.Order.DueSec >= 0.0)
+			{
+				Completed.DueSec = Vehicle.Order.DueSec;
+				Completed.MarginSec = Vehicle.Order.DueSec - Completed.Time;
+			}
 			LeaveCell(Index);
 			Vehicle.State = EState::Done;
+			FString Route;
+			double Distance = 0.0;
 			Agvs[Vehicle.Agv].bReturning = true;
-			Agvs[Vehicle.Agv].FreeSince = Now + Input.TravelTimeSec;
-			AddEvent(TEXT("agv.returnStart"), nullptr, INDEX_NONE, Vehicle.Agv);
+			Agvs[Vehicle.Agv].FreeSince = Now + MoveTime(Vehicle.Cell, INDEX_NONE, &Route, &Distance);
+			FCELLOSimEvent& Return = AddEvent(TEXT("agv.returnStart"), nullptr, INDEX_NONE, Vehicle.Agv, FString(), Route, Distance);
+			Return.From = CellName(Vehicle.Cell);
+			Return.To = CellName(INDEX_NONE);
 		}
 		else
 		{
@@ -178,13 +215,17 @@ void FCELLOSimCore::StartWork()
 
 		FVehicle& Vehicle = Vehicles[Next];
 		Cell.Current = Next;
+		const FString PreviousModel = Cell.LastModel;
 		const double Setup = SetupTime(Cell, Cell.LastModel, Vehicle.Order.Model);
 		Cell.LastModel = Vehicle.Order.Model;
 		if (Setup > 0.0)
 		{
 			Vehicle.State = EState::Setup;
 			Vehicle.Time = Now + Setup;
-			AddEvent(TEXT("vehicle.setup"), &Vehicle, CellIndex, Vehicle.Agv);
+			FCELLOSimEvent& SetupEvent = AddEvent(TEXT("vehicle.setup"), &Vehicle, CellIndex, Vehicle.Agv);
+			SetupEvent.FromModel = PreviousModel;
+			SetupEvent.ToModel = Vehicle.Order.Model;
+			SetupEvent.DurationSec = Setup;
 		}
 		else
 		{
@@ -250,8 +291,31 @@ int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule) const
 		{
 			return ExpectedWait(Cell, Vehicle.Order.Model);
 		}
-		// nearest: 1차는 이동 시간이 모두 같아 구별하지 않는다.
-		return 0.0;
+		if (Rule == TEXT("dedicated") || Rule == TEXT("powertrainDedicated"))
+		{
+			// 파워트레인 전담: 셋업이 파워트레인에 따라 갈리는 셀 종류에서만 적용한다.
+			// 같은 종류 셀을 순서대로 세어 짝수 번째는 HEV 전담, 홀수 번째는 EV 전담으로 본다.
+			const FCELLOSimSetupRule* SetupRule = Input.SetupRules.Find(Cell.Def.Type);
+			const FCELLOSimModelDef* ModelDef = Input.Models.Find(Vehicle.Order.Model);
+			if (!SetupRule || !ModelDef || SetupRule->ModelChange >= 0.0 || SetupRule->OtherPowertrain <= SetupRule->SamePowertrain)
+			{
+				return 0.0;
+			}
+			const int32 CellIndex = static_cast<int32>(&Cell - Cells.GetData());
+			int32 Ordinal = 0;
+			for (int32 K = 0; K < CellIndex; ++K)
+			{
+				if (Cells[K].Def.Type == Cell.Def.Type)
+				{
+					++Ordinal;
+				}
+			}
+			const bool bHevCell = (Ordinal % 2) == 0;
+			return bHevCell == (ModelDef->Powertrain == TEXT("HEV")) ? 0.0 : 1.0;
+		}
+		// nearest: 지금 있는 지점(입고 또는 셀)에서 셀 도착 지점까지의 최단 거리.
+		// 길 표가 없으면 모든 셀이 같아 구별하지 않는다.
+		return RouteDistance(Vehicle.Cell, static_cast<int32>(&Cell - Cells.GetData()));
 	};
 
 	int32 Best = INDEX_NONE;
@@ -288,7 +352,6 @@ int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule) const
 
 double FCELLOSimCore::ExpectedWait(const FCell& Cell, const FString& Model) const
 {
-	const double Work = Input.WorkTimeSec.FindRef(Cell.Def.Type);
 	double Wait = 0.0;
 	FString Previous = Cell.LastModel;
 
@@ -297,7 +360,7 @@ double FCELLOSimCore::ExpectedWait(const FCell& Cell, const FString& Model) cons
 		const FVehicle& Current = Vehicles[Cell.Current];
 		if (Current.State == EState::Setup)
 		{
-			Wait += Current.Time - Now + Work;
+			Wait += Current.Time - Now + WorkTime(Current, Cell.Def.Type);
 		}
 		else if (Current.State == EState::Working)
 		{
@@ -311,7 +374,7 @@ double FCELLOSimCore::ExpectedWait(const FCell& Cell, const FString& Model) cons
 		// 아직 작업을 시작하지 않은 차(이동 중, 대기 중)
 		if (Index != Cell.Current && (Other.State == EState::Moving || Other.State == EState::Queued))
 		{
-			Wait += SetupTime(Cell, Previous, Other.Order.Model) + Work;
+			Wait += SetupTime(Cell, Previous, Other.Order.Model) + WorkTime(Other, Cell.Def.Type);
 			Previous = Other.Order.Model;
 		}
 	}
@@ -325,7 +388,44 @@ double FCELLOSimCore::SetupTime(const FCell& Cell, const FString& FromModel, con
 	{
 		return 0.0;
 	}
-	return Input.SetupTimeSec.FindRef(Cell.Def.Type);
+	if (Input.SetupRules.IsEmpty())
+	{
+		return Input.SetupTimeSec.FindRef(Cell.Def.Type);
+	}
+	const FCELLOSimSetupRule* Rule = Input.SetupRules.Find(Cell.Def.Type);
+	if (!Rule)
+	{
+		return 0.0;
+	}
+	if (Rule->ModelChange >= 0.0)
+	{
+		return Rule->ModelChange;
+	}
+	const FCELLOSimModelDef* From = Input.Models.Find(FromModel);
+	const FCELLOSimModelDef* To = Input.Models.Find(ToModel);
+	const bool bSame = From && To && From->Powertrain == To->Powertrain;
+	return FMath::Max(0.0, bSame ? Rule->SamePowertrain : Rule->OtherPowertrain);
+}
+
+double FCELLOSimCore::WorkTime(const FVehicle& Vehicle, const FString& CellType) const
+{
+	if (const double* Std = Vehicle.Order.StdSec.Find(CellType))
+	{
+		return *Std;
+	}
+	if (Input.Models.IsEmpty())
+	{
+		return Input.WorkTimeSec.FindRef(CellType);
+	}
+	double Seconds = Input.Models.FindChecked(Vehicle.Order.Model).WorkSec.FindRef(CellType);
+	for (const FString& Option : Vehicle.Order.Options)
+	{
+		if (const TMap<FString, double>* Add = Input.OptionAddSec.Find(Option))
+		{
+			Seconds += Add->FindRef(CellType);
+		}
+	}
+	return Seconds;
 }
 
 bool FCELLOSimCore::HasRoom(int32 CellIndex) const
@@ -353,14 +453,18 @@ void FCELLOSimCore::BeginMove(int32 VehicleIndex, int32 CellIndex)
 	Cells[CellIndex].Reserved.Add(VehicleIndex);
 	Vehicle.State = EState::Moving;
 	Vehicle.Target = CellIndex;
-	Vehicle.Time = Now + Input.TravelTimeSec;
-	AddEvent(TEXT("agv.depart"), &Vehicle, CellIndex, Vehicle.Agv);
+	FString Route;
+	double Distance = 0.0;
+	Vehicle.Time = Now + MoveTime(Vehicle.Cell, CellIndex, &Route, &Distance);
+	FCELLOSimEvent& Depart = AddEvent(TEXT("agv.depart"), &Vehicle, CellIndex, Vehicle.Agv, FString(), Route, Distance);
+	Depart.From = CellName(Vehicle.Cell);
+	Depart.To = CellName(CellIndex);
 }
 
 void FCELLOSimCore::BeginWork(int32 VehicleIndex)
 {
 	FVehicle& Vehicle = Vehicles[VehicleIndex];
-	double Duration = Input.WorkTimeSec.FindRef(Cells[Vehicle.Cell].Def.Type);
+	double Duration = WorkTime(Vehicle, Cells[Vehicle.Cell].Def.Type);
 	if (Input.WorkTimePct > 0.0)
 	{
 		const double Range = Input.WorkTimePct / 100.0;
@@ -378,7 +482,49 @@ void FCELLOSimCore::LeaveCell(int32 VehicleIndex)
 	Cells[Vehicle.Cell].Current = INDEX_NONE;
 }
 
-void FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule)
+FString FCELLOSimCore::PointOf(int32 CellIndex) const
+{
+	return CellIndex == INDEX_NONE ? EntryPoint : CellPoint.FindRef(Cells[CellIndex].Def.CellId);
+}
+
+double FCELLOSimCore::RouteDistance(int32 FromCell, int32 ToCell) const
+{
+	double Distance = 0.0;
+	if (Input.Points.IsEmpty() || !Routes.Find(PointOf(FromCell), PointOf(ToCell), Distance))
+	{
+		return 0.0;
+	}
+	return Distance;
+}
+
+double FCELLOSimCore::MoveTime(int32 FromCell, int32 ToCell, FString* OutRoute, double* OutDistance) const
+{
+	if (Input.Points.IsEmpty())
+	{
+		return Input.TravelTimeSec;
+	}
+	double Distance = 0.0;
+	TArray<FString> Path;
+	verify(Routes.Find(PointOf(FromCell), PointOf(ToCell), Distance, &Path));
+	if (OutRoute)
+	{
+		*OutRoute = FString::Join(Path, TEXT(">"));
+	}
+	if (OutDistance)
+	{
+		*OutDistance = Distance;
+	}
+	// 이동 시간은 StepSec의 배수로 올린다.
+	const double Seconds = Distance / Input.AgvSpeedCmPerSec;
+	return FMath::CeilToDouble(Seconds / Input.StepSec - KINDA_SMALL_NUMBER) * Input.StepSec;
+}
+
+FString FCELLOSimCore::CellName(int32 CellIndex) const
+{
+	return CellIndex == INDEX_NONE ? FString(TEXT("IN")) : Cells[CellIndex].Def.CellId;
+}
+
+FCELLOSimEvent& FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule, const FString& Route, double Distance)
 {
 	FCELLOSimEvent& Event = Events.AddDefaulted_GetRef();
 	Event.Time = Now;
@@ -387,6 +533,9 @@ void FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 C
 	Event.CellId = CellIndex != INDEX_NONE ? Cells[CellIndex].Def.CellId : FString();
 	Event.AgvId = AgvIndex != INDEX_NONE ? AgvName(AgvIndex) : FString();
 	Event.Rule = Rule;
+	Event.Route = Route;
+	Event.Distance = Distance;
+	return Event;
 }
 
 FString FCELLOSimCore::AgvName(int32 AgvIndex)

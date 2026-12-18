@@ -1,0 +1,72 @@
+{
+	"description": "8종, 10대씩 묶인 주문",
+	"startAt": "2026-12-15T06:00:00+09:00",
+	"releaseIntervalSec": 960,
+	"agvCount": 16,
+	"orders": [
+		{
+			"orderId": "O-0001",
+			"model": "C",
+			"qty": 8,
+			"options": [
+				"SUNROOF"
+			]
+		},
+		{
+			"orderId": "O-0002",
+			"model": "F",
+			"qty": 5,
+			"options": [
+				"ADAS"
+			]
+		},
+		{
+			"orderId": "O-0003",
+			"model": "G",
+			"qty": 7,
+			"options": []
+		},
+		{
+			"orderId": "O-0004",
+			"model": "H",
+			"qty": 5,
+			"options": []
+		},
+		{
+			"orderId": "O-0005",
+			"model": "D",
+			"qty": 7,
+			"options": [
+				"SUNROOF"
+			]
+		},
+		{
+			"orderId": "O-0006",
+			"model": "B",
+			"qty": 10,
+			"options": []
+		},
+		{
+			"orderId": "O-0007",
+			"model": "A",
+			"qty": 10,
+			"options": [
+				"ADAS"
+			]
+		},
+		{
+			"orderId": "O-0008",
+			"model": "A",
+			"qty": 3,
+			"options": []
+		},
+		{
+			"orderId": "O-0009",
+			"model": "E",
+			"qty": 5,
+			"options": [
+				"SUNROOF"
+			]
+		}
+	]
+}

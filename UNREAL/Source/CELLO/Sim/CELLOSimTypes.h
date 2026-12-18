@@ -9,12 +9,57 @@ struct FCELLOSimVehicleOrder
 	FString Model;
 	int32 ReleaseSeq = 0;
 	double ReleaseAt = 0.0;
+	/** 납기. 시작 시각부터 지난 초. 없으면 -1. MES 작업지시의 dueAt에서 온다. */
+	double DueSec = -1.0;
+	/**
+	 * MES 작업지시의 셀 유형별 표준 작업시간(초). 비어 있으면 차종과 옵션으로 계산한다.
+	 * 셋업 시간은 포함하지 않는다. 필드 모양은 하연 님 확정 후 로더에서 바꾼다.
+	 */
+	TMap<FString, double> StdSec;
+	/** 옵션 이름 (예: ADAS, SUNROOF, SEAT). 작업 시간에 더해진다. */
+	TArray<FString> Options;
 };
 
 struct FCELLOSimCellDef
 {
 	FString CellId;
 	FString Type;
+};
+
+/** 지점 표(points.csv)의 한 줄. 종류는 대문자로 맞춘다(INBOUND, OUTBOUND, CELL, WAIT, JUNCTION, LANE, CHARGER). */
+struct FCELLOSimPoint
+{
+	FString Id;
+	FString Type;
+	FString CellId;
+	double X = 0.0;
+	double Y = 0.0;
+};
+
+/** 길 표(edges.csv)의 한 줄. 한 방향 길이고 거리는 cm. */
+struct FCELLOSimEdge
+{
+	FString From;
+	FString To;
+	double Distance = 0.0;
+};
+
+/** 차종. 파워트레인(HEV/EV)과 공정별 작업 시간(초). */
+struct FCELLOSimModelDef
+{
+	FString Powertrain;
+	TMap<FString, double> WorkSec;
+};
+
+/** 셀 종류별 셋업 규칙(초). 쓰지 않는 값은 -1. */
+struct FCELLOSimSetupRule
+{
+	/** 파워트레인이 같고 차종만 바뀔 때 */
+	double SamePowertrain = -1.0;
+	/** 파워트레인이 다를 때 */
+	double OtherPowertrain = -1.0;
+	/** 파워트레인과 상관없이 차종이 바뀔 때 */
+	double ModelChange = -1.0;
 };
 
 struct FCELLOSimInput
@@ -31,7 +76,19 @@ struct FCELLOSimInput
 	TMap<FString, TArray<FString>> ProcessFlow;
 	TMap<FString, double> WorkTimeSec;
 	TMap<FString, double> SetupTimeSec;
+
+	/** 차종·옵션·셋업 규칙이 있으면 WorkTimeSec, SetupTimeSec 대신 이것을 쓴다. */
+	TMap<FString, FCELLOSimModelDef> Models;
+	/** 옵션 → 공정 → 추가 시간(초) */
+	TMap<FString, TMap<FString, double>> OptionAddSec;
+	TMap<FString, FCELLOSimSetupRule> SetupRules;
+	/** 길 표가 없을 때 쓰는 고정 이동 시간 */
 	double TravelTimeSec = 0.0;
+
+	/** 길 표가 있으면 이동 시간을 거리 ÷ 속도로 계산한다. */
+	TArray<FCELLOSimPoint> Points;
+	TArray<FCELLOSimEdge> Edges;
+	double AgvSpeedCmPerSec = 0.0;
 };
 
 struct FCELLOSimEvent
@@ -42,4 +99,16 @@ struct FCELLOSimEvent
 	FString CellId;
 	FString AgvId;
 	FString Rule;
+	/** agv.depart, agv.returnStart의 경로(지점 id를 ">"로 이은 것)와 거리(cm) */
+	FString Route;
+	double Distance = 0.0;
+	/** docs/06 §5의 from/to, 셋업 정보. 입고는 "IN". */
+	FString From;
+	FString To;
+	FString FromModel;
+	FString ToModel;
+	double DurationSec = 0.0;
+	/** vehicle.completed의 납기(초)와 여유(납기 - 완료 시각, 초). 납기가 없으면 DueSec는 -1. */
+	double DueSec = -1.0;
+	double MarginSec = 0.0;
 };

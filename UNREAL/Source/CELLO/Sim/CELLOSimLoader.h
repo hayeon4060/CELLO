@@ -6,5 +6,6 @@
 
 namespace CELLOSimLoader
 {
+	bool LoadJson(const FString& Orders, const FString& LayoutText, const FString& RunId, FCELLOSimInput& OutInput, FString& OutError);
 	bool LoadFromDirectory(const FString& Directory, FCELLOSimInput& OutInput, FString& OutError);
 }

@@ -1,0 +1,330 @@
+{
+	"description": "HEV 편중: A·D·E·G가 약 70%",
+	"startAt": "2026-12-15T08:00:00+09:00",
+	"releaseIntervalSec": 576,
+	"agvCount": 16,
+	"bufferSize": {
+		"TRIM": 1,
+		"MRG": 1,
+		"FLEX": 1,
+		"FINAL": 1,
+		"INSP": 1
+	},
+	"orders": [
+		{
+			"orderId": "O-0001",
+			"model": "D",
+			"quantity": 3,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0002",
+			"model": "A",
+			"quantity": 3,
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0003",
+			"model": "A",
+			"quantity": 3,
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0004",
+			"model": "D",
+			"quantity": 3,
+			"options": [
+				"SUNROOF",
+				"SEAT"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0005",
+			"model": "H",
+			"quantity": 1,
+			"options": [],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0006",
+			"model": "B",
+			"quantity": 3,
+			"options": [],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0007",
+			"model": "E",
+			"quantity": 3,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0008",
+			"model": "E",
+			"quantity": 2,
+			"options": [],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0009",
+			"model": "F",
+			"quantity": 3,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0010",
+			"model": "A",
+			"quantity": 3,
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0011",
+			"model": "C",
+			"quantity": 3,
+			"options": [],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0012",
+			"model": "G",
+			"quantity": 3,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0013",
+			"model": "E",
+			"quantity": 3,
+			"options": [
+				"SUNROOF"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0014",
+			"model": "A",
+			"quantity": 3,
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0015",
+			"model": "G",
+			"quantity": 3,
+			"options": [
+				"SUNROOF"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0016",
+			"model": "A",
+			"quantity": 3,
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0017",
+			"model": "G",
+			"quantity": 3,
+			"options": [
+				"SUNROOF"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0018",
+			"model": "E",
+			"quantity": 3,
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0019",
+			"model": "A",
+			"quantity": 3,
+			"options": [],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0020",
+			"model": "G",
+			"quantity": 3,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0021",
+			"model": "H",
+			"quantity": 3,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0022",
+			"model": "A",
+			"quantity": 3,
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0023",
+			"model": "D",
+			"quantity": 3,
+			"options": [
+				"ADAS",
+				"SUNROOF",
+				"SEAT"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0024",
+			"model": "G",
+			"quantity": 2,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0025",
+			"model": "D",
+			"quantity": 3,
+			"options": [
+				"SEAT"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0026",
+			"model": "D",
+			"quantity": 2,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0027",
+			"model": "A",
+			"quantity": 3,
+			"options": [
+				"SUNROOF"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0028",
+			"model": "D",
+			"quantity": 3,
+			"options": [
+				"SEAT"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0029",
+			"model": "B",
+			"quantity": 3,
+			"options": [
+				"SEAT"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0030",
+			"model": "A",
+			"quantity": 3,
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0031",
+			"model": "C",
+			"quantity": 3,
+			"options": [],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0032",
+			"model": "A",
+			"quantity": 3,
+			"options": [
+				"SUNROOF",
+				"SEAT"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0033",
+			"model": "E",
+			"quantity": 3,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0034",
+			"model": "D",
+			"quantity": 3,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		},
+		{
+			"orderId": "O-0035",
+			"model": "G",
+			"quantity": 3,
+			"options": [
+				"ADAS"
+			],
+			"dueAfterSec": 57600
+		}
+	]
+}

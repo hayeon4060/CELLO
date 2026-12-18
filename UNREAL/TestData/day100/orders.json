@@ -1,0 +1,322 @@
+{
+	"description": "샘플 발주서. 하루 100대, 차종 비중은 공장 문서(A22 B16 C14 D12 E8 F8 G12 H8), 옵션은 주문 단위로 선택률 40/30/30%. 값은 임시이며 시드 고정.",
+	"startAt": "2026-12-15T06:00:00+09:00",
+	"releaseIntervalSec": 576,
+	"agvCount": 16,
+	"bufferSize": {
+		"TRIM": 1,
+		"MRG": 1,
+		"FLEX": 1,
+		"FINAL": 1,
+		"INSP": 1
+	},
+	"orders": [
+		{
+			"orderId": "O-0001",
+			"model": "A",
+			"options": [
+				"ADAS"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0002",
+			"model": "C",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0003",
+			"model": "B",
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0004",
+			"model": "G",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0005",
+			"model": "C",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0006",
+			"model": "A",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0007",
+			"model": "B",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0008",
+			"model": "A",
+			"options": [
+				"SUNROOF"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0009",
+			"model": "H",
+			"options": [
+				"ADAS"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0010",
+			"model": "G",
+			"options": [
+				"ADAS"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0011",
+			"model": "F",
+			"options": [
+				"SUNROOF",
+				"SEAT"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0012",
+			"model": "F",
+			"options": [],
+			"qty": 2,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0013",
+			"model": "H",
+			"options": [
+				"ADAS"
+			],
+			"qty": 2,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0014",
+			"model": "G",
+			"options": [
+				"ADAS"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0015",
+			"model": "C",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0016",
+			"model": "B",
+			"options": [
+				"ADAS"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0017",
+			"model": "B",
+			"options": [
+				"ADAS"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0018",
+			"model": "A",
+			"options": [
+				"SUNROOF",
+				"SEAT"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0019",
+			"model": "C",
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"qty": 2,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0020",
+			"model": "C",
+			"options": [
+				"SEAT"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0021",
+			"model": "A",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"qty": 1,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0022",
+			"model": "G",
+			"options": [
+				"ADAS"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0023",
+			"model": "D",
+			"options": [
+				"ADAS"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0024",
+			"model": "E",
+			"options": [
+				"SUNROOF",
+				"SEAT"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0025",
+			"model": "H",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0026",
+			"model": "D",
+			"options": [
+				"ADAS"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0027",
+			"model": "A",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0028",
+			"model": "D",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0029",
+			"model": "B",
+			"options": [
+				"ADAS"
+			],
+			"qty": 1,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0030",
+			"model": "A",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0031",
+			"model": "D",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0032",
+			"model": "E",
+			"options": [],
+			"qty": 2,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0033",
+			"model": "B",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0034",
+			"model": "A",
+			"options": [
+				"SEAT"
+			],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0035",
+			"model": "E",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		},
+		{
+			"orderId": "O-0036",
+			"model": "F",
+			"options": [],
+			"qty": 3,
+			"dueAt": "2026-12-15T22:00:00+09:00"
+		}
+	]
+}

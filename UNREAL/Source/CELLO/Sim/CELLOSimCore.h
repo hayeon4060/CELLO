@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Math/RandomStream.h"
 #include "CELLOSimTypes.h"
+#include "CELLOSimRoutes.h"
 
 class FCELLOSimCore
 {
@@ -17,6 +18,8 @@ public:
 	bool RunToEnd(double MaxTime = 7.0 * 24.0 * 3600.0);
 
 	bool IsFinished() const;
+	/** 모든 차가 끝났고 빈 AGV도 모두 복귀했다. 더 진행할 일이 없다. */
+	bool IsSettled() const;
 	double GetTime() const { return Now; }
 	const TArray<FCELLOSimEvent>& GetEvents() const { return Events; }
 
@@ -63,12 +66,19 @@ private:
 	int32 SelectCell(const FVehicle& Vehicle, FString& OutRule) const;
 	double ExpectedWait(const FCell& Cell, const FString& Model) const;
 	double SetupTime(const FCell& Cell, const FString& FromModel, const FString& ToModel) const;
+	/** 차종과 옵션을 반영한 작업 시간(초). */
+	double WorkTime(const FVehicle& Vehicle, const FString& CellType) const;
 	bool HasRoom(int32 CellIndex) const;
 	int32 FindFreeAgv() const;
+	/** 셀 FromCell(INDEX_NONE이면 입고)에서 ToCell(INDEX_NONE이면 입고)까지. 길 표가 없으면 고정 이동 시간. */
+	double MoveTime(int32 FromCell, int32 ToCell, FString* OutRoute = nullptr, double* OutDistance = nullptr) const;
+	double RouteDistance(int32 FromCell, int32 ToCell) const;
+	FString PointOf(int32 CellIndex) const;
 	void BeginMove(int32 VehicleIndex, int32 CellIndex);
 	void BeginWork(int32 VehicleIndex);
 	void LeaveCell(int32 VehicleIndex);
-	void AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule = FString());
+	FCELLOSimEvent& AddEvent(const TCHAR* Kind, const FVehicle* Vehicle, int32 CellIndex, int32 AgvIndex, const FString& Rule = FString(), const FString& Route = FString(), double Distance = 0.0);
+	FString CellName(int32 CellIndex) const;
 	static FString AgvName(int32 AgvIndex);
 
 	FCELLOSimInput Input;
@@ -77,5 +87,8 @@ private:
 	TArray<FAgv> Agvs;
 	TArray<FCELLOSimEvent> Events;
 	FRandomStream Random;
+	FCELLOSimRoutes Routes;
+	FString EntryPoint;
+	TMap<FString, FString> CellPoint;
 	double Now = 0.0;
 };

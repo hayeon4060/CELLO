@@ -1,0 +1,92 @@
+{
+	"runId": "R-MIXMAP16-001",
+	"scheduleId": "S-MIXMAP16-001",
+	"seed": 1,
+	"stepSec": 1,
+	"agvCount": 16,
+	"variation": {
+		"workTimePct": 0
+	},
+	"cellRules": [
+		"noSetup",
+		"shortestWait",
+		"nearest"
+	],
+	"bufferSize": {
+		"TRIM": 1,
+		"MRG": 0,
+		"FLEX": 1,
+		"FINAL": 1,
+		"INSP": 1
+	},
+	"vehicles": [
+		{
+			"vehicleId": "V-0001",
+			"model": "A",
+			"options": [],
+			"releaseSeq": 1,
+			"releaseAt": 0
+		},
+		{
+			"vehicleId": "V-0002",
+			"model": "A",
+			"options": [
+				"ADAS"
+			],
+			"releaseSeq": 2,
+			"releaseAt": 600
+		},
+		{
+			"vehicleId": "V-0003",
+			"model": "B",
+			"options": [
+				"SUNROOF"
+			],
+			"releaseSeq": 3,
+			"releaseAt": 1200
+		},
+		{
+			"vehicleId": "V-0004",
+			"model": "C",
+			"options": [],
+			"releaseSeq": 4,
+			"releaseAt": 1800
+		},
+		{
+			"vehicleId": "V-0005",
+			"model": "G",
+			"options": [
+				"SEAT"
+			],
+			"releaseSeq": 5,
+			"releaseAt": 2400
+		},
+		{
+			"vehicleId": "V-0006",
+			"model": "D",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"releaseSeq": 6,
+			"releaseAt": 3000
+		},
+		{
+			"vehicleId": "V-0007",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 7,
+			"releaseAt": 3600
+		},
+		{
+			"vehicleId": "V-0008",
+			"model": "H",
+			"options": [
+				"SEAT",
+				"ADAS"
+			],
+			"releaseSeq": 8,
+			"releaseAt": 4200
+		}
+	]
+}
