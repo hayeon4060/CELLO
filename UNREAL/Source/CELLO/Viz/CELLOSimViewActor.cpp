@@ -150,6 +150,23 @@ bool ACELLOSimViewActor::Restart()
 	{
 		AgvBlueprintClass = StaticLoadClass(AActor::StaticClass(), nullptr, TEXT("/Game/Blueprints/Logistics/BP_AGV.BP_AGV_C"));
 	}
+	if (!bDrawMapGeometry && AgvBlueprintClass)
+	{
+		// The level may contain demonstration AGVs. Only simulation-owned AGVs
+		// should be visible during a run.
+		for (TActorIterator<AActor> It(GetWorld(), AgvBlueprintClass); It; ++It)
+		{
+			It->SetActorHiddenInGame(true);
+			It->SetActorEnableCollision(false);
+			TArray<AActor*> ChildActors;
+			It->GetAllChildActors(ChildActors);
+			for (AActor* Child : ChildActors)
+			{
+				Child->SetActorHiddenInGame(true);
+				Child->SetActorEnableCollision(false);
+			}
+		}
+	}
 	CellCenters.Reset();
 	CellAisle.Reset();
 	Bays.Reset();
@@ -164,6 +181,10 @@ bool ACELLOSimViewActor::Restart()
 	ViewTime = 0.0;
 	NextEvent = 0;
 	CompletedCount = 0;
+	DueCompletedCount = 0;
+	LateCount = 0;
+	SetupCount = 0;
+	bCompletionLogged = false;
 	PendingActuals.Reset();
 	ActualsFlushTimer = 0.0;
 	if (!MesClient.IsValid())
@@ -270,6 +291,19 @@ void ACELLOSimViewActor::AddCell(const FString& Id, const FString& Type, const F
 		const FString Path = FString::Printf(TEXT("/Game/Blueprints/Cells/BP_Cell_%s.BP_Cell_%s_C"), Codes[Index], Codes[Index]);
 		if (UClass* CellClass = StaticLoadClass(AActor::StaticClass(), nullptr, *Path))
 		{
+			const FVector WorldPosition = GetActorLocation() + Position;
+			if (!bDrawMapGeometry)
+			{
+				for (TActorIterator<AActor> It(GetWorld(), CellClass); It; ++It)
+				{
+					if (It->GetActorLocation().Equals(WorldPosition, 1.0))
+					{
+						CellBoxes.Add(Id, AddBox(Position + FVector(0, -480, 30), FVector(1200, 65, 20), IdleColor));
+						return;
+					}
+				}
+				UE_LOG(LogTemp, Warning, TEXT("CELLO: placed cell %s not found at %s; spawning preview cell"), *Id, *WorldPosition.ToString());
+			}
 			FActorSpawnParameters Params;
 			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 			if (AActor* Cell = GetWorld()->SpawnActor<AActor>(CellClass, GetActorLocation() + Position, FRotator::ZeroRotator, Params))
@@ -433,6 +467,18 @@ void ACELLOSimViewActor::Tick(float DeltaSeconds)
 	}
 	ApplyEvents();
 	UpdateAgvs(ViewTime);
+	if (Sim->IsSettled() && !bCompletionLogged)
+	{
+		bCompletionLogged = true;
+		UE_LOG(LogTemp, Display, TEXT("CELLO run settled: completed %d/%d, on time %d/%d, setups %d, t=%.0f s"),
+			CompletedCount, VehicleCount, DueCompletedCount - LateCount, DueCompletedCount, SetupCount, Sim->GetTime());
+#if !UE_BUILD_SHIPPING
+		if (FParse::Param(FCommandLine::Get(), TEXT("CELLOShotOnComplete")))
+		{
+			FScreenshotRequest::RequestScreenshot(TEXT("CELLOCompletion"), true, false);
+		}
+#endif
+	}
 
 	if (!RunId.IsEmpty())
 	{
@@ -442,8 +488,9 @@ void ACELLOSimViewActor::Tick(float DeltaSeconds)
 	if (GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()), 0.f, FColor::White,
-			FString::Printf(TEXT("t = %.0f s   done %d / %d   x%.0f %s   [P] pause  [=/-] speed  [R] restart"),
-				ViewTime, CompletedCount, VehicleCount, Speed, bPaused ? TEXT("(paused)") : TEXT("")),
+			FString::Printf(TEXT("t = %.0f s   done %d / %d   setups %d   on time %d / %d\n x%.0f %s   [P] pause  [=/-] speed  [R] restart"),
+				ViewTime, CompletedCount, VehicleCount, SetupCount, DueCompletedCount - LateCount, DueCompletedCount,
+				Speed, bPaused ? TEXT("(paused)") : TEXT("")),
 			true, FVector2D(1.5, 1.5));
 	}
 }
@@ -506,6 +553,10 @@ void ACELLOSimViewActor::ApplyEvents()
 	for (; NextEvent < Events.Num(); ++NextEvent)
 	{
 		const FCELLOSimEvent& Event = Events[NextEvent];
+		if (Event.Kind == TEXT("vehicle.setup"))
+		{
+			++SetupCount;
+		}
 		if (!RunId.IsEmpty())
 		{
 			PendingActuals.Add(Event);
@@ -609,6 +660,11 @@ void ACELLOSimViewActor::ApplyEvents()
 		else if (Event.Kind == TEXT("vehicle.completed"))
 		{
 			++CompletedCount;
+			if (Event.DueSec >= 0.0)
+			{
+				++DueCompletedCount;
+				LateCount += Event.MarginSec < 0.0 ? 1 : 0;
+			}
 			FAgvView& Agv = FindOrAddAgv(VehicleAgv.FindRef(Event.VehicleId));
 			if (Agv.Car)
 			{

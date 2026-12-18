@@ -34,7 +34,7 @@ public:
 
 	/**
 	 * 길 표(CSV) 좌표를 레벨 좌표로 옮기는 값(cm). CSV는 입고 지점이 0,0이고,
-	 * 유성 님 레벨(L_Dev_Yuseong_FactoryGrid5)은 입고 구역 중심이 (700, 3140)이다.
+	 * map_grid5와 좌표가 일치하는 L_Dev_hong_Grid5의 입고 구역 중심은 (700, 3140)이다.
 	 */
 	UPROPERTY(EditAnywhere, Category = "CELLO")
 	FVector2D MapOffset = FVector2D(700.0, 3140.0);
@@ -142,6 +142,10 @@ private:
 	int32 NextEvent = 0;
 	int32 CompletedCount = 0;
 	int32 VehicleCount = 0;
+	int32 DueCompletedCount = 0;
+	int32 LateCount = 0;
+	int32 SetupCount = 0;
+	bool bCompletionLogged = false;
 	TUniquePtr<FCELLOMesClient> MesClient;
 	TArray<FCELLOSimEvent> PendingActuals;
 	double ActualsFlushTimer = 0.0;
