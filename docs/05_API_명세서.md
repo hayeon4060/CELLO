@@ -161,7 +161,7 @@
 ```json
 {
   "agvCount": 12,
-  "agvSpeedMps": 1.0,
+  "agvSpeedMps": 0.4,
   "shifts": [{ "start": "06:00", "end": "14:00" }, { "start": "14:00", "end": "22:00" }],
   "workTimeVariationPct": 0,
   "seed": 42,
