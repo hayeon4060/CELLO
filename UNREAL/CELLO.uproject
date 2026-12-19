@@ -23,6 +23,10 @@
 			"Enabled": false
 		},
 		{
+			"Name": "PixelStreaming2",
+			"Enabled": true
+		},
+		{
 			"Name": "ModelContextProtocol",
 			"Enabled": true,
 			"TargetAllowList": [

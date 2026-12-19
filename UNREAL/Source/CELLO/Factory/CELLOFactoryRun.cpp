@@ -1,15 +1,22 @@
 #include "CELLOFactoryRun.h"
 
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Components/ChildActorComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/WorldSettings.h"
-#include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "CELLORunReporter.h"
+#include "../Sim/CELLOMesClient.h"
 #include "../Sim/CELLOSimCore.h"
 #include "../Sim/CELLOSimLoader.h"
 #include "UObject/StructOnScope.h"
@@ -37,7 +44,9 @@ namespace
 	constexpr int32 BayCount = UE_ARRAY_COUNT(BayY);
 	const FVector2D DropPos(975.0, 4150.0);
 	constexpr double DropExitY = 3640.0;
-	const FVector2D LiftPos(14150.0, 4930.0);
+	const FVector2D LiftPos(14150.0, 4930.0); // 리프트 둘레(앞뒤 2 m)가 출고 구역(x 13900~15000) 안에 들어온다
+	constexpr double OutFloorZ = 2.3;         // 출고 구역 바닥판 윗면. 리프트와 차가 이 위에 선다
+	constexpr double OutFloorEndX = 15000.0;
 	constexpr double LiftWaitY = 4560.0;
 	constexpr double LiftExitX = 14850.0;
 
@@ -54,6 +63,13 @@ namespace
 	constexpr int32 HangerCount = 5;
 	constexpr int32 PartsPerHanger = 8;       // 대차, 틀, 팔 2, 끈 4
 	constexpr int32 FinishedStage = 4;
+
+	constexpr double BlockedAfter = 5.0;      // 작업을 마치고 이만큼 못 떠나면 막힘으로 본다
+	constexpr float PausedDilation = 0.0001f; // 엔진 최소값. 일시정지 중에도 키와 카메라가 움직이게 한다
+
+	/** CellWorks의 순서 */
+	const TCHAR* const CellTypes[] = { TEXT("TRIM"), TEXT("TRIM"), TEXT("TRIM"), TEXT("MRG"), TEXT("MRG"),
+		TEXT("FLEX"), TEXT("FLEX"), TEXT("FLEX"), TEXT("FINAL"), TEXT("FINAL"), TEXT("INSP"), TEXT("INSP") };
 
 	const TCHAR* const PostNames[] = { TEXT("Jig_FL"), TEXT("Jig_FR"), TEXT("Jig_RL"), TEXT("Jig_RR") };
 
@@ -155,6 +171,34 @@ namespace
 		}
 	}
 
+	/** 차종 코드 → 0~7. 서버는 A~H, 연습용 계획은 M01~M08을 쓴다. 모르는 코드는 INDEX_NONE. */
+	int32 ModelIndex(const FString& Model)
+	{
+		const int32 Index = Model.Len() == 1 ? FChar::ToUpper(Model[0]) - TEXT('A') : FCString::Atoi(*Model.Mid(1)) - 1;
+		return Index >= 0 && Index < 8 ? Index : INDEX_NONE;
+	}
+
+	/**
+	 * 움직이는 부품의 겹침 감지와 길 찾기 갱신을 끈다. 이 화면은 둘 다 쓰지 않는데, 차와 AGV가 움직일 때마다 부품 수만큼 계산된다.
+	 * 충돌 모양은 남긴다. 화면에서 차나 셀을 클릭하는 기능에 쓸 수 있다.
+	 */
+	void StopOverlapChecks(AActor* Actor)
+	{
+		if (!Actor || Actor->IsA<APawn>())
+		{
+			return;
+		}
+		for (UActorComponent* Component : Actor->GetComponents())
+		{
+			UPrimitiveComponent* Primitive = Cast<UPrimitiveComponent>(Component);
+			if (Primitive && Primitive->Mobility == EComponentMobility::Movable)
+			{
+				Primitive->SetGenerateOverlapEvents(false);
+				Primitive->SetCanEverAffectNavigation(false);
+			}
+		}
+	}
+
 	/** 목표값까지 Step만큼 옮긴다. 다 왔으면 true. */
 	bool Approach(double& Value, double Target, double Step)
 	{
@@ -167,82 +211,249 @@ ACELLOFactoryRun::ACELLOFactoryRun()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	CameraPresets = {
+		{ TEXT("overview"), FVector(300.0, 6300.0, 1850.0), FRotator(-27.0, -32.0, 0.0) },
+		{ TEXT("inbound"), FVector(2300.0, 5600.0, 900.0), FRotator(-22.0, -130.0, 0.0) },
+		{ TEXT("cells"), FVector(4000.0, 5300.0, 1100.0), FRotator(-28.0, -65.0, 0.0) },
+		{ TEXT("outbound"), FVector(12600.0, 5900.0, 800.0), FRotator(-20.0, -32.0, 0.0) } };
 }
 
 void ACELLOFactoryRun::BeginPlay()
 {
 	Super::BeginPlay();
-	if (!LoadPlan())
+	// 엔진 기본 상한은 20배다. 60배속을 쓰려고 올린다.
+	GetWorldSettings()->MaxGlobalTimeDilation = FMath::Max(GetWorldSettings()->MaxGlobalTimeDilation, 60.f);
+	FParse::Value(FCommandLine::Get(), TEXT("CELLOTimeScale="), TimeScale);
+	TimeScale = FMath::Clamp(TimeScale, 1.f, 60.f);
+	ApplyTimeScale();
+
+	if (CellWorks.Num() != UE_ARRAY_COUNT(CellTypes) || CellWorks.Contains(nullptr) || Agvs.IsEmpty() || Agvs.Contains(nullptr) || VehicleClasses.Num() < 8)
 	{
+		UE_LOG(LogCELLOFactory, Error, TEXT("CellWorks %d개(12개여야 함), Agvs %d개, VehicleClasses %d개를 확인하세요"),
+			CellWorks.Num(), Agvs.Num(), VehicleClasses.Num());
 		SetActorTickEnabled(false);
 		return;
 	}
-	// 엔진 기본 상한은 20배다. 30배속을 쓰려고 올린다.
-	GetWorldSettings()->MaxGlobalTimeDilation = FMath::Max(GetWorldSettings()->MaxGlobalTimeDilation, 30.f);
-	UGameplayStatics::SetGlobalTimeDilation(this, TimeScale);
-	PlaceAgvs();
-	SetupHangers();
-	LiftHeight = -CarOnAgvZ;
-	UpdateLift(0.0);
-	LiftPads = AddMesh(LiftPadMesh);
+	for (AActor* Work : CellWorks)
+	{
+		SetValue(Work, TEXT("bAutoPlay"), 0.0);
+	}
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		StopOverlapChecks(*It);
+	}
+	// 차는 공정마다 새로 생긴다.
+	GetWorld()->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [](AActor* Actor) { StopOverlapChecks(Actor); }));
+
+	FParse::Value(FCommandLine::Get(), TEXT("CELLORunId="), RunId);
+	FParse::Value(FCommandLine::Get(), TEXT("CELLOMesUrl="), MesBaseUrl);
+	if (RunId.IsEmpty())
+	{
+		LoadPracticePlan();
+		return;
+	}
+	MesClient = MakeShared<FCELLOMesClient>(MesBaseUrl);
+	RequestRun();
 }
 
-bool ACELLOFactoryRun::LoadPlan()
+// ---- 계획 읽기 ----
+
+void ACELLOFactoryRun::RequestRun()
+{
+	bRequesting = true;
+	MesClient->GetRunWorkOrders(RunId, FCELLOJsonResponseDelegate::CreateWeakLambda(this, [this](bool bOrders, const FString& Orders)
+	{
+		if (!bOrders)
+		{
+			OnLoadFailed(TEXT("작업지시를 받지 못했습니다"));
+			return;
+		}
+		MesClient->GetRunLayout(RunId, FCELLOJsonResponseDelegate::CreateWeakLambda(this, [this, Orders](bool bLayout, const FString& Layout)
+		{
+			if (!bLayout)
+			{
+				OnLoadFailed(TEXT("레이아웃을 받지 못했습니다"));
+				return;
+			}
+			bRequesting = false;
+			FCELLOSimInput Input;
+			FString Error;
+			if (CELLOSimLoader::LoadJson(Orders, Layout, RunId, Input, Error) && BuildPlan(Input, true, Error))
+			{
+				StartFactory();
+				return;
+			}
+			// 내용이 잘못된 것은 다시 받아도 같다.
+			LoadError = FString::Printf(TEXT("%s 작업지시를 쓸 수 없습니다: %s"), *RunId, *Error);
+			UE_LOG(LogCELLOFactory, Error, TEXT("%s"), *LoadError);
+			LoadPracticePlan();
+		}));
+	}));
+}
+
+void ACELLOFactoryRun::OnLoadFailed(const FString& Reason)
+{
+	bRequesting = false;
+	++LoadFailures;
+	LoadRetryDelay = 2.0;
+	UE_LOG(LogCELLOFactory, Warning, TEXT("%s %s (%d/%d번째, %s)"), *RunId, *Reason, LoadFailures, MesLoadAttempts, *MesBaseUrl);
+	if (LoadFailures >= MesLoadAttempts)
+	{
+		LoadError = FString::Printf(TEXT("서버 연결 실패(%s)"), *MesBaseUrl);
+		LoadPracticePlan();
+	}
+}
+
+bool ACELLOFactoryRun::LoadPracticePlan()
 {
 	FCELLOSimInput Input;
 	FString Error;
 	if (!CELLOSimLoader::LoadFromDirectory(FPaths::Combine(FPaths::ProjectDir(), PlanDirectory), Input, Error))
 	{
 		UE_LOG(LogCELLOFactory, Error, TEXT("생산계획을 읽지 못했습니다: %s"), *Error);
-		return false;
-	}
-	if (CellWorks.Num() != Input.Cells.Num() || CellWorks.Contains(nullptr) || Agvs.IsEmpty() || Agvs.Contains(nullptr) || VehicleClasses.Num() < 8)
-	{
-		UE_LOG(LogCELLOFactory, Error, TEXT("CellWorks %d개(계획 %d개), Agvs %d개, VehicleClasses %d개를 확인하세요"),
-			CellWorks.Num(), Input.Cells.Num(), Agvs.Num(), VehicleClasses.Num());
+		SetActorTickEnabled(false);
 		return false;
 	}
 	Input.AgvCount = Agvs.Num();
+	if (!BuildPlan(Input, false, Error))
+	{
+		UE_LOG(LogCELLOFactory, Error, TEXT("%s"), *Error);
+		SetActorTickEnabled(false);
+		return false;
+	}
+	StartFactory();
+	return true;
+}
+
+bool ACELLOFactoryRun::BuildPlan(FCELLOSimInput& Input, bool bFromServer, FString& OutError)
+{
+	// 서버가 보낸 셀 순서와 상관없이 레벨의 셀과 짝을 맞춘다.
+	auto TypeRank = [](const FString& Type)
+	{
+		int32 Rank = 0;
+		while (Rank < UE_ARRAY_COUNT(CellTypes) && Type != CellTypes[Rank])
+		{
+			++Rank;
+		}
+		return Rank;
+	};
+	Input.Cells.StableSort([&TypeRank](const FCELLOSimCellDef& A, const FCELLOSimCellDef& B)
+	{
+		const int32 RankA = TypeRank(A.Type);
+		const int32 RankB = TypeRank(B.Type);
+		return RankA != RankB ? RankA < RankB : A.CellId < B.CellId;
+	});
+	bool bSameCells = Input.Cells.Num() == CellWorks.Num();
+	for (int32 Index = 0; bSameCells && Index < Input.Cells.Num(); ++Index)
+	{
+		bSameCells = Input.Cells[Index].Type == CellTypes[Index];
+	}
+	if (!bSameCells)
+	{
+		OutError = TEXT("셀 구성이 레벨(TRIM 3, MRG 2, FLEX 3, FINAL 2, INSP 2)과 다릅니다");
+		return false;
+	}
+	if (Input.AgvCount > Agvs.Num())
+	{
+		OutError = FString::Printf(TEXT("AGV %d대가 필요하지만 레벨에는 %d대가 있습니다"), Input.AgvCount, Agvs.Num());
+		return false;
+	}
 
 	FCELLOSimCore Core(Input);
 	if (!Core.RunToEnd())
 	{
-		UE_LOG(LogCELLOFactory, Error, TEXT("계획이 시간 안에 끝나지 않습니다"));
+		OutError = TEXT("계획이 시간 안에 끝나지 않습니다");
 		return false;
 	}
 
 	TMap<FString, int32> CellByName;
 	for (int32 Index = 0; Index < Input.Cells.Num(); ++Index)
 	{
-		const FCELLOSimCellDef& Def = Input.Cells[Index];
-		CellByName.Add(Def.CellId, Index);
-		FCell& Cell = Cells.AddDefaulted_GetRef();
-		Cell.Pos = FVector2D(CellWorks[Index]->GetActorLocation());
-		Cell.SetupSeconds = Input.SetupTimeSec.FindRef(Def.Type);
-		SetValue(CellWorks[Index], TEXT("bAutoPlay"), 0.0);
-		SetValue(CellWorks[Index], TEXT("WorkSeconds"), FMath::Max(1.0, Input.WorkTimeSec.FindRef(Def.Type)));
+		CellByName.Add(Input.Cells[Index].CellId, Index);
 	}
 
+	TArray<FPlanCar> NewPlan;
 	Input.Vehicles.StableSort([](const FCELLOSimVehicleOrder& A, const FCELLOSimVehicleOrder& B) { return A.ReleaseSeq < B.ReleaseSeq; });
 	TMap<FString, int32> CarByName;
 	for (const FCELLOSimVehicleOrder& Order : Input.Vehicles)
 	{
-		CarByName.Add(Order.VehicleId, Plan.Num());
-		FPlanCar& Car = Plan.AddDefaulted_GetRef();
+		const int32 Type = ModelIndex(Order.Model);
+		if (Type == INDEX_NONE)
+		{
+			OutError = FString::Printf(TEXT("%s의 차종 %s를 모릅니다"), *Order.VehicleId, *Order.Model);
+			return false;
+		}
+		CarByName.Add(Order.VehicleId, NewPlan.Num());
+		FPlanCar& Car = NewPlan.AddDefaulted_GetRef();
 		Car.Id = Order.VehicleId;
-		Car.Type = FMath::Clamp(FCString::Atoi(*Order.Model.Mid(1)) - 1, 0, 7);
-		Car.bSunroof = Plan.Num() % 2 == 0;
-		Car.bADAS = Car.Type % 4 == 1 || Car.Type % 4 == 2;
+		Car.Type = Type;
+		// 연습용 계획에는 옵션이 없어서 골고루 보이게 정한다.
+		Car.bSunroof = bFromServer ? Order.Options.Contains(TEXT("SUNROOF")) : NewPlan.Num() % 2 == 0;
+		Car.bADAS = bFromServer ? Order.Options.Contains(TEXT("ADAS")) : Type % 4 == 1 || Type % 4 == 2;
 	}
+
+	// 셋업·작업 시간도 계산기 기록에서 가져와, 화면과 서버로 보내는 실적이 같은 값을 쓰게 한다.
+	TMap<FString, double> WorkStart;
 	for (const FCELLOSimEvent& Event : Core.GetEvents())
 	{
+		const int32* CarIndex = CarByName.Find(Event.VehicleId);
+		if (!CarIndex)
+		{
+			continue;
+		}
+		FPlanCar& Car = NewPlan[*CarIndex];
 		if (Event.Kind == TEXT("vehicle.cellSelected"))
 		{
-			Plan[CarByName.FindChecked(Event.VehicleId)].Route.Add(CellByName.FindChecked(Event.CellId));
+			Car.Route.AddDefaulted_GetRef().Cell = CellByName.FindChecked(Event.CellId);
+		}
+		else if (Event.Kind == TEXT("vehicle.setup"))
+		{
+			Car.Route.Last().SetupSeconds = Event.DurationSec;
+		}
+		else if (Event.Kind == TEXT("vehicle.cellIn"))
+		{
+			WorkStart.Add(Event.VehicleId, Event.Time);
+		}
+		else if (Event.Kind == TEXT("vehicle.cellOut"))
+		{
+			Car.Route.Last().WorkSeconds = FMath::Max(1.0, Event.Time - WorkStart.FindRef(Event.VehicleId));
+		}
+		else if (Event.Kind == TEXT("vehicle.released") && bFromServer)
+		{
+			Car.ReleaseAt = Event.Time;
 		}
 	}
-	UE_LOG(LogCELLOFactory, Log, TEXT("생산계획 %d대, 셀 %d개, AGV %d대"), Plan.Num(), Cells.Num(), Agvs.Num());
+
+	Plan = MoveTemp(NewPlan);
+	for (AActor* Work : CellWorks)
+	{
+		Cells.AddDefaulted_GetRef().Pos = FVector2D(Work->GetActorLocation());
+	}
+	// 계획보다 많은 AGV는 숨긴다.
+	for (int32 Index = Input.AgvCount; Index < Agvs.Num(); ++Index)
+	{
+		Agvs[Index]->SetActorHiddenInGame(true);
+		ShowAgvCar(Agvs[Index], false);
+	}
+	Agvs.SetNum(Input.AgvCount);
+	if (bFromServer)
+	{
+		bLoopPlan = false;
+		Reporter = MakeShared<FCELLORunReporter>(MesBaseUrl, RunId, Core.GetEvents(), Core.GetTime());
+	}
+	UE_LOG(LogCELLOFactory, Log, TEXT("생산계획 %d대(%s), 셀 %d개, AGV %d대, 계산상 끝 %.0f초"),
+		Plan.Num(), bFromServer ? *RunId : TEXT("연습용"), Cells.Num(), Agvs.Num(), Core.GetTime());
 	return true;
+}
+
+void ACELLOFactoryRun::StartFactory()
+{
+	PlaceAgvs();
+	SetupHangers();
+	LiftHeight = -CarOnAgvZ;
+	UpdateLift(0.0);
+	LiftPads = AddMesh(LiftPadMesh);
+	bStarted = true;
 }
 
 void ACELLOFactoryRun::PlaceAgvs()
@@ -556,7 +767,7 @@ void ACELLOFactoryRun::ThinkAgv(int32 AgvIndex)
 
 	case EPlace::Drop:
 		// 행거가 올라간 뒤에 출발한다.
-		if (Agv.bLoaded && DropHanger == INDEX_NONE && TryEnterBuffer(AgvIndex, Agv.Car.Route[0]))
+		if (Agv.bLoaded && DropHanger == INDEX_NONE && TryEnterBuffer(AgvIndex, Agv.Car.Route[0].Cell))
 		{
 			DropOwner = INDEX_NONE;
 		}
@@ -599,14 +810,14 @@ void ACELLOFactoryRun::ThinkAgv(int32 AgvIndex)
 	{
 		const int32 CellIndex = Agv.Index;
 		FCell& Cell = Cells[CellIndex];
-		if (Cell.Phase != ECellPhase::Done)
+		if (Cell.Phase != ECellPhase::Done && Cell.Phase != ECellPhase::Blocked)
 		{
 			break;
 		}
 		bool bLeft = false;
 		if (Agv.Step + 1 < Agv.Car.Route.Num())
 		{
-			bLeft = TryEnterBuffer(AgvIndex, Agv.Car.Route[Agv.Step + 1]);
+			bLeft = TryEnterBuffer(AgvIndex, Agv.Car.Route[Agv.Step + 1].Cell);
 			Agv.Step += bLeft ? 1 : 0;
 		}
 		else if (LiftWaitOwner == INDEX_NONE)
@@ -688,31 +899,37 @@ void ACELLOFactoryRun::UpdateCells()
 			continue;
 		}
 		AActor* Work = CellWorks[Index];
-		const int32 Type = AgvStates[Cell.Current].Car.Type;
+		const FAgv& Agv = AgvStates[Cell.Current];
+		const FPlanStep& Step = Agv.Car.Route[Agv.Step];
 		if (Cell.Phase == ECellPhase::Settle && Now - Cell.PhaseStart >= 1.0)
 		{
-			const bool bSetup = Cell.LastType != INDEX_NONE && Cell.LastType != Type && Cell.SetupSeconds > 0.0;
-			Cell.LastType = Type;
 			Cell.Phase = ECellPhase::Setup;
-			Cell.PhaseStart = bSetup ? Now : Now - Cell.SetupSeconds;
-			if (bSetup)
+			Cell.PhaseStart = Now;
+			if (Step.SetupSeconds > 0.0)
 			{
 				Call(Work, TEXT("ShowCell"), { 4 });
 				SetLight(Cell.Current, 4);
 			}
 		}
-		else if (Cell.Phase == ECellPhase::Setup && Now - Cell.PhaseStart >= Cell.SetupSeconds)
+		else if (Cell.Phase == ECellPhase::Setup && Now - Cell.PhaseStart >= Step.SetupSeconds)
 		{
 			Cell.Phase = ECellPhase::Work;
+			SetValue(Work, TEXT("WorkSeconds"), Step.WorkSeconds);
 			Call(Work, TEXT("StartWork"));
 			SetLight(Cell.Current, 1);
 		}
 		else if (Cell.Phase == ECellPhase::Work && GetBoolValue(Work, TEXT("bDone")))
 		{
 			Cell.Phase = ECellPhase::Done;
+			Cell.PhaseStart = Now;
 			SetValue(Work, TEXT("bRunning"), 0.0);
 			SetLight(Cell.Current, 2);
 			AgvStates[Cell.Current].WaitingSince = Now;
+		}
+		else if (Cell.Phase == ECellPhase::Done && Now - Cell.PhaseStart >= BlockedAfter)
+		{
+			Cell.Phase = ECellPhase::Blocked;
+			Call(Work, TEXT("ShowCell"), { 3 });
 		}
 	}
 }
@@ -844,7 +1061,7 @@ void ACELLOFactoryRun::UpdateDrop(double Dt)
 		{
 			for (int32 Index = 0; Index < Hangers.Num(); ++Index)
 			{
-				if (HangerCars[Index] && FMath::IsNearlyEqual(Hangers[Index].Dist, RailDropDist, 0.5))
+				if (HangerCars[Index] && Now >= Hangers[Index].Car.ReleaseAt && FMath::IsNearlyEqual(Hangers[Index].Dist, RailDropDist, 0.5))
 				{
 					DropHanger = Index;
 					DropTime = Now;
@@ -965,7 +1182,7 @@ void ACELLOFactoryRun::UpdateLift(double Dt)
 {
 	// LiftHeight = 받침이 받친 차의 높이 - CarOnAgvZ. 0이면 AGV에 실린 차의 바퀴에 닿고, LiftRest면 받침이 바닥에 누워 있다.
 	constexpr double PadThick = 2.0;
-	constexpr double LiftRest = PadThick + 2.0 - CarOnAgvZ;
+	constexpr double LiftRest = OutFloorZ + PadThick + 2.0 - CarOnAgvZ;
 	switch (LiftStep)
 	{
 	case 1: // 받침이 AGV 모서리 홈 사이로 올라와 바퀴에 닿기
@@ -1022,7 +1239,7 @@ void ACELLOFactoryRun::UpdateLift(double Dt)
 	if (LiftPads)
 	{
 		// 메시 원점은 바닥. 타이어 밑면은 차 원점보다 2 cm 낮다.
-		LiftPads->SetWorldLocation(FVector(LiftPos, FMath::Max(0.0, CarOnAgvZ + LiftHeight - 2.0 - PadThick)));
+		LiftPads->SetWorldLocation(FVector(LiftPos, FMath::Max(OutFloorZ, CarOnAgvZ + LiftHeight - 2.0 - PadThick)));
 	}
 }
 
@@ -1054,9 +1271,12 @@ void ACELLOFactoryRun::UpdateLeavingCars(double Dt)
 		const double Yaw = FMath::Clamp(Car.Dist - Straight, 0.0, ArcLength) / Radius;
 		const FVector2D Pos(LiftPos.X + FMath::Min(Car.Dist, Straight) + Radius * FMath::Sin(Yaw),
 			LiftPos.Y + Radius * (1.0 - FMath::Cos(Yaw)) + FMath::Max(0.0, Car.Dist - Straight - ArcLength));
+		// 받침(두께 2 cm)에서 구역 바닥판으로 내려서고, 판이 끝나면 바깥 도로 높이로 내려간다.
+		const double Z = 2.0 + 2.0 * (1.0 - FMath::SmoothStep(20.0, 80.0, Car.Dist))
+			+ OutFloorZ * (1.0 - FMath::SmoothStep(OutFloorEndX - 150.0, OutFloorEndX + 150.0, Pos.X));
 		// 가속할 때 앞이 살짝 들린다.
 		const double Pitch = FMath::FInterpTo(Actor->GetActorRotation().Pitch, Car.Speed > OldSpeed ? 0.5 : 0.0, Dt, 2.0);
-		Actor->SetActorLocationAndRotation(FVector(Pos, 2.0), FRotator(Pitch, FMath::RadiansToDegrees(Yaw), 0.0));
+		Actor->SetActorLocationAndRotation(FVector(Pos, Z), FRotator(Pitch, FMath::RadiansToDegrees(Yaw), 0.0));
 
 		const bool bTurning = Car.Dist > Straight - 150.0 && Car.Dist < Straight + ArcLength - 150.0;
 		Approach(Car.Steer, bTurning ? 20.0 : 0.0, 25.0 * Dt);
@@ -1096,10 +1316,22 @@ void ACELLOFactoryRun::SetLight(int32 AgvIndex, int32 State)
 void ACELLOFactoryRun::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	UpdateSpeedKeys();
+	const double RealSeconds = GetWorld()->DeltaRealTimeSeconds;
+	UpdateKeys();
+	UpdateCamera(RealSeconds);
+	if (!bStarted)
+	{
+		LoadRetryDelay -= RealSeconds;
+		if (!bRequesting && LoadRetryDelay <= 0.0)
+		{
+			RequestRun();
+		}
+		ShowStatus();
+		return;
+	}
 
 	// 배속이 높으면 한 프레임이 0.5초까지 커진다. 0.1초씩 나눠 돌려 움직임이 건너뛰지 않게 한다.
-	for (double Left = DeltaSeconds; Left > 0.0; Left -= 0.1)
+	for (double Left = bPaused ? 0.0 : DeltaSeconds; Left > 0.0; Left -= 0.1)
 	{
 		const double Dt = FMath::Min(Left, 0.1);
 		Now += Dt;
@@ -1126,10 +1358,31 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 		UpdateLift(Dt);
 		UpdateLeavingCars(Dt);
 	}
+	if (Reporter)
+	{
+		Reporter->Tick(RealSeconds, Now, bPaused, TimeScale, Completed >= Plan.Num());
+	}
 	ShowStatus();
 }
 
-void ACELLOFactoryRun::UpdateSpeedKeys()
+void ACELLOFactoryRun::SetSpeed(float NewTimeScale)
+{
+	TimeScale = FMath::Clamp(NewTimeScale, 1.f, 60.f);
+	ApplyTimeScale();
+}
+
+void ACELLOFactoryRun::SetPaused(bool bNewPaused)
+{
+	bPaused = bNewPaused;
+	ApplyTimeScale();
+}
+
+void ACELLOFactoryRun::ApplyTimeScale()
+{
+	UGameplayStatics::SetGlobalTimeDilation(this, bPaused ? PausedDilation : TimeScale);
+}
+
+void ACELLOFactoryRun::UpdateKeys()
 {
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (!Player)
@@ -1137,26 +1390,96 @@ void ACELLOFactoryRun::UpdateSpeedKeys()
 		return;
 	}
 	// "방금 눌림"은 틱 순서에 따라 놓칠 수 있어서, 눌려 있는지를 보고 직접 가장자리를 잡는다.
-	static const TTuple<FKey, FKey, float> Keys[] = {
+	auto Pressed = [this, Player](const FKey& Key)
+	{
+		if (!Player->IsInputKeyDown(Key))
+		{
+			HeldKeys.Remove(Key);
+			return false;
+		}
+		bool bHeld = false;
+		HeldKeys.Add(Key, &bHeld);
+		return !bHeld;
+	};
+
+	static const TTuple<FKey, FKey, float> SpeedKeys[] = {
 		{ EKeys::One, EKeys::NumPadOne, 1.f }, { EKeys::Two, EKeys::NumPadTwo, 2.f },
 		{ EKeys::Three, EKeys::NumPadThree, 5.f }, { EKeys::Four, EKeys::NumPadFour, 10.f },
-		{ EKeys::Five, EKeys::NumPadFive, 30.f } };
-	static int32 HeldKey = INDEX_NONE;
-	int32 DownKey = INDEX_NONE;
-	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Keys); ++Index)
+		{ EKeys::Five, EKeys::NumPadFive, 30.f }, { EKeys::Six, EKeys::NumPadSix, 60.f } };
+	for (const TTuple<FKey, FKey, float>& Key : SpeedKeys)
 	{
-		if (Player->IsInputKeyDown(Keys[Index].Get<0>()) || Player->IsInputKeyDown(Keys[Index].Get<1>()))
+		if (Pressed(Key.Get<0>()) || Pressed(Key.Get<1>()))
 		{
-			DownKey = Index;
+			SetSpeed(Key.Get<2>());
 		}
 	}
-	if (DownKey != INDEX_NONE && DownKey != HeldKey)
+	if (Pressed(EKeys::P))
 	{
-		TimeScale = Keys[DownKey].Get<2>();
-		UGameplayStatics::SetGlobalTimeDilation(this, TimeScale);
+		SetPaused(!bPaused);
 	}
-	HeldKey = DownKey;
+
+	static const FKey CameraKeys[] = { EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero };
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(CameraKeys); ++Index)
+	{
+		if (Pressed(CameraKeys[Index]) && CameraPresets.IsValidIndex(Index))
+		{
+			SetCameraPreset(CameraPresets[Index].Name);
+		}
+	}
+	if (Pressed(EKeys::C))
+	{
+		SetCameraPreset(NAME_None);
+	}
 }
+
+// ---- 카메라 ----
+
+bool ACELLOFactoryRun::SetCameraPreset(FName Name)
+{
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!Player)
+	{
+		return false;
+	}
+	if (Name.IsNone())
+	{
+		CameraIndex = INDEX_NONE;
+		Player->SetViewTarget(Player->GetPawn());
+		return true;
+	}
+	const int32 Found = CameraPresets.IndexOfByPredicate([Name](const FCELLOCameraPreset& Preset) { return Preset.Name == Name; });
+	if (Found == INDEX_NONE)
+	{
+		return false;
+	}
+	// 지금 보는 자리에서 출발해 부드럽게 옮겨 간다.
+	FVector Location;
+	FRotator Rotation;
+	Player->GetPlayerViewPoint(Location, Rotation);
+	if (!Camera)
+	{
+		Camera = GetWorld()->SpawnActor<ACameraActor>();
+		Camera->GetCameraComponent()->SetConstraintAspectRatio(false);
+	}
+	Camera->SetActorLocationAndRotation(Location, Rotation);
+	Player->SetViewTarget(Camera);
+	CameraIndex = Found;
+	return true;
+}
+
+void ACELLOFactoryRun::UpdateCamera(double RealSeconds)
+{
+	if (Camera && CameraPresets.IsValidIndex(CameraIndex))
+	{
+		// 배속·일시정지와 상관없이 같은 빠르기로 움직인다.
+		const FCELLOCameraPreset& Preset = CameraPresets[CameraIndex];
+		Camera->SetActorLocationAndRotation(
+			FMath::VInterpTo(Camera->GetActorLocation(), Preset.Location, RealSeconds, 4.f),
+			FMath::RInterpTo(Camera->GetActorRotation(), Preset.Rotation, RealSeconds, 4.f));
+	}
+}
+
+// ---- 화면 글자 ----
 
 void ACELLOFactoryRun::ShowStatus() const
 {
@@ -1164,12 +1487,47 @@ void ACELLOFactoryRun::ShowStatus() const
 	{
 		return;
 	}
+	auto Show = [this](int32 Line, const FColor& Color, const FString& Text)
+	{
+		GEngine->AddOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()) * 8 + Line, 1.f, Color, Text);
+	};
+
+	if (!bStarted)
+	{
+		Show(0, FColor::Yellow, FString::Printf(TEXT("서버에서 %s 작업지시를 받는 중 (실패 %d/%d번)"), *RunId, LoadFailures, MesLoadAttempts));
+		return;
+	}
+
 	int32 Loaded = 0;
 	for (const FAgv& Agv : AgvStates)
 	{
 		Loaded += Agv.bLoaded ? 1 : 0;
 	}
+	int32 Phases[6] = {};
+	for (const FCell& Cell : Cells)
+	{
+		++Phases[static_cast<int32>(Cell.Phase)];
+	}
+	auto Count = [&Phases](ECellPhase Phase) { return Phases[static_cast<int32>(Phase)]; };
 	const int32 Seconds = FMath::FloorToInt32(Now);
-	GEngine->AddOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()), 1.f, FColor::White, FString::Printf(
-		TEXT("%02d:%02d   출고 %d대   공정 중 %d대   %.0f배속 (1·2·3·4·5 키 = 1·2·5·10·30배)"), Seconds / 60, Seconds % 60, Completed, Loaded, TimeScale));
+	Show(0, FColor::White, FString::Printf(TEXT("%02d:%02d:%02d   출고 %d/%d대   공정 중 %d대   %.0f배속%s"),
+		Seconds / 3600, Seconds / 60 % 60, Seconds % 60, Completed, Plan.Num(), Loaded, TimeScale, bPaused ? TEXT(" (일시정지)") : TEXT("")));
+	Show(1, FColor::White, FString::Printf(TEXT("셀: 작업 %d(초록)   셋업 %d(노랑)   막힘 %d(빨강)   대기 %d"),
+		Count(ECellPhase::Work), Count(ECellPhase::Setup), Count(ECellPhase::Blocked),
+		Count(ECellPhase::Empty) + Count(ECellPhase::Settle) + Count(ECellPhase::Done)));
+	Show(2, FColor::Silver, TEXT("1~6 배속(1·2·5·10·30·60)   P 일시정지   7 전체  8 입고  9 셀  0 출고  C 자유 시점"));
+
+	if (Reporter)
+	{
+		const FCELLORunReporter::EState State = Reporter->GetState();
+		const bool bBad = Reporter->GetFailures() > 0 || State == FCELLORunReporter::EState::Rejected;
+		const FString Text = State == FCELLORunReporter::EState::Rejected ? FString(TEXT("서버에서 이미 끝난 실행이라 보고를 멈췄습니다"))
+			: Reporter->GetFailures() > 0 ? FString::Printf(TEXT("서버 전송 실패 %d번째, 다시 보내는 중"), Reporter->GetFailures())
+			: State == FCELLORunReporter::EState::Done ? FString(TEXT("완료 보고 끝")) : FString(TEXT("서버 연결됨"));
+		Show(3, bBad ? FColor::Red : FColor::Green, FString::Printf(TEXT("%s   %s"), *RunId, *Text));
+	}
+	else if (!LoadError.IsEmpty())
+	{
+		Show(3, FColor::Red, LoadError + TEXT("   연습용 계획으로 돌립니다"));
+	}
 }

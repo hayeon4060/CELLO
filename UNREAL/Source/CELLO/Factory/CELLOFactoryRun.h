@@ -4,12 +4,33 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "InputCoreTypes.h"
 #include "CELLOFactoryRun.generated.h"
 
+class ACameraActor;
+class FCELLOMesClient;
+class FCELLORunReporter;
 class UStaticMesh;
 class UStaticMeshComponent;
+struct FCELLOSimInput;
 
-UCLASS()
+/** 카메라 시점. 이름은 웹 명령 camera.preset의 name으로 쓴다. */
+USTRUCT()
+struct FCELLOCameraPreset
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Camera")
+	FName Name;
+
+	UPROPERTY(EditAnywhere, Category = "Camera")
+	FVector Location = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, Category = "Camera")
+	FRotator Rotation = FRotator::ZeroRotator;
+};
+
+UCLASS(Config = Game)
 class ACELLOFactoryRun : public AActor
 {
 	GENERATED_BODY()
@@ -20,11 +41,29 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
+	/** 배속(1~60). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
+	void SetSpeed(float NewTimeScale);
+	void SetPaused(bool bNewPaused);
+	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
+	bool SetCameraPreset(FName Name);
+
+	/** 서버 주소. DefaultGame.ini에서 정하고, 실행 인자 -CELLOMesUrl=로 바꿀 수 있다. */
+	UPROPERTY(Config, EditAnywhere, Category = "Factory|MES")
+	FString MesBaseUrl = TEXT("http://localhost:8080/api");
+
+	/** 서버에서 받을 실행 id. 비어 있으면 PlanDirectory의 연습용 계획을 쓴다. 실행 인자 -CELLORunId=가 먼저다. */
+	UPROPERTY(EditAnywhere, Category = "Factory|MES")
+	FString RunId;
+
+	/** 작업지시를 받지 못하면 2초 간격으로 이 횟수만큼 시도한 뒤 연습용 계획으로 넘어간다. */
+	UPROPERTY(Config, EditAnywhere, Category = "Factory|MES", meta = (ClampMin = 1))
+	int32 MesLoadAttempts = 5;
+
 	/** 프로젝트 폴더 기준 경로. workorder.json과 layout.json이 있어야 한다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	FString PlanDirectory = TEXT("TestData/factory_run");
 
-	/** layout.json의 cells와 같은 순서의 BP_CellWork 액터 */
+	/** BP_CellWork 액터. TRIM 3, MRG 2, FLEX 3, FINAL 2, INSP 2 순서이고 같은 종류는 셀 id 순이다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	TArray<TObjectPtr<AActor>> CellWorks;
 
@@ -35,7 +74,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	TArray<TSubclassOf<AActor>> VehicleClasses;
 
-	/** 계획이 끝나면 처음부터 되풀이한다. */
+	/** 연습용 계획이 끝나면 처음부터 되풀이한다. 서버에서 받은 실행은 한 번만 돈다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	bool bLoopPlan = true;
 
@@ -51,12 +90,16 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float AgvTurnSpeed = 45.f;
 
-	/** 시작 배속. 실행 중에는 숫자 키 1·2·3·4로 1·2·5·10배. */
+	/** 시작 배속(1~60). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float TimeScale = 1.f;
 
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float ChargeSeconds = 15.f;
+
+	/** 키 7·8·9·0 순서. C는 자유 시점. */
+	UPROPERTY(EditAnywhere, Category = "Factory|Camera")
+	TArray<FCELLOCameraPreset> CameraPresets;
 
 	UPROPERTY(EditAnywhere, Category = "Factory|Mesh")
 	TObjectPtr<UStaticMesh> HangerTrolleyMesh;
@@ -85,13 +128,22 @@ private:
 
 	enum class EPlace : uint8 { Lane, Bay, Drop, Buffer, Cell, LiftWait, Lift };
 
+	struct FPlanStep
+	{
+		int32 Cell = INDEX_NONE;
+		double SetupSeconds = 0.0;
+		double WorkSeconds = 1.0;
+	};
+
 	struct FPlanCar
 	{
 		FString Id;
 		int32 Type = 0;
 		bool bSunroof = false;
 		bool bADAS = false;
-		TArray<int32> Route;
+		TArray<FPlanStep> Route;
+		/** 이 시각 전에는 투입하지 않는다(서버 계획). */
+		double ReleaseAt = 0.0;
 	};
 
 	struct FAgv
@@ -114,7 +166,8 @@ private:
 		int32 Light = INDEX_NONE;
 	};
 
-	enum class ECellPhase : uint8 { Empty, Settle, Setup, Work, Done };
+	/** Done은 작업을 마치고 막 떠나려는 때, Blocked는 다음 자리나 통로가 차서 못 떠나는 때다. */
+	enum class ECellPhase : uint8 { Empty, Settle, Setup, Work, Done, Blocked };
 
 	struct FCell
 	{
@@ -123,8 +176,6 @@ private:
 		int32 Current = INDEX_NONE;
 		ECellPhase Phase = ECellPhase::Empty;
 		double PhaseStart = 0.0;
-		double SetupSeconds = 0.0;
-		int32 LastType = INDEX_NONE;
 	};
 
 	struct FHanger
@@ -145,7 +196,11 @@ private:
 		double Steer = 0.0;
 	};
 
-	bool LoadPlan();
+	void RequestRun();
+	void OnLoadFailed(const FString& Reason);
+	bool LoadPracticePlan();
+	bool BuildPlan(FCELLOSimInput& Input, bool bFromServer, FString& OutError);
+	void StartFactory();
 	void SetupHangers();
 	void PlaceAgvs();
 
@@ -166,7 +221,9 @@ private:
 	void UpdateDrop(double Dt);
 	void UpdateLift(double Dt);
 	void UpdateLeavingCars(double Dt);
-	void UpdateSpeedKeys();
+	void UpdateKeys();
+	void UpdateCamera(double RealSeconds);
+	void ApplyTimeScale();
 	void ShowStatus() const;
 
 	void StartHangerCar(int32 HangerIndex);
@@ -177,6 +234,20 @@ private:
 	void SetLight(int32 AgvIndex, int32 State);
 	AActor* SpawnCar(const FPlanCar& Car, int32 Stage, const FTransform& At);
 	UStaticMeshComponent* AddMesh(UStaticMesh* Mesh);
+
+	TSharedPtr<FCELLOMesClient> MesClient;
+	TSharedPtr<FCELLORunReporter> Reporter;
+	/** 서버 계획을 받기 전 단계 */
+	bool bStarted = false;
+	bool bRequesting = false;
+	int32 LoadFailures = 0;
+	double LoadRetryDelay = 0.0;
+	/** 화면에 계속 보여 줄 오류 */
+	FString LoadError;
+
+	bool bPaused = false;
+	TSet<FKey> HeldKeys;
+	int32 CameraIndex = INDEX_NONE;
 
 	TArray<FPlanCar> Plan;
 	TArray<FCell> Cells;
@@ -202,6 +273,9 @@ private:
 	int32 LiftStep = 0;
 	double LiftTime = 0.0;
 	double LiftHeight = 0.0;
+
+	UPROPERTY(Transient)
+	TObjectPtr<ACameraActor> Camera;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<AActor>> HangerCars;
