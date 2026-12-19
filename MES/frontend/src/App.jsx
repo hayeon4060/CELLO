@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import './pages.css'
+import { isMock } from './api/client.js'
+import DashboardPage from './pages/DashboardPage.jsx'
+import PlansPage from './pages/PlansPage.jsx'
+import SchedulePage from './pages/SchedulePage.jsx'
+
+const PAGE_VIEW = { dashboard: DashboardPage, plans: PlansPage, schedule: SchedulePage }
 
 const pages = [
   { id: 'dashboard', label: '대시보드', subtitle: '운영 현황', icon: '▦' },
@@ -27,6 +34,7 @@ function Status({ name, detail }) {
 function App() {
   const [selected, setSelected] = useState(currentPage)
   const page = pages.find((item) => item.id === selected)
+  const View = PAGE_VIEW[selected]
 
   useEffect(() => {
     const syncPage = () => setSelected(currentPage())
@@ -58,12 +66,13 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="connection-list" aria-label="연결 상태">
-            <Status name="가상 ERP" detail="연결 확인 전" />
-            <Status name="Unreal" detail="연결 확인 전" />
+            <Status name="가상 ERP" detail={isMock ? '목업 데이터' : '연결 확인 전'} />
+            <Status name="Unreal" detail="영상 연결 전" />
           </div>
           <div className="account-box">
-            <span className="account-avatar" aria-hidden="true">?</span>
-            <span><strong>로그인 전</strong><small>계정 연동 준비 중</small></span>
+            <span className="account-avatar" aria-hidden="true">김</span>
+            {/* shortcut: 로그인 없이 샘플 사용자 고정(X-User 헤더). 로그인 API가 생기면 바꾼다 */}
+            <span><strong>김관리</strong><small>admin01</small></span>
           </div>
         </div>
       </aside>
@@ -71,14 +80,14 @@ function App() {
       <div className="workspace">
         <header className="topbar">
           <div><h1>{page.label}</h1><span>{page.subtitle}</span></div>
-          <span className="topbar-version">화면 기준 v0.8</span>
+          <span className="topbar-version">화면 기준 v0.8{isMock ? ' · 목업 데이터' : ''}</span>
         </header>
-        <main className="page-area" id="main-content">
-          <section className="empty-state" aria-labelledby="page-title">
+        <main className={`page-area ${View ? 'has-view' : ''}`} id="main-content">
+          {View ? <View /> : <section className="empty-state" aria-labelledby="page-title">
             <span className="empty-icon" aria-hidden="true">{page.icon}</span>
             <h2 id="page-title">{page.label}</h2>
             <p>공통 화면 틀을 적용했어요. 이 화면의 데이터와 기능은 API 연결 후 표시됩니다.</p>
-          </section>
+          </section>}
         </main>
       </div>
     </div>
