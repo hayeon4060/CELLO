@@ -11,4 +11,12 @@ export const OBJ = {
   SETUP: { short: '전환', color: '#d97706' },
   BALANCE: { short: '균형', color: '#9333ea' },
 }
-export const CELL_COLOR = { TR: '#93c5fd', CM: '#fcd34d', FX: '#86efac', FN: '#d8b4fe', IN: '#fca5a5' }
+export const CELL_COLOR = { TR: '#2563eb', CM: '#f59e0b', FX: '#16a34a', FN: '#9333ea', IN: '#dc2626' }
+// 막대 그래프용 연한 색(셀 종류별)
+export const CELL_TINT = { TR: '#93c5fd', CM: '#fcd34d', FX: '#86efac', FN: '#d8b4fe', IN: '#fca5a5' }
+// 셀 안쪽 색 = 상태(목업 범례 4개). 앞에 차가 기다리면 "앞에 대기"로 본다.
+export const CELL_STATE = {
+  WORKING: { label: '작업 중', color: '#ffffff' }, QUEUED: { label: '앞에 대기', color: '#fef3c7' },
+  BLOCKED: { label: '블로킹(막힘)', color: '#fecaca' }, IDLE: { label: '유휴(쉼)', color: '#e2e8f0' },
+}
+export const cellLook = (c) => (c.state === 'BLOCKED' ? 'BLOCKED' : c.state === 'IDLE' ? 'IDLE' : c.queue > 0 ? 'QUEUED' : 'WORKING')

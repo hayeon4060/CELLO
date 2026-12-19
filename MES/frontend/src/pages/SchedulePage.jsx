@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api/client.js'
+import { api, PLAN_DATE } from '../api/client.js'
 import { DEFAULT_LIMITS } from '../api/mock.js'
 import StreamView from '../components/StreamView.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
-import { Card, Dialog, Loading } from '../components/ui.jsx'
-import { OBJ, minText, toMin } from '../format.js'
+import { Dialog, Loading } from '../components/ui.jsx'
+import { CELL_TINT, OBJ, minText, shortDate, toMin } from '../format.js'
 import { useApi } from '../useApi.js'
+import { useTopic } from '../useLive.js'
 
-const PLAN_DATE = '2026-12-15'
-// 목적마다 한도 하나. step = −/+ 한 번에 바뀌는 양
+// 목적마다 한도 하나. step = −/+ 한 번에 바뀌는 양. sign/unit = 목업 표기(≤ 21:30, ≥ 60분)
 const GOALS = [
-  { key: 'MAKESPAN', label: '생산성 최대', limit: 'latestCompleteAt', text: '완료 마지노선', step: 10, unit: '' },
-  { key: 'SLACK', label: '납기 여유 최대', limit: 'minSlackMin', text: '최소 여유', step: 10, unit: '분 이상' },
-  { key: 'SETUP', label: '공정 전환 최소', limit: 'maxSetupCount', text: '전환', step: 1, unit: '회 이하' },
-  { key: 'BALANCE', label: '자원 부하 균형', limit: 'maxCellUtilSpreadPct', text: '가동률 편차', step: 1, unit: '% 이하' },
+  { key: 'MAKESPAN', label: '생산성 최대', limit: 'latestCompleteAt', text: '완료 마지노선', sign: '≤', step: 10, unit: '' },
+  { key: 'SLACK', label: '납기 여유 최대', limit: 'minSlackMin', text: '최소 여유', sign: '≥', step: 10, unit: '분' },
+  { key: 'SETUP', label: '공정 전환 최소', limit: 'maxSetupCount', text: '전환 횟수', sign: '≤', step: 1, unit: '회' },
+  { key: 'BALANCE', label: '자원 부하 균형', limit: 'maxCellUtilSpreadPct', text: '가동률 편차', sign: '≤', step: 1, unit: '%p' },
 ]
+// 목적별로 굵게 보일 지표 칸
+const BOLD = { MAKESPAN: 'done', SLACK: 'slack', SETUP: 'setup', BALANCE: 'spread' }
 const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+// 받침 있으면 "을", 없으면 "를"
+const eul = (word) => { const c = word.charCodeAt(word.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '을' : '를' }
 
 function bump(limit, value, dir, step) {
   if (limit === 'latestCompleteAt') return hm(Math.min(24 * 60 - 10, Math.max(6 * 60, toMin(value) + dir * step)))
@@ -32,7 +36,12 @@ export default function SchedulePage() {
   const [selectedKey, setSelectedKey] = useState(null)
   const [folded, setFolded] = useState(false)
   const [dialog, setDialog] = useState(null)
-  const [deployed, setDeployed] = useState(null)
+  const deployments = useApi(`/deployments?planDate=${PLAN_DATE}`)
+  const settings = useApi('/master/operation')
+  const [plansChanged, setPlansChanged] = useState(false)
+  // ERP가 계획을 다시 보내면(§12) 지금 결과가 오래됐다고 알린다
+  useTopic(`/topic/production-plans/${PLAN_DATE}`, (m) => m?.outdated && setPlansChanged(true))
+  const deployed = deployments.data?.at(-1)
 
   const result = calc ?? latest.data
   const rows = result?.rows ?? []
@@ -45,6 +54,7 @@ export default function SchedulePage() {
     setCalcError(null)
     try {
       setCalc(await api(`/production-plans/${PLAN_DATE}/calculations`, { method: 'POST', body: { objectives, limits } }))
+      setPlansChanged(false)
     } catch (e) {
       setCalcError(e)
     } finally {
@@ -55,101 +65,137 @@ export default function SchedulePage() {
   const toggle = (key) => setObjectives((o) => (o.includes(key) ? o.filter((k) => k !== key) : GOALS.map((g) => g.key).filter((k) => k === key || o.includes(k))))
 
   if (!result) return <Loading error={latest.error} onRetry={latest.reload} />
+  const outdated = result.outdated || plansChanged
+  const needCalc = changed || outdated || !objectives.length
 
   return (
     <div className={`page schedule ${folded ? 'folded' : ''}`}>
       {folded ? (
-        <button type="button" className="rail" onClick={() => setFolded(false)} aria-label="조건·안 비교 펼치기">
-          <span>▶</span><span className="rail-text">조건 · 안 비교</span>
-          {row && <span className="rail-pick" style={{ background: OBJ[row.key].color }}>{OBJ[row.key].short}</span>}
-        </button>
+        <nav className="rail" aria-label="안 고르기">
+          <button type="button" className="rail-open" onClick={() => setFolded(false)} aria-label="조건·안 비교 펼치기">›</button>
+          {rows.map((r) => (
+            <button type="button" key={r.key} className={`rail-pick ${r === row ? 'on' : ''}`} style={{ color: OBJ[r.key].color }} onClick={() => setSelectedKey(r.key)} title={`${r.label} · 넘김 ${r.kpi.overLimitCount}대 · 완료 ${r.kpi.lastCompleteAt}`} aria-pressed={r === row}>{OBJ[r.key].short}</button>
+          ))}
+        </nav>
       ) : (
-        <Card className="left" title="조건 · 계산" right={<button type="button" className="icon-btn" onClick={() => setFolded(true)} aria-label="왼쪽 접기">◀</button>}>
-          <p className="muted small">계획 {PLAN_DATE.slice(5).replace('-', '/')} · {result.basis.vehicles}대 · 기준정보 v{result.basis.masterVersion}</p>
-          <ul className="goals">
-            {GOALS.map((g) => {
-              const on = objectives.includes(g.key)
-              const v = limits[g.limit]
-              return (
-                <li key={g.key} className={on ? '' : 'off'}>
-                  <label><input type="checkbox" checked={on} onChange={() => toggle(g.key)} /> <span className="sw" style={{ background: OBJ[g.key].color }} />{g.label}</label>
-                  <span className="limit">
-                    <span className="muted">{g.text}</span>
+        <section className="card left" aria-label="조건과 안 비교">
+          <div className="sch-sec">
+            <div className="sch-head">
+              <b>{shortDate(PLAN_DATE)} · {result.basis.vehicles}대</b>
+              <Deadline deployed={deployed} settings={settings.data} />
+              <span className="spacer" />
+              <button type="button" className="fold-btn" onClick={() => setFolded(true)} aria-label="왼쪽 접기">‹</button>
+            </div>
+            <div className="sch-label">조건 · 계산</div>
+            <ul className="goals">
+              {GOALS.map((g) => {
+                const on = objectives.includes(g.key)
+                const v = limits[g.limit]
+                return (
+                  <li key={g.key} className={on ? '' : 'off'}>
+                    <label><input type="checkbox" checked={on} onChange={() => toggle(g.key)} /><span className="dot-c" style={{ background: OBJ[g.key].color }} />{g.label}</label>
+                    <b className="limit-v" title={g.text}>{g.sign} {v}{g.unit}</b>
                     <button type="button" className="step" disabled={!on} onClick={() => setLimits({ ...limits, [g.limit]: bump(g.limit, v, -1, g.step) })} aria-label={`${g.text} 줄이기`}>−</button>
-                    <b>{v}{g.unit}</b>
                     <button type="button" className="step" disabled={!on} onClick={() => setLimits({ ...limits, [g.limit]: bump(g.limit, v, 1, g.step) })} aria-label={`${g.text} 늘리기`}>+</button>
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-          <button type="button" className="btn primary block" onClick={calculate} disabled={busy || !objectives.length}>{busy ? '계산 중…' : '계산하기'}</button>
-          <p className={`small ${changed ? 'warn-text' : 'muted'}`}>
-            {!objectives.length ? '목적을 하나 이상 골라 주세요' : changed ? '조건이 바뀌었어요. 계산하기를 눌러야 아래 표가 바뀝니다' : `${result.calculatedAt.slice(11, 16)} 계산 · ${result.elapsedMs / 1000}초`}
-          </p>
-          {calcError && <div className="notice error">계산 실패: {calcError.message}</div>}
+                  </li>
+                )
+              })}
+            </ul>
+            {needCalc
+              ? <button type="button" className="btn primary block" onClick={calculate} disabled={busy || !objectives.length}>{busy ? '계산 중…' : '계산하기'}</button>
+              : <div className="btn block calc-done" role="status">✓ 계산됨 · {result.elapsedMs / 1000}초</div>}
+            {needCalc && <p className="small warn-text">{!objectives.length ? '목적을 하나 이상 골라 주세요' : changed ? '조건이 바뀌었어요. 계산하기를 눌러야 표가 바뀌어요' : '생산계획이나 기준정보가 바뀌었어요. 다시 계산해 주세요'}</p>}
+            {calcError && <div className="notice error">계산 실패: {calcError.message}</div>}
+          </div>
 
-          <h3 className="sub-title">안 비교</h3>
-          <div className="table-wrap">
-            <table className="table compact">
+          <div className="sch-sec flush">
+            <div className="sch-label pad">안 비교</div>
+            <table className="table cmp">
               <thead><tr><th>안</th><th className="num">넘김</th><th className="num">완료</th><th className="num">여유</th><th className="num">전환</th><th className="num">편차</th></tr></thead>
               <tbody>
-                {rows.map((r) => (
-                  <tr key={r.key} className={`${r === row ? 'selected' : ''} ${r.status === 'LIMIT_FAILED' ? 'failed' : ''}`} onClick={() => setSelectedKey(r.key)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelectedKey(r.key)} title={r.status === 'LIMIT_FAILED' ? '한도를 못 맞춘 안 (참고용)' : r.label}>
-                    <td><span className="sw" style={{ background: OBJ[r.key].color }} />{OBJ[r.key].short}{r.isDefault && <span className="tag">기본</span>}</td>
-                    <td className={`num ${r.kpi.overLimitCount ? 'bad-text' : ''}`}>{r.kpi.overLimitCount}</td>
-                    <td className={`num ${r.failed?.includes('latestCompleteAt') ? 'bad-text' : ''}`}>{r.kpi.lastCompleteAt}</td>
-                    <td className={`num ${r.failed?.includes('minSlackMin') || r.kpi.minSlackSec < 0 ? 'bad-text' : ''}`}>{minText(r.kpi.minSlackSec)}</td>
-                    <td className={`num ${r.failed?.includes('maxSetupCount') ? 'bad-text' : ''}`}>{r.kpi.setupCount}</td>
-                    <td className={`num ${r.failed?.includes('maxCellUtilSpreadPct') ? 'bad-text' : ''}`}>{r.kpi.cellUtilSpreadPct}%</td>
-                  </tr>
-                ))}
+                {rows.map((r) => {
+                  const fail = (k) => (r.failed?.includes(k) ? 'bad-text' : '')
+                  const bold = (k) => (BOLD[r.key] === k ? 'strong' : '')
+                  return (
+                    <tr key={r.key} className={`${r === row ? 'selected' : ''} ${r.status === 'LIMIT_FAILED' ? 'failed' : ''}`} style={{ boxShadow: `inset 3px 0 0 ${OBJ[r.key].color}` }} onClick={() => setSelectedKey(r.key)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelectedKey(r.key)} aria-selected={r === row} title={r.status === 'LIMIT_FAILED' ? '한도를 못 맞춘 안 (참고용)' : r.sameAs ? `${LABEL_OF(rows, r.sameAs)}와 투입 순서가 같아요` : r.label}>
+                      <td><b>{r.label}</b>{r.status === 'LIMIT_FAILED' && <span className="tag fail">조건 미달</span>}</td>
+                      <td className={`num ${r.kpi.overLimitCount ? 'bad-text' : ''}`}>{r.kpi.overLimitCount}대</td>
+                      <td className={`num ${fail('latestCompleteAt')} ${bold('done')}`}>{r.kpi.lastCompleteAt}</td>
+                      <td className={`num ${fail('minSlackMin') || (r.kpi.minSlackSec < 0 ? 'bad-text' : '')} ${bold('slack')}`}>{minText(r.kpi.minSlackSec)}</td>
+                      <td className={`num ${fail('maxSetupCount')} ${bold('setup')}`}>{r.kpi.setupCount}회</td>
+                      <td className={`num ${fail('maxCellUtilSpreadPct')} ${bold('spread')}`}>{r.kpi.cellUtilSpreadPct}</td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
-          <p className="muted small">넘김 = 22:00 넘는 차량 수. 빨간 칸 = 한도 못 맞춤. 줄을 누르면 오른쪽에서 그 안을 재생해요.</p>
 
-          {row && <Picked scheduleId={row.scheduleId} />}
-        </Card>
+          {row && <Picked key={row.scheduleId} row={row} />}
+        </section>
       )}
 
       <div className="right">
         {row && <Preview key={row.scheduleId} row={row} />}
-        <div className="bottom-bar">
-          {row && <span><span className="sw" style={{ background: OBJ[row.key].color }} /><b>{row.label}</b> {row.status === 'LIMIT_FAILED' && <span className="bad-text">한도 못 맞춤</span>}</span>}
-          {deployed && <span className="good-text">배포됨: {deployed.label} ({deployed.deployedAt.slice(11, 16)})</span>}
-          <span className="spacer" />
+        <div className="sch-actions">
           <button type="button" className="btn" disabled={!row} onClick={() => setDialog('orders')}>작업지시 보기</button>
-          <button type="button" className="btn primary" disabled={!row} onClick={() => setDialog('deploy')}>이 안을 운영에 배포</button>
+          <span className="spacer" />
+          {row?.kpi.overLimitCount > 0 && <span className="bad-text strong">22:00 넘김 {row.kpi.overLimitCount}대</span>}
+          <button type="button" className="btn primary big" disabled={!row} onClick={() => setDialog('deploy')}>이 안을 운영에 배포</button>
         </div>
       </div>
 
       {dialog === 'orders' && <WorkOrdersDialog scheduleId={row.scheduleId} label={row.label} onClose={() => setDialog(null)} />}
-      {dialog === 'deploy' && <DeployDialog row={row} onClose={() => setDialog(null)} onDone={(d) => { setDeployed(d); setDialog(null) }} />}
+      {dialog === 'deploy' && <DeployDialog row={row} current={deployed} onClose={() => setDialog(null)} onDone={() => { deployments.reload(); setDialog(null); location.hash = 'dashboard' }} />}
     </div>
   )
 }
 
-function Picked({ scheduleId }) {
-  const { data, error, reload } = useApi(`/schedules/${scheduleId}`)
-  if (!data) return <Loading error={error} onRetry={reload} />
-  const util = Object.entries(data.cellUtil)
+const LABEL_OF = (rows, key) => rows.find((r) => r.key === key)?.label ?? key
+
+// 05:50 선택 마감 배지. 배포가 있으면 배포 정보, 없으면 남은 시간.
+function Deadline({ deployed, settings }) {
+  if (!settings) return null
+  const label = GOALS.find((g) => g.key === settings.defaultObjective)?.label ?? settings.defaultObjective
+  if (deployed) return <span className="badge ok" title="운영 시작(06:00) 전까지 다른 안으로 바꿀 수 있어요">배포됨 · {deployed.label}</span>
+  // shortcut: 브라우저 시계로 남은 시간을 센다. 서버 시각이 필요하면 summary에 now를 받는다
+  const left = toMin(settings.selectDeadline) - (new Date().getHours() * 60 + new Date().getMinutes())
+  return <span className="badge warn" title={`안 고르면 ${label} 자동 배포`}>{settings.selectDeadline} 마감 · {left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 남음` : '지남'}</span>
+}
+
+// 선택안: 투입 순서(같은 계획 줄이 이어지는 만큼 묶어서 "B 5") + 셀 예상 가동률 세로 막대
+function Picked({ row }) {
+  const { data, error, reload } = useApi(`/schedules/${row.scheduleId}`)
+  if (!data) return <div className="sch-sec gray"><Loading error={error} onRetry={reload} /></div>
+  const runs = []
+  for (const v of data.vehicles) {
+    const last = runs.at(-1)
+    if (last?.lineId === v.lineId) last.n++
+    else runs.push({ lineId: v.lineId, model: v.model, n: 1 })
+  }
   return (
-    <>
-      <h3 className="sub-title">선택안 · 투입 순서</h3>
-      <ol className="chips">{data.lineOrder.map((id) => <li key={id}>{id.slice(-2)}</li>)}</ol>
-      <h3 className="sub-title">셀 예상 가동률</h3>
-      <ul className="util">
-        {util.map(([cell, u]) => (
-          <li key={cell}><span>{cell}</span><span className="bar"><span style={{ width: `${u * 100}%`, background: u >= 0.95 ? '#dc2626' : '#3b82f6' }} /></span><b>{Math.round(u * 100)}%</b></li>
+    <div className="sch-sec gray grow">
+      <div className="sch-picked">선택안 <span className="dot-c" style={{ background: OBJ[row.key].color }} /><b>{row.label}</b></div>
+      <div className="sch-label">투입 순서</div>
+      <ol className="seq">{runs.map((r, i) => <li key={i} title={r.lineId}><b>{r.model}</b> {r.n}</li>)}</ol>
+      <div className="sch-label">셀 가동률 (예상)</div>
+      <div className="vbars" role="img" aria-label={Object.entries(data.cellUtil).map(([c, u]) => `${c} ${Math.round(u * 100)}%`).join(', ')}>
+        {Object.entries(data.cellUtil).map(([cell, u]) => (
+          <div key={cell} className="vbar">
+            <span className="v">{Math.round(u * 100)}</span>
+            <span className="b" style={{ height: `${u * 100}%`, background: CELL_TINT[cell.slice(0, 2)] }} />
+            <span className="c">{cell}</span>
+          </div>
         ))}
-      </ul>
-    </>
+      </div>
+    </div>
   )
 }
 
 function Preview({ row }) {
   const [live, setLive] = useState(null)
+  const [previewId, setPreviewId] = useState(null)
+  useTopic(previewId && `/topic/previews/${previewId}`, (m) => setLive((l) => ({ ...l, ...(m.live ?? m) })))
   const [error, setError] = useState(null)
   const [playing, setPlaying] = useState(true)
   const [speed, setSpeed] = useState(10)
@@ -157,7 +203,7 @@ function Preview({ row }) {
 
   useEffect(() => {
     let alive = true
-    api('/previews', { method: 'POST', body: { scheduleId: row.scheduleId } }).then((r) => alive && setLive(r.live), (e) => alive && setError(e))
+    api('/previews', { method: 'POST', body: { scheduleId: row.scheduleId } }).then((r) => { if (alive) { setLive(r.live); setPreviewId(r.previewId) } }, (e) => alive && setError(e))
     return () => { alive = false }
   }, [row.scheduleId])
 
@@ -169,27 +215,32 @@ function Preview({ row }) {
   }, [playing, speed, live])
 
   const clock = hm(6 * 60 + Math.floor(t / 60))
+  const span = live ? (toMin(live.estLastCompleteAt) - 6 * 60) * 60 : 1
   return (
-    <StreamView seed={row.key.length}>
-      {error && <div className="overlay top-left notice error">재생 요청 실패: {error.message}</div>}
-      {live && (
+    <StreamView>
+      {error && (
         <div className="overlay top-left pace">
-          <span><span className="muted">예상</span> <b>{live.estLastCompleteAt}</b></span>
-          <span><span className="muted">실제 페이스</span> <b className={toMin(live.projectedLastCompleteAt) > toMin(live.estLastCompleteAt) ? 'warn-text' : ''}>{live.projectedLastCompleteAt}</b></span>
-          <span><span className="muted">AGV 대기</span> <b>{minText(live.agvWaitSec)}</b></span>
+          <b>{row.label}</b>
+          <span className="small late-text">{error.code === 'BUSY' ? '지금 운영 중이라 미리보기를 못 해요. 운영 화면은 대시보드에서 보세요' : `재생 요청 실패: ${error.message}`}</span>
         </div>
       )}
-      <div className="overlay bottom-center player">
-        <button type="button" className="icon-btn" onClick={() => setPlaying(!playing)} aria-label={playing ? '일시정지' : '재생'}>{playing ? '❚❚' : '▶'}</button>
-        <button type="button" className="icon-btn" onClick={() => setT(0)} aria-label="처음부터">⟲</button>
-        {[1, 10, 30, 60].map((s) => <button type="button" key={s} className={`speed ${speed === s ? 'on' : ''}`} onClick={() => setSpeed(s)}>×{s}</button>)}
-        <span className="mono">{clock}</span>
+      {live && (
+        <div className="overlay top-left pace">
+          <b>{row.label}</b>
+          <span className="small muted">예상 {live.estLastCompleteAt} · 실제 페이스 <b className={toMin(live.projectedLastCompleteAt) > toMin(live.estLastCompleteAt) ? 'late-text' : ''}>{live.projectedLastCompleteAt}</b> · AGV 대기 {minText(live.agvWaitSec)}</span>
+        </div>
+      )}
+      <div className="overlay top-right player">
+        <button type="button" className="pbtn" onClick={() => setPlaying(!playing)} aria-label={playing ? '일시정지' : '재생'}>{playing ? '❚❚' : '▶'}</button>
+        {[1, 10, 60].map((s) => <button type="button" key={s} className={`pbtn ${speed === s ? 'on' : ''}`} onClick={() => setSpeed(s)} aria-pressed={speed === s}>{s}×</button>)}
+        <b className="mono">D1 {clock}</b>
       </div>
+      <div className="play-progress" role="progressbar" aria-label="재생 위치" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, t / span) * 100)}><span style={{ width: `${Math.min(1, t / span) * 100}%` }} /></div>
     </StreamView>
   )
 }
 
-function DeployDialog({ row, onClose, onDone }) {
+function DeployDialog({ row, current, onClose, onDone }) {
   const { data, error, reload } = useApi(`/schedules/${row.scheduleId}/deploy-preview`)
   const [busy, setBusy] = useState(false)
   const [fail, setFail] = useState(null)
@@ -197,30 +248,34 @@ function DeployDialog({ row, onClose, onDone }) {
     setBusy(true)
     setFail(null)
     try {
-      onDone(await api(`/schedules/${row.scheduleId}/deploy`, { method: 'POST' }))
+      onDone(await api(`/schedules/${row.scheduleId}/deploy`, { method: 'POST', body: { note: `${row.label}로 배포` } }))
     } catch (e) {
       setFail(e)
       setBusy(false)
     }
   }
   return (
-    <Dialog title="이 안을 운영에 배포할까요?" onClose={onClose} footer={
+    <Dialog title={`${row.label}${eul(row.label)} 운영에 배포할까요?`} onClose={onClose} footer={
       <>
         <button type="button" className="btn" onClick={onClose}>취소</button>
-        <button type="button" className="btn primary" onClick={deploy} disabled={!data || busy || data.outdated}>{busy ? '배포 중…' : '배포'}</button>
+        <button type="button" className="btn primary" onClick={deploy} disabled={!data || busy || data.outdated}>{busy ? '배포 중…' : '배포하고 대시보드로'}</button>
       </>
     }>
       {!data ? <Loading error={error} onRetry={reload} /> : (
         <>
-          <ul className="kv">
-            <li><span>안</span><b>{data.label}</b></li>
-            <li><span>차량</span><b>{data.vehicles}대 · 06:00 투입 시작</b></li>
-            <li><span>기준정보</span><b>v{data.masterVersion}</b></li>
-          </ul>
+          <dl className="kv2">
+            <dt>선택안</dt><dd><b>{data.label} · 셀 배정 대기 → 셋업 → 거리</b></dd>
+            <dt>작업지시</dt><dd>{data.vehicles}대 ({shortDate(PLAN_DATE)} 생산분)</dd>
+            <dt>22:00 넘김 예상</dt><dd>{data.overLimitCount ? <b className="bad-text">{data.overLimitCount}대</b> : <b className="good-text">없음</b>}</dd>
+            <dt>연장 필요</dt><dd>{data.overtimeSec > 0 ? minText(data.overtimeSec) : '없음 (22:00 안에 끝나요)'}</dd>
+            <dt>기준정보</dt><dd>v{data.masterVersion}</dd>
+          </dl>
+          {current && current.scheduleId !== row.scheduleId && <div className="notice">지금 배포된 "{current.label}"을 이 안으로 바꿔요. 운영 시작(06:00) 전까지만 바꿀 수 있어요.</div>}
+          {current?.scheduleId === row.scheduleId && <div className="notice">이 안은 이미 배포돼 있어요. 다시 배포하면 작업지시를 새로 확정해요.</div>}
           {data.overLimitCount > 0 && <div className="notice error">22:00을 넘는 차량이 {data.overLimitCount}대예요 (잔업 {minText(data.overtimeSec)}). 그래도 배포할 수 있어요.</div>}
           {data.outdated && <div className="notice error">계산 뒤에 생산계획이나 기준정보가 바뀌었어요. 다시 계산해 주세요.</div>}
-          <p className="muted small">배포하면 작업지시가 확정되고 Unreal이 이 순서로 운영을 시작해요. 05:50까지 고르지 않으면 기본 목적 1등 안이 자동 배포돼요.</p>
-          {fail && <div className="notice error">배포 실패: {fail.message}</div>}
+          <p className="muted small">배포하면 작업지시를 확정하고 Unreal 공장에서 06:00부터 운영을 시작해요.</p>
+          {fail && <div className="notice error">{fail.code === 'INVALID_STATE' ? '운영이 이미 시작돼서 배포를 바꿀 수 없어요. 운영을 중지한 뒤 다시 배포하세요.' : `배포 실패: ${fail.message}`}</div>}
         </>
       )}
     </Dialog>

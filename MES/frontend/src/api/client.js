@@ -22,7 +22,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   const res = await fetch(`/api${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-User': sessionStorage.getItem('user') ?? '김관리' },
+    headers: { 'Content-Type': 'application/json', 'X-User': encodeURIComponent(currentUser()?.name ?? '') },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const data = res.status === 204 ? null : await res.json().catch(() => null)
@@ -31,3 +31,21 @@ export async function api(path, { method = 'GET', body } = {}) {
 }
 
 export const isMock = USE_MOCK
+
+// shortcut: 시연은 D1 = 12/15 고정. 실제 날짜로 돌릴 때 VITE_PLAN_DATE를 빼고 오늘 날짜를 쓴다
+export const PLAN_DATE = import.meta.env.VITE_PLAN_DATE ?? '2026-12-15'
+
+// 로그인 사용자. 배포한 사람 기록(X-User)에 쓴다.
+// shortcut: 로그인 API가 아직 없어 아이디·비밀번호를 확인하지 않는다. 백엔드에 로그인이 생기면 여기서 호출한다
+const SAMPLE_USERS = { admin01: { name: '김관리', role: '생산관리자' } }
+export function currentUser() {
+  try { return JSON.parse(sessionStorage.getItem('user')) } catch { return null }
+}
+export function login(id) {
+  const u = { id, ...(SAMPLE_USERS[id] ?? { name: id, role: '사용자' }), loginAt: new Date().toISOString() }
+  sessionStorage.setItem('user', JSON.stringify(u))
+  return u
+}
+export function logout() {
+  sessionStorage.removeItem('user')
+}

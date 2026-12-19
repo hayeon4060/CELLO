@@ -8,9 +8,10 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test src/api/mock.test.js"
+    "test": "node --test src/api/mock.test.js src/masterDiff.test.js"
   },
   "dependencies": {
+    "@stomp/stompjs": "^7.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

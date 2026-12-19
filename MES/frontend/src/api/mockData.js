@@ -50,3 +50,43 @@ export const CELL_UTIL = {
 }
 // 평균 리드타임(분): 작업지시 예상 완료 시각을 그럴듯하게 만드는 데만 씀
 export const LEAD_MIN = { FIFO: 262, MAKESPAN: 214, SLACK: 198, SETUP: 221, BALANCE: 209 }
+
+// 기준정보 샘플: 목업 Master 화면(인기님 "공장 · 셀 구성" 표) 값. 분 단위로 적고 API에서는 초로 준다.
+export const MODELS = [
+  ['A', '중형 SUV', 'HEV', [30, 28, 15, 24, 18]], ['B', '중형 전기 SUV', 'EV', [32, 32, 16, 22, 18]],
+  ['C', '소형 EV', 'EV', [26, 26, 14, 20, 16]], ['D', '준중형 세단', 'HEV', [33, 29, 17, 26, 19]],
+  ['E', '중형 SUV 7인승', 'HEV', [34, 30, 16, 28, 18]], ['F', '고성능 전기 SUV', 'EV', [34, 36, 18, 24, 20]],
+  ['G', '소형 하이브리드 SUV', 'HEV', [27, 25, 13, 21, 17]], ['H', '준중형 전기 세단', 'EV', [35, 31, 20, 25, 20]],
+]
+export const CELL_TYPES = ['TR', 'CM', 'FX', 'FN', 'IN']
+export const CELL_TYPE_INFO = [
+  { cellType: 'TR', name: '트림', count: 3, column: 1, setup: { samePowertrainSec: 0, diffPowertrainSec: 0 } },
+  { cellType: 'CM', name: '샤시 메리지', count: 2, column: 2, setup: { samePowertrainSec: 300, diffPowertrainSec: 600 } },
+  { cellType: 'FX', name: '유연', count: 3, column: 3, setup: { samePowertrainSec: 360, diffPowertrainSec: 360 } },
+  { cellType: 'FN', name: '파이널', count: 2, column: 4, setup: { samePowertrainSec: 0, diffPowertrainSec: 0 } },
+  { cellType: 'IN', name: '검차', count: 2, column: 5, setup: { samePowertrainSec: 0, diffPowertrainSec: 0 } },
+]
+export const OPTION_ADD = [
+  { option: 'ADAS', cellType: 'FX', model: null, sec: 600 }, { option: 'ADAS', cellType: 'IN', model: null, sec: 240 },
+  { option: 'SUNROOF', cellType: 'TR', model: null, sec: 360 }, { option: 'SEAT', cellType: 'FN', model: null, sec: 240 },
+]
+export const OPERATION = {
+  agvCount: 12, agvSpeedMps: 0.4, shifts: [{ start: '06:00', end: '14:00' }, { start: '14:00', end: '22:00' }],
+  workTimeVariationPct: 0, seed: 42, bufferSize: 3, selectDeadline: '05:50', defaultObjective: 'MAKESPAN',
+  scoreWeights: { balanceBeta: 1.0, setupWeight: 1000 },
+}
+
+// 통계 샘플: 하루 1회 운영. 12/15는 지금 실행 중
+export const RUNS = [
+  ['R-20261215-010', '2026-12-15', 'MAKESPAN', 'MANUAL', '김관리', '05:41', 'RUNNING', 26, null, null, 0, 0],
+  ['R-20261214-008', '2026-12-14', 'SLACK', 'MANUAL', '김관리', '05:32', 'COMPLETED', 58, '21:48', '21:05', 0, 0],
+  ['R-20261213-006', '2026-12-13', 'MAKESPAN', 'AUTO', 'AUTO', '05:50', 'COMPLETED', 61, '22:25', '21:40', 2, 1500],
+  ['R-20261212-004', '2026-12-12', 'SETUP', 'MANUAL', '김관리', '05:44', 'STOPPED', 41, null, '21:10', 0, 0],
+]
+// 실행별 셀 가동률 실적(%) — 계획은 CELL_UTIL[목적]
+export const RUN_CELL_UTIL = {
+  'R-20261215-010': [80, 78, 72, 91, 89, 76, 75, 70, 79, 77, 69, 71],
+  'R-20261214-008': [86, 84, 82, 95, 93, 83, 81, 79, 85, 83, 77, 80],
+  'R-20261213-006': [90, 87, 83, 97, 96, 85, 84, 80, 86, 85, 78, 81],
+  'R-20261212-004': [88, 80, 71, 94, 86, 78, 82, 70, 79, 83, 72, 76],
+}
