@@ -1,0 +1,6 @@
+tag,ledgerEqualsUnrealKpi,maxDiffVsExpectedPct,exp_makespan,act_makespan,exp_late,act_late,duplicates,gaps,missingBeforeFill
+v2_due50__FIFO,true,23.980,70147,71717,11,11,2,9,1
+v2_due50__MAKESPAN,true,39.147,62547,64267,7,7,2,8,0
+v2_due50__SLACK,true,23.524,67807,69387,0,0,2,9,1
+v2_due50__SETUP,true,55.332,63207,64719,10,10,2,7,0
+v2_due50__BALANCE,true,70.323,69247,70097,11,11,2,9,1
