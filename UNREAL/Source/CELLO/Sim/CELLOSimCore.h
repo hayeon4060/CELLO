@@ -6,8 +6,9 @@
 #include "CELLOSimTypes.h"
 #include "CELLOSimRoutes.h"
 #include "CELLOSimTraffic.h"
+#include "CELLOSimStrategy.h"
 
-class FCELLOSimCore
+class FCELLOSimCore : private ICELLOSimStrategyView
 {
 public:
 	explicit FCELLOSimCore(const FCELLOSimInput& InInput);
@@ -49,6 +50,8 @@ private:
 		int32 Current = INDEX_NONE;
 		/** 이 셀 자리를 차지한 차. 이동 중인 예약분 포함. */
 		TArray<int32> Reserved;
+		/** 이 셀에 배정한 작업시간 누적(BALANCE용). 전략이 있을 때만 쓴다. */
+		double AssignedWork = 0.0;
 	};
 
 	struct FAgv
@@ -77,7 +80,29 @@ private:
 	void StartWork();
 	void Release();
 
-	int32 SelectCell(const FVehicle& Vehicle, FString& OutRule) const;
+	int32 SelectCell(const FVehicle& Vehicle, FString& OutRule);
+
+	// ---- 전략 기반 의사결정 (bHasStrategy일 때만 쓴다. 규칙은 docs/09, Java PlanSim과 같은 식) ----
+	void ReleaseByStrategy();
+	int32 SelectCellByStrategy(const FVehicle& Vehicle, FString& OutRule);
+	/** 셀이 비었을 때 대기열에서 시작할 차량. 대기열이 비면 INDEX_NONE. */
+	int32 PickQueuedByStrategy(int32 CellIndex);
+	FCELLOSimCandidate MakeCandidate(int32 VehicleIndex, int32 CellIndex) const;
+	/** {셀이 비기까지 예상 대기(내 셋업 제외), 내 셋업}. */
+	void WaitAndSetup(const FCell& Cell, const FString& Model, double& OutWait, double& OutSetup) const;
+	double SlackOf(int32 VehicleIndex) const;
+	int32 ActiveCount() const;
+	bool IsRequired(int32 VehicleIndex) const;
+	void FindBottleneck();
+
+	// ICELLOSimStrategyView
+	virtual double NowSec() const override { return Now; }
+	virtual FString BottleneckType() const override { return Bottleneck; }
+	virtual int32 InFlowAt(const FString& Type) const override;
+	virtual int32 CapacityAt(const FString& Type) const override;
+	virtual double SlackNow(int32 Vehicle) const override { return SlackOf(Vehicle); }
+	virtual FString ModelOf(int32 Vehicle) const override { return Vehicles[Vehicle].Order.Model; }
+	virtual double BottleneckSetup(const FString& FromModel, const FString& ToModel) const override;
 	double ExpectedWait(const FCell& Cell, const FString& Model) const;
 	double SetupTime(const FCell& Cell, const FString& FromModel, const FString& ToModel) const;
 	/** 차종과 옵션을 반영한 작업 시간(초). */
@@ -108,4 +133,6 @@ private:
 	FString EntryPoint;
 	TMap<FString, FString> CellPoint;
 	double Now = 0.0;
+	TSharedPtr<FCELLOSimStrategy> Strategy;
+	FString Bottleneck;
 };

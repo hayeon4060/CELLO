@@ -8,4 +8,14 @@ namespace CELLOSimLoader
 {
 	bool LoadJson(const FString& Orders, const FString& LayoutText, const FString& RunId, FCELLOSimInput& OutInput, FString& OutError);
 	bool LoadFromDirectory(const FString& Directory, FCELLOSimInput& OutInput, FString& OutError);
+
+	/**
+	 * 전략 지시서(docs/11 §2)를 읽고 전략 ID, 규칙 버전, 파라미터 이름을 검증한다.
+	 * {"strategyId":"SETUP","ruleSetVersion":"0.3.0-draft","params":{"campaignMax":4},"requiredOrderIds":["O-0007"]}
+	 */
+	bool ParseStrategy(const FString& Json, FCELLOSimStrategySpec& OutSpec, FString& OutError);
+	/** 전략 지시서를 입력에 붙인다. 이때부터 확정된 투입 순서·시각 대신 전략이 지금 상태로 투입·셀 배정을 정한다. */
+	bool SetStrategy(FCELLOSimInput& Input, const FString& Json, FString& OutError);
+	/** 비교용 표준 조건(AGV 수, 버퍼, 지도 폴더, AGV 속도 cm/s)으로 바꾼다. 백엔드 Scenario.override와 같다. */
+	bool ApplyOverrides(FCELLOSimInput& Input, int32 AgvCount, int32 BufferSize, const FString& MapDirectory, double AgvSpeedCmPerSec, FString& OutError);
 }

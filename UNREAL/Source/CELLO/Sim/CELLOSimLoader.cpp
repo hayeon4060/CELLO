@@ -1,4 +1,5 @@
 #include "CELLOSimLoader.h"
+#include "CELLOSimStrategy.h"
 
 #include "Dom/JsonObject.h"
 #include "HAL/FileManager.h"
@@ -163,6 +164,7 @@ static bool ParseInput(const TSharedPtr<FJsonObject>& Order, const TSharedPtr<FJ
 		const TSharedPtr<FJsonObject>& Item = Value->AsObject();
 		FCELLOSimVehicleOrder& Vehicle = OutInput.Vehicles.AddDefaulted_GetRef();
 		Vehicle.VehicleId = Item->GetStringField(TEXT("vehicleId"));
+		Item->TryGetStringField(TEXT("orderId"), Vehicle.OrderId);
 		Vehicle.Model = Item->GetStringField(TEXT("model"));
 		Vehicle.ReleaseSeq = static_cast<int32>(Item->GetNumberField(TEXT("releaseSeq")));
 		Vehicle.ReleaseAt = Item->GetNumberField(TEXT("releaseAt"));
@@ -359,4 +361,71 @@ bool CELLOSimLoader::LoadFromDirectory(const FString& Directory, FCELLOSimInput&
 	}
 
 	return ParseInput(Order, Layout, Directory, OutInput, OutError);
+}
+
+
+bool CELLOSimLoader::ParseStrategy(const FString& Json, FCELLOSimStrategySpec& OutSpec, FString& OutError)
+{
+	TSharedPtr<FJsonObject> Root;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root.IsValid())
+	{
+		OutError = TEXT("전략 지시서 JSON을 읽지 못했습니다");
+		return false;
+	}
+	OutSpec = FCELLOSimStrategySpec();
+	if (!Root->TryGetStringField(TEXT("strategyId"), OutSpec.StrategyId) || !Root->TryGetStringField(TEXT("ruleSetVersion"), OutSpec.RuleSetVersion))
+	{
+		OutError = TEXT("전략 지시서에 strategyId, ruleSetVersion이 필요합니다");
+		return false;
+	}
+	const TSharedPtr<FJsonObject>* Params = nullptr;
+	if (Root->TryGetObjectField(TEXT("params"), Params))
+	{
+		for (const auto& Pair : (*Params)->Values)
+		{
+			if (Pair.Value->Type != EJson::Number)
+			{
+				OutError = FString::Printf(TEXT("파라미터 %s는 숫자여야 합니다"), *Pair.Key);
+				return false;
+			}
+			OutSpec.Params.Add(FString(Pair.Key), Pair.Value->AsNumber());
+		}
+	}
+	Root->TryGetStringArrayField(TEXT("requiredOrderIds"), OutSpec.RequiredOrderIds);
+	return CELLOSimStrategy::Validate(OutSpec, OutError);
+}
+
+bool CELLOSimLoader::SetStrategy(FCELLOSimInput& Input, const FString& Json, FString& OutError)
+{
+	FCELLOSimStrategySpec Spec;
+	if (!ParseStrategy(Json, Spec, OutError))
+	{
+		return false;
+	}
+	Input.Strategy = Spec;
+	Input.bHasStrategy = true;
+	return true;
+}
+
+bool CELLOSimLoader::ApplyOverrides(FCELLOSimInput& Input, int32 AgvCount, int32 BufferSize, const FString& MapDirectory, double AgvSpeedCmPerSec, FString& OutError)
+{
+	if (AgvCount > 0)
+	{
+		Input.AgvCount = AgvCount;
+	}
+	if (BufferSize >= 0)
+	{
+		for (TPair<FString, int32>& Pair : Input.BufferSize)
+		{
+			Pair.Value = BufferSize;
+		}
+	}
+	if (!MapDirectory.IsEmpty())
+	{
+		Input.Points.Empty();
+		Input.Edges.Empty();
+		Input.AgvSpeedCmPerSec = AgvSpeedCmPerSec > 0.0 ? AgvSpeedCmPerSec : 40.0;
+		return LoadMap(MapDirectory, Input, OutError);
+	}
+	return true;
 }

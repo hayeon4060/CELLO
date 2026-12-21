@@ -38,6 +38,14 @@ FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput)
 			}
 		}
 	}
+
+	if (Input.bHasStrategy)
+	{
+		FString Error;
+		Strategy = CELLOSimStrategy::Create(Input.Strategy, Error);
+		checkf(Strategy.IsValid(), TEXT("전략 지시서 오류: %s"), *Error);
+		FindBottleneck();
+	}
 }
 
 void FCELLOSimCore::Step()
@@ -197,15 +205,22 @@ void FCELLOSimCore::StartWork()
 			continue;
 		}
 
-		// 먼저 도착한 차, 같으면 투입 순서(Vehicles 배열 순).
+		// 먼저 도착한 차, 같으면 투입 순서(Vehicles 배열 순). 전략이 있으면 전략의 셀 수락 규칙.
 		int32 Next = INDEX_NONE;
-		for (int32 Index = 0; Index < Vehicles.Num(); ++Index)
+		if (Strategy.IsValid())
 		{
-			const FVehicle& Vehicle = Vehicles[Index];
-			if (Vehicle.State == EState::Queued && Vehicle.Cell == CellIndex
-				&& (Next == INDEX_NONE || Vehicle.Time < Vehicles[Next].Time))
+			Next = PickQueuedByStrategy(CellIndex);
+		}
+		else
+		{
+			for (int32 Index = 0; Index < Vehicles.Num(); ++Index)
 			{
-				Next = Index;
+				const FVehicle& Vehicle = Vehicles[Index];
+				if (Vehicle.State == EState::Queued && Vehicle.Cell == CellIndex
+					&& (Next == INDEX_NONE || Vehicle.Time < Vehicles[Next].Time))
+				{
+					Next = Index;
+				}
 			}
 		}
 		if (Next == INDEX_NONE)
@@ -242,6 +257,11 @@ void FCELLOSimCore::Release()
 		return Vehicle.State == EState::WaitingMove && Vehicle.Cell == INDEX_NONE;
 	}))
 	{
+		return;
+	}
+	if (Strategy.IsValid())
+	{
+		ReleaseByStrategy();
 		return;
 	}
 	for (int32 Index = 0; Index < Vehicles.Num(); ++Index)
@@ -288,8 +308,12 @@ void FCELLOSimCore::Release()
 	}
 }
 
-int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule) const
+int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule)
 {
+	if (Strategy.IsValid())
+	{
+		return SelectCellByStrategy(Vehicle, OutRule);
+	}
 	const FString& Type = Input.ProcessFlow.FindChecked(Vehicle.Order.Model)[Vehicle.ProcessIndex];
 
 	// 규칙별 비교 값. 작을수록 좋다.
@@ -626,4 +650,375 @@ FCELLOSimEvent& FCELLOSimCore::AddEvent(const TCHAR* Kind, const FVehicle* Vehic
 FString FCELLOSimCore::AgvName(int32 AgvIndex)
 {
 	return FString::Printf(TEXT("AGV-%02d"), AgvIndex + 1);
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// 전략 기반 의사결정. Java PlanSim의 releaseByStrategy / selectCellByStrategy / pickQueuedByStrategy / candidate와 같은 식이다.
+// ---------------------------------------------------------------------------------------------
+
+bool FCELLOSimCore::IsRequired(int32 VehicleIndex) const
+{
+	const FString& OrderId = Vehicles[VehicleIndex].Order.OrderId;
+	return !OrderId.IsEmpty() && Input.Strategy.RequiredOrderIds.Contains(OrderId);
+}
+
+int32 FCELLOSimCore::ActiveCount() const
+{
+	int32 Count = 0;
+	for (const FVehicle& Vehicle : Vehicles)
+	{
+		if (Vehicle.State != EState::Pending && Vehicle.State != EState::Done)
+		{
+			++Count;
+		}
+	}
+	return Count;
+}
+
+/** 공정 종류별 (총 표준 작업시간 / 셀 수)가 가장 큰 종류. 셋업·이동은 넣지 않은 추정이다. */
+void FCELLOSimCore::FindBottleneck()
+{
+	TMap<FString, double> Load;
+	TMap<FString, int32> Count;
+	for (const FCell& Cell : Cells)
+	{
+		++Count.FindOrAdd(Cell.Def.Type);
+	}
+	for (const FVehicle& Vehicle : Vehicles)
+	{
+		for (const FString& Type : Input.ProcessFlow.FindChecked(Vehicle.Order.Model))
+		{
+			Load.FindOrAdd(Type) += WorkTime(Vehicle, Type);
+		}
+	}
+	double Best = -1.0;
+	for (const TPair<FString, double>& Pair : Load)
+	{
+		const double Unit = Pair.Value / FMath::Max(1, Count.FindRef(Pair.Key));
+		if (Unit > Best)
+		{
+			Best = Unit;
+			Bottleneck = Pair.Key;
+		}
+	}
+}
+
+int32 FCELLOSimCore::InFlowAt(const FString& Type) const
+{
+	int32 Count = 0;
+	for (const FCell& Cell : Cells)
+	{
+		if (Cell.Def.Type == Type)
+		{
+			Count += Cell.Reserved.Num();
+		}
+	}
+	return Count;
+}
+
+int32 FCELLOSimCore::CapacityAt(const FString& Type) const
+{
+	int32 Count = 0;
+	for (const FCell& Cell : Cells)
+	{
+		if (Cell.Def.Type == Type)
+		{
+			Count += 1 + Input.BufferSize.FindRef(Type);
+		}
+	}
+	return Count;
+}
+
+double FCELLOSimCore::BottleneckSetup(const FString& FromModel, const FString& ToModel) const
+{
+	if (FromModel.IsEmpty())
+	{
+		return 0.0;
+	}
+	for (const FCell& Cell : Cells)
+	{
+		if (Cell.Def.Type == Bottleneck)
+		{
+			return SetupTime(Cell, FromModel, ToModel);
+		}
+	}
+	return 0.0;
+}
+
+/** 납기 - (지금 + 현재 공정부터 남은 표준 작업시간 합). 납기가 없으면 NoDue. */
+double FCELLOSimCore::SlackOf(int32 VehicleIndex) const
+{
+	const FVehicle& Vehicle = Vehicles[VehicleIndex];
+	if (Vehicle.Order.DueSec < 0.0)
+	{
+		return CELLOSimStrategy::NoDue;
+	}
+	const TArray<FString>& Flow = Input.ProcessFlow.FindChecked(Vehicle.Order.Model);
+	double Rest = 0.0;
+	for (int32 P = Vehicle.ProcessIndex; P < Flow.Num(); ++P)
+	{
+		Rest += WorkTime(Vehicle, Flow[P]);
+	}
+	return Vehicle.Order.DueSec - (Now + Rest);
+}
+
+void FCELLOSimCore::WaitAndSetup(const FCell& Cell, const FString& Model, double& OutWait, double& OutSetup) const
+{
+	double Wait = 0.0;
+	FString Previous = Cell.LastModel;
+	if (Cell.Current != INDEX_NONE)
+	{
+		const FVehicle& Current = Vehicles[Cell.Current];
+		if (Current.State == EState::Setup)
+		{
+			Wait += Current.Time - Now + WorkTime(Current, Cell.Def.Type);
+		}
+		else if (Current.State == EState::Working)
+		{
+			Wait += Current.Time - Now;
+		}
+	}
+	for (const int32 Index : Cell.Reserved)
+	{
+		const FVehicle& Other = Vehicles[Index];
+		if (Index != Cell.Current && (Other.State == EState::Moving || Other.State == EState::Queued))
+		{
+			Wait += SetupTime(Cell, Previous, Other.Order.Model) + WorkTime(Other, Cell.Def.Type);
+			Previous = Other.Order.Model;
+		}
+	}
+	OutWait = Wait;
+	OutSetup = SetupTime(Cell, Previous, Model);
+}
+
+FCELLOSimCandidate FCELLOSimCore::MakeCandidate(int32 VehicleIndex, int32 CellIndex) const
+{
+	const FVehicle& Vehicle = Vehicles[VehicleIndex];
+	const FCell& Cell = Cells[CellIndex];
+	const FString& Model = Vehicle.Order.Model;
+	const TArray<FString>& Flow = Input.ProcessFlow.FindChecked(Model);
+
+	FCELLOSimCandidate X;
+	X.Vehicle = VehicleIndex;
+	X.Cell = CellIndex;
+	X.Seq = VehicleIndex;
+	X.Model = Model;
+	X.bRequired = IsRequired(VehicleIndex);
+	WaitAndSetup(Cell, Model, X.WaitBefore, X.Setup);
+	X.Work = WorkTime(Vehicle, Cell.Def.Type);
+	X.Arrival = Now + MoveTime(Vehicle.Cell, CellIndex);
+	X.Start = FMath::Max(X.Arrival, Now + X.WaitBefore);
+	X.F = X.Start + X.Setup + X.Work;
+	for (int32 P = Vehicle.ProcessIndex + 1; P < Flow.Num(); ++P)
+	{
+		X.Remaining += WorkTime(Vehicle, Flow[P]);
+	}
+	X.TotalWork = X.Work + X.Remaining;
+	if (Vehicle.Order.DueSec >= 0.0)
+	{
+		X.VehicleSlack = Vehicle.Order.DueSec - (Now + X.TotalWork);
+		X.PairSlack = Vehicle.Order.DueSec - (X.F + X.Remaining);
+		X.CriticalRatio = (Vehicle.Order.DueSec - Now) / FMath::Max(1.0, X.TotalWork);
+	}
+	if (Vehicle.ProcessIndex + 1 < Flow.Num())
+	{
+		const FString& Next = Flow[Vehicle.ProcessIndex + 1];
+		double BestWait = TNumericLimits<double>::Max();
+		for (int32 C2 = 0; C2 < Cells.Num(); ++C2)
+		{
+			if (Cells[C2].Def.Type != Next)
+			{
+				continue;
+			}
+			double Wait2 = 0.0, Setup2 = 0.0;
+			WaitAndSetup(Cells[C2], Model, Wait2, Setup2);
+			const double Free = Now + Wait2;
+			BestWait = FMath::Min(BestWait, FMath::Max(0.0, Free - (X.F + MoveTime(CellIndex, C2))));
+		}
+		X.W = BestWait == TNumericLimits<double>::Max() ? 0.0 : BestWait;
+	}
+	if (!Input.Points.IsEmpty())
+	{
+		X.Distance = RouteDistance(Vehicle.Cell, CellIndex);
+	}
+	X.CellAssigned = Cell.AssignedWork;
+	double Sum = 0.0;
+	int32 N = 0;
+	for (const FCell& Other : Cells)
+	{
+		if (Other.Def.Type == Cell.Def.Type)
+		{
+			Sum += Other.AssignedWork;
+			++N;
+		}
+	}
+	X.TypeMeanAssigned = N == 0 ? 0.0 : Sum / N;
+	return X;
+}
+
+void FCELLOSimCore::ReleaseByStrategy()
+{
+	while (true)
+	{
+		TArray<int32> Pending;
+		for (int32 K = 0; K < Vehicles.Num(); ++K)
+		{
+			if (Vehicles[K].State == EState::Pending)
+			{
+				Pending.Add(K);
+			}
+		}
+		if (Pending.IsEmpty())
+		{
+			return;
+		}
+		const int32 MaxWip = static_cast<int32>(Input.Strategy.Param(TEXT("maxWip"), 0));
+		if (MaxWip > 0 && ActiveCount() >= MaxWip)
+		{
+			return;
+		}
+		if (!Strategy->MayRelease(*this))
+		{
+			return;
+		}
+		if (FindFreeAgv() == INDEX_NONE)
+		{
+			FVehicle& Head = Vehicles[Pending[0]];
+			if (!Head.bReportedReleaseWait)
+			{
+				Head.bReportedReleaseWait = true;
+				AddEvent(TEXT("vehicle.releaseWait"), &Head, INDEX_NONE, INDEX_NONE);
+			}
+			return;
+		}
+
+		TArray<int32> Pool;
+		if (Strategy->StrictOrder())
+		{
+			Pool.Add(Pending[0]);
+		}
+		else
+		{
+			Pool = Strategy->ReleasePool(Pending, *this);
+		}
+		// 필수 주문 차량은 전략의 후보 범위와 상관없이 항상 후보에 넣는다.
+		for (const int32 K : Pending)
+		{
+			if (IsRequired(K) && !Pool.Contains(K))
+			{
+				Pool.Add(K);
+			}
+		}
+
+		TOptional<FCELLOSimCandidate> Best;
+		for (const int32 K : Pool)
+		{
+			const FString& Type = Input.ProcessFlow.FindChecked(Vehicles[K].Order.Model)[0];
+			TOptional<FCELLOSimCandidate> BestCell;
+			for (int32 C = 0; C < Cells.Num(); ++C)
+			{
+				if (Cells[C].Def.Type != Type || !HasRoom(C))
+				{
+					continue;
+				}
+				const FCELLOSimCandidate X = MakeCandidate(K, C);
+				if (!BestCell.IsSet() || Strategy->CompareCells(X, BestCell.GetValue()) < 0)
+				{
+					BestCell = X;
+				}
+			}
+			if (BestCell.IsSet() && (!Best.IsSet() || Strategy->CompareVehicles(BestCell.GetValue(), Best.GetValue()) < 0))
+			{
+				Best = BestCell;
+			}
+		}
+		if (!Best.IsSet())
+		{
+			return;
+		}
+
+		const int32 Agv = FindFreeAgv();
+		FVehicle& Vehicle = Vehicles[Best->Vehicle];
+		Agvs[Agv].bFree = false;
+		Vehicle.Agv = Agv;
+		Cells[Best->Cell].AssignedWork += Best->Work;
+		AddEvent(TEXT("vehicle.released"), &Vehicle, INDEX_NONE, Agv);
+		AddEvent(TEXT("vehicle.cellSelected"), &Vehicle, Best->Cell, Agv, Strategy->Id());
+		Vehicle.Target = Best->Cell;
+		Strategy->OnRelease(Vehicle.Order.Model);
+		BeginMove(Best->Vehicle, Best->Cell);
+		if (Vehicle.State == EState::WaitingMove)
+		{
+			// 입고 지점이 비기를 기다리는 동안은 더 투입하지 않는다(교통을 켠 실행에서만 생긴다).
+			return;
+		}
+	}
+}
+
+int32 FCELLOSimCore::SelectCellByStrategy(const FVehicle& Vehicle, FString& OutRule)
+{
+	const FString& Type = Input.ProcessFlow.FindChecked(Vehicle.Order.Model)[Vehicle.ProcessIndex];
+	const int32 VehicleIndex = static_cast<int32>(&Vehicle - Vehicles.GetData());
+	TOptional<FCELLOSimCandidate> Best;
+	for (int32 C = 0; C < Cells.Num(); ++C)
+	{
+		if (Cells[C].Def.Type != Type)
+		{
+			continue;
+		}
+		const FCELLOSimCandidate X = MakeCandidate(VehicleIndex, C);
+		if (!Best.IsSet() || Strategy->CompareCells(X, Best.GetValue()) < 0)
+		{
+			Best = X;
+		}
+	}
+	checkf(Best.IsSet(), TEXT("공정 %s를 처리할 셀이 없습니다"), *Type);
+	Cells[Best->Cell].AssignedWork += Best->Work;
+	OutRule = Strategy->Id();
+	return Best->Cell;
+}
+
+int32 FCELLOSimCore::PickQueuedByStrategy(int32 CellIndex)
+{
+	TArray<FCELLOSimQueued> Queue;
+	for (int32 K = 0; K < Vehicles.Num(); ++K)
+	{
+		const FVehicle& Vehicle = Vehicles[K];
+		if (Vehicle.State != EState::Queued || Vehicle.Cell != CellIndex)
+		{
+			continue;
+		}
+		FCELLOSimQueued Q;
+		Q.Vehicle = K;
+		Q.ArrivedAt = Vehicle.Time;
+		Q.Seq = K;
+		Q.Model = Vehicle.Order.Model;
+		Q.Work = WorkTime(Vehicle, Cells[CellIndex].Def.Type);
+		Q.Slack = SlackOf(K);
+		Q.bRequired = IsRequired(K);
+		Queue.Add(Q);
+	}
+	if (Queue.IsEmpty())
+	{
+		return INDEX_NONE;
+	}
+	// 필수 주문 차량이 기다리고 있으면 그중 납기 여유가 가장 작은 차를 먼저 받는다.
+	int32 Required = INDEX_NONE;
+	for (int32 I = 0; I < Queue.Num(); ++I)
+	{
+		if (!Queue[I].bRequired)
+		{
+			continue;
+		}
+		if (Required == INDEX_NONE || FCELLOSimStrategy::Cmp(Queue[I].Slack, Queue[Required].Slack) < 0)
+		{
+			Required = I;
+		}
+	}
+	if (Required != INDEX_NONE)
+	{
+		return Queue[Required].Vehicle;
+	}
+	return Queue[Strategy->PickQueued(Cells[CellIndex].LastModel, Queue)].Vehicle;
 }
