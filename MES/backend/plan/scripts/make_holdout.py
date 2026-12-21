@@ -1,9 +1,9 @@
-"""v0.5 미사용 시나리오(h1~h8) 생성. g1~g8(v0.4 미사용, 52cd0e2 뒤 실행해 소진)과 같은 생성기·같은 공장 배치·같은 구성에
-새 시드(501~508)를 쓴다. 다음 규칙 변경(v0.5) 전에 만들어 두고, 그 규칙·파라미터를 커밋으로 고정할 때까지 실행하지 않는다.
+"""최종 독립 검증용 시나리오(h1~h8) 생성. g1~g8(v0.4 미사용, 52cd0e2 뒤 실행해 소진)과 같은 생성기·같은 공장 배치·같은 구성에
+새 시드(501~508)를 쓴다. 규칙 개발·파라미터 탐색·정합 시험·디버깅에는 쓰지 않는다. 채택할 전략 버전과 파라미터가 정해지고
+(v0.4라면 Unreal 정합까지 끝난 뒤) 팀이 최종 확인으로 실행하기로 정했을 때만 한 번 실행한다. 탐색 도구(Tune, TuneV04)와
+정합 도구(ExportPlans, Unreal CELLO.Sim.Strategy)는 이 폴더를 찾지 않는다.
 
-사용: python -I scripts/make_v05_unseen.py [출력 폴더(기본 testdata_v05_unseen)] [--check-f1]
-  --check-f1 : 같은 방법으로 f1_group3(시드 301)을 다시 만들어 저장된 파일과 내용(JSON)이 같은지(줄바꿈은 git 설정에 따라 다를 수 있어 보지 않는다) 확인한다.
-"""
+사용: python -I scripts/make_holdout.py [출력 폴더(기본 testdata_holdout)] [--check-f1]"""
 import importlib.util
 import json
 import os
@@ -45,7 +45,7 @@ def make(name, share, group, seed, total, d1, out_dir):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    out = os.path.abspath(args[0]) if args else os.path.join(PLAN, 'testdata_v05_unseen')
+    out = os.path.abspath(args[0]) if args else os.path.join(PLAN, 'testdata_holdout')
     if '--check-f1' in sys.argv:
         tmp = os.path.join(out, '_check')
         d = make('f1_group3', v2.SHARE8, 3, 301, 60, 0.5, tmp)
