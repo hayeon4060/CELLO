@@ -156,9 +156,18 @@ final class PlanSim {
                 v.cell = v.target;
                 v.time = now;
                 add("agv.arrive", v, v.cell, v.agv);
-                if (cells.get(v.cell).current >= 0) add("vehicle.queueIn", v, v.cell, v.agv);
+                // 셀이 차 있거나, 먼저 도착해 기다리는 차가 있으면 이 차도 대기열에 선다.
+                if (cells.get(v.cell).current >= 0 || hasQueued(v)) add("vehicle.queueIn", v, v.cell, v.agv);
             }
         }
+    }
+
+    /** 같은 셀 앞에서 이미 기다리는 다른 차가 있는가. */
+    private boolean hasQueued(Vehicle self) {
+        for (Vehicle o : vehicles) {
+            if (o != self && o.state == State.QUEUED && o.cell == self.cell) return true;
+        }
+        return false;
     }
 
     // 4. 셀 작업 시작 (먼저 도착한 순, 같으면 투입 순서)

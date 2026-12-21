@@ -173,7 +173,13 @@ void FCELLOSimCore::Arrive()
 			Vehicle.Cell = Vehicle.Target;
 			Vehicle.Time = Now;
 			AddEvent(TEXT("agv.arrive"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
-			if (Cells[Vehicle.Cell].Current != INDEX_NONE)
+			// 셀이 차 있거나, 먼저 도착해 기다리는 차가 있으면 이 차도 대기열에 선다.
+			const bool bQueued = Cells[Vehicle.Cell].Current != INDEX_NONE
+				|| Vehicles.ContainsByPredicate([&Vehicle](const FVehicle& Other)
+				{
+					return &Other != &Vehicle && Other.State == EState::Queued && Other.Cell == Vehicle.Cell;
+				});
+			if (bQueued)
 			{
 				AddEvent(TEXT("vehicle.queueIn"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
 			}
