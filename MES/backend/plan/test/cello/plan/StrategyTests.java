@@ -1,0 +1,162 @@
+package cello.plan;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * 전략 모듈 자동 시험. 외부 라이브러리 없이 돌린다.
+ *   javac -encoding UTF-8 -d out src/cello/plan/*.java test/cello/plan/*.java
+ *   java -Dfile.encoding=UTF-8 -cp out cello.plan.StrategyTests            (시험)
+ *   java -Dfile.encoding=UTF-8 -cp out cello.plan.StrategyTests --update   (testvectors 다시 만들기)
+ * 전략이 서로 우월하다는 주장은 시험하지 않는다. 같은 입력에서 같은 결과가 나오는지(회귀), 물리 제약을 지키는지만 본다.
+ */
+public final class StrategyTests {
+    static final Path DATA = Paths.get("../../../UNREAL/TestData");
+    static final Path VECTORS = Paths.get("testvectors/kpi_v0.1.0-draft.txt");
+    static final String[] VECTOR_SCENARIOS = {"small", "v2_group10", "v2_due50", "v2_due70", "day100"};
+    static int failed;
+    static int passed;
+
+    static void check(boolean ok, String name) {
+        if (ok) passed++; else { failed++; System.out.println("실패: " + name); }
+    }
+
+    static StrategyRunner.Options standard() {
+        StrategyRunner.Options o = new StrategyRunner.Options();
+        o.agvCount = 12;
+        o.bufferSize = 3;
+        o.mapDir = DATA.resolve("map_hong_factoryrun");
+        o.agvSpeedCmPerSec = 40;
+        return o;
+    }
+
+    public static void main(String[] args) throws IOException {
+        if (args.length > 0 && args[0].equals("--update")) {
+            Files.write(VECTORS, vectorText().getBytes(StandardCharsets.UTF_8));
+            System.out.println("테스트 벡터를 다시 만들었습니다: " + VECTORS);
+            return;
+        }
+        legacyPathUnchanged();
+        allStrategiesRespectConstraints();
+        deterministic();
+        fifoKeepsPlanOrder();
+        requiredOrderIsReleasedFirst();
+        validatorDetectsViolations();
+        specJsonAndUnknownStrategy();
+        regressionVectors();
+        System.out.println("통과 " + passed + ", 실패 " + failed);
+        if (failed > 0) System.exit(1);
+    }
+
+    /** 전략 없이 부르는 기존 경로는 예전과 같은 사건 수를 낸다(Unreal 비교용 경로 보호). */
+    static void legacyPathUnchanged() throws IOException {
+        Scenario sc = Scenario.load(DATA.resolve("small"));
+        PlanSim sim = new PlanSim(sc);
+        check(sim.runToEnd(7 * 24 * 3600) && sim.events.size() == 268, "기존 경로 small 사건 268개");
+        Scenario route = Scenario.load(DATA.resolve("route"));
+        PlanSim sim2 = new PlanSim(route);
+        check(sim2.runToEnd(7 * 24 * 3600) && sim2.events.size() == 19, "기존 경로 route 사건 19개");
+    }
+
+    static void allStrategiesRespectConstraints() throws IOException {
+        for (String scenario : new String[] {"small", "v2_group10", "v2_due50"}) {
+            for (String id : Strategies.IDS) {
+                StrategyRunner.Result r = StrategyRunner.run(DATA.resolve(scenario), standard(), StrategySpec.of(id));
+                String name = scenario + "/" + id;
+                check(r.kpi.finished, name + " 끝까지 완료");
+                check(r.kpi.completed == r.kpi.vehicles, name + " 전량 생산");
+                check(r.violations.isEmpty(), name + " 제약 위반 없음 " + (r.violations.isEmpty() ? "" : r.violations.get(0)));
+            }
+        }
+    }
+
+    static void deterministic() throws IOException {
+        for (String id : Strategies.IDS) {
+            String a = StrategyRunner.run(DATA.resolve("v2_due50"), standard(), StrategySpec.of(id)).eventsJson;
+            String b = StrategyRunner.run(DATA.resolve("v2_due50"), standard(), StrategySpec.of(id)).eventsJson;
+            check(a.equals(b), id + " 같은 입력이면 같은 결과");
+        }
+    }
+
+    /** FIFO는 계획 줄 순서(투입 순서 번호) 그대로 투입한다. */
+    static void fifoKeepsPlanOrder() throws IOException {
+        Scenario sc = Scenario.load(DATA.resolve("v2_due50"));
+        sc.override(12, 3, DATA.resolve("map_hong_factoryrun"), 40);
+        PlanSim sim = new PlanSim(sc, StrategySpec.of("FIFO"));
+        sim.runToEnd(7 * 24 * 3600);
+        List<String> released = new ArrayList<>();
+        for (PlanSim.Event e : sim.events) if (e.kind.equals("vehicle.released")) released.add(e.vehicleId);
+        List<String> planOrder = new ArrayList<>();
+        for (Scenario.VehicleOrder v : sc.vehicles) planOrder.add(v.id);
+        check(released.equals(planOrder), "FIFO 투입 순서 = 계획 순서");
+    }
+
+    /** 필수 주문으로 지정한 주문의 차량이 가장 먼저 투입된다. */
+    static void requiredOrderIsReleasedFirst() throws IOException {
+        Scenario sc = Scenario.load(DATA.resolve("v2_due50"));
+        sc.override(12, 3, DATA.resolve("map_hong_factoryrun"), 40);
+        String lastOrder = sc.vehicles.get(sc.vehicles.size() - 1).orderId;
+        for (String id : new String[] {"MAKESPAN", "SLACK", "SETUP", "BALANCE"}) {
+            PlanSim sim = new PlanSim(sc, StrategySpec.of(id).required(lastOrder));
+            sim.runToEnd(7 * 24 * 3600);
+            String first = null;
+            for (PlanSim.Event e : sim.events) if (e.kind.equals("vehicle.released")) { first = e.vehicleId; break; }
+            String orderOfFirst = "";
+            for (Scenario.VehicleOrder v : sc.vehicles) if (v.id.equals(first)) orderOfFirst = v.orderId;
+            check(orderOfFirst.equals(lastOrder), id + " 필수 주문 차량을 먼저 투입 (" + lastOrder + ")");
+        }
+    }
+
+    static void validatorDetectsViolations() throws IOException {
+        Scenario sc = Scenario.load(DATA.resolve("small"));
+        List<PlanSim.Event> events = new ArrayList<>();
+        Scenario.CellDef cell = sc.cells.get(0);
+        for (String v : new String[] {"V-0001", "V-0002"}) {
+            PlanSim.Event e = new PlanSim.Event();
+            e.t = 10;
+            e.kind = "vehicle.cellIn";
+            e.vehicleId = v;
+            e.cellId = cell.id;
+            events.add(e);
+        }
+        check(!Validator.check(sc, events).isEmpty(), "한 셀에 두 대가 동시에 들어가면 위반으로 잡는다");
+    }
+
+    static void specJsonAndUnknownStrategy() {
+        StrategySpec s = StrategySpec.fromJson("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":\"0.1.0-draft\",\"params\":{\"setupWeight\":3},\"requiredOrderIds\":[\"O-0001\"]}");
+        check(s.strategyId.equals("SETUP") && s.param("setupWeight", 0) == 3 && s.requiredOrderIds.contains("O-0001"), "전략 지시서 JSON 읽기");
+        StrategySpec back = StrategySpec.fromJson(s.toJson());
+        check(back.toJson().equals(s.toJson()), "전략 지시서 JSON 왕복");
+        boolean threw = false;
+        try { Strategies.create(StrategySpec.of("NOPE")); } catch (IllegalArgumentException e) { threw = true; }
+        check(threw, "알 수 없는 전략은 거부");
+    }
+
+    /** 규칙을 바꾸면 이 벡터도 의도적으로 다시 만들어야 한다(--update). */
+    static void regressionVectors() throws IOException {
+        if (!Files.exists(VECTORS)) { check(false, "테스트 벡터 파일 없음"); return; }
+        List<String> want = Files.readAllLines(VECTORS, StandardCharsets.UTF_8);
+        List<String> got = new ArrayList<>(List.of(vectorText().split("\n")));
+        check(want.equals(got), "KPI 회귀 벡터 " + want.size() + "줄 일치");
+        if (!want.equals(got)) for (int k = 0; k < Math.min(want.size(), got.size()); k++) if (!want.get(k).equals(got.get(k))) { System.out.println("  기대 " + want.get(k) + "\n  실제 " + got.get(k)); break; }
+    }
+
+    static String vectorText() throws IOException {
+        StringBuilder b = new StringBuilder();
+        b.append("# 규칙 버전 ").append(StrategySpec.RULE_SET_VERSION).append(", AGV 12, 버퍼 3, map_hong_factoryrun, 40cm/s\n");
+        b.append("# 시나리오|전략|완료|완료시간(s)|지연대수|총셋업(s)|셋업횟수|16h내완료\n");
+        for (String scenario : VECTOR_SCENARIOS) {
+            for (String id : Strategies.IDS) {
+                Kpi k = StrategyRunner.run(DATA.resolve(scenario), standard(), StrategySpec.of(id)).kpi;
+                b.append(String.format(Locale.ROOT, "%s|%s|%d|%.0f|%d|%.0f|%d|%d\n", scenario, id, k.completed, k.makespanSec, k.lateCount, k.setupTotalSec, k.setupCount, k.completedWithin16h));
+            }
+        }
+        return b.toString();
+    }
+}

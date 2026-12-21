@@ -14,6 +14,8 @@ import java.util.Map;
 final class Scenario {
     static final class VehicleOrder {
         String id;
+        /** 생산 주문 ID. 필수 주문 지정에 쓴다. 없으면 빈 문자열. */
+        String orderId = "";
         String model;
         int seq;
         double releaseAt;
@@ -82,6 +84,7 @@ final class Scenario {
             VehicleOrder v = new VehicleOrder();
             v.id = (String) m.get("vehicleId");
             v.model = (String) m.get("model");
+            if (m.containsKey("orderId")) v.orderId = (String) m.get("orderId");
             v.seq = (int) num(m.get("releaseSeq"));
             v.releaseAt = num(m.get("releaseAt"));
             if (m.containsKey("dueAt") && order.containsKey("startAt")) {
@@ -146,6 +149,16 @@ final class Scenario {
         }
         if (sc.stepSec <= 0 || sc.agvCount <= 0 || sc.vehicles.isEmpty()) throw new IllegalArgumentException("stepSec, agvCount, vehicles 값을 확인하세요");
         return sc;
+    }
+
+    /** 실험용 조건 덮어쓰기: AGV 대수, 셀 앞 버퍼 칸 수(모든 종류), 길 표와 속도. 값이 null/0이면 그대로 둔다. */
+    void override(Integer agv, Integer buffer, Path mapDir, double speedCmPerSec) throws IOException {
+        if (agv != null && agv > 0) agvCount = agv;
+        if (buffer != null && buffer >= 0) for (String k : new ArrayList<>(bufferSize.keySet())) bufferSize.put(k, buffer);
+        if (mapDir != null) {
+            agvSpeedCmPerSec = speedCmPerSec > 0 ? speedCmPerSec : 40.0;
+            loadMap(mapDir);
+        }
     }
 
     private void loadMap(Path dir) throws IOException {
