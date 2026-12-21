@@ -10,6 +10,7 @@ cello:
     allowed-origin-patterns: ${CELLO_ALLOWED_ORIGIN_PATTERNS:http://localhost:*,http://127.0.0.1:*}
   erp:
     sample-dir: ${CELLO_ERP_SAMPLE_DIR:erp-sample}
+    import-cron: ${CELLO_ERP_IMPORT_CRON:0 0 0 * * *}
 
 management:
   endpoints:

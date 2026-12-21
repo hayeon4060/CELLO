@@ -35,4 +35,6 @@ plan/은 별도 순수 Java 코드이며 이 Spring Boot 앱에 연결하지 않
 
 ERP 파일 기본 위치는 백엔드 실행 디렉터리의 `erp-sample/production-plan-YYYY-MM-DD.json`이다. `CELLO_ERP_SAMPLE_DIR`로 위치를 바꿀 수 있다. 루트 객체는 `{"planDate":"YYYY-MM-DD","lines":[{"lineId":"SO-...","model":"A","options":["ADAS"],"qty":3,"dueDate":"YYYY-MM-DD","dueAt":null}]}` 형태다. 파일이 없으면 `ERP_PLAN_NOT_FOUND`를 반환한다.
 
+한국 시간 매일 00:00에 당일 ERP 파일을 자동 수신한다. `CELLO_ERP_IMPORT_CRON`으로 시각을 변경할 수 있고, `-`로 설정하면 자동 수신을 끈다. 파일이 없거나 잘못되면 로그에 남기고 서버는 계속 실행한다.
+
 현재 기준정보와 수신한 계획은 **서버 메모리**에 보관된다. 재시작 시 수정·수신 내용은 초기화된다. DB 스키마(04 문서)가 작성 중이어서 영속 저장은 후속 작업이다. 계산·전략 배포·Unreal 실행·실적 KPI는 CELLO-46/163/43 계약과 구현이 필요하며 이 API가 계산 결과를 만들어 내는 것처럼 응답하지 않는다.

@@ -49,4 +49,14 @@ class ProductionPlanApiTests {
 				.body(Map.of("planDate", "2026-12-15")).retrieve().body(Map.class);
 		assertThat(again.get("revision")).isEqualTo(2);
 	}
+
+	@Test
+	void rejectsErpFileWhosePlanDateDoesNotMatchRequestedDate() {
+		RestClient api = RestClient.create("http://localhost:" + port);
+		assertThatThrownBy(() -> api.get().uri("/api/erp/production-plans?date=2099-01-01")
+				.retrieve().body(Map.class)).isInstanceOf(HttpClientErrorException.BadRequest.class);
+		assertThatThrownBy(() -> api.post().uri("/api/production-plans/import")
+				.body(Map.of("planDate", "2099-01-01")).retrieve().body(Map.class))
+				.isInstanceOf(HttpClientErrorException.BadRequest.class);
+	}
 }

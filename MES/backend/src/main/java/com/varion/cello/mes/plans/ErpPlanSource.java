@@ -38,18 +38,25 @@ public class ErpPlanSource {
 		try {
 			if (Files.isRegularFile(file)) {
 				try (InputStream input = Files.newInputStream(file)) {
-					return mapper.readValue(input, SourcePlan.class);
+					return checked(date, mapper.readValue(input, SourcePlan.class));
 				}
 			}
 			ClassPathResource resource = new ClassPathResource("erp-sample/" + name);
 			if (resource.exists()) {
 				try (InputStream input = resource.getInputStream()) {
-					return mapper.readValue(input, SourcePlan.class);
+					return checked(date, mapper.readValue(input, SourcePlan.class));
 				}
 			}
 		} catch (IOException e) {
 			throw new IllegalStateException("ERP 생산계획 JSON을 읽을 수 없습니다: " + name, e);
 		}
 		throw ApiException.notFound("ERP_PLAN", date.toString());
+	}
+
+	private SourcePlan checked(LocalDate requested, SourcePlan plan) {
+		if (plan == null || !requested.equals(plan.planDate()) || plan.lines() == null) {
+			throw new IllegalArgumentException("ERP 계획 파일의 날짜 또는 줄 목록이 잘못되었습니다: " + requested);
+		}
+		return plan;
 	}
 }
