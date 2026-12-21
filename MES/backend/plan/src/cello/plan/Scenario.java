@@ -205,4 +205,16 @@ final class Scenario {
     static double num(Object o) {
         return ((Number) o).doubleValue();
     }
+
+    /** 차량 하나의 공정별 표준 작업시간(셋업·이동·대기 제외). PlanSim의 workTime과 같은 식이다. */
+    double standardWork(VehicleOrder v, String type) {
+        Double std = v.stdSec.get(type);
+        if (std != null) return std;
+        if (models.isEmpty()) return workTime.getOrDefault(type, 0.0);
+        double seconds = models.get(v.model).workSec.getOrDefault(type, 0.0);
+        for (String option : v.options) {
+            seconds += optionAddSec.getOrDefault(option, java.util.Collections.emptyMap()).getOrDefault(type, 0.0);
+        }
+        return seconds;
+    }
 }

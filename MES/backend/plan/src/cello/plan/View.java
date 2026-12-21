@@ -17,4 +17,7 @@ interface View {
     double slackNow(int vehicle);
 
     String modelOf(int vehicle);
+
+    /** 병목 종류 셀에서 fromModel 다음에 toModel을 하면 드는 셋업 시간(초). fromModel이 비어 있으면 0. */
+    double bottleneckSetup(String fromModel, String toModel);
 }

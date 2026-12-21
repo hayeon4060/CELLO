@@ -41,12 +41,16 @@ public final class Strategies {
      *  - 차량: 남은 총 작업이 긴 차를 먼저(LRPT). 꼬리가 길어지는 것을 막는다. 후보 창 window로 계획 순서 이탈 폭을 제한한다.
      *  - 셀: 지금 가장 빨리 끝나는 셀(f 최소).
      *  - 셀 수락: 기본은 먼저 온 차. acceptLongest=1이면 작업이 긴 차를 먼저.
-     * 파라미터: priority(0 계획순/1 LRPT, 기본 1), window(0=전체, 기본 0), bnTarget(0=끔, 기본 0), acceptLongest(기본 0).
+     * 파라미터: bnSetup(1=병목 셋업 적은 차 먼저, 기본 1), priority(0 계획순/1 LRPT, 기본 1), window(0=전체, 기본 0), bnTarget(0=끔, 기본 0), acceptLongest(기본 0).
      */
     static final class Makespan extends Strategy {
+        private View view;
+        private String lastModel = "";
+
         Makespan(StrategySpec s) { super(s); }
 
         @Override boolean mayRelease(View v) {
+            view = v;
             double target = spec.param("bnTarget", 0);
             if (target <= 0) return true;
             String bn = v.bottleneckType();
@@ -58,9 +62,16 @@ public final class Strategies {
             return k > 0 && pending.size() > k ? pending.subList(0, k) : pending;
         }
 
+        /** 병목 셀에서 셋업이 적게 드는 차를 먼저, 같으면 남은 총 작업이 긴 차를 먼저. */
         @Override int vehiclePrimary(Candidate a, Candidate b) {
+            if (spec.param("bnSetup", 1) == 1 && view != null) {
+                int c = cmp(view.bottleneckSetup(lastModel, a.model), view.bottleneckSetup(lastModel, b.model));
+                if (c != 0) return c;
+            }
             return spec.param("priority", 1) == 1 ? cmp(b.totalWork, a.totalWork) : 0;
         }
+
+        @Override void onRelease(String model) { lastModel = model; }
 
         @Override int cellPrimary(Candidate a, Candidate b) { return cmp(a.f, b.f); }
 
@@ -112,7 +123,7 @@ public final class Strategies {
      *    납기 여유가 guardSlackSec보다 작아진 차는 캠페인과 상관없이 후보에 넣는다(기아 방지).
      *  - 셀: 셋업이 필요 없는 셀을 먼저, 그다음 가장 빨리 끝나는 셀.
      *  - 셀 수락: 셀에 마지막으로 한 차종과 같은 차를 먼저(acceptSame=1, 기본).
-     * 파라미터: campaignMax(기본 12), switchBy(기본 0), acceptSame(기본 1), guardSlackSec(기본 0).
+     * 파라미터: campaignMax(기본 12), switchBy(기본 0), acceptSame(기본 1), guardSlackSec(기본 0), cellTolSec(기본 1200: 셋업 없는 셀을 고르되 완료가 이 값보다 늦어지면 포기).
      */
     static final class SetupMin extends Strategy {
         private String campaign = "";
@@ -142,9 +153,14 @@ public final class Strategies {
             return best;
         }
 
+        /** 셋업 없는 셀을 먼저 고르되, 그 셀 때문에 완료가 cellTolSec보다 더 늦어지면 가장 빨리 끝나는 셀로 간다. */
         @Override int cellPrimary(Candidate a, Candidate b) {
-            int c = Integer.compare(a.setup > 0 ? 1 : 0, b.setup > 0 ? 1 : 0);
-            return c != 0 ? c : cmp(a.f, b.f);
+            double tol = spec.param("cellTolSec", 1200);
+            if (Math.abs(a.f - b.f) <= tol) {
+                int c = Integer.compare(a.setup > 0 ? 1 : 0, b.setup > 0 ? 1 : 0);
+                if (c != 0) return c;
+            }
+            return cmp(a.f, b.f);
         }
 
         @Override int pickQueued(String lastModel, List<Queued> q) {

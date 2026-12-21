@@ -26,6 +26,7 @@ final class Candidate {
     double vehicleSlack;
     /** 납기 여유(쌍 기준): 납기 − (f + 남은 표준시간 합). 납기가 없으면 NO_DUE. */
     double pairSlack;
+    String model = "";
     double distance;
     /** 이 공정 + 남은 공정의 표준 작업시간 합. */
     double totalWork;

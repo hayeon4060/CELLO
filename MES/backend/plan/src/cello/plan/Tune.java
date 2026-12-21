@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
  * 전략별 파라미터 격자 탐색과 FIFO 대비 성과 평가.
  *
  * 순서: (1) 기본 규칙 성과 → (2) 학습 시나리오에서 격자 전수 탐색 → (3) 선정한 파라미터를 고정해 검증 시나리오에 적용 →
- *       (4) --unseen이면 탐색·규칙 수정에 한 번도 쓰지 않은 시나리오(plan/testdata_unseen)에 적용.
+ *       (4) --unseen이면 탐색·규칙 수정에 한 번도 쓰지 않은 시나리오(plan/testdata_final)에 적용.
  * 모든 실행은 먼저 하드 제약(전 차량 완료, 셀·버퍼·AGV·공정순서 위반 없음)을 확인한다. 위반이면 예외로 중단한다.
  * 그다음 목적별 KPI를 FIFO와 비교한다. 개선율은 평균뿐 아니라 시나리오별, 최악, 개선 성공 비율로 기록한다.
  *
@@ -32,21 +32,28 @@ import java.util.stream.Collectors;
 public final class Tune {
     static final Path DATA = Paths.get("../../../UNREAL/TestData");
     static final Path UNSEEN_DIR = Paths.get("testdata_unseen");
+    static final Path FINAL_DIR = Paths.get("testdata_final");
     static final String[] TRAIN = {"v2_due50", "v2_group5", "v2_verify3", "day100"};
-    static final String[] VALID = {"v2_due30", "v2_due70", "v2_group10", "v2_mixed8", "v2_base8"};
-    static final String[] UNSEEN = {"u1_group3", "u2_verify3", "u3_group2_tight", "u4_mixed", "u5_hev", "u6_vol80"};
+    // u1~u6은 v0.2 결과를 보고 규칙(v0.3)을 고친 뒤이므로 더 이상 미사용이 아니다. 검증으로 쓴다.
+    static final String[] VALID = {"v2_due30", "v2_due70", "v2_group10", "v2_mixed8", "v2_base8", "u1_group3", "u2_verify3", "u3_group2_tight", "u4_mixed", "u5_hev", "u6_vol80"};
+    // v0.3 규칙·격자를 확정한 뒤 처음 실행하는 시나리오
+    static final String[] UNSEEN = {"f1_group3", "f2_verify3", "f3_group2_tight", "f4_mixed", "f5_ev", "f6_vol80"};
     static final double MAKESPAN_TOL = 1.02;
 
     static Path dirOf(String sc) {
-        return sc.startsWith("u") && sc.charAt(1) >= '0' && sc.charAt(1) <= '9' ? UNSEEN_DIR.resolve(sc) : DATA.resolve(sc);
+        boolean numbered = sc.length() > 1 && sc.charAt(1) >= '0' && sc.charAt(1) <= '9';
+        if (sc.startsWith("u") && numbered) return UNSEEN_DIR.resolve(sc);
+        if (sc.startsWith("f") && numbered) return FINAL_DIR.resolve(sc);
+        return DATA.resolve(sc);
     }
 
     static Map<String, Map<String, double[]>> grids() {
         Map<String, Map<String, double[]>> g = new LinkedHashMap<>();
         Map<String, double[]> m = new LinkedHashMap<>();
+        m.put("bnSetup", new double[] {0, 1});
         m.put("priority", new double[] {0, 1});
         m.put("window", new double[] {0, 6, 12, 24});
-        m.put("bnTarget", new double[] {0, 0.5, 0.75, 1.0});
+        m.put("bnTarget", new double[] {0, 0.75});
         m.put("acceptLongest", new double[] {0, 1});
         g.put("MAKESPAN", m);
         Map<String, double[]> s = new LinkedHashMap<>();
@@ -59,7 +66,8 @@ public final class Tune {
         t.put("campaignMax", new double[] {2, 3, 4, 6, 8, 12, 20, 40});
         t.put("switchBy", new double[] {0, 1});
         t.put("acceptSame", new double[] {0, 1});
-        t.put("guardSlackSec", new double[] {0, 3600, 7200, 14400});
+        t.put("guardSlackSec", new double[] {0, 3600, 14400});
+        t.put("cellTolSec", new double[] {0, 1200, 99999});
         g.put("SETUP", t);
         return g;
     }

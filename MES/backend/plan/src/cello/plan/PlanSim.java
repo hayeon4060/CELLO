@@ -362,6 +362,11 @@ final class PlanSim {
         }
         @Override public double slackNow(int k) { return slackOf(k); }
         @Override public String modelOf(int k) { return vehicles.get(k).order.model; }
+        @Override public double bottleneckSetup(String from, String to) {
+            if (from.isEmpty()) return 0;
+            for (Cell c : cells) if (c.def.type.equals(bottleneck)) return setupTime(c, from, to);
+            return 0;
+        }
     };
 
     /** 납기 − (지금 + 현재 공정부터 남은 표준 작업시간 합). 납기가 없으면 NO_DUE. */
@@ -402,7 +407,7 @@ final class PlanSim {
                 }
                 return;
             }
-            List<Integer> pool = strategy.strictOrder() ? pending.subList(0, 1) : new ArrayList<>(strategy.releasePool(pending, view));
+            List<Integer> pool = new ArrayList<>(strategy.strictOrder() ? pending.subList(0, 1) : strategy.releasePool(pending, view));
             // 필수 주문 차량은 전략의 후보 범위(캠페인·창)와 상관없이 항상 후보에 넣는다.
             for (int k : pending) {
                 String oid = vehicles.get(k).order.orderId;
@@ -463,9 +468,17 @@ final class PlanSim {
             q.model = v.order.model;
             q.work = workTime(v, cells.get(c).def.type);
             q.slack = slackOf(k);
+            q.required = !v.order.orderId.isEmpty() && strategy.spec.requiredOrderIds.contains(v.order.orderId);
             queue.add(q);
         }
         if (queue.isEmpty()) return -1;
+        // 필수 주문 차량이 기다리고 있으면 그 중에서 납기 여유가 가장 작은 차를 먼저 받는다.
+        int req = -1;
+        for (int i = 0; i < queue.size(); i++) {
+            if (!queue.get(i).required) continue;
+            if (req < 0 || Strategy.cmp(queue.get(i).slack, queue.get(req).slack) < 0) req = i;
+        }
+        if (req >= 0) return queue.get(req).vehicle;
         int i = strategy.pickQueued(cells.get(c).lastModel, queue);
         return queue.get(i).vehicle;
     }
@@ -480,6 +493,7 @@ final class PlanSim {
         x.vehicle = k;
         x.cell = c;
         x.seq = k;
+        x.model = model;
         x.required = !v.order.orderId.isEmpty() && strategy.spec.requiredOrderIds.contains(v.order.orderId);
         double[] ws = waitAndSetup(cell, model);
         x.waitBefore = ws[0];

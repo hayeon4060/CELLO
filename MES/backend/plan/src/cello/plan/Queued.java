@@ -9,4 +9,5 @@ final class Queued {
     /** 이 셀에서 할 작업시간. */
     double work;
     double slack;
+    boolean required;
 }

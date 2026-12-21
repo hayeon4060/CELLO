@@ -65,6 +65,11 @@ abstract class Strategy {
     /** 서로 다른 차량 비교: 필수 주문 → 납기 위험 → 전략 기준 → 투입 순서. */
     final int compareVehicles(Candidate a, Candidate b) {
         if (a.required != b.required) return a.required ? -1 : 1;
+        if (a.required) {
+            // 필수 주문끼리는 납기 여유가 작은 차부터(전략과 무관): 필수 주문 지연을 줄이는 쪽으로 투입한다.
+            int r = cmp(a.vehicleSlack, b.vehicleSlack);
+            return r != 0 ? r : Integer.compare(a.seq, b.seq);
+        }
         if (urgentFirst()) {
             boolean ua = a.vehicleSlack < 0;
             boolean ub = b.vehicleSlack < 0;
@@ -80,7 +85,8 @@ abstract class Strategy {
 
     /** 같은 차량의 셀 후보 비교: 전략 기준 → 공통 동점 규칙. */
     final int compareCells(Candidate a, Candidate b) {
-        int c = cellPrimary(a, b);
+        // 필수 주문 차량은 전략과 무관하게 가장 빨리 끝나는 셀로 보낸다.
+        int c = a.required ? cmp(a.f, b.f) : cellPrimary(a, b);
         return c != 0 ? c : tie(a, b);
     }
 

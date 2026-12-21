@@ -18,7 +18,7 @@ import java.util.Locale;
  */
 public final class StrategyTests {
     static final Path DATA = Paths.get("../../../UNREAL/TestData");
-    static final Path VECTORS = Paths.get("testvectors/kpi_v0.2.0-draft.txt");
+    static final Path VECTORS = Paths.get("testvectors/kpi_v0.3.0-draft.txt");
     static final String[] VECTOR_SCENARIOS = {"small", "v2_group10", "v2_due50", "v2_due70", "day100"};
     static int failed;
     static int passed;
@@ -51,6 +51,7 @@ public final class StrategyTests {
         strategiesDecideDifferently();
         setupCampaignLengthIsLimited();
         unseenScenariosRespectConstraints();
+        requiredOrdersPrioritizedAndReported();
         specJsonAndUnknownStrategy();
         regressionVectors();
         System.out.println("통과 " + passed + ", 실패 " + failed);
@@ -143,13 +144,42 @@ public final class StrategyTests {
     static void unseenScenariosRespectConstraints() throws IOException {
         for (String name : new String[] {"u1_group3", "u3_group2_tight", "u6_vol80"}) {
             for (String id : Strategies.IDS) {
-                StrategyRunner.Result r = StrategyRunner.run(Paths.get("testdata_unseen", name), standard(), StrategySpec.of(id));
+                StrategyRunner.Result r = StrategyRunner.run(Paths.get(name.startsWith("u") ? "testdata_unseen" : "testdata_final", name), standard(), StrategySpec.of(id));
                 check(r.violations.isEmpty() && r.kpi.finished && r.kpi.completed == r.kpi.vehicles, name + " " + id + " 제약 만족·전 차량 완료");
             }
         }
     }
 
 /** 필수 주문으로 지정한 주문의 차량이 가장 먼저 투입된다. */
+    static Scenario tightScenario(double dueSec, List<String> orders) throws IOException {
+        Scenario sc = Scenario.load(DATA.resolve("v2_due70"));
+        sc.override(12, 3, DATA.resolve("map_hong_factoryrun"), 40);
+        for (Scenario.VehicleOrder v : sc.vehicles) if (orders.contains(v.orderId)) v.dueSec = dueSec;
+        return sc;
+    }
+
+    /** 필수 주문: 납기를 맞출 수 있으면 맞추고, 못 맞추면 그 이유(증명된 불가능 / 탐색 범위 안에서 못 찾음)를 구분해 보고한다. */
+    static void requiredOrdersPrioritizedAndReported() throws IOException {
+        List<String> feasible = List.of("O-0018", "O-0020");
+        RequiredSolver.Outcome a = RequiredSolver.solve(() -> { try { return tightScenario(30000, feasible); } catch (IOException e) { throw new RuntimeException(e); } }, 7 * 24 * 3600, feasible);
+        check(a.status.equals("ALL_REQUIRED_MET") && a.report.lateCount == 0, "필수 주문 납기 충족 가능한 경우 충족");
+        // 표준 작업시간만으로 불가능한 납기(3000초): 증명된 불가능으로 보고
+        List<String> impossible = List.of("O-0018");
+        RequiredSolver.Outcome b = RequiredSolver.solve(() -> { try { return tightScenario(3000, impossible); } catch (IOException e) { throw new RuntimeException(e); } }, 7 * 24 * 3600, impossible);
+        check(b.status.equals("PROVEN_IMPOSSIBLE") && b.report.items.get(0).status.equals("PROVEN_IMPOSSIBLE"), "표준시간으로 불가능한 납기는 증명된 불가능으로 보고");
+        check(b.kpi.completed == b.kpi.vehicles, "불가능해도 주문을 제외하지 않고 전량 생산");
+        // 같은 납기를 가진 필수 주문이 많아 동시에 못 맞추는 경우: 증명은 못 하고 최선을 반환
+        List<String> many = List.of("O-0001", "O-0002", "O-0003", "O-0004", "O-0005", "O-0006", "O-0007", "O-0008", "O-0009", "O-0010");
+        RequiredSolver.Outcome c = RequiredSolver.solve(() -> { try { return tightScenario(14000, many); } catch (IOException e) { throw new RuntimeException(e); } }, 7 * 24 * 3600, many);
+        check(c.status.equals("BEST_FOUND_NOT_PROVEN") || c.status.equals("ALL_REQUIRED_MET"), "동시 충족이 안 되면 불가능을 증명하지 않고 최선을 반환 (" + c.status + ")");
+        // 필수 주문 지연은 FIFO(필수 지정 없음)보다 크지 않다
+        Scenario sc = tightScenario(14000, many);
+        PlanSim fifo = new PlanSim(sc, StrategySpec.of("FIFO"));
+        fifo.runToEnd(7 * 24 * 3600);
+        RequiredReport f = RequiredReport.compute(sc, fifo.events, many);
+        check(c.report.totalTardinessSec <= f.totalTardinessSec + 1e-6, "필수 주문 총 지연이 FIFO 이하 (" + (long) c.report.totalTardinessSec + " <= " + (long) f.totalTardinessSec + ")");
+    }
+
     static void requiredOrderIsReleasedFirst() throws IOException {
         Scenario sc = Scenario.load(DATA.resolve("v2_due50"));
         sc.override(12, 3, DATA.resolve("map_hong_factoryrun"), 40);
@@ -181,7 +211,7 @@ public final class StrategyTests {
     }
 
     static void specJsonAndUnknownStrategy() {
-        StrategySpec s = StrategySpec.fromJson("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":\"0.2.0-draft\",\"params\":{\"campaignMax\":4},\"requiredOrderIds\":[\"O-0001\"]}");
+        StrategySpec s = StrategySpec.fromJson("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":\"0.3.0-draft\",\"params\":{\"campaignMax\":4},\"requiredOrderIds\":[\"O-0001\"]}");
         check(s.strategyId.equals("SETUP") && s.param("campaignMax", 0) == 4 && s.requiredOrderIds.contains("O-0001"), "전략 지시서 JSON 읽기");
         StrategySpec back = StrategySpec.fromJson(s.toJson());
         check(back.toJson().equals(s.toJson()), "전략 지시서 JSON 왕복");
