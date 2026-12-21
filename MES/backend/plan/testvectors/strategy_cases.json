@@ -1,0 +1,638 @@
+{
+ "comment": "Java(ExportPlans)와 Unreal(CELLO.Sim.Strategy)이 같이 읽는 시험 사례. 조건: AGV 12, 버퍼 3, map_hong_factoryrun, 40cm/s. 규칙을 바꾸면 ruleSetVersion을 올리고 이 파일과 testvectors를 같이 갱신한다.",
+ "conditions": {
+  "agv": 12,
+  "buffer": 3,
+  "map": "map_hong_factoryrun",
+  "speedCmPerSec": 40
+ },
+ "cases": [
+  {
+   "tag": "v2_verify3__FIFO",
+   "scenario": "v2_verify3",
+   "spec": {
+    "strategyId": "FIFO",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_verify3__MAKESPAN",
+   "scenario": "v2_verify3",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_verify3__SLACK",
+   "scenario": "v2_verify3",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_verify3__SETUP",
+   "scenario": "v2_verify3",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_verify3__BALANCE",
+   "scenario": "v2_verify3",
+   "spec": {
+    "strategyId": "BALANCE",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_verify3__MAKESPAN_tuned",
+   "scenario": "v2_verify3",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "bnSetup": 1,
+     "priority": 1,
+     "window": 0,
+     "bnTarget": 0,
+     "acceptLongest": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_verify3__SLACK_tuned",
+   "scenario": "v2_verify3",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "priority": 1,
+     "accept": 0,
+     "urgentFirst": 0,
+     "maxWip": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_verify3__SETUP_tuned",
+   "scenario": "v2_verify3",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "campaignMax": 40,
+     "switchBy": 1,
+     "acceptSame": 0,
+     "guardSlackSec": 3600,
+     "cellTolSec": 1200
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_due50__FIFO",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "FIFO",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_due50__MAKESPAN",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_due50__SLACK",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_due50__SETUP",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_due50__BALANCE",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "BALANCE",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_due50__MAKESPAN_tuned",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "bnSetup": 1,
+     "priority": 1,
+     "window": 0,
+     "bnTarget": 0,
+     "acceptLongest": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_due50__SLACK_tuned",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "priority": 1,
+     "accept": 0,
+     "urgentFirst": 0,
+     "maxWip": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_due50__SETUP_tuned",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "campaignMax": 40,
+     "switchBy": 1,
+     "acceptSame": 0,
+     "guardSlackSec": 3600,
+     "cellTolSec": 1200
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_group10__FIFO",
+   "scenario": "v2_group10",
+   "spec": {
+    "strategyId": "FIFO",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_group10__MAKESPAN",
+   "scenario": "v2_group10",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_group10__SLACK",
+   "scenario": "v2_group10",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_group10__SETUP",
+   "scenario": "v2_group10",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_group10__BALANCE",
+   "scenario": "v2_group10",
+   "spec": {
+    "strategyId": "BALANCE",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_group10__MAKESPAN_tuned",
+   "scenario": "v2_group10",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "bnSetup": 1,
+     "priority": 1,
+     "window": 0,
+     "bnTarget": 0,
+     "acceptLongest": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_group10__SLACK_tuned",
+   "scenario": "v2_group10",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "priority": 1,
+     "accept": 0,
+     "urgentFirst": 0,
+     "maxWip": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_group10__SETUP_tuned",
+   "scenario": "v2_group10",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "campaignMax": 40,
+     "switchBy": 1,
+     "acceptSame": 0,
+     "guardSlackSec": 3600,
+     "cellTolSec": 1200
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "day100__FIFO",
+   "scenario": "day100",
+   "spec": {
+    "strategyId": "FIFO",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "day100__MAKESPAN",
+   "scenario": "day100",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "day100__SLACK",
+   "scenario": "day100",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "day100__SETUP",
+   "scenario": "day100",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "day100__BALANCE",
+   "scenario": "day100",
+   "spec": {
+    "strategyId": "BALANCE",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "day100__MAKESPAN_tuned",
+   "scenario": "day100",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "bnSetup": 1,
+     "priority": 1,
+     "window": 0,
+     "bnTarget": 0,
+     "acceptLongest": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "day100__SLACK_tuned",
+   "scenario": "day100",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "priority": 1,
+     "accept": 0,
+     "urgentFirst": 0,
+     "maxWip": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "day100__SETUP_tuned",
+   "scenario": "day100",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "campaignMax": 40,
+     "switchBy": 1,
+     "acceptSame": 0,
+     "guardSlackSec": 3600,
+     "cellTolSec": 1200
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f1_group3__FIFO",
+   "scenario": "f1_group3",
+   "spec": {
+    "strategyId": "FIFO",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f1_group3__MAKESPAN",
+   "scenario": "f1_group3",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f1_group3__SLACK",
+   "scenario": "f1_group3",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f1_group3__SETUP",
+   "scenario": "f1_group3",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f1_group3__BALANCE",
+   "scenario": "f1_group3",
+   "spec": {
+    "strategyId": "BALANCE",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f1_group3__MAKESPAN_tuned",
+   "scenario": "f1_group3",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "bnSetup": 1,
+     "priority": 1,
+     "window": 0,
+     "bnTarget": 0,
+     "acceptLongest": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f1_group3__SLACK_tuned",
+   "scenario": "f1_group3",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "priority": 1,
+     "accept": 0,
+     "urgentFirst": 0,
+     "maxWip": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f1_group3__SETUP_tuned",
+   "scenario": "f1_group3",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "campaignMax": 40,
+     "switchBy": 1,
+     "acceptSame": 0,
+     "guardSlackSec": 3600,
+     "cellTolSec": 1200
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f3_group2_tight__FIFO",
+   "scenario": "f3_group2_tight",
+   "spec": {
+    "strategyId": "FIFO",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f3_group2_tight__MAKESPAN",
+   "scenario": "f3_group2_tight",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f3_group2_tight__SLACK",
+   "scenario": "f3_group2_tight",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f3_group2_tight__SETUP",
+   "scenario": "f3_group2_tight",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f3_group2_tight__BALANCE",
+   "scenario": "f3_group2_tight",
+   "spec": {
+    "strategyId": "BALANCE",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f3_group2_tight__MAKESPAN_tuned",
+   "scenario": "f3_group2_tight",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "bnSetup": 1,
+     "priority": 1,
+     "window": 0,
+     "bnTarget": 0,
+     "acceptLongest": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f3_group2_tight__SLACK_tuned",
+   "scenario": "f3_group2_tight",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "priority": 1,
+     "accept": 0,
+     "urgentFirst": 0,
+     "maxWip": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "f3_group2_tight__SETUP_tuned",
+   "scenario": "f3_group2_tight",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {
+     "campaignMax": 40,
+     "switchBy": 1,
+     "acceptSame": 0,
+     "guardSlackSec": 3600,
+     "cellTolSec": 1200
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v2_due70__SLACK_required",
+   "scenario": "v2_due70",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  },
+  {
+   "tag": "v2_due70__SETUP_required",
+   "scenario": "v2_due70",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  },
+  {
+   "tag": "v2_due70__MAKESPAN_required",
+   "scenario": "v2_due70",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.3.0-draft",
+    "params": {},
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  }
+ ]
+}
