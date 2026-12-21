@@ -13,12 +13,18 @@
 #include "GameFramework/WorldSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
 #include "CELLORunReporter.h"
 #include "../Sim/CELLOMesClient.h"
 #include "../Sim/CELLOSimCore.h"
 #include "../Sim/CELLOSimLoader.h"
+#include "../Sim/CELLOSimRoutes.h"
 #include "UObject/StructOnScope.h"
 #include "UObject/UnrealType.h"
 
@@ -26,33 +32,31 @@ DEFINE_LOG_CATEGORY_STATIC(LogCELLOFactory, Log, All);
 
 namespace
 {
-	// 맵 좌표(cm). L_Dev_hong_FactoryRun의 배치와 같다.
-	constexpr double BufferX = -875.0;        // 셀 중심 기준
-	constexpr double SlotPitch = 300.0;
-	constexpr double AisleX = -1500.0;        // 셀 사이 통로 가운데
-	constexpr double SouthLaneX = -1675.0;
-	constexpr double NorthLaneX = -1325.0;
-	constexpr double InboundAisleX = 1600.0;
-	constexpr double OutboundAisleX = 13600.0;
+	// 맵 좌표(cm). L_Dev_hong_FactoryRun의 배치와 같다. 길은 길 표(MapDirectory)를 쓰고, 여기는 연출 자리만 둔다.
 	constexpr double ReturnY = 6100.0;
-	constexpr double LaneFirstX = 14400.0;
-	constexpr double LanePitch = 600.0;
-	constexpr int32 LaneStops = 22;           // 마지막 정지점 x = 1800
-	constexpr double WestX = 975.0;
-	constexpr double BayX = 520.0;
-	constexpr double BayY[] = { 4750.0, 5050.0, 5350.0, 5650.0 };
-	constexpr int32 BayCount = UE_ARRAY_COUNT(BayY);
-	const FVector2D DropPos(975.0, 4150.0);
-	constexpr double DropExitY = 3640.0;
-	const FVector2D LiftPos(14150.0, 4930.0); // 리프트 둘레(앞뒤 2 m)가 출고 구역(x 13900~15000) 안에 들어온다
+	const FVector2D DropPos(975.0, 4150.0);   // = 길 표 INBOUND
+	const FVector2D LiftPos(14150.0, 4930.0); // = 길 표 OUTBOUND. 리프트 둘레(앞뒤 2 m)가 출고 구역(x 13900~15000) 안에 들어온다
 	constexpr double OutFloorZ = 2.3;         // 출고 구역 바닥판 윗면. 리프트와 차가 이 위에 선다
 	constexpr double OutFloorEndX = 15000.0;
-	constexpr double LiftWaitY = 4560.0;
 	constexpr double LiftExitX = 14850.0;
+
+	// 코어 따르기
+	constexpr double CoreLookahead = 600.0;   // 코어를 화면보다 이만큼 앞서 돌린다(초)
+	constexpr double SlotDepth = 525.0;       // 통로에서 대기 칸까지 거리(cm)
+	constexpr double DropLead = 15.0;         // 투입 시각보다 이만큼 먼저 하강을 시작한다(초)
+	constexpr double CatchUp = 2.5;           // 늦었을 때 낼 수 있는 속도(기본 속도의 배수)
+	constexpr double DefaultAgvSpeed = 40.0;  // 계획에 AGV 속도가 없을 때(cm/s, 문서값 0.4 m/s)
+	constexpr double QueueGap = 600.0;        // 빈 AGV 줄 간격
+	constexpr double SidestepMax = 700.0;     // 이보다 짧은 직선은 돌지 않고 옆으로 간다
+	constexpr double LookAhead = 120.0;       // 이만큼 앞에서 다른 AGV와 닿는지 본다
 
 	// AGV 바닥 면적: 양 끝이 둥근 막대(길이 4.9 m, 폭 2.6 m)로 본다.
 	constexpr double HalfCore = 115.0;
 	constexpr double Clearance = 270.0;
+	constexpr double DeadlockSlack = 15.0;   // 서로 막고 섰을 때만 줄여 주는 간격(cm)
+	constexpr double DeadlockBackAfter = 20.0;   // 서로 막고 이만큼(초) 서 있으면 한쪽이 물러난다
+	constexpr double DeadlockBack = 200.0;        // 물러나는 거리(cm)
+	constexpr double DeadlockGhostAfter = 180.0;  // 그래도 안 풀리면 한쪽이 그대로 지나간다
 
 	constexpr double CarOnAgvZ = 32.0;
 	constexpr double LiftRaise = 52.0;           // 바퀴 받침이 차를 더 드는 높이. AGV 받침(최고 65 cm)이 그 밑으로 지나간다
@@ -108,6 +112,20 @@ namespace
 		{
 			Property->SetObjectPropertyValue_InContainer(Object, Value);
 		}
+	}
+
+	double GetValue(const UObject* Object, const TCHAR* Name)
+	{
+		const FProperty* Property = Object ? Object->GetClass()->FindPropertyByName(Name) : nullptr;
+		if (const FDoubleProperty* Double = CastField<FDoubleProperty>(Property))
+		{
+			return Double->GetPropertyValue_InContainer(Object);
+		}
+		if (const FFloatProperty* Float = CastField<FFloatProperty>(Property))
+		{
+			return Float->GetPropertyValue_InContainer(Object);
+		}
+		return 0.0;
 	}
 
 	bool GetBoolValue(const UObject* Object, const TCHAR* Name)
@@ -315,6 +333,28 @@ bool ACELLOFactoryRun::LoadPracticePlan()
 		return false;
 	}
 	Input.AgvCount = Agvs.Num();
+	// 폴더에 strategy.json(docs/11 §2)이 있으면 확정된 투입 순서 대신 그 전략으로 돌린다.
+	FString StrategyJson;
+	if (FFileHelper::LoadFileToString(StrategyJson, *FPaths::Combine(FPaths::ProjectDir(), PlanDirectory, TEXT("strategy.json"))))
+	{
+		// 실행 옵션 -CELLOStrategy=SLACK 으로 전략 이름만 바꿔 돌릴 수 있다(비교 실행용).
+		FString StrategyId;
+		TSharedPtr<FJsonObject> Spec;
+		if (FParse::Value(FCommandLine::Get(), TEXT("CELLOStrategy="), StrategyId)
+			&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(StrategyJson), Spec) && Spec.IsValid())
+		{
+			Spec->SetStringField(TEXT("strategyId"), StrategyId);
+			StrategyJson.Reset();
+			FJsonSerializer::Serialize(Spec.ToSharedRef(), TJsonWriterFactory<>::Create(&StrategyJson));
+		}
+		if (!CELLOSimLoader::SetStrategy(Input, StrategyJson, Error))
+		{
+			UE_LOG(LogCELLOFactory, Error, TEXT("strategy.json을 쓸 수 없습니다: %s"), *Error);
+			SetActorTickEnabled(false);
+			return false;
+		}
+		UE_LOG(LogCELLOFactory, Log, TEXT("전략 %s(%s)로 돌립니다"), *Input.Strategy.StrategyId, *Input.Strategy.RuleSetVersion);
+	}
 	if (!BuildPlan(Input, false, Error))
 	{
 		UE_LOG(LogCELLOFactory, Error, TEXT("%s"), *Error);
@@ -358,23 +398,31 @@ bool ACELLOFactoryRun::BuildPlan(FCELLOSimInput& Input, bool bFromServer, FStrin
 		OutError = FString::Printf(TEXT("AGV %d대가 필요하지만 레벨에는 %d대가 있습니다"), Input.AgvCount, Agvs.Num());
 		return false;
 	}
+	if (!LoadLevelMap(Input, OutError))
+	{
+		return false;
+	}
 
-	FCELLOSimCore Core(Input);
-	if (!Core.RunToEnd())
+	// 차마다 셀별 작업 시간을 미리 구해 둔다. 셀 블루프린트가 동작 길이를 알아야 해서다.
+	// 화면이 따르는 순서·배정·시각은 아래에서 따로 돌리는 코어의 사건이다.
+	// 화면 지연을 코어에 알리면(bConfirmToCore) 배정이 이 계산과 달라질 수 있다. 작업 시간은 공정 종류가 같으면 같다.
+	Input.bExternalCompletion = false;
+	FCELLOSimCore Preview(Input);
+	if (!Preview.RunToEnd())
 	{
 		OutError = TEXT("계획이 시간 안에 끝나지 않습니다");
 		return false;
 	}
 
-	TMap<FString, int32> CellByName;
+	CellIndexById.Reset();
 	for (int32 Index = 0; Index < Input.Cells.Num(); ++Index)
 	{
-		CellByName.Add(Input.Cells[Index].CellId, Index);
+		CellIndexById.Add(Input.Cells[Index].CellId, Index);
 	}
 
 	TArray<FPlanCar> NewPlan;
 	Input.Vehicles.StableSort([](const FCELLOSimVehicleOrder& A, const FCELLOSimVehicleOrder& B) { return A.ReleaseSeq < B.ReleaseSeq; });
-	TMap<FString, int32> CarByName;
+	CarIndexById.Reset();
 	for (const FCELLOSimVehicleOrder& Order : Input.Vehicles)
 	{
 		const int32 Type = ModelIndex(Order.Model);
@@ -383,20 +431,20 @@ bool ACELLOFactoryRun::BuildPlan(FCELLOSimInput& Input, bool bFromServer, FStrin
 			OutError = FString::Printf(TEXT("%s의 차종 %s를 모릅니다"), *Order.VehicleId, *Order.Model);
 			return false;
 		}
-		CarByName.Add(Order.VehicleId, NewPlan.Num());
+		CarIndexById.Add(Order.VehicleId, NewPlan.Num());
 		FPlanCar& Car = NewPlan.AddDefaulted_GetRef();
 		Car.Id = Order.VehicleId;
 		Car.Type = Type;
-		// 연습용 계획에는 옵션이 없어서 골고루 보이게 정한다.
-		Car.bSunroof = bFromServer ? Order.Options.Contains(TEXT("SUNROOF")) : NewPlan.Num() % 2 == 0;
-		Car.bADAS = bFromServer ? Order.Options.Contains(TEXT("ADAS")) : Type % 4 == 1 || Type % 4 == 2;
+		// 연습용 계획에 옵션이 없으면 골고루 보이게 정한다.
+		const bool bNoOptions = !bFromServer && Order.Options.IsEmpty();
+		Car.bSunroof = bNoOptions ? NewPlan.Num() % 2 == 0 : Order.Options.Contains(TEXT("SUNROOF"));
+		Car.bADAS = bNoOptions ? Type % 4 == 1 || Type % 4 == 2 : Order.Options.Contains(TEXT("ADAS"));
 	}
 
-	// 셋업·작업 시간도 계산기 기록에서 가져와, 화면과 서버로 보내는 실적이 같은 값을 쓰게 한다.
 	TMap<FString, double> WorkStart;
-	for (const FCELLOSimEvent& Event : Core.GetEvents())
+	for (const FCELLOSimEvent& Event : Preview.GetEvents())
 	{
-		const int32* CarIndex = CarByName.Find(Event.VehicleId);
+		const int32* CarIndex = CarIndexById.Find(Event.VehicleId);
 		if (!CarIndex)
 		{
 			continue;
@@ -404,7 +452,7 @@ bool ACELLOFactoryRun::BuildPlan(FCELLOSimInput& Input, bool bFromServer, FStrin
 		FPlanCar& Car = NewPlan[*CarIndex];
 		if (Event.Kind == TEXT("vehicle.cellSelected"))
 		{
-			Car.Route.AddDefaulted_GetRef().Cell = CellByName.FindChecked(Event.CellId);
+			Car.Route.AddDefaulted_GetRef().Cell = CellIndexById.FindChecked(Event.CellId);
 		}
 		else if (Event.Kind == TEXT("vehicle.setup"))
 		{
@@ -418,16 +466,29 @@ bool ACELLOFactoryRun::BuildPlan(FCELLOSimInput& Input, bool bFromServer, FStrin
 		{
 			Car.Route.Last().WorkSeconds = FMath::Max(1.0, Event.Time - WorkStart.FindRef(Event.VehicleId));
 		}
-		else if (Event.Kind == TEXT("vehicle.released") && bFromServer)
-		{
-			Car.ReleaseAt = Event.Time;
-		}
 	}
 
 	Plan = MoveTemp(NewPlan);
-	for (AActor* Work : CellWorks)
+	Cells.Reset();
+	for (int32 Index = 0; Index < CellWorks.Num(); ++Index)
 	{
-		Cells.AddDefaulted_GetRef().Pos = FVector2D(Work->GetActorLocation());
+		FCell& Cell = Cells.AddDefaulted_GetRef();
+		Cell.Id = Input.Cells[Index].CellId;
+		Cell.Pos = FVector2D(CellWorks[Index]->GetActorLocation());
+		for (int32 Slot = 0; Slot < 3; ++Slot)
+		{
+			const FVector2D* Wait = Points.Find(FString::Printf(TEXT("%s-W%d"), *Cell.Id, Slot + 1));
+			if (!Wait)
+			{
+				OutError = FString::Printf(TEXT("길 표에 %s-W%d 지점이 없습니다"), *Cell.Id, Slot + 1);
+				return false;
+			}
+			Cell.Wait[Slot] = *Wait;
+		}
+		if (FVector2D::Distance(Points.FindRef(Cell.Id), Cell.Pos) > 20.0)
+		{
+			UE_LOG(LogCELLOFactory, Warning, TEXT("%s: 길 표 지점과 레벨 셀 위치가 %.0f cm 다릅니다"), *Cell.Id, FVector2D::Distance(Points.FindRef(Cell.Id), Cell.Pos));
+		}
 	}
 	// 계획보다 많은 AGV는 숨긴다.
 	for (int32 Index = Input.AgvCount; Index < Agvs.Num(); ++Index)
@@ -436,13 +497,112 @@ bool ACELLOFactoryRun::BuildPlan(FCELLOSimInput& Input, bool bFromServer, FStrin
 		ShowAgvCar(Agvs[Index], false);
 	}
 	Agvs.SetNum(Input.AgvCount);
+	AgvSpeed = Input.AgvSpeedCmPerSec;
+	CoreInput = Input;
+	CoreInput.bExternalCompletion = bConfirmToCore;
 	if (bFromServer)
 	{
 		bLoopPlan = false;
-		Reporter = MakeShared<FCELLORunReporter>(MesBaseUrl, RunId, Core.GetEvents(), Core.GetTime());
+		Reporter = MakeShared<FCELLORunReporter>(MesBaseUrl, RunId);
 	}
-	UE_LOG(LogCELLOFactory, Log, TEXT("생산계획 %d대(%s), 셀 %d개, AGV %d대, 계산상 끝 %.0f초"),
-		Plan.Num(), bFromServer ? *RunId : TEXT("연습용"), Cells.Num(), Agvs.Num(), Core.GetTime());
+	UE_LOG(LogCELLOFactory, Log, TEXT("생산계획 %d대(%s), 셀 %d개, AGV %d대 %.0f cm/s, 계산상 끝 %.0f초"),
+		Plan.Num(), bFromServer ? *RunId : *PlanDirectory, Cells.Num(), Agvs.Num(), AgvSpeed, Preview.GetTime());
+	return true;
+}
+
+bool ACELLOFactoryRun::LoadLevelMap(FCELLOSimInput& Input, FString& OutError)
+{
+	const FString Directory = FPaths::Combine(FPaths::ProjectDir(), MapDirectory);
+	TArray<FString> PointLines, EdgeLines;
+	if (!FFileHelper::LoadFileToStringArray(PointLines, *FPaths::Combine(Directory, TEXT("points.csv")))
+		|| !FFileHelper::LoadFileToStringArray(EdgeLines, *FPaths::Combine(Directory, TEXT("edges.csv"))))
+	{
+		OutError = FString::Printf(TEXT("%s의 points.csv, edges.csv를 읽지 못했습니다"), *MapDirectory);
+		return false;
+	}
+	TArray<FCELLOSimPoint> MapPoints;
+	TArray<FCELLOSimEdge> MapEdges;
+	for (int32 Line = 1; Line < PointLines.Num(); ++Line)
+	{
+		TArray<FString> Columns;
+		if (PointLines[Line].ParseIntoArray(Columns, TEXT(","), false) >= 5)
+		{
+			MapPoints.Add({ Columns[0].TrimStartAndEnd(), Columns[1].TrimStartAndEnd(), Columns[2].TrimStartAndEnd(),
+				FCString::Atod(*Columns[3]), FCString::Atod(*Columns[4]) });
+		}
+	}
+	for (int32 Line = 1; Line < EdgeLines.Num(); ++Line)
+	{
+		TArray<FString> Columns;
+		if (EdgeLines[Line].ParseIntoArray(Columns, TEXT(","), false) >= 3)
+		{
+			MapEdges.Add({ Columns[0].TrimStartAndEnd(), Columns[1].TrimStartAndEnd(), FCString::Atod(*Columns[2]) });
+		}
+	}
+	TSharedPtr<FCELLOSimRoutes> NewRoutes = MakeShared<FCELLOSimRoutes>();
+	if (!NewRoutes->Build(MapPoints, MapEdges, OutError))
+	{
+		return false;
+	}
+
+	Points.Reset();
+	NodeCell.Reset();
+	InboundId.Reset();
+	OutboundId.Reset();
+	TMap<FString, const FCELLOSimPoint*> ById;
+	for (const FCELLOSimPoint& Point : MapPoints)
+	{
+		ById.Add(Point.Id, &Point);
+		Points.Add(Point.Id, FVector2D(Point.X, Point.Y) + MapOffset);
+		if (Point.Type == TEXT("INBOUND") && InboundId.IsEmpty())
+		{
+			InboundId = Point.Id;
+		}
+		else if (Point.Type == TEXT("OUTBOUND") && OutboundId.IsEmpty())
+		{
+			OutboundId = Point.Id;
+		}
+	}
+	for (const FCELLOSimEdge& Edge : MapEdges)
+	{
+		const FCELLOSimPoint* const* To = ById.Find(Edge.To);
+		if (To && (*To)->Type == TEXT("WAIT"))
+		{
+			NodeCell.Add(Edge.From, (*To)->CellId);
+		}
+	}
+
+	// 빈 AGV 줄: 입고 지점에서 복귀로를 거슬러 올라간다.
+	QueueLine.Reset();
+	QueueLength = 0.0;
+	for (const TCHAR* Id : { *InboundId, TEXT("CHG-OUT"), TEXT("CHG-IN"), TEXT("RET-W"), TEXT("RET-E") })
+	{
+		const FVector2D* Point = Points.Find(Id);
+		if (!Point)
+		{
+			OutError = FString::Printf(TEXT("길 표에 %s 지점이 없습니다(빈 AGV 줄에 씀)"), Id);
+			return false;
+		}
+		QueueLength += QueueLine.IsEmpty() ? 0.0 : FVector2D::Distance(QueueLine.Last(), *Point);
+		QueueLine.Add(*Point);
+	}
+	if (OutboundId.IsEmpty())
+	{
+		OutError = TEXT("길 표에 OUTBOUND 지점이 없습니다");
+		return false;
+	}
+
+	if (!Input.Points.IsEmpty() && Input.Points.Num() != MapPoints.Num())
+	{
+		UE_LOG(LogCELLOFactory, Warning, TEXT("계획의 맵(지점 %d개) 대신 이 레벨의 맵 %s(지점 %d개)로 돌립니다"), Input.Points.Num(), *MapDirectory, MapPoints.Num());
+	}
+	Input.Points = MoveTemp(MapPoints);
+	Input.Edges = MoveTemp(MapEdges);
+	if (Input.AgvSpeedCmPerSec <= 0.0)
+	{
+		Input.AgvSpeedCmPerSec = DefaultAgvSpeed;
+	}
+	Routes = NewRoutes;
 	return true;
 }
 
@@ -453,6 +613,7 @@ void ACELLOFactoryRun::StartFactory()
 	LiftHeight = -CarOnAgvZ;
 	UpdateLift(0.0);
 	LiftPads = AddMesh(LiftPadMesh);
+	RestartCore();
 	bStarted = true;
 }
 
@@ -461,91 +622,846 @@ void ACELLOFactoryRun::PlaceAgvs()
 	for (int32 Index = 0; Index < Agvs.Num(); ++Index)
 	{
 		FAgv& Agv = AgvStates.AddDefaulted_GetRef();
-		Agv.ThinkAt = 0.05 * Index;
-		if (Index == 0)
-		{
-			Agv.Place = EPlace::Drop;
-			Agv.Pose = { DropPos, -90.0 };
-			DropOwner = Index;
-		}
-		else if (Index <= BayCount)
-		{
-			Agv.Place = EPlace::Bay;
-			Agv.Index = Index - 1;
-			Agv.Pose = { FVector2D(BayX, BayY[Agv.Index]), 180.0 };
-		}
-		else
-		{
-			Agv.Place = EPlace::Lane;
-			Agv.Index = LaneStops - (Index - BayCount);
-			Agv.Pose = { FVector2D(LaneFirstX - LanePitch * Agv.Index, ReturnY), 180.0 };
-		}
+		Agv.QueueDist = QueueGap * Index;
+		Agv.Pose = QueuePose(Agv.QueueDist);
+		IdleOrder.Add(Index);
 		Agvs[Index]->SetActorLocationAndRotation(FVector(Agv.Pose.Pos, Agvs[Index]->GetActorLocation().Z), FRotator(0.0, Agv.Pose.Yaw, 0.0));
 		ShowAgvCar(Agvs[Index], false);
+		SetLight(Index, 2);
 	}
 }
 
-// ---- 이동 ----
+// ---- 코어 ----
 
-void ACELLOFactoryRun::Sample(const FPose& Start, const TArray<FPose>& Path, TArray<FPose>& Out)
+void ACELLOFactoryRun::RestartCore()
 {
-	FPose From = Start;
-	Out.Add(From);
-	for (const FPose& To : Path)
+	Core = MakeShared<FCELLOSimCore>(CoreInput);
+	CoreOffset = Now;
+	NextEvent = 0;
+	CoreQueues.Reset();
+	CoreToScreen.Reset();
+	PendingRelease.Reset();
+	Completed = 0;
+	for (FAgv& Agv : AgvStates)
 	{
-		const double Turn = FMath::FindDeltaAngleDegrees(From.Yaw, To.Yaw);
-		const int32 Steps = FMath::Max3(1, FMath::CeilToInt32(FVector2D::Distance(From.Pos, To.Pos) / 60.0), FMath::CeilToInt32(FMath::Abs(Turn) / 15.0));
-		for (int32 Step = 1; Step <= Steps; ++Step)
-		{
-			const double Alpha = static_cast<double>(Step) / Steps;
-			Out.Add({ FMath::Lerp(From.Pos, To.Pos, Alpha), From.Yaw + Turn * Alpha });
-		}
-		From = To;
+		Agv.Core.Reset();
+		Agv.bArrivalSent = false;
+		Agv.bArrivalDue = false;
+		Agv.bWorkDue = false;
+		Agv.bReturnDue = false;
 	}
 }
 
-bool ACELLOFactoryRun::IsFree(int32 AgvIndex, const FPose& Start, const TArray<FPose>& Leg) const
+double ACELLOFactoryRun::TravelSeconds(double Distance) const
 {
-	auto Ends = [](const FPose& Pose, FVector& A, FVector& B)
-	{
-		const double Rad = FMath::DegreesToRadians(Pose.Yaw);
-		const FVector Offset(FMath::Cos(Rad) * HalfCore, FMath::Sin(Rad) * HalfCore, 0.0);
-		A = FVector(Pose.Pos, 0.0) - Offset;
-		B = FVector(Pose.Pos, 0.0) + Offset;
-	};
+	const double Step = FMath::Max(CoreInput.StepSec, 0.001);
+	return FMath::CeilToDouble(Distance / CoreInput.AgvSpeedCmPerSec / Step - KINDA_SMALL_NUMBER) * Step;
+}
 
-	TArray<FPose> Mine;
-	Sample(Start, Leg, Mine);
-	TArray<FPose> Theirs;
-	for (int32 Other = 0; Other < AgvStates.Num(); ++Other)
+void ACELLOFactoryRun::PumpCore()
+{
+	// 완료를 코어에 알릴 때: 코어는 화면 시계와 같이 간다. 도착·복귀 예정 시각이 됐는데 화면이 아직이면 코어가 멈춰 기다린다.
+	// 알리지 않을 때: 코어를 화면보다 조금 앞서 돌린다(투입 전에 하강을 시작하고, 대기 칸 순서를 미리 안다).
+	const double Ahead = CoreInput.bExternalCompletion ? 0.0 : CoreLookahead;
+	while (!Core->IsSettled() && Core->GetTime() + CoreOffset <= Now + Ahead)
 	{
-		if (Other == AgvIndex)
+		Core->Step();
+		if (Core->IsHolding())
 		{
-			continue;
+			break;
 		}
-		Theirs.Reset();
-		Sample(AgvStates[Other].Pose, AgvStates[Other].Path, Theirs);
-		for (const FPose& Their : Theirs)
+	}
+	// 코어가 화면의 완료를 오래 기다리면 누구를 기다리는지 한 번 남긴다.
+	if (!Core->IsHolding())
+	{
+		HoldSince = Now;
+		bHoldLogged = false;
+		HoldLogAt = 300.0;
+	}
+	else if (Now - HoldSince > HoldLogAt)
+	{
+		HoldLogAt += 1200.0;
+		bHoldLogged = true;
+		for (const FCELLOSimCore::FInFlight& Item : Core->GetInFlight())
 		{
-			FVector A, B;
-			Ends(Their, A, B);
-			for (const FPose& My : Mine)
+			if (!Item.bAwaiting)
 			{
-				if (FVector2D::DistSquared(My.Pos, Their.Pos) > FMath::Square(Clearance + 2.0 * HalfCore))
+				continue;
+			}
+			const int32* Screen = CoreToScreen.Find(Item.AgvId);
+			const FAgv* Agv = Screen ? &AgvStates[*Screen] : nullptr;
+			const TArray<FCELLOSimEvent>* Queue = CoreQueues.Find(Item.AgvId);
+			UE_LOG(LogCELLOFactory, Warning, TEXT("코어가 %.0f초째 기다림: %s %s %s 예정 %.0f | 화면 AGV %d 일 %d 셀 %d 칸 %d 길 %d 도착알림 %d 복귀대기 %d 다음 사건 %s"),
+				Now - HoldSince, *Item.Kind, *Item.AgvId, *Item.VehicleId, Item.DueTime + CoreOffset,
+				Screen ? *Screen + 1 : 0, Agv ? static_cast<int32>(Agv->Job) : -1, Agv ? Agv->Cell : -1, Agv ? Agv->Slot : -1, Agv ? Agv->Path.Num() : -1,
+				Agv ? Agv->bArrivalSent : 0, Agv ? Agv->bReturnDue : 0, Queue && !Queue->IsEmpty() ? *(*Queue)[0].Kind : TEXT("없음"));
+			if (Agv)
+			{
+				UE_LOG(LogCELLOFactory, Warning, TEXT("  이 AGV 위치 (%.0f, %.0f) 방향 %.0f, 다음 길 (%.0f, %.0f), 막는 AGV %d, 도착 재시도 %d"), Agv->Pose.Pos.X, Agv->Pose.Pos.Y, Agv->Pose.Yaw,
+					Agv->Path.IsEmpty() ? 0.0 : Agv->Path[0].Pos.X, Agv->Path.IsEmpty() ? 0.0 : Agv->Path[0].Pos.Y, Agv->BlockedBy + 1, Agv->bArrivalDue);
+				if (AgvStates.IsValidIndex(Agv->BlockedBy))
 				{
-					continue;
+					const FAgv& By = AgvStates[Agv->BlockedBy];
+					UE_LOG(LogCELLOFactory, Warning, TEXT("  막는 AGV %d 위치 (%.0f, %.0f) 방향 %.0f 일 %d 셀 %d 칸 %d 길 %d 막는 AGV %d"), Agv->BlockedBy + 1, By.Pose.Pos.X, By.Pose.Pos.Y, By.Pose.Yaw,
+						static_cast<int32>(By.Job), By.Cell, By.Slot, By.Path.Num(), By.BlockedBy + 1);
 				}
-				FVector C, D, P, Q;
-				Ends(My, C, D);
-				FMath::SegmentDistToSegmentSafe(A, B, C, D, P, Q);
-				if (FVector::DistSquared(P, Q) < FMath::Square(Clearance))
+			}
+			if (Agv && Cells.IsValidIndex(Agv->Cell))
+			{
+				const FCell& Cell = Cells[Agv->Cell];
+				for (int32 Who : { Cell.Current, Cell.Slots[0], Cell.Slots[1], Cell.Slots[2] })
 				{
-					return false;
+					if (!AgvStates.IsValidIndex(Who))
+					{
+						UE_LOG(LogCELLOFactory, Warning, TEXT("  %s 자리 비어 있음(셀 단계 %d)"), *Cell.Id, static_cast<int32>(Cell.Phase));
+						continue;
+					}
+					const FAgv& Other = AgvStates[Who];
+					const TArray<FCELLOSimEvent>* OtherQueue = CoreQueues.Find(Other.Core);
+					UE_LOG(LogCELLOFactory, Warning, TEXT("  위치 (%.0f, %.0f) 방향 %.0f, 다음 길 (%.0f, %.0f) 방향 %.0f, 칸 W1 (%.0f, %.0f) W2 (%.0f, %.0f)"), Other.Pose.Pos.X, Other.Pose.Pos.Y, Other.Pose.Yaw,
+						Other.Path.IsEmpty() ? 0.0 : Other.Path[0].Pos.X, Other.Path.IsEmpty() ? 0.0 : Other.Path[0].Pos.Y, Other.Path.IsEmpty() ? 0.0 : Other.Path[0].Yaw,
+						Cell.Wait[0].X, Cell.Wait[0].Y, Cell.Wait[1].X, Cell.Wait[1].Y);
+					UE_LOG(LogCELLOFactory, Warning, TEXT("  %s AGV %d %s 일 %d 칸 %d 길 %d 움직임 %d 셀 단계 %d 다음 사건 %s %s"), *Cell.Id, Who + 1, *Other.Car.Id,
+						static_cast<int32>(Other.Job), Other.Slot, Other.Path.Num(), Other.bMoving, static_cast<int32>(Cell.Phase),
+						OtherQueue && !OtherQueue->IsEmpty() ? *(*OtherQueue)[0].Kind : TEXT("없음"), OtherQueue && !OtherQueue->IsEmpty() ? *(*OtherQueue)[0].CellId : TEXT(""));
 				}
 			}
 		}
 	}
+	const TArray<FCELLOSimEvent>& Events = Core->GetEvents();
+	for (; NextEvent < Events.Num(); ++NextEvent)
+	{
+		const FCELLOSimEvent& Event = Events[NextEvent];
+		if (Reporter)
+		{
+			Reporter->Add(Event);
+		}
+		if (Event.AgvId.IsEmpty())
+		{
+			continue;
+		}
+		if (Event.Kind == TEXT("vehicle.released"))
+		{
+			PendingRelease.Add(Event.AgvId);
+		}
+		else if (Event.Kind == TEXT("agv.depart"))
+		{
+			if (const int32* CellIndex = CellIndexById.Find(Event.CellId))
+			{
+				Cells[*CellIndex].Incoming.Add({ Event.VehicleId, Event.Time + CoreOffset + TravelSeconds(Event.Distance), CarIndexById.FindRef(Event.VehicleId) });
+			}
+		}
+		CoreQueues.FindOrAdd(Event.AgvId).Add(Event);
+	}
+}
+
+void ACELLOFactoryRun::BindReleases()
+{
+	// 화면 AGV와 코어 AGV는 투입할 때 짝을 짓는다. 줄 앞부터 맡기므로 코어가 어느 AGV를 골랐는지와 상관없이 줄이 꼬이지 않는다.
+	while (!PendingRelease.IsEmpty() && !CoreToScreen.Contains(PendingRelease[0]))
+	{
+		const int32* Free = IdleOrder.FindByPredicate([this](int32 Index) { return AgvStates[Index].Core.IsEmpty(); });
+		if (!Free)
+		{
+			return;
+		}
+		// 줄에서 더 앞에 선 AGV가 아직 코어의 복귀 완료 사건을 기다리는 중이면, 그 남은 이름을 뒤의 빈 AGV에 넘기고
+		// 앞 AGV가 새 투입을 맡는다. (줄은 앞에서부터만 나갈 수 있다. 넘기지 않으면 뒤 AGV가 투입을 맡고도 못 나가
+		// 코어가 그 도착을 기다리며 멈추고, 코어가 멈춰 있어 앞 AGV의 복귀 완료도 오지 않는다.)
+		int32 Taker = *Free;
+		for (int32 Index : IdleOrder)
+		{
+			if (Index == *Free)
+			{
+				break;
+			}
+			FAgv& Front = AgvStates[Index];
+			const TArray<FCELLOSimEvent>* Left = CoreQueues.Find(Front.Core);
+			const bool bAwaitsReturnEnd = !Left || Left->IsEmpty() || (*Left)[0].Kind == TEXT("agv.returnEnd");
+			if (Front.Job == EJob::Queue && !Front.Core.IsEmpty() && bAwaitsReturnEnd)
+			{
+				FAgv& Back = AgvStates[*Free];
+				Back.Core = Front.Core;
+				Back.bReturnDue = Front.bReturnDue;
+				CoreToScreen.Add(Back.Core, *Free);
+				Front.Core.Reset();
+				Front.bReturnDue = false;
+				Taker = Index;
+				break;
+			}
+		}
+		AgvStates[Taker].Core = PendingRelease[0];
+		CoreToScreen.Add(PendingRelease[0], Taker);
+		PendingRelease.RemoveAt(0);
+	}
+}
+
+void ACELLOFactoryRun::CheckLoop()
+{
+	if (!bLoopPlan || !Core->IsSettled() || NextEvent < Core->GetEvents().Num() || LiftStep != 0 || DropOwner != INDEX_NONE)
+	{
+		return;
+	}
+	for (const TPair<FString, TArray<FCELLOSimEvent>>& Queue : CoreQueues)
+	{
+		if (!Queue.Value.IsEmpty())
+		{
+			return;
+		}
+	}
+	if (AgvStates.ContainsByPredicate([](const FAgv& Agv) { return Agv.Job != EJob::Queue; }))
+	{
+		return;
+	}
+	// 한 바퀴 결과 요약(전략 비교용): 실제로 실행된 사건 기준
+	int32 Setups = 0;
+	double SetupSec = 0.0, LastDone = 0.0;
+	for (const FCELLOSimEvent& Event : Core->GetEvents())
+	{
+		if (Event.Kind == TEXT("vehicle.setup"))
+		{
+			++Setups;
+			SetupSec += Event.DurationSec;
+		}
+		else if (Event.Kind == TEXT("vehicle.completed"))
+		{
+			LastDone = FMath::Max(LastDone, Event.Time);
+		}
+	}
+	UE_LOG(LogCELLOFactory, Log, TEXT("실행 결과: 전략 %s, 마지막 완료 %.0f초(코어 시각), 셋업 %d회 %.0f분"),
+		CoreInput.bHasStrategy ? *CoreInput.Strategy.StrategyId : TEXT("없음"), LastDone, Setups, SetupSec / 60.0);
+	UE_LOG(LogCELLOFactory, Log, TEXT("%.0f초: 계획을 처음부터 다시 돌립니다"), Now);
+	RestartCore();
+}
+
+// ---- AGV: 코어 사건 따르기 ----
+
+int32 ACELLOFactoryRun::FindAgvWithCar(const FString& VehicleId) const
+{
+	return AgvStates.IndexOfByPredicate([&VehicleId](const FAgv& Agv) { return Agv.bLoaded && Agv.Car.Id == VehicleId; });
+}
+
+bool ACELLOFactoryRun::IsFirstIn(int32 CellIndex, const FString& VehicleId) const
+{
+	// 코어가 이미 다음 차를 골랐으면(셋업·작업 시작 사건이 와 있으면) 그 차가 다음이다. 전략은 도착 순서대로 고르지 않는다.
+	const FAgv* Picked = nullptr;
+	double PickedTime = TNumericLimits<double>::Max();
+	for (const FAgv& Agv : AgvStates)
+	{
+		const TArray<FCELLOSimEvent>* Queue = Agv.Cell == CellIndex && (Agv.Job == EJob::Slot || Agv.Job == EJob::Drive) ? CoreQueues.Find(Agv.Core) : nullptr;
+		if (Queue && !Queue->IsEmpty() && ((*Queue)[0].Kind == TEXT("vehicle.setup") || (*Queue)[0].Kind == TEXT("vehicle.cellIn"))
+			&& (*Queue)[0].CellId == Cells[CellIndex].Id && (*Queue)[0].Time < PickedTime)
+		{
+			Picked = &Agv;
+			PickedTime = (*Queue)[0].Time;
+		}
+	}
+	if (Picked)
+	{
+		return Picked->Car.Id == VehicleId;
+	}
+	const FIncoming* First = nullptr;
+	for (const FIncoming& Incoming : Cells[CellIndex].Incoming)
+	{
+		if (!First || Incoming.ArriveAt < First->ArriveAt || (Incoming.ArriveAt == First->ArriveAt && Incoming.Order < First->Order))
+		{
+			First = &Incoming;
+		}
+	}
+	return First && First->VehicleId == VehicleId;
+}
+
+double ACELLOFactoryRun::WorkSecondsFor(const FPlanCar& Car, int32 CellIndex) const
+{
+	const FPlanStep* Step = Car.Route.FindByPredicate([CellIndex](const FPlanStep& Item) { return Item.Cell == CellIndex; });
+	if (!Step && CoreInput.Cells.IsValidIndex(CellIndex))
+	{
+		// 미리 계산한 것과 다른 셀로 갔다. 같은 공정의 다른 셀 값을 쓴다.
+		const FString& Type = CoreInput.Cells[CellIndex].Type;
+		Step = Car.Route.FindByPredicate([this, &Type](const FPlanStep& Item) { return CoreInput.Cells.IsValidIndex(Item.Cell) && CoreInput.Cells[Item.Cell].Type == Type; });
+	}
+	return Step ? Step->WorkSeconds : 1.0;
+}
+
+void ACELLOFactoryRun::UpdateAgv(int32 AgvIndex)
+{
+	FAgv& Agv = AgvStates[AgvIndex];
+	FPose Cur = Agv.Pose;
+	switch (Agv.Job)
+	{
+	case EJob::Drive:
+		if (Agv.bMoving || Agv.Path.IsEmpty())
+		{
+			Agv.StoppedAt = Now;
+		}
+		else if (CoreInput.bExternalCompletion && !Agv.bArrivalSent && Now >= Agv.Deadline && Now - Agv.StoppedAt > 5.0)
+		{
+			// 앞 AGV에 막혀 셀 앞 줄 끝에 서 있다. 여기까지를 도착으로 알린다.
+			// (알리지 않으면 코어 시간이 멈춰 앞 차가 셀에서 못 나오고, 그러면 이 차도 영영 못 간다.)
+			Agv.bArrivalSent = true;
+			Agv.bArrivalDue = true;
+		}
+		if (Agv.Path.IsEmpty())
+		{
+			// 대기 칸으로 갈라지는 지점에 닿았다. 코어에 실제 도착 시각을 알린다.
+			if (CoreInput.bExternalCompletion && !Agv.bArrivalSent)
+			{
+				Agv.bArrivalSent = true;
+				Agv.bArrivalDue = true;
+			}
+			ChooseSlot(AgvIndex);
+		}
+		break;
+	case EJob::LiftGate:
+		if (Agv.Path.IsEmpty() && LiftOwner == INDEX_NONE && LiftStep == 0)
+		{
+			// 리프트 받침이 AGV 모서리 홈에 맞게 동쪽을 보고 들어간다.
+			AddTurn(Cur, 0.0, Agv.Path);
+			AddPath(Cur, { LiftPos }, EYaw::Hold, 0.0, Agv.Path);
+			LiftOwner = AgvIndex;
+			Agv.Job = EJob::Lift;
+			SetLight(AgvIndex, 0);
+		}
+		break;
+	case EJob::Lift:
+		if (Agv.Path.IsEmpty() && LiftStep == 3)
+		{
+			// 들린 차 밑으로 동쪽으로 빠져나가 복귀로로 간다.
+			AddPath(Cur, { FVector2D(LiftExitX, LiftPos.Y), FVector2D(LiftExitX, ReturnY), QueueLine.Last() }, EYaw::Face, 0.0, Agv.Path);
+			LiftStep = 4;
+			Agv.Job = EJob::Exit;
+			SetLight(AgvIndex, 0);
+		}
+		break;
+	case EJob::Exit:
+		if (Agv.Path.IsEmpty())
+		{
+			Agv.Job = EJob::Queue;
+			Agv.QueueDist = QueueLength;
+			IdleOrder.Add(AgvIndex);
+			Agv.bReturnDue = true;
+		}
+		break;
+	default:
+		break;
+	}
+	// 코어가 받을 때까지 도착을 다시 알린다.
+	if (Agv.bArrivalDue && Core->ConfirmArrival(Agv.Car.Id, Now - CoreOffset))
+	{
+		Agv.bArrivalDue = false;
+		UE_LOG(LogCELLOFactory, Verbose, TEXT("%.0f초: %s 도착 알림(%s, 길 %d)"), Now, *Agv.Car.Id, *Cells[Agv.Cell].Id, Agv.Path.Num());
+	}
+	if (Agv.bWorkDue && Core->ConfirmWorkDone(Agv.Car.Id, Now - CoreOffset))
+	{
+		Agv.bWorkDue = false;
+	}
+	// 복귀 줄에 섰다. 코어에 실제 복귀 시각을 알린다.
+	if (Agv.bReturnDue && (!CoreInput.bExternalCompletion || Agv.Core.IsEmpty() || Core->ConfirmReturn(Agv.Core, Now - CoreOffset)))
+	{
+		Agv.bReturnDue = false;
+	}
+
+	TArray<FCELLOSimEvent>* Queue = Agv.Core.IsEmpty() ? nullptr : CoreQueues.Find(Agv.Core);
+	while (Queue && !Queue->IsEmpty())
+	{
+		if (!HandleEvent(AgvIndex, (*Queue)[0]))
+		{
+			Lag = FMath::Max(Lag, Now - ((*Queue)[0].Time + CoreOffset));
+			// 흐름이 막혔는지 알아보기 쉽게, 오래 못 넘어간 사건은 한 번 기록한다.
+			if (!Agv.bWarned && Now - ((*Queue)[0].Time + CoreOffset) > 600.0)
+			{
+				Agv.bWarned = true;
+				UE_LOG(LogCELLOFactory, Warning, TEXT("AGV %d(%s, %s)가 사건 %s(%s)를 %.0f초째 기다립니다. 일 %d, 셀 %d, 칸 %d"),
+					AgvIndex + 1, *Agv.Core, *Agv.Car.Id, *(*Queue)[0].Kind, *(*Queue)[0].CellId, Now - ((*Queue)[0].Time + CoreOffset),
+					static_cast<int32>(Agv.Job), Agv.Cell, Agv.Slot);
+			}
+			break;
+		}
+		Agv.bWarned = false;
+		Queue->RemoveAt(0);
+		if (Agv.Core.IsEmpty())
+		{
+			break;
+		}
+	}
+
+	// 코어 도착 시각에 맞춰 속도를 정한다. 늦었으면 CatchUp배까지 빨리 간다.
+	const double Left = Agv.Deadline - Now;
+	// 완료를 코어에 알릴 때는 따라잡지 않는다. 늦은 만큼 코어가 뒤 결정을 늦춘다.
+	const double Wanted = Agv.Deadline < 0.0 || CoreInput.bExternalCompletion ? AgvSpeed : Left > 1.0 ? PathLength(Agv) / Left : AgvSpeed * CatchUp;
+	Agv.MaxSpeed = FMath::Clamp(Wanted, static_cast<double>(AgvSpeed), AgvSpeed * CatchUp);
+}
+
+bool ACELLOFactoryRun::HandleEvent(int32 AgvIndex, const FCELLOSimEvent& Event)
+{
+	FAgv& Agv = AgvStates[AgvIndex];
+	const double At = Event.Time + CoreOffset;
+	const FString& Kind = Event.Kind;
+	const bool bCellDone = Agv.Job == EJob::Cell && (Cells[Agv.Cell].Phase == ECellPhase::Done || Cells[Agv.Cell].Phase == ECellPhase::Blocked);
+	FPose Cur = Agv.Pose;
+
+	if (Kind == TEXT("vehicle.released"))
+	{
+		if (Agv.Job == EJob::Load)
+		{
+			// 행거가 다시 올라가면 끝
+			if (!Agv.bLoaded || DropHanger != INDEX_NONE)
+			{
+				return false;
+			}
+			DropOwner = INDEX_NONE;
+			return true;
+		}
+		// 줄 맨 앞(입고 지점)에서 투입 시각보다 조금 일찍 하강을 시작한다.
+		if (Agv.Job != EJob::Queue || IdleOrder.IsEmpty() || IdleOrder[0] != AgvIndex || !Agv.Path.IsEmpty() || Agv.QueueDist > 1.0
+			|| Now < At - DropLead || !StartDrop(AgvIndex, Event.VehicleId))
+		{
+			return false;
+		}
+		Agv.Job = EJob::Load;
+		return false;
+	}
+	if (Kind == TEXT("agv.depart"))
+	{
+		if ((Agv.Job != EJob::Load && !bCellDone) || Now < At)
+		{
+			return false;
+		}
+		const int32* CellIndex = CellIndexById.Find(Event.CellId);
+		if (!CellIndex)
+		{
+			UE_LOG(LogCELLOFactory, Error, TEXT("모르는 셀 %s"), *Event.CellId);
+			return true;
+		}
+		if (Agv.Job == EJob::Cell)
+		{
+			LeaveCell(AgvIndex);
+		}
+		IdleOrder.Remove(AgvIndex);
+		Agv.Cell = *CellIndex;
+		Agv.Slot = INDEX_NONE;
+		Agv.SetupSeconds = 0.0;
+		Agv.bArrivalSent = false;
+		Agv.bArrivalDue = false;
+		Agv.WorkSeconds = WorkSecondsFor(Agv.Car, *CellIndex);
+
+		// 코어 경로를 따라가다 대기 칸으로 들어갈 수 있는 첫 지점에서 멈추고 칸을 고른다.
+		TArray<FString> Nodes;
+		Event.Route.ParseIntoArray(Nodes, TEXT(">"));
+		int32 Stop = Nodes.IndexOfByPredicate([this, &Event](const FString& Node) { return NodeCell.FindRef(Node) == Event.CellId; });
+		if (Stop <= 0)
+		{
+			Stop = FMath::Max(0, Nodes.Num() - 3);
+			UE_LOG(LogCELLOFactory, Warning, TEXT("%s 경로에 %s 대기 칸으로 들어가는 지점이 없습니다: %s"), *Event.VehicleId, *Event.CellId, *Event.Route);
+		}
+		TArray<FVector2D> Line;
+		RoutePoints(Nodes, 1, Stop, Line);
+		AddPath(Cur, Line, EYaw::Auto, 0.0, Agv.Path);
+		Agv.Decision = Nodes.IsValidIndex(Stop) ? Nodes[Stop] : FString();
+		Agv.Deadline = At + TravelSeconds(Event.Distance);
+		Agv.Job = EJob::Drive;
+		SetLight(AgvIndex, 0);
+		return true;
+	}
+	if (Kind == TEXT("vehicle.setup") || Kind == TEXT("vehicle.cellIn"))
+	{
+		// 작업 시간은 코어가 작업 시작 사건에 실어 준다. 전략이 어느 셀을 골라도 값이 있다.
+		if (Kind == TEXT("vehicle.cellIn") && Event.DurationSec > 0.0 && (Agv.Job == EJob::Cell || (Agv.Job == EJob::Slot && Agv.Slot == 1)))
+		{
+			Agv.WorkSeconds = Event.DurationSec;
+		}
+		if (Agv.Job == EJob::Cell)
+		{
+			return true;
+		}
+		// W2에서 셀이 빌 때까지 기다렸다가 들어간다.
+		if (Agv.Job != EJob::Slot || Agv.Slot != 1 || !Agv.Path.IsEmpty() || Now < At || Cells[Agv.Cell].Current != INDEX_NONE)
+		{
+			return false;
+		}
+		Agv.SetupSeconds = Kind == TEXT("vehicle.setup") ? Event.DurationSec : 0.0;
+		EnterCell(AgvIndex);
+		return true;
+	}
+	if (Kind == TEXT("vehicle.cellOut") || Kind == TEXT("vehicle.completed"))
+	{
+		return bCellDone;
+	}
+	if (Kind == TEXT("agv.returnStart"))
+	{
+		if (!bCellDone || Now < At)
+		{
+			return false;
+		}
+		LeaveCell(AgvIndex);
+		Agv.Cell = INDEX_NONE;
+		TArray<FString> Nodes;
+		Event.Route.ParseIntoArray(Nodes, TEXT(">"));
+		const int32 Outbound = Nodes.IndexOfByKey(OutboundId);
+		TArray<FVector2D> Line;
+		RoutePoints(Nodes, 1, Outbound > 0 ? Outbound - 1 : Nodes.Num() - 1, Line);
+		AddPath(Cur, Line, EYaw::Auto, 0.0, Agv.Path);
+		Agv.Deadline = -1.0;
+		Agv.Job = EJob::LiftGate;
+		SetLight(AgvIndex, 0);
+		return true;
+	}
+	if (Kind == TEXT("agv.returnEnd"))
+	{
+		if (Agv.Job != EJob::Queue)
+		{
+			return false;
+		}
+		CoreToScreen.Remove(Agv.Core);
+		Agv.Core.Reset();
+		return true;
+	}
+	// cellSelected, arrive, queueIn, blockStart/End: 화면에서 따로 할 일이 없다.
 	return true;
+}
+
+void ACELLOFactoryRun::RoutePoints(const TArray<FString>& Nodes, int32 First, int32 Last, TArray<FVector2D>& Out) const
+{
+	for (int32 Index = First; Index <= Last && Nodes.IsValidIndex(Index); ++Index)
+	{
+		if (const FVector2D* Point = Points.Find(Nodes[Index]))
+		{
+			Out.Add(*Point);
+		}
+	}
+}
+
+void ACELLOFactoryRun::ChooseSlot(int32 AgvIndex)
+{
+	// 코어가 다음에 넣을 차만 W2에 선다. 나머지는 W1, W3. 칸이 다 차 있으면 갈림 지점에서 기다린다.
+	FAgv& Agv = AgvStates[AgvIndex];
+	FCell& Cell = Cells[Agv.Cell];
+	int32 Slot = INDEX_NONE;
+	if (IsFirstIn(Agv.Cell, Agv.Car.Id) && Cell.Slots[1] == INDEX_NONE)
+	{
+		Slot = 1;
+	}
+	else
+	{
+		Slot = Cell.Slots[0] == INDEX_NONE ? 0 : Cell.Slots[2] == INDEX_NONE ? 2 : INDEX_NONE;
+	}
+	if (Slot == INDEX_NONE)
+	{
+		return;
+	}
+
+	Cell.Slots[Slot] = AgvIndex;
+	Agv.Slot = Slot;
+	Agv.Job = EJob::Slot;
+	// 통로를 따라 그 칸 바로 앞까지 간 다음, 칸 쪽으로 돌고 나서 앞으로 들어간다.
+	// (옆 칸을 거쳐 옆걸음으로 들어가거나, 칸 안에서 도는 일이 없게 한다.)
+	FPose Cur = Agv.Pose;
+	const FVector2D Wait = Cell.Wait[Slot];
+	// 세 칸 모두 W2와 같은 방향(셀 정면)으로 선다. 옆 칸에서 셀을 비스듬히 보면 W2로 들어오는 차와 닿는다.
+	const FVector2D ToCell = (Cell.Pos - Cell.Wait[1]).GetSafeNormal();
+	const FVector2D Front = Cur.Pos + ToCell.GetRotated(90.0) * FVector2D::DotProduct(Wait - Cur.Pos, ToCell.GetRotated(90.0));
+	AddPath(Cur, { Front }, EYaw::Face, 0.0, Agv.Path);
+	const double SlotYaw = FMath::RadiansToDegrees(FMath::Atan2(ToCell.Y, ToCell.X));
+	AddTurn(Cur, SlotYaw, Agv.Path);
+	AddPath(Cur, { Wait }, EYaw::Hold, SlotYaw, Agv.Path);
+}
+
+void ACELLOFactoryRun::UpdateSlots()
+{
+	// W2가 비면, 코어가 다음에 넣을 차가 W1·W3에 서 있을 때 W2로 당긴다.
+	for (int32 CellIndex = 0; CellIndex < Cells.Num(); ++CellIndex)
+	{
+		FCell& Cell = Cells[CellIndex];
+		if (Cell.Slots[1] != INDEX_NONE)
+		{
+			// W2에 선 차가 다음 차가 아니고, 다음 차가 옆 칸에 있으면 자리를 바꾼다.
+			// W2 차는 통로로 물러났다가 옆 칸(비어 있으면 그 칸, 없으면 다음 차가 있던 칸)으로 들어간다.
+			const int32 Holder = Cell.Slots[1];
+			if (!AgvStates[Holder].Path.IsEmpty() || IsFirstIn(CellIndex, AgvStates[Holder].Car.Id))
+			{
+				continue;
+			}
+			for (int32 Side = 0; Side < 3; Side += 2)
+			{
+				const int32 NextAgv = Cell.Slots[Side];
+				if (NextAgv == INDEX_NONE || !AgvStates[NextAgv].Path.IsEmpty() || !IsFirstIn(CellIndex, AgvStates[NextAgv].Car.Id))
+				{
+					continue;
+				}
+				const int32 To = Cell.Slots[2 - Side] == INDEX_NONE ? 2 - Side : Side;
+				const FVector2D Back = (Cell.Wait[1] - Cell.Pos).GetSafeNormal() * SlotDepth;
+				FAgv& Out = AgvStates[Holder];
+				FPose Cur = Out.Pose;
+				AddPath(Cur, { Cell.Wait[1] + Back, Cell.Wait[To] + Back, Cell.Wait[To] }, EYaw::Hold, 0.0, Out.Path);
+				FAgv& In = AgvStates[NextAgv];
+				Cur = In.Pose;
+				AddPath(Cur, { Cell.Wait[1] }, EYaw::Hold, 0.0, In.Path);
+				Cell.Slots[Side] = INDEX_NONE;
+				Cell.Slots[To] = Holder;
+				Cell.Slots[1] = NextAgv;
+				Out.Slot = To;
+				In.Slot = 1;
+				SetLight(Holder, 0);
+				SetLight(NextAgv, 0);
+				break;
+			}
+			continue;
+		}
+		for (int32 Side = 0; Side < 3; Side += 2)
+		{
+			const int32 AgvIndex = Cell.Slots[Side];
+			if (AgvIndex == INDEX_NONE || !AgvStates[AgvIndex].Path.IsEmpty() || !IsFirstIn(CellIndex, AgvStates[AgvIndex].Car.Id))
+			{
+				continue;
+			}
+			FAgv& Agv = AgvStates[AgvIndex];
+			FPose Cur = Agv.Pose;
+			AddPath(Cur, { Cell.Wait[1] }, EYaw::Hold, 0.0, Agv.Path);
+			Cell.Slots[Side] = INDEX_NONE;
+			Cell.Slots[1] = AgvIndex;
+			Agv.Slot = 1;
+			SetLight(AgvIndex, 0);
+			break;
+		}
+	}
+}
+
+void ACELLOFactoryRun::EnterCell(int32 AgvIndex)
+{
+	FAgv& Agv = AgvStates[AgvIndex];
+	FCell& Cell = Cells[Agv.Cell];
+	Cell.Slots[1] = INDEX_NONE;
+	Cell.Current = AgvIndex;
+	Cell.Phase = ECellPhase::Empty;
+	Cell.Incoming.RemoveAll([&Agv](const FIncoming& Incoming) { return Incoming.VehicleId == Agv.Car.Id; });
+	Agv.Slot = INDEX_NONE;
+	Agv.Job = EJob::Cell;
+	Agv.Deadline = -1.0;
+	FPose Cur = Agv.Pose;
+	AddPath(Cur, { Cell.Pos }, EYaw::Hold, 0.0, Agv.Path);
+	SetLight(AgvIndex, 0);
+	// 들어오는 동안 이 차에 맞는 부품을 선반에 채운다.
+	AActor* Work = CellWorks[Agv.Cell];
+	SetObjectValue(Work, TEXT("AGV"), Agvs[AgvIndex]);
+	SetValue(Work, TEXT("Elapsed"), 0.0);
+	SetValue(Work, TEXT("bReady"), 0.0);
+}
+
+void ACELLOFactoryRun::LeaveCell(int32 AgvIndex)
+{
+	FCell& Cell = Cells[AgvStates[AgvIndex].Cell];
+	Cell.Current = INDEX_NONE;
+	Cell.Phase = ECellPhase::Empty;
+	Call(CellWorks[AgvStates[AgvIndex].Cell], TEXT("ShowCell"), { 0 });
+}
+
+bool ACELLOFactoryRun::StartDrop(int32 AgvIndex, const FString& VehicleId)
+{
+	if (DropOwner != INDEX_NONE || DropHanger != INDEX_NONE)
+	{
+		return false;
+	}
+	for (int32 Index = 0; Index < Hangers.Num(); ++Index)
+	{
+		FHanger& Hanger = Hangers[Index];
+		if (!HangerCars[Index] || !FMath::IsNearlyEqual(Hanger.Dist, RailDropDist, 0.5))
+		{
+			continue;
+		}
+		// 행거의 차가 코어가 투입한 차와 다르면 바꿔 단다(투입 순서가 계획 순서와 다를 때).
+		if (Hanger.Car.Id != VehicleId)
+		{
+			const int32* CarIndex = CarIndexById.Find(VehicleId);
+			if (!CarIndex)
+			{
+				return false;
+			}
+			HangerCars[Index]->Destroy();
+			Hanger.Car = Plan[*CarIndex];
+			HangerCars[Index] = SpawnCar(Hanger.Car, 0, RailTransform(Hanger.Dist));
+		}
+		DropOwner = AgvIndex;
+		DropHanger = Index;
+		DropTime = Now;
+		bDropLanded = false;
+		PreparePosts(AgvIndex, Hanger.Car);
+		return true;
+	}
+	return false;
+}
+
+// ---- AGV: 빈 AGV 줄 ----
+
+ACELLOFactoryRun::FPose ACELLOFactoryRun::QueuePose(double Dist) const
+{
+	// 줄은 입고 지점을 바라본다.
+	for (int32 Index = 1; Index < QueueLine.Num(); ++Index)
+	{
+		const FVector2D Delta = QueueLine[Index] - QueueLine[Index - 1];
+		const double Length = Delta.Size();
+		if (Dist <= Length || Index == QueueLine.Num() - 1)
+		{
+			const FVector2D Dir = Delta / Length;
+			return { QueueLine[Index - 1] + Dir * FMath::Min(Dist, Length), FMath::RadiansToDegrees(FMath::Atan2(-Dir.Y, -Dir.X)) };
+		}
+		Dist -= Length;
+	}
+	return {};
+}
+
+void ACELLOFactoryRun::QueuePath(int32 AgvIndex, double To)
+{
+	FAgv& Agv = AgvStates[AgvIndex];
+	TArray<FVector2D> Line;
+	double Corner = QueueLength;
+	for (int32 Index = QueueLine.Num() - 2; Index >= 1; --Index)
+	{
+		Corner -= FVector2D::Distance(QueueLine[Index], QueueLine[Index + 1]);
+		if (Corner < Agv.QueueDist - 1.0 && Corner > To + 1.0)
+		{
+			Line.Add(QueueLine[Index]);
+		}
+	}
+	const FPose End = QueuePose(To);
+	Line.Add(End.Pos);
+	FPose Cur = Agv.Pose;
+	AddPath(Cur, Line, EYaw::Face, 0.0, Agv.Path);
+	AddTurn(Cur, End.Yaw, Agv.Path);
+	Agv.QueueDist = To;
+}
+
+void ACELLOFactoryRun::UpdateQueue()
+{
+	for (int32 Place = 0; Place < IdleOrder.Num(); ++Place)
+	{
+		const int32 AgvIndex = IdleOrder[Place];
+		FAgv& Agv = AgvStates[AgvIndex];
+		if (Agv.Job == EJob::Queue && Agv.Path.IsEmpty() && Agv.QueueDist > QueueGap * Place + 1.0)
+		{
+			QueuePath(AgvIndex, QueueGap * Place);
+			SetLight(AgvIndex, 0);
+		}
+	}
+}
+
+// ---- AGV: 이동 ----
+
+void ACELLOFactoryRun::AddTurn(FPose& Cur, double Yaw, TArray<FPose>& Out)
+{
+	if (FMath::Abs(FMath::FindDeltaAngleDegrees(Cur.Yaw, Yaw)) > 0.1)
+	{
+		Cur.Yaw = Yaw;
+		Out.Add(Cur);
+	}
+}
+
+void ACELLOFactoryRun::AddPath(FPose& Cur, const TArray<FVector2D>& Line, EYaw Mode, double HoldYaw, TArray<FPose>& Out)
+{
+	// 한 방향으로 이어진 구간은 하나로 합친다.
+	TArray<FVector2D> Corners = { Cur.Pos };
+	for (const FVector2D& Point : Line)
+	{
+		if (FVector2D::Distance(Corners.Last(), Point) < 1.0)
+		{
+			continue;
+		}
+		if (Corners.Num() >= 2)
+		{
+			const FVector2D A = (Corners.Last() - Corners.Last(1)).GetSafeNormal();
+			const FVector2D B = (Point - Corners.Last()).GetSafeNormal();
+			if (FVector2D::DotProduct(A, B) > 0.999)
+			{
+				Corners.Last() = Point;
+				continue;
+			}
+		}
+		Corners.Add(Point);
+	}
+	for (int32 Index = 1; Index < Corners.Num(); ++Index)
+	{
+		const FVector2D Delta = Corners[Index] - Corners[Index - 1];
+		const double Heading = FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X));
+		const double Yaw = Mode == EYaw::Hold ? HoldYaw : Mode == EYaw::Face || Delta.Size() > SidestepMax ? Heading : Cur.Yaw;
+		AddTurn(Cur, Yaw, Out);
+		Cur.Pos = Corners[Index];
+		Out.Add(Cur);
+	}
+}
+
+double ACELLOFactoryRun::PathLength(const FAgv& Agv)
+{
+	double Length = 0.0;
+	FVector2D From = Agv.Pose.Pos;
+	for (const FPose& To : Agv.Path)
+	{
+		Length += FVector2D::Distance(From, To.Pos);
+		From = To.Pos;
+	}
+	return Length;
+}
+
+bool ACELLOFactoryRun::IsBlocked(int32 AgvIndex, const FVector2D& Dir, double Ahead, int32* Blocker) const
+{
+	// 조금 앞으로 간 자리에서 다른 AGV와 몸이 닿으면 멈춘다. 뒤나 옆에 있는 AGV는 보지 않는다.
+	auto Ends = [](const FVector2D& Pos, double Yaw, FVector& A, FVector& B)
+	{
+		const double Rad = FMath::DegreesToRadians(Yaw);
+		const FVector Offset(FMath::Cos(Rad) * HalfCore, FMath::Sin(Rad) * HalfCore, 0.0);
+		A = FVector(Pos, 0.0) - Offset;
+		B = FVector(Pos, 0.0) + Offset;
+	};
+	const FAgv& Me = AgvStates[AgvIndex];
+	FVector C, D;
+	// 서려는 자리 너머는 보지 않는다. 옆 칸에 선 차 때문에 제 칸 바로 앞에서 멈추는 일이 없게 한다.
+	Ends(Me.Pose.Pos + Dir * FMath::Min(Ahead, LookAhead), Me.Pose.Yaw, C, D);
+	for (int32 Other = 0; Other < AgvStates.Num(); ++Other)
+	{
+		const FAgv& Them = AgvStates[Other];
+		const FVector2D Delta = Them.Pose.Pos - Me.Pose.Pos;
+		if (Other == AgvIndex || Other == Me.PassThrough || Delta.SizeSquared() > FMath::Square(Clearance + 2.0 * HalfCore + LookAhead) || FVector2D::DotProduct(Delta, Dir) <= 0.0)
+		{
+			continue;
+		}
+		FVector A, B, P, Q;
+		Ends(Them.Pose.Pos, Them.Pose.Yaw, A, B);
+		FMath::SegmentDistToSegmentSafe(A, B, C, D, P, Q);
+		if (FVector::DistSquared(P, Q) >= FMath::Square(Clearance))
+		{
+			continue;
+		}
+		// 마주 오는 둘은 번호가 작은 쪽이 먼저 간다.
+		if (Them.bMoving && FVector2D::DotProduct(Them.MoveDir, Delta) < 0.0 && AgvIndex < Other)
+		{
+			continue;
+		}
+		// 서로를 앞차로 보고 둘 다 선 경우(같은 갈림 지점으로 다른 쪽에서 다가올 때)에는
+		// 나아가도 상대와 더 가까워지지 않는 쪽이 먼저 간다.
+		if (Them.BlockedBy == AgvIndex && !Them.bMoving)
+		{
+			const double After = FVector::Dist(P, Q);
+			FVector E, F;
+			Ends(Me.Pose.Pos, Me.Pose.Yaw, E, F);
+			FMath::SegmentDistToSegmentSafe(A, B, E, F, P, Q);
+			if (After >= FVector::Dist(P, Q) - 1.0)
+			{
+				continue;
+			}
+			// 둘 다 가까워지는 방향이면 번호가 작은 쪽이 조금씩 나아간다. 이때만 간격 기준을 조금 줄인다
+			// (통로와 셀 출구가 만나는 자리에서 기준보다 몇 cm 모자라 둘 다 영영 서는 일이 있다).
+			Ends(Me.Pose.Pos + Dir * FMath::Min(Ahead, 10.0), Me.Pose.Yaw, E, F);
+			FMath::SegmentDistToSegmentSafe(A, B, E, F, P, Q);
+			if (AgvIndex < Other && FVector::DistSquared(P, Q) >= FMath::Square(Clearance - DeadlockSlack))
+			{
+				continue;
+			}
+		}
+		if (Blocker)
+		{
+			*Blocker = Other;
+		}
+		return true;
+	}
+	return false;
 }
 
 double ACELLOFactoryRun::RemainingToStop(const FAgv& Agv) const
@@ -572,8 +1488,11 @@ double ACELLOFactoryRun::RemainingToStop(const FAgv& Agv) const
 	return Distance;
 }
 
-void ACELLOFactoryRun::MoveAgv(FAgv& Agv, double Dt)
+void ACELLOFactoryRun::MoveAgv(int32 AgvIndex, double Dt)
 {
+	FAgv& Agv = AgvStates[AgvIndex];
+	Agv.bMoving = false;
+	Agv.BlockedBy = INDEX_NONE;
 	while (Dt > 0.0 && !Agv.Path.IsEmpty())
 	{
 		const double Step = FMath::Min(Dt, 0.05);
@@ -592,8 +1511,21 @@ void ACELLOFactoryRun::MoveAgv(FAgv& Agv, double Dt)
 		}
 		Agv.TurnSpeed = 0.0;
 		Agv.Pose.Yaw = To.Yaw;
-		const double Limit = FMath::Min(static_cast<double>(AgvSpeed), FMath::Sqrt(2.0 * AgvAccel * RemainingToStop(Agv)) + 2.0);
+		if (Length < 0.01)
+		{
+			Agv.Path.RemoveAt(0);
+			continue;
+		}
+		const FVector2D Dir = (To.Pos - Agv.Pose.Pos) / Length;
+		if (IsBlocked(AgvIndex, Dir, Agv.Path.Num() == 1 ? Length : LookAhead, &Agv.BlockedBy))
+		{
+			Agv.Speed = 0.0;
+			break;
+		}
+		const double Limit = FMath::Min(Agv.MaxSpeed, FMath::Sqrt(2.0 * AgvAccel * RemainingToStop(Agv)) + 2.0);
 		Agv.Speed = FMath::Min(Agv.Speed + AgvAccel * Step, Limit);
+		Agv.MoveDir = Dir;
+		Agv.bMoving = true;
 		const double Move = Agv.Speed * Step;
 		if (Move >= Length)
 		{
@@ -602,286 +1534,61 @@ void ACELLOFactoryRun::MoveAgv(FAgv& Agv, double Dt)
 		}
 		else
 		{
-			Agv.Pose.Pos += (To.Pos - Agv.Pose.Pos) / Length * Move;
+			Agv.Pose.Pos += Dir * Move;
 		}
 	}
 	if (Agv.Path.IsEmpty())
 	{
 		Agv.Speed = 0.0;
 	}
-}
 
-bool ACELLOFactoryRun::TryGo(int32 AgvIndex, const TArray<FPose>& Leg, EPlace Place, int32 Index, int32 Slot)
-{
-	// 갈 길 전체가 비어 있을 때만 출발한다. 길 위에서 서로 기다리는 교착이 생기지 않는다.
-	FAgv& Agv = AgvStates[AgvIndex];
-	if (!IsFree(AgvIndex, Agv.Path.IsEmpty() ? Agv.Pose : Agv.Path.Last(), Leg))
+	// 서로 막고 오래 서 있으면 번호가 큰 쪽이 온 길로 조금 물러나 길을 터 준다.
+	// 그래도 안 풀리면 번호가 작은 쪽이 상대를 무시하고 지나간다(영영 멈추는 것보다 낫다).
+	if (AgvStates.IsValidIndex(Agv.PassThrough) && FVector2D::Distance(AgvStates[Agv.PassThrough].Pose.Pos, Agv.Pose.Pos) > Clearance + 2.0 * HalfCore + LookAhead)
 	{
-		return false;
+		Agv.PassThrough = INDEX_NONE;
 	}
-	Agv.Path.Append(Leg);
-	Agv.Place = Place;
-	Agv.Index = Index;
-	Agv.Slot = Slot;
-	Agv.WaitingSince = Now;
-	Agv.bWarned = false;
-	SetLight(AgvIndex, 0);
-	return true;
-}
-
-ACELLOFactoryRun::FPose ACELLOFactoryRun::SlotPose(int32 CellIndex, int32 Slot) const
-{
-	return { Cells[CellIndex].Pos + FVector2D(BufferX, (Slot - 1) * SlotPitch), 0.0 };
-}
-
-void ACELLOFactoryRun::AddRoute(const FPose& From, const FPose& Slot, TArray<FPose>& Out) const
-{
-	// 첫 통로는 한 줄, 나머지는 남행(서쪽)·북행(동쪽) 두 줄
-	const double CellX = Slot.Pos.X - BufferX;
-	const double Dy = Slot.Pos.Y - From.Pos.Y;
-	const bool bFirst = CellX + AisleX < InboundAisleX;
-	if (FMath::Abs(Dy) <= 700.0)
+	const bool bMutual = !Agv.bMoving && AgvStates.IsValidIndex(Agv.BlockedBy) && AgvStates[Agv.BlockedBy].BlockedBy == AgvIndex && !Agv.Path.IsEmpty();
+	if (!bMutual)
 	{
-		// 가까우면 돌지 않고 옆걸음으로 맞춘다.
-		const double X = bFirst ? InboundAisleX : CellX + AisleX;
-		if (FMath::Abs(Dy) > 1.0)
+		Agv.MutualSince = -1.0;
+	}
+	else if (Agv.MutualSince < 0.0)
+	{
+		Agv.MutualSince = Now;
+	}
+	else if (Now - Agv.MutualSince > DeadlockGhostAfter && AgvIndex < Agv.BlockedBy)
+	{
+		UE_LOG(LogCELLOFactory, Warning, TEXT("%.0f초: AGV %d와 %d가 서로 막고 풀리지 않아 AGV %d가 그대로 지나갑니다"), Now, AgvIndex + 1, Agv.BlockedBy + 1, AgvIndex + 1);
+		Agv.PassThrough = Agv.BlockedBy;
+		Agv.MutualSince = -1.0;
+	}
+	else if (Now - Agv.MutualSince > DeadlockBackAfter && AgvIndex > Agv.BlockedBy && !Agv.bBackedOff)
+	{
+		const FVector2D Delta = Agv.Path[0].Pos - Agv.Pose.Pos;
+		if (Delta.Size() > 1.0 && FMath::Abs(FMath::FindDeltaAngleDegrees(Agv.Pose.Yaw, Agv.Path[0].Yaw)) < 0.1 && !IsBlocked(AgvIndex, -Delta.GetSafeNormal(), DeadlockBack))
 		{
-			Out.Add({ FVector2D(X, From.Pos.Y), 0.0 });
-			Out.Add({ FVector2D(X, Slot.Pos.Y), 0.0 });
+			Agv.Path.Insert(FPose{ Agv.Pose.Pos - Delta.GetSafeNormal() * DeadlockBack, Agv.Pose.Yaw }, 0);
+			Agv.bBackedOff = true;
+			UE_LOG(LogCELLOFactory, Log, TEXT("%.0f초: AGV %d와 %d가 서로 막아 AGV %d가 물러납니다"), Now, AgvIndex + 1, Agv.BlockedBy + 1, AgvIndex + 1);
 		}
 	}
-	else
+	if (Agv.Path.IsEmpty())
 	{
-		// 통로 가운데에서 돌고, 가는 동안만 차선으로 붙는다. 버퍼에 선 차와 닿지 않게 하려는 것이다.
-		const double TurnX = bFirst ? InboundAisleX : CellX + AisleX;
-		const double LaneX = bFirst ? InboundAisleX : CellX + (Dy > 0.0 ? SouthLaneX : NorthLaneX);
-		const double Yaw = Dy > 0.0 ? 90.0 : -90.0;
-		const double Merge = Dy > 0.0 ? 400.0 : -400.0;
-		Out.Add({ FVector2D(TurnX, From.Pos.Y), 0.0 });
-		Out.Add({ FVector2D(TurnX, From.Pos.Y), Yaw });
-		Out.Add({ FVector2D(LaneX, From.Pos.Y + Merge), Yaw });
-		Out.Add({ FVector2D(LaneX, Slot.Pos.Y - Merge), Yaw });
-		Out.Add({ FVector2D(TurnX, Slot.Pos.Y), Yaw });
-		Out.Add({ FVector2D(TurnX, Slot.Pos.Y), 0.0 });
-	}
-	Out.Add(Slot);
-}
-
-bool ACELLOFactoryRun::TryEnterBuffer(int32 AgvIndex, int32 CellIndex)
-{
-	// 버퍼가 다 비었으면 가운데(1)로, 아니면 좌우 빈 칸으로 간다.
-	FCell& Cell = Cells[CellIndex];
-	TArray<int32> Choices;
-	if (Cell.Slots[0] == INDEX_NONE && Cell.Slots[1] == INDEX_NONE && Cell.Slots[2] == INDEX_NONE)
-	{
-		Choices.Add(1);
-	}
-	else
-	{
-		for (int32 Slot = 0; Slot < 3; Slot += 2)
-		{
-			if (Cell.Slots[Slot] == INDEX_NONE)
-			{
-				Choices.Add(Slot);
-			}
-		}
-	}
-
-	for (const int32 Slot : Choices)
-	{
-		TArray<FPose> Leg;
-		FPose From = AgvStates[AgvIndex].Pose;
-		if (AgvStates[AgvIndex].Place == EPlace::Drop)
-		{
-			From = { FVector2D(DropPos.X, DropExitY), 0.0 };
-			Leg.Add({ From.Pos, -90.0 });
-			Leg.Add(From);
-		}
-		AddRoute(From, SlotPose(CellIndex, Slot), Leg);
-		if (TryGo(AgvIndex, Leg, EPlace::Buffer, CellIndex, Slot))
-		{
-			Cell.Slots[Slot] = AgvIndex;
-			return true;
-		}
-	}
-	return false;
-}
-
-void ACELLOFactoryRun::ThinkAgv(int32 AgvIndex)
-{
-	FAgv& Agv = AgvStates[AgvIndex];
-	// 복귀로와 리프트 앞은 멈추기 전에 다음 구간을 미리 잡아 부드럽게 이어 간다.
-	const bool bPassing = Agv.Place == EPlace::Lane || Agv.Place == EPlace::LiftWait;
-	if (!Agv.Path.IsEmpty() && !(bPassing && Agv.Path.Num() == 1 && RemainingToStop(Agv) < 160.0))
-	{
-		return;
-	}
-
-	TArray<FPose> Leg;
-	switch (Agv.Place)
-	{
-	case EPlace::Lane:
-		if (Agv.Index + 1 < LaneStops)
-		{
-			Leg.Add({ FVector2D(LaneFirstX - LanePitch * (Agv.Index + 1), ReturnY), 180.0 });
-			TryGo(AgvIndex, Leg, EPlace::Lane, Agv.Index + 1);
-			break;
-		}
-		for (int32 Bay = 0; Bay < BayCount; ++Bay)
-		{
-			if (AgvStates.ContainsByPredicate([Bay](const FAgv& Other) { return Other.Place == EPlace::Bay && Other.Index == Bay; }))
-			{
-				continue;
-			}
-			Leg.Reset();
-			Leg.Add({ FVector2D(WestX, ReturnY), 180.0 });
-			Leg.Add({ FVector2D(WestX, ReturnY), -90.0 });
-			Leg.Add({ FVector2D(WestX, BayY[Bay]), -90.0 });
-			Leg.Add({ FVector2D(WestX, BayY[Bay]), 180.0 });
-			Leg.Add({ FVector2D(BayX, BayY[Bay]), 180.0 });
-			if (TryGo(AgvIndex, Leg, EPlace::Bay, Bay))
-			{
-				break;
-			}
-		}
-		break;
-
-	case EPlace::Bay:
-	{
-		// 먼저 들어온 AGV부터 하강 자리로 간다.
-		if (DropOwner != INDEX_NONE || Now - Agv.ArrivedAt < ChargeSeconds
-			|| AgvStates.ContainsByPredicate([&Agv](const FAgv& Other) { return Other.Place == EPlace::Bay && Other.Path.IsEmpty() && Other.ArrivedAt < Agv.ArrivedAt; }))
-		{
-			break;
-		}
-		const double Y = BayY[Agv.Index];
-		Leg.Add({ FVector2D(WestX, Y), 180.0 });
-		Leg.Add({ FVector2D(WestX, Y), -90.0 });
-		Leg.Add({ DropPos, -90.0 });
-		if (TryGo(AgvIndex, Leg, EPlace::Drop, INDEX_NONE))
-		{
-			DropOwner = AgvIndex;
-		}
-		break;
-	}
-
-	case EPlace::Drop:
-		// 행거가 올라간 뒤에 출발한다.
-		if (Agv.bLoaded && DropHanger == INDEX_NONE && TryEnterBuffer(AgvIndex, Agv.Car.Route[0].Cell))
-		{
-			DropOwner = INDEX_NONE;
-		}
-		break;
-
-	case EPlace::Buffer:
-	{
-		const int32 CellIndex = Agv.Index;
-		const int32 Slot = Agv.Slot;
-		FCell& Cell = Cells[CellIndex];
-		if (Slot == 1)
-		{
-			Leg.Add({ Cell.Pos, 0.0 });
-			if (Cell.Current == INDEX_NONE && TryGo(AgvIndex, Leg, EPlace::Cell, CellIndex))
-			{
-				Cell.Slots[1] = INDEX_NONE;
-				Cell.Current = AgvIndex;
-				Cell.Phase = ECellPhase::Empty;
-				// 들어오는 동안 이 차에 맞는 부품을 선반에 채운다.
-				AActor* Work = CellWorks[CellIndex];
-				SetObjectValue(Work, TEXT("AGV"), Agvs[AgvIndex]);
-				SetValue(Work, TEXT("Elapsed"), 0.0);
-				SetValue(Work, TEXT("bReady"), 0.0);
-			}
-			break;
-		}
-		// 가운데가 비면 좌우 중 먼저 온 차가 옮긴다.
-		const int32 Other = Cell.Slots[2 - Slot];
-		const bool bOtherFirst = Other != INDEX_NONE && AgvStates[Other].Path.IsEmpty() && AgvStates[Other].ArrivedAt < Agv.ArrivedAt;
-		Leg.Add(SlotPose(CellIndex, 1));
-		if (Cell.Slots[1] == INDEX_NONE && !bOtherFirst && TryGo(AgvIndex, Leg, EPlace::Buffer, CellIndex, 1))
-		{
-			Cell.Slots[Slot] = INDEX_NONE;
-			Cell.Slots[1] = AgvIndex;
-		}
-		break;
-	}
-
-	case EPlace::Cell:
-	{
-		const int32 CellIndex = Agv.Index;
-		FCell& Cell = Cells[CellIndex];
-		if (Cell.Phase != ECellPhase::Done && Cell.Phase != ECellPhase::Blocked)
-		{
-			break;
-		}
-		bool bLeft = false;
-		if (Agv.Step + 1 < Agv.Car.Route.Num())
-		{
-			bLeft = TryEnterBuffer(AgvIndex, Agv.Car.Route[Agv.Step + 1].Cell);
-			Agv.Step += bLeft ? 1 : 0;
-		}
-		else if (LiftWaitOwner == INDEX_NONE)
-		{
-			Leg.Add({ FVector2D(OutboundAisleX, Cell.Pos.Y), 0.0 });
-			Leg.Add({ FVector2D(OutboundAisleX, Cell.Pos.Y), 90.0 });
-			Leg.Add({ FVector2D(OutboundAisleX, LiftWaitY), 90.0 });
-			bLeft = TryGo(AgvIndex, Leg, EPlace::LiftWait, INDEX_NONE);
-			LiftWaitOwner = bLeft ? AgvIndex : INDEX_NONE;
-		}
-		if (bLeft)
-		{
-			Cell.Current = INDEX_NONE;
-			Cell.Phase = ECellPhase::Empty;
-			Call(CellWorks[CellIndex], TEXT("ShowCell"), { 0 });
-		}
-		break;
-	}
-
-	case EPlace::LiftWait:
-		Leg.Add({ FVector2D(OutboundAisleX, LiftPos.Y), 90.0 });
-		Leg.Add({ FVector2D(OutboundAisleX, LiftPos.Y), 0.0 });
-		Leg.Add({ LiftPos, 0.0 });
-		if (LiftOwner == INDEX_NONE && LiftStep == 0 && TryGo(AgvIndex, Leg, EPlace::Lift, INDEX_NONE))
-		{
-			LiftWaitOwner = INDEX_NONE;
-			LiftOwner = AgvIndex;
-		}
-		break;
-
-	case EPlace::Lift:
-		Leg.Add({ FVector2D(LiftExitX, LiftPos.Y), 0.0 });
-		Leg.Add({ FVector2D(LiftExitX, LiftPos.Y), 90.0 });
-		Leg.Add({ FVector2D(LiftExitX, ReturnY), 90.0 });
-		Leg.Add({ FVector2D(LiftExitX, ReturnY), 180.0 });
-		Leg.Add({ FVector2D(LaneFirstX, ReturnY), 180.0 });
-		if (LiftStep == 3 && TryGo(AgvIndex, Leg, EPlace::Lane, 0))
-		{
-			LiftStep = 4;
-		}
-		break;
-	}
-
-	// 흐름이 막혔는지 알아보기 쉽게, 오래 멈춘 AGV는 한 번 기록한다.
-	if (Agv.Path.IsEmpty() && Agv.bLoaded && Now - Agv.WaitingSince > 400.0 && !Agv.bWarned)
-	{
-		Agv.bWarned = true;
-		UE_LOG(LogCELLOFactory, Warning, TEXT("AGV %d(%s)가 자리 %d, 번호 %d에서 %.0f초째 멈춰 있습니다"),
-			AgvIndex + 1, *Agv.Car.Id, static_cast<int32>(Agv.Place), Agv.Index, Now - Agv.WaitingSince);
+		Agv.bBackedOff = false;
 	}
 }
 
 void ACELLOFactoryRun::OnArrive(int32 AgvIndex)
 {
 	FAgv& Agv = AgvStates[AgvIndex];
-	Agv.ArrivedAt = Now;
-	Agv.WaitingSince = Now;
 	SetLight(AgvIndex, 2);
-	if (Agv.Place == EPlace::Cell)
+	if (Agv.Job == EJob::Cell)
 	{
-		Cells[Agv.Index].Phase = ECellPhase::Settle;
-		Cells[Agv.Index].PhaseStart = Now;
+		Cells[Agv.Cell].Phase = ECellPhase::Settle;
+		Cells[Agv.Cell].PhaseStart = Now;
 	}
-	else if (Agv.Place == EPlace::Lift)
+	else if (Agv.Job == EJob::Lift && LiftOwner == AgvIndex && LiftStep == 0)
 	{
 		LiftStep = 1;
 	}
@@ -900,31 +1607,48 @@ void ACELLOFactoryRun::UpdateCells()
 		}
 		AActor* Work = CellWorks[Index];
 		const FAgv& Agv = AgvStates[Cell.Current];
-		const FPlanStep& Step = Agv.Car.Route[Agv.Step];
 		if (Cell.Phase == ECellPhase::Settle && Now - Cell.PhaseStart >= 1.0)
 		{
 			Cell.Phase = ECellPhase::Setup;
 			Cell.PhaseStart = Now;
-			if (Step.SetupSeconds > 0.0)
+			if (Agv.SetupSeconds > 0.0)
 			{
 				Call(Work, TEXT("ShowCell"), { 4 });
 				SetLight(Cell.Current, 4);
 			}
 		}
-		else if (Cell.Phase == ECellPhase::Setup && Now - Cell.PhaseStart >= Step.SetupSeconds)
+		else if (Cell.Phase == ECellPhase::Setup && Now - Cell.PhaseStart >= Agv.SetupSeconds)
 		{
 			Cell.Phase = ECellPhase::Work;
-			SetValue(Work, TEXT("WorkSeconds"), Step.WorkSeconds);
+			// 팔은 배속보다 덜 빨라진다(ArmRate). 동작 길이를 그만큼 줄여 짜고, 끝나는 시각은 작업 시간과 맞춘다.
+			Cell.WorkStart = Now;
+			Cell.WorkScale = TimeScale;
+			SetValue(Work, TEXT("WorkSeconds"), FMath::Max(Agv.WorkSeconds * ArmRate() / TimeScale, 1.0));
+			SetValue(Work, TEXT("SpeedScale"), ArmRate() / TimeScale);
 			Call(Work, TEXT("StartWork"));
 			SetLight(Cell.Current, 1);
+		}
+		else if (Cell.Phase == ECellPhase::Work && Cell.WorkScale != TimeScale && !GetBoolValue(Work, TEXT("bDone")))
+		{
+			// 작업 중에 배속이 바뀌면 남은 동작을 새 배속에 맞춰 다시 짠다. 진행 비율은 그대로 둔다.
+			Cell.WorkScale = TimeScale;
+			const double OldWork = FMath::Max(GetValue(Work, TEXT("WorkSeconds")), 1.0);
+			const double Progress = FMath::Clamp(GetValue(Work, TEXT("Elapsed")) / OldWork, 0.0, 0.99);
+			const double Left = FMath::Max(Cell.WorkStart + Agv.WorkSeconds - Now, 1.0);
+			const double NewWork = FMath::Max(Left * ArmRate() / TimeScale / (1.0 - Progress), 1.0);
+			SetValue(Work, TEXT("WorkSeconds"), NewWork);
+			SetValue(Work, TEXT("Elapsed"), Progress * NewWork);
+			SetValue(Work, TEXT("SpeedScale"), ArmRate() / TimeScale);
+			Call(Work, TEXT("BuildSegs"));
 		}
 		else if (Cell.Phase == ECellPhase::Work && GetBoolValue(Work, TEXT("bDone")))
 		{
 			Cell.Phase = ECellPhase::Done;
 			Cell.PhaseStart = Now;
+			// 실제로 작업이 끝난 시각을 코어에 알린다(UpdateAgv에서 코어가 받을 때까지 보낸다).
+			AgvStates[Cell.Current].bWorkDue = CoreInput.bExternalCompletion;
 			SetValue(Work, TEXT("bRunning"), 0.0);
 			SetLight(Cell.Current, 2);
-			AgvStates[Cell.Current].WaitingSince = Now;
 		}
 		else if (Cell.Phase == ECellPhase::Done && Now - Cell.PhaseStart >= BlockedAfter)
 		{
@@ -1054,22 +1778,9 @@ bool ACELLOFactoryRun::MovePosts(int32 AgvIndex, double Step)
 void ACELLOFactoryRun::UpdateDrop(double Dt)
 {
 	constexpr double FullDrop = HangerCarZ - CarOnAgvZ;
+	// 하강은 StartDrop이 시작한다.
 	if (DropHanger == INDEX_NONE)
 	{
-		const FAgv* Agv = DropOwner != INDEX_NONE ? &AgvStates[DropOwner] : nullptr;
-		if (Agv && Agv->Place == EPlace::Drop && Agv->Path.IsEmpty() && !Agv->bLoaded)
-		{
-			for (int32 Index = 0; Index < Hangers.Num(); ++Index)
-			{
-				if (HangerCars[Index] && Now >= Hangers[Index].Car.ReleaseAt && FMath::IsNearlyEqual(Hangers[Index].Dist, RailDropDist, 0.5))
-				{
-					DropHanger = Index;
-					DropTime = Now;
-					bDropLanded = false;
-					PreparePosts(DropOwner, Hangers[Index].Car);
-				}
-			}
-		}
 		return;
 	}
 	// 받침 기둥이 자리를 잡은 뒤에 차체를 내린다.
@@ -1161,7 +1872,6 @@ void ACELLOFactoryRun::LoadCar(int32 AgvIndex, const FPlanCar& Car)
 	FAgv& Agv = AgvStates[AgvIndex];
 	AActor* Actor = Agvs[AgvIndex];
 	Agv.Car = Car;
-	Agv.Step = 0;
 	Agv.bLoaded = true;
 	SetValue(Actor, TEXT("VehicleType"), Car.Type);
 	SetValue(Actor, TEXT("bSunroof"), Car.bSunroof);
@@ -1330,22 +2040,39 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 		return;
 	}
 
+	if (!bAnimateSpots && !bSpotsStopped)
+	{
+		// 스팟(강아지 로봇)은 세워만 둔다. 모든 액터의 BeginPlay가 끝난 뒤에 꺼야 다시 켜지지 않는다.
+		bSpotsStopped = true;
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+		{
+			if (It->GetClass()->GetName().StartsWith(TEXT("BP_Spot")))
+			{
+				It->SetActorTickEnabled(false);
+			}
+		}
+	}
+
 	// 배속이 높으면 한 프레임이 0.5초까지 커진다. 0.1초씩 나눠 돌려 움직임이 건너뛰지 않게 한다.
 	for (double Left = bPaused ? 0.0 : DeltaSeconds; Left > 0.0; Left -= 0.1)
 	{
 		const double Dt = FMath::Min(Left, 0.1);
 		Now += Dt;
+		Lag = 0.0;
+		PumpCore();
+		BindReleases();
+		for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+		{
+			UpdateAgv(Index);
+		}
+		UpdateQueue();
+		UpdateSlots();
 		for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
 		{
 			FAgv& Agv = AgvStates[Index];
-			if (Now >= Agv.ThinkAt)
-			{
-				Agv.ThinkAt = Now + 0.2;
-				ThinkAgv(Index);
-			}
 			if (!Agv.Path.IsEmpty())
 			{
-				MoveAgv(Agv, Dt);
+				MoveAgv(Index, Dt);
 				Agvs[Index]->SetActorLocationAndRotation(FVector(Agv.Pose.Pos, Agvs[Index]->GetActorLocation().Z), FRotator(0.0, Agv.Pose.Yaw, 0.0));
 				if (Agv.Path.IsEmpty())
 				{
@@ -1357,10 +2084,11 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 		UpdateHangers(Dt);
 		UpdateLift(Dt);
 		UpdateLeavingCars(Dt);
+		CheckLoop();
 	}
 	if (Reporter)
 	{
-		Reporter->Tick(RealSeconds, Now, bPaused, TimeScale, Completed >= Plan.Num());
+		Reporter->Tick(RealSeconds, Core ? Core->GetTime() : 0.0, bPaused, TimeScale, Core && Core->IsSettled() && Completed >= Plan.Num());
 	}
 	ShowStatus();
 }
@@ -1375,6 +2103,11 @@ void ACELLOFactoryRun::SetPaused(bool bNewPaused)
 {
 	bPaused = bNewPaused;
 	ApplyTimeScale();
+}
+
+double ACELLOFactoryRun::ArmRate() const
+{
+	return 1.0 + (TimeScale - 1.0) * FMath::Clamp(ArmSpeedRatio, 0.f, 1.f);
 }
 
 void ACELLOFactoryRun::ApplyTimeScale()
@@ -1515,6 +2248,10 @@ void ACELLOFactoryRun::ShowStatus() const
 	Show(1, FColor::White, FString::Printf(TEXT("셀: 작업 %d(초록)   셋업 %d(노랑)   막힘 %d(빨강)   대기 %d"),
 		Count(ECellPhase::Work), Count(ECellPhase::Setup), Count(ECellPhase::Blocked),
 		Count(ECellPhase::Empty) + Count(ECellPhase::Settle) + Count(ECellPhase::Done)));
+	if (Lag > 30.0)
+	{
+		Show(4, FColor::Orange, FString::Printf(TEXT("화면이 코어보다 %.0f초 늦습니다(하강·리프트 연출, 앞 AGV 기다림)"), Lag));
+	}
 	Show(2, FColor::Silver, TEXT("1~6 배속(1·2·5·10·30·60)   P 일시정지   7 전체  8 입고  9 셀  0 출고  C 자유 시점"));
 
 	if (Reporter)

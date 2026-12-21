@@ -1,18 +1,21 @@
-// 공장 화면 재생기. 생산계획(투입 순서·셀 배정)은 FCELLOSimCore가 정하고,
-// 이 액터는 레벨의 AGV·셀·차를 그 계획대로 움직인다.
+// 공장 화면 재생기. FCELLOSimCore를 화면 시계에 맞춰 함께 돌리고, 코어가 낸 사건(투입·출발·셀 진입·작업 끝·복귀)을
+// AGV마다 순서대로 받아 레벨의 AGV·셀·차를 움직인다. 길은 코어가 사건에 담아 준 경로를 따른다.
+// 코어에 없는 화면 규칙: 셀 앞 대기 칸(W1~W3), 빈 AGV 줄, 입고 하강·출고 리프트 연출, 앞 AGV와 닿지 않게 멈추기.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "InputCoreTypes.h"
+#include "../Sim/CELLOSimTypes.h"
 #include "CELLOFactoryRun.generated.h"
 
 class ACameraActor;
 class FCELLOMesClient;
 class FCELLORunReporter;
+class FCELLOSimCore;
+class FCELLOSimRoutes;
 class UStaticMesh;
 class UStaticMeshComponent;
-struct FCELLOSimInput;
 
 /** 카메라 시점. 이름은 웹 명령 camera.preset의 name으로 쓴다. */
 USTRUCT()
@@ -61,7 +64,15 @@ public:
 
 	/** 프로젝트 폴더 기준 경로. workorder.json과 layout.json이 있어야 한다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")
-	FString PlanDirectory = TEXT("TestData/factory_run");
+	FString PlanDirectory = TEXT("TestData/doc_hong60");
+
+	/** 이 레벨의 길 표(points.csv, edges.csv). 계획에 다른 맵이 있어도 이것으로 바꿔 코어를 돌린다. */
+	UPROPERTY(EditAnywhere, Category = "Factory")
+	FString MapDirectory = TEXT("TestData/map_hong_factoryrun");
+
+	/** 길 표 좌표 + 이 값 = 레벨 좌표(cm) */
+	UPROPERTY(EditAnywhere, Category = "Factory")
+	FVector2D MapOffset = FVector2D(975.0, 4150.0);
 
 	/** BP_CellWork 액터. TRIM 3, MRG 2, FLEX 3, FINAL 2, INSP 2 순서이고 같은 종류는 셀 id 순이다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")
@@ -78,9 +89,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	bool bLoopPlan = true;
 
-	/** cm/s */
+	/** cm/s. 계획에 AGV 속도(agvSpeedCmPerSec)가 있으면 그 값으로 바뀐다. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
-	float AgvSpeed = 100.f;
+	float AgvSpeed = 40.f;
 
 	/** cm/s² */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
@@ -90,12 +101,21 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float AgvTurnSpeed = 45.f;
 
+	/** 스팟(강아지 로봇)을 움직일지. 끄면 제자리에 서 있기만 한다. */
+	UPROPERTY(EditAnywhere, Category = "Factory")
+	bool bAnimateSpots = false;
+
 	/** 시작 배속(1~60). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float TimeScale = 1.f;
 
-	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
-	float ChargeSeconds = 15.f;
+	/** 화면에서 실제로 끝난 시각(셀 도착, 빈 AGV 복귀)을 코어에 알린다. 켜면 화면 지연이 뒤 결정과 실적에 들어간다. 끄면 코어가 앞서 계산하고 화면이 따라잡는다. */
+	UPROPERTY(EditAnywhere, Category = "Factory")
+	bool bConfirmToCore = true;
+
+	/** 배속을 올릴 때 팔 동작이 따라 빨라지는 비율. 팔 배속 = 1 + (배속 - 1) × 이 값. 1이면 배속 그대로, 0.33이면 60배속에서 약 20배. */
+	UPROPERTY(EditAnywhere, Category = "Factory|Speed", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float ArmSpeedRatio = 0.33f;
 
 	/** 키 7·8·9·0 순서. C는 자유 시점. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Camera")
@@ -126,7 +146,11 @@ private:
 		double Yaw = 0.0;
 	};
 
-	enum class EPlace : uint8 { Lane, Bay, Drop, Buffer, Cell, LiftWait, Lift };
+	/** Queue: 빈 AGV 줄, Load: 입고 하강, Drive: 셀 앞 갈림 지점까지, Slot: 대기 칸, Cell: 셀 안, LiftGate: 리프트 앞, Lift, Exit: 리프트에서 줄 끝까지 */
+	enum class EJob : uint8 { Queue, Load, Drive, Slot, Cell, LiftGate, Lift, Exit };
+
+	/** Auto: 긴 직선은 그 방향을 보고 짧으면 옆걸음, Face: 늘 가는 방향, Hold: 정한 방향 그대로 */
+	enum class EYaw : uint8 { Auto, Face, Hold };
 
 	struct FPlanStep
 	{
@@ -141,41 +165,74 @@ private:
 		int32 Type = 0;
 		bool bSunroof = false;
 		bool bADAS = false;
+		/** 작업 시간을 찾는 표. 셀 순서와 배정은 실행 중인 코어가 정한다. */
 		TArray<FPlanStep> Route;
-		/** 이 시각 전에는 투입하지 않는다(서버 계획). */
-		double ReleaseAt = 0.0;
 	};
 
 	struct FAgv
 	{
-		/** 지금 있거나 가고 있는 자리 */
-		EPlace Place = EPlace::Lane;
-		int32 Index = INDEX_NONE;
-		int32 Slot = INDEX_NONE;
+		EJob Job = EJob::Queue;
 		FPose Pose;
 		TArray<FPose> Path;
 		double Speed = 0.0;
 		double TurnSpeed = 0.0;
-		double ThinkAt = 0.0;
-		double ArrivedAt = 0.0;
-		double WaitingSince = 0.0;
+		double MaxSpeed = 0.0;
+		FVector2D MoveDir = FVector2D::ZeroVector;
+		bool bMoving = false;
+		/** 이 이동을 마쳐야 하는 화면 시각(코어 도착 시각). 늦으면 빨리 간다. 0보다 작으면 없음. */
+		double Deadline = -1.0;
+		/** 맡은 코어 AGV 이름. 비어 있으면 빈 AGV */
+		FString Core;
+		int32 Cell = INDEX_NONE;
+		/** 0~2 = W1~W3 */
+		int32 Slot = INDEX_NONE;
+		/** Drive가 끝나는 길 표 지점. 여기서 대기 칸을 고른다. */
+		FString Decision;
+		/** 빈 AGV 줄에서 입고 지점까지 거리 */
+		double QueueDist = 0.0;
 		bool bWarned = false;
+		/** 이번 이동의 도착을 코어에 알렸다 / 복귀 줄에 섰는데 아직 코어에 알리지 못했다 */
+		bool bArrivalSent = false;
+		bool bArrivalDue = false;
+		bool bWorkDue = false;
+		int32 BlockedBy = INDEX_NONE;
+		int32 PassThrough = INDEX_NONE;
+		double MutualSince = -1.0;
+		bool bBackedOff = false;
+		bool bReturnDue = false;
+		/** 마지막으로 움직이고 있던 시각 */
+		double StoppedAt = 0.0;
 		bool bLoaded = false;
 		FPlanCar Car;
-		int32 Step = 0;
+		double SetupSeconds = 0.0;
+		double WorkSeconds = 1.0;
 		int32 Light = INDEX_NONE;
 	};
 
 	/** Done은 작업을 마치고 막 떠나려는 때, Blocked는 다음 자리나 통로가 차서 못 떠나는 때다. */
 	enum class ECellPhase : uint8 { Empty, Settle, Setup, Work, Done, Blocked };
 
+	/** 코어가 이 셀로 보낸 차. 코어는 도착 시각이 이른 차, 같으면 투입 순서가 빠른 차부터 셀에 넣는다. */
+	struct FIncoming
+	{
+		FString VehicleId;
+		double ArriveAt = 0.0;
+		int32 Order = 0;
+	};
+
 	struct FCell
 	{
+		FString Id;
 		FVector2D Pos = FVector2D::ZeroVector;
+		FVector2D Wait[3];
 		int32 Slots[3] = { INDEX_NONE, INDEX_NONE, INDEX_NONE };
 		int32 Current = INDEX_NONE;
 		ECellPhase Phase = ECellPhase::Empty;
 		double PhaseStart = 0.0;
+		/** 팔 작업을 시작한 시각과, 지금 동작을 짤 때 쓴 배속 */
+		double WorkStart = 0.0;
+		float WorkScale = 0.f;
+		TArray<FIncoming> Incoming;
 	};
 
 	struct FHanger
@@ -200,21 +257,40 @@ private:
 	void OnLoadFailed(const FString& Reason);
 	bool LoadPracticePlan();
 	bool BuildPlan(FCELLOSimInput& Input, bool bFromServer, FString& OutError);
+	bool LoadLevelMap(FCELLOSimInput& Input, FString& OutError);
 	void StartFactory();
 	void SetupHangers();
 	void PlaceAgvs();
 
-	void MoveAgv(FAgv& Agv, double Dt);
-	void ThinkAgv(int32 AgvIndex);
-	void OnArrive(int32 AgvIndex);
-	bool TryGo(int32 AgvIndex, const TArray<FPose>& Leg, EPlace Place, int32 Index, int32 Slot = INDEX_NONE);
-	bool IsFree(int32 AgvIndex, const FPose& Start, const TArray<FPose>& Leg) const;
-	double RemainingToStop(const FAgv& Agv) const;
-	static void Sample(const FPose& Start, const TArray<FPose>& Path, TArray<FPose>& Out);
+	// 코어
+	void RestartCore();
+	void PumpCore();
+	void BindReleases();
+	void CheckLoop();
+	double TravelSeconds(double Distance) const;
 
-	bool TryEnterBuffer(int32 AgvIndex, int32 CellIndex);
-	FPose SlotPose(int32 CellIndex, int32 Slot) const;
-	void AddRoute(const FPose& From, const FPose& Slot, TArray<FPose>& Out) const;
+	// AGV
+	void UpdateAgv(int32 AgvIndex);
+	bool HandleEvent(int32 AgvIndex, const FCELLOSimEvent& Event);
+	void ChooseSlot(int32 AgvIndex);
+	void EnterCell(int32 AgvIndex);
+	void LeaveCell(int32 AgvIndex);
+	bool StartDrop(int32 AgvIndex, const FString& VehicleId);
+	void UpdateQueue();
+	void UpdateSlots();
+	void OnArrive(int32 AgvIndex);
+	void MoveAgv(int32 AgvIndex, double Dt);
+	bool IsBlocked(int32 AgvIndex, const FVector2D& Dir, double Ahead, int32* Blocker = nullptr) const;
+	double RemainingToStop(const FAgv& Agv) const;
+	static double PathLength(const FAgv& Agv);
+	static void AddPath(FPose& Cur, const TArray<FVector2D>& Points, EYaw Mode, double HoldYaw, TArray<FPose>& Out);
+	static void AddTurn(FPose& Cur, double Yaw, TArray<FPose>& Out);
+	void RoutePoints(const TArray<FString>& Nodes, int32 First, int32 Last, TArray<FVector2D>& Out) const;
+	FPose QueuePose(double Dist) const;
+	void QueuePath(int32 AgvIndex, double To);
+	int32 FindAgvWithCar(const FString& VehicleId) const;
+	bool IsFirstIn(int32 CellIndex, const FString& VehicleId) const;
+	double WorkSecondsFor(const FPlanCar& Car, int32 CellIndex) const;
 
 	void UpdateCells();
 	void UpdateHangers(double Dt);
@@ -224,6 +300,8 @@ private:
 	void UpdateKeys();
 	void UpdateCamera(double RealSeconds);
 	void ApplyTimeScale();
+	double ArmRate() const;
+	bool bSpotsStopped = false;
 	void ShowStatus() const;
 
 	void StartHangerCar(int32 HangerIndex);
@@ -250,8 +328,39 @@ private:
 	int32 CameraIndex = INDEX_NONE;
 
 	TArray<FPlanCar> Plan;
+	TMap<FString, int32> CarIndexById;
+	TMap<FString, int32> CellIndexById;
 	TArray<FCell> Cells;
 	TArray<FAgv> AgvStates;
+	/** 빈 AGV 줄. 0번이 입고 지점에 선다. */
+	TArray<int32> IdleOrder;
+
+	// 코어와 길 표
+	FCELLOSimInput CoreInput;
+	TSharedPtr<FCELLOSimCore> Core;
+	TSharedPtr<FCELLOSimRoutes> Routes;
+	/** 코어 시각 + CoreOffset = 화면 시각. 연습용 계획을 되풀이할 때 커진다. */
+	double CoreOffset = 0.0;
+	int32 NextEvent = 0;
+	/** 코어 AGV 이름별로 아직 화면에서 처리하지 못한 사건 */
+	TMap<FString, TArray<FCELLOSimEvent>> CoreQueues;
+	TMap<FString, int32> CoreToScreen;
+	/** 투입 사건이 난 순서. 이 순서대로 줄 앞의 빈 AGV에 맡긴다. */
+	TArray<FString> PendingRelease;
+	/** 레벨 좌표 */
+	TMap<FString, FVector2D> Points;
+	/** 대기 칸으로 들어가는 길이 있는 지점 → 그 셀 id */
+	TMap<FString, FString> NodeCell;
+	FString InboundId;
+	FString OutboundId;
+	TArray<FVector2D> QueueLine;
+	double QueueLength = 0.0;
+	/** 화면이 코어보다 늦은 시간(초). 화면 글자로 보여 준다. */
+	double Lag = 0.0;
+	/** 코어가 화면 완료를 기다리기 시작한 시각, 그 일을 로그에 남겼는지 */
+	double HoldSince = 0.0;
+	bool bHoldLogged = false;
+	double HoldLogAt = 300.0;
 	TArray<FHanger> Hangers;
 	TArray<FLeavingCar> LeavingCars;
 	TArray<FVector> Rail;

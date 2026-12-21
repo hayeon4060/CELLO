@@ -8,11 +8,9 @@ namespace
 	constexpr double MaxRetryDelay = 2.0;     // 서버는 보고가 10초 끊기면 실행을 중단으로 본다
 }
 
-FCELLORunReporter::FCELLORunReporter(const FString& BaseUrl, const FString& InRunId, TArray<FCELLOSimEvent> InEvents, double InEndTime)
+FCELLORunReporter::FCELLORunReporter(const FString& BaseUrl, const FString& InRunId)
 	: Client(BaseUrl)
 	, RunId(InRunId)
-	, Events(MoveTemp(InEvents))
-	, EndTime(InEndTime)
 {
 }
 
@@ -34,12 +32,13 @@ void FCELLORunReporter::Tick(double RealSeconds, double SimTime, bool bPaused, f
 	}
 	if (State == EState::Reporting && BatchSize == INDEX_NONE)
 	{
-		const double Until = bFinished ? EndTime : FMath::Min(SimTime, EndTime);
-		int32 Ready = 0;
-		while (Ready <= MaxBatch && Events.IsValidIndex(NextEvent + Ready) && Events[NextEvent + Ready].Time <= Until)
+		// 줄에 있는 사건은 모두 확정된 것이라 바로 보낸다.
+		if (bFinished)
 		{
-			++Ready;
+			EndTime = FMath::Max(SimTime, Events.IsEmpty() ? 0.0 : Events.Last().Time);
 		}
+		const double Until = FMath::Max(SimTime, Events.IsEmpty() ? 0.0 : Events.Last().Time);
+		const int32 Ready = Events.Num() - NextEvent;
 		if (bFinished && NextEvent == Events.Num())
 		{
 			State = EState::Completing;

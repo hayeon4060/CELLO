@@ -1,5 +1,5 @@
 // 실행 하나의 시작·실적·완료를 MES에 순서대로 보낸다 (docs/05 §7, docs/06 §5).
-// 사건과 시각은 계산기(FCELLOSimCore) 값이고, 화면 시계는 "언제 보낼지"만 정한다.
+// 보내는 것은 실행 중에 코어(FCELLOSimCore)가 확정한 사건이다. 화면이 완료를 알려 준 뒤의 시각이라 화면 지연이 들어 있다.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -10,11 +10,15 @@ class FCELLORunReporter : public TSharedFromThis<FCELLORunReporter>
 public:
 	enum class EState : uint8 { Starting, Reporting, Completing, Done, Rejected };
 
-	FCELLORunReporter(const FString& BaseUrl, const FString& InRunId, TArray<FCELLOSimEvent> InEvents, double InEndTime);
+	FCELLORunReporter(const FString& BaseUrl, const FString& InRunId);
+
+	/** 코어가 방금 확정한 사건을 보낼 줄에 넣는다. 시각 순서대로 넣어야 한다. */
+	void Add(const FCELLOSimEvent& Event) { Events.Add(Event); }
 
 	/**
 	 * 매 프레임 부른다. 요청은 한 번에 하나만 보내고, 실패하면 같은 내용을 다시 보낸다.
-	 * @param bFinished 화면의 차가 모두 나갔다. 남은 사건을 보내고 완료를 알린다.
+	 * @param SimTime 코어 시각(초). 묶음의 기준 시각이고, 끝났을 때는 실행의 끝 시각이 된다.
+	 * @param bFinished 코어와 화면이 모두 끝났다. 남은 사건을 보내고 완료를 알린다. 이 뒤로는 Add를 부르지 않는다.
 	 */
 	void Tick(double RealSeconds, double SimTime, bool bPaused, float Speed, bool bFinished);
 
