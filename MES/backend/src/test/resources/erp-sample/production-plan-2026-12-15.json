@@ -1,0 +1,28 @@
+{
+  "planDate": "2026-12-15",
+  "lines": [
+    {
+      "lineId": "SO-24121501",
+      "model": "A",
+      "options": ["ADAS"],
+      "qty": 3,
+      "dueDate": "2026-12-15",
+      "dueAt": null
+    },
+    {
+      "lineId": "SO-24121502",
+      "model": "C",
+      "options": [],
+      "qty": 2,
+      "dueDate": "2026-12-16",
+      "dueAt": "2026-12-16T18:00:00+09:00"
+    },
+    {
+      "lineId": "SO-24121503",
+      "model": "X09",
+      "options": [],
+      "qty": 1,
+      "dueDate": "2026-12-15"
+    }
+  ]
+}
