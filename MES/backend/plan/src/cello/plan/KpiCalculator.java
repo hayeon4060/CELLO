@@ -16,6 +16,7 @@ final class KpiCalculator {
         k.finished = finished;
         k.computeMillis = computeMillis;
         Map<String, Double> busy = new HashMap<>();
+        Map<String, Double> workBusy = new HashMap<>();
         Map<String, Double> cellInAt = new HashMap<>();
         double slackSum = 0;
         int withDue = 0;
@@ -32,7 +33,10 @@ final class KpiCalculator {
                     break;
                 case "vehicle.cellOut": {
                     Double t0 = cellInAt.remove(e.vehicleId + "@" + e.cellId);
-                    if (t0 != null) busy.merge(e.cellId, e.t - t0, Double::sum);
+                    if (t0 != null) {
+                        busy.merge(e.cellId, e.t - t0, Double::sum);
+                        workBusy.merge(e.cellId, e.t - t0, Double::sum);
+                    }
                     break;
                 }
                 case "vehicle.completed":
@@ -68,6 +72,19 @@ final class KpiCalculator {
             double[] mm = byType.computeIfAbsent(c.type, t -> new double[] {Double.MAX_VALUE, -Double.MAX_VALUE});
             mm[0] = Math.min(mm[0], u);
             mm[1] = Math.max(mm[1], u);
+        }
+        Map<String, Double> typeWork = new HashMap<>();
+        Map<String, Integer> typeCells = new HashMap<>();
+        for (Scenario.CellDef c : sc.cells) {
+            typeWork.merge(c.type, workBusy.getOrDefault(c.id, 0.0), Double::sum);
+            typeCells.merge(c.type, 1, Integer::sum);
+        }
+        for (Map.Entry<String, Double> e : typeWork.entrySet()) {
+            double perCell = e.getValue() / typeCells.get(e.getKey());
+            if (perCell > k.bottleneckWorkPerCellSec) {
+                k.bottleneckWorkPerCellSec = perCell;
+                k.bottleneckType = e.getKey();
+            }
         }
         double mean = sum / Math.max(1, sc.cells.size());
         double var = 0;

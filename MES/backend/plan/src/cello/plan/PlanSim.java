@@ -74,6 +74,7 @@ final class PlanSim {
             cells.add(c);
         }
         for (int k = 0; k < sc.agvCount; k++) agvs.add(new Agv());
+        if (strategy != null) findBottleneck();
     }
 
     boolean runToEnd(double maxTime) {
@@ -185,9 +186,13 @@ final class PlanSim {
             Cell cell = cells.get(c);
             if (cell.current >= 0) continue;
             int next = -1;
-            for (int k = 0; k < vehicles.size(); k++) {
-                Vehicle v = vehicles.get(k);
-                if (v.state == State.QUEUED && v.cell == c && (next < 0 || v.time < vehicles.get(next).time)) next = k;
+            if (strategy != null) {
+                next = pickQueuedByStrategy(c);
+            } else {
+                for (int k = 0; k < vehicles.size(); k++) {
+                    Vehicle v = vehicles.get(k);
+                    if (v.state == State.QUEUED && v.cell == c && (next < 0 || v.time < vehicles.get(next).time)) next = k;
+                }
             }
             if (next < 0) continue;
             Vehicle v = vehicles.get(next);
@@ -325,6 +330,50 @@ final class PlanSim {
 
     // ---- 전략 기반 의사결정 (strategy != null일 때만 쓴다) ----
 
+    private String bottleneck = "";
+
+    /** 공정 종류별 (총 표준 작업시간 ÷ 셀 수)가 가장 큰 종류. 셋업과 이동은 넣지 않은 단순 추정이다. */
+    private void findBottleneck() {
+        java.util.Map<String, Double> load = new java.util.HashMap<>();
+        java.util.Map<String, Integer> count = new java.util.HashMap<>();
+        for (Cell c : cells) count.merge(c.def.type, 1, Integer::sum);
+        for (Vehicle v : vehicles) {
+            for (String t : sc.processFlow.get(v.order.model)) load.merge(t, workTime(v, t), Double::sum);
+        }
+        double best = -1;
+        for (java.util.Map.Entry<String, Double> e : load.entrySet()) {
+            double u = e.getValue() / Math.max(1, count.getOrDefault(e.getKey(), 1));
+            if (u > best) { best = u; bottleneck = e.getKey(); }
+        }
+    }
+
+    private final View view = new View() {
+        @Override public double now() { return now; }
+        @Override public String bottleneckType() { return bottleneck; }
+        @Override public int inFlowAt(String type) {
+            int n = 0;
+            for (Cell c : cells) if (c.def.type.equals(type)) n += c.reserved.size();
+            return n;
+        }
+        @Override public int capacityAt(String type) {
+            int n = 0;
+            for (Cell c : cells) if (c.def.type.equals(type)) n += 1 + sc.bufferSize.getOrDefault(type, 0);
+            return n;
+        }
+        @Override public double slackNow(int k) { return slackOf(k); }
+        @Override public String modelOf(int k) { return vehicles.get(k).order.model; }
+    };
+
+    /** 납기 − (지금 + 현재 공정부터 남은 표준 작업시간 합). 납기가 없으면 NO_DUE. */
+    private double slackOf(int k) {
+        Vehicle v = vehicles.get(k);
+        if (v.order.dueSec < 0) return Candidate.NO_DUE;
+        List<String> flow = sc.processFlow.get(v.order.model);
+        double rest = 0;
+        for (int p = v.process; p < flow.size(); p++) rest += workTime(v, flow.get(p));
+        return v.order.dueSec - (now + rest);
+    }
+
     private int activeCount() {
         int n = 0;
         for (Vehicle v : vehicles) if (v.state != State.PENDING && v.state != State.DONE) n++;
@@ -332,8 +381,9 @@ final class PlanSim {
     }
 
     /**
-     * 투입 결정. 확정된 순서·시각을 쓰지 않고, 지금 상태에서 투입 가능한 (차량, 첫 공정 셀) 쌍 중
-     * 전략이 가장 좋다고 보는 쌍을 고른다. AGV가 비고 그 셀에 자리가 있을 때만 투입한다.
+     * 투입 결정. 확정된 순서·시각을 쓰지 않고 지금 상태에서 정한다.
+     * 1) 투입 시점 게이트 → 2) 후보 차량 범위 → 3) 차량마다 최선 셀 → 4) 차량 비교 순으로 1대를 고른다.
+     * AGV가 비고 그 셀에 자리가 있을 때만 투입한다.
      */
     private void releaseByStrategy() {
         while (true) {
@@ -342,6 +392,7 @@ final class PlanSim {
             if (pending.isEmpty()) return;
             int maxWip = (int) strategy.spec.param("maxWip", 0);
             if (maxWip > 0 && activeCount() >= maxWip) return;
+            if (!strategy.mayRelease(view)) return;
 
             if (freeAgv() < 0) {
                 Vehicle head = vehicles.get(pending.get(0));
@@ -351,15 +402,22 @@ final class PlanSim {
                 }
                 return;
             }
-            List<Integer> pool = strategy.strictOrder() ? pending.subList(0, 1) : pending;
+            List<Integer> pool = strategy.strictOrder() ? pending.subList(0, 1) : new ArrayList<>(strategy.releasePool(pending, view));
+            // 필수 주문 차량은 전략의 후보 범위(캠페인·창)와 상관없이 항상 후보에 넣는다.
+            for (int k : pending) {
+                String oid = vehicles.get(k).order.orderId;
+                if (!oid.isEmpty() && strategy.spec.requiredOrderIds.contains(oid) && !pool.contains(k)) pool.add(k);
+            }
             Candidate best = null;
             for (int k : pool) {
                 String type = sc.processFlow.get(vehicles.get(k).order.model).get(0);
+                Candidate bc = null;
                 for (int c = 0; c < cells.size(); c++) {
                     if (!cells.get(c).def.type.equals(type) || !hasRoom(c)) continue;
                     Candidate x = candidate(k, c);
-                    if (best == null || strategy.compare(x, best) < 0) best = x;
+                    if (bc == null || strategy.compareCells(x, bc) < 0) bc = x;
                 }
+                if (bc != null && (best == null || strategy.compareVehicles(bc, best) < 0)) best = bc;
             }
             if (best == null) return;
 
@@ -371,11 +429,12 @@ final class PlanSim {
             add("vehicle.released", v, -1, agv);
             add("vehicle.cellSelected", v, best.cell, agv).rule = strategy.id();
             v.target = best.cell;
+            strategy.onRelease(v.order.model);
             beginMove(best.vehicle, best.cell);
         }
     }
 
-    /** 다음 공정 셀 선택: 같은 차량의 후보 셀 중 전략 점수가 가장 좋은 셀. */
+    /** 다음 공정 셀 선택: 같은 차량의 후보 셀 중 전략이 가장 좋다고 보는 셀. */
     private int selectCellByStrategy(Vehicle v, String[] outRule) {
         String type = sc.processFlow.get(v.order.model).get(v.process);
         int vi = vehicles.indexOf(v);
@@ -389,6 +448,26 @@ final class PlanSim {
         cells.get(best.cell).assignedWork += best.work;
         outRule[0] = strategy.id();
         return best.cell;
+    }
+
+    /** 셀 수락: 셀 c가 비었을 때 대기열에서 시작할 차량. 대기열이 비면 -1. */
+    private int pickQueuedByStrategy(int c) {
+        List<Queued> queue = new ArrayList<>();
+        for (int k = 0; k < vehicles.size(); k++) {
+            Vehicle v = vehicles.get(k);
+            if (v.state != State.QUEUED || v.cell != c) continue;
+            Queued q = new Queued();
+            q.vehicle = k;
+            q.arrivedAt = v.time;
+            q.seq = k;
+            q.model = v.order.model;
+            q.work = workTime(v, cells.get(c).def.type);
+            q.slack = slackOf(k);
+            queue.add(q);
+        }
+        if (queue.isEmpty()) return -1;
+        int i = strategy.pickQueued(cells.get(c).lastModel, queue);
+        return queue.get(i).vehicle;
     }
 
     /** 지금 상태에서 차량 k를 셀 c에 보낸다고 가정한 예상값. docs/09 §3 산출식. */
@@ -410,12 +489,15 @@ final class PlanSim {
         x.start = Math.max(x.arrival, now + x.waitBefore);
         x.f = x.start + x.setup + x.work;
         for (int p = v.process + 1; p < flow.size(); p++) x.remaining += workTime(v, flow.get(p));
+        x.totalWork = x.work + x.remaining;
         if (v.order.dueSec >= 0) {
-            x.vehicleSlack = v.order.dueSec - (now + x.work + x.remaining);
+            x.vehicleSlack = v.order.dueSec - (now + x.totalWork);
             x.pairSlack = v.order.dueSec - (x.f + x.remaining);
+            x.criticalRatio = (v.order.dueSec - now) / Math.max(1.0, x.totalWork);
         } else {
             x.vehicleSlack = Candidate.NO_DUE;
             x.pairSlack = Candidate.NO_DUE;
+            x.criticalRatio = Candidate.NO_DUE;
         }
         if (v.process + 1 < flow.size()) {
             String next = flow.get(v.process + 1);

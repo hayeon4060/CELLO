@@ -49,6 +49,19 @@ public final class StrategyRunner {
         return new Result(spec, kpi, Validator.check(sc, sim.events), EventsJson.write(sc.runId, sim.events));
     }
 
+    /** 사건 JSON을 만들지 않고 KPI만 구한다(파라미터 탐색용). 위반이 있으면 예외로 알린다. */
+    public static Kpi runKpi(Path scenarioDir, Options opt, StrategySpec spec) throws IOException {
+        Scenario sc = Scenario.load(scenarioDir);
+        if (opt != null) sc.override(opt.agvCount, opt.bufferSize, opt.mapDir, opt.agvSpeedCmPerSec);
+        long t0 = System.nanoTime();
+        PlanSim sim = new PlanSim(sc, spec);
+        boolean ok = sim.runToEnd(opt == null ? 7.0 * 24 * 3600 : opt.maxSimSec);
+        double ms = (System.nanoTime() - t0) / 1e6;
+        List<String> violations = Validator.check(sc, sim.events);
+        if (!violations.isEmpty()) throw new IllegalStateException(spec.toJson() + " " + scenarioDir.getFileName() + ": " + violations.get(0));
+        return KpiCalculator.compute(sc, sim.events, ok, ms);
+    }
+
     /** FIFO 기준안을 맨 앞에 두고 요청한 전략을 같은 조건으로 차례로 실행한다. */
     public static List<Result> compare(Path scenarioDir, Options opt, List<StrategySpec> specs) throws IOException {
         List<Result> out = new ArrayList<>();

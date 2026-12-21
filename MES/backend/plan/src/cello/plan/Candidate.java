@@ -27,6 +27,10 @@ final class Candidate {
     /** 납기 여유(쌍 기준): 납기 − (f + 남은 표준시간 합). 납기가 없으면 NO_DUE. */
     double pairSlack;
     double distance;
+    /** 이 공정 + 남은 공정의 표준 작업시간 합. */
+    double totalWork;
+    /** 임계비율 = (납기 − 지금) ÷ totalWork. 1보다 작으면 표준시간만으로도 납기를 못 맞춘다. 납기가 없으면 NO_DUE. */
+    double criticalRatio;
     /** 이 셀이 지금까지 받은 작업 누적, 같은 종류 셀 평균. */
     double cellAssigned;
     double typeMeanAssigned;

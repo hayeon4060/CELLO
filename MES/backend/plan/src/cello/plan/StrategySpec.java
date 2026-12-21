@@ -12,7 +12,7 @@ import java.util.Set;
  * 투입 순서·시각은 담지 않는다. docs/09_스케줄링_전략_규칙.md 참고.
  */
 public final class StrategySpec {
-    public static final String RULE_SET_VERSION = "0.1.0-draft";
+    public static final String RULE_SET_VERSION = "0.2.0-draft";
 
     public final String strategyId;
     public final String ruleSetVersion;

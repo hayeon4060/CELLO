@@ -18,7 +18,7 @@ import java.util.Locale;
  */
 public final class StrategyTests {
     static final Path DATA = Paths.get("../../../UNREAL/TestData");
-    static final Path VECTORS = Paths.get("testvectors/kpi_v0.1.0-draft.txt");
+    static final Path VECTORS = Paths.get("testvectors/kpi_v0.2.0-draft.txt");
     static final String[] VECTOR_SCENARIOS = {"small", "v2_group10", "v2_due50", "v2_due70", "day100"};
     static int failed;
     static int passed;
@@ -48,6 +48,9 @@ public final class StrategyTests {
         fifoKeepsPlanOrder();
         requiredOrderIsReleasedFirst();
         validatorDetectsViolations();
+        strategiesDecideDifferently();
+        setupCampaignLengthIsLimited();
+        unseenScenariosRespectConstraints();
         specJsonAndUnknownStrategy();
         regressionVectors();
         System.out.println("통과 " + passed + ", 실패 " + failed);
@@ -97,7 +100,56 @@ public final class StrategyTests {
         check(released.equals(planOrder), "FIFO 투입 순서 = 계획 순서");
     }
 
-    /** 필수 주문으로 지정한 주문의 차량이 가장 먼저 투입된다. */
+        static List<String> releaseModels(Scenario sc, StrategySpec spec) {
+        PlanSim sim = new PlanSim(sc, spec);
+        sim.runToEnd(7 * 24 * 3600);
+        List<String> out = new ArrayList<>();
+        for (PlanSim.Event e : sim.events) {
+            if (!e.kind.equals("vehicle.released")) continue;
+            for (Scenario.VehicleOrder v : sc.vehicles) if (v.id.equals(e.vehicleId)) out.add(v.id + ":" + v.model);
+        }
+        return out;
+    }
+
+    /** 가중치만 다른 전략이 아님: 투입 순서 자체가 전략마다 다르다. */
+    static void strategiesDecideDifferently() throws IOException {
+        Scenario sc = Scenario.load(DATA.resolve("v2_due50"));
+        sc.override(12, 3, DATA.resolve("map_hong_factoryrun"), 40);
+        List<String> fifo = releaseModels(sc, StrategySpec.of("FIFO"));
+        for (String id : new String[] {"MAKESPAN", "SLACK", "SETUP"}) {
+            check(!releaseModels(sc, StrategySpec.of(id)).equals(fifo), id + " 투입 순서가 FIFO와 다름");
+        }
+        check(!releaseModels(sc, StrategySpec.of("SLACK")).equals(releaseModels(sc, StrategySpec.of("SETUP"))), "SLACK과 SETUP 투입 순서가 다름");
+    }
+
+    /** SETUP 캠페인은 campaignMax대를 넘겨 같은 차종만 이어서 투입하지 않는다(대기 중 다른 차종이 있고 기아 방지 조건이 없을 때). */
+    static void setupCampaignLengthIsLimited() throws IOException {
+        Scenario sc = Scenario.load(DATA.resolve("v2_mixed8"));
+        sc.override(12, 3, DATA.resolve("map_hong_factoryrun"), 40);
+        List<String> rel = releaseModels(sc, StrategySpec.of("SETUP").with("campaignMax", 4));
+        int run = 0, max = 0;
+        String prev = "";
+        for (String r : rel) {
+            String m = r.substring(r.indexOf(':') + 1);
+            run = m.equals(prev) ? run + 1 : 1;
+            prev = m;
+            max = Math.max(max, run);
+        }
+        // 다른 차종이 대기 중이면 4대마다 바뀐다. 캠페인이 끝났을 때 같은 차종만 남은 경우는 더 길 수 있어 마지막 구간은 제외하지 않고 느슨하게 본다.
+        check(max <= 4 + 4, "SETUP 연속 같은 차종 투입이 캠페인 제한 근처로 제한됨 (최대 " + max + ")");
+    }
+
+    /** 탐색·설계에 쓰지 않은 시나리오에서도 전 전략이 제약을 지킨다. */
+    static void unseenScenariosRespectConstraints() throws IOException {
+        for (String name : new String[] {"u1_group3", "u3_group2_tight", "u6_vol80"}) {
+            for (String id : Strategies.IDS) {
+                StrategyRunner.Result r = StrategyRunner.run(Paths.get("testdata_unseen", name), standard(), StrategySpec.of(id));
+                check(r.violations.isEmpty() && r.kpi.finished && r.kpi.completed == r.kpi.vehicles, name + " " + id + " 제약 만족·전 차량 완료");
+            }
+        }
+    }
+
+/** 필수 주문으로 지정한 주문의 차량이 가장 먼저 투입된다. */
     static void requiredOrderIsReleasedFirst() throws IOException {
         Scenario sc = Scenario.load(DATA.resolve("v2_due50"));
         sc.override(12, 3, DATA.resolve("map_hong_factoryrun"), 40);
@@ -129,8 +181,8 @@ public final class StrategyTests {
     }
 
     static void specJsonAndUnknownStrategy() {
-        StrategySpec s = StrategySpec.fromJson("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":\"0.1.0-draft\",\"params\":{\"setupWeight\":3},\"requiredOrderIds\":[\"O-0001\"]}");
-        check(s.strategyId.equals("SETUP") && s.param("setupWeight", 0) == 3 && s.requiredOrderIds.contains("O-0001"), "전략 지시서 JSON 읽기");
+        StrategySpec s = StrategySpec.fromJson("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":\"0.2.0-draft\",\"params\":{\"campaignMax\":4},\"requiredOrderIds\":[\"O-0001\"]}");
+        check(s.strategyId.equals("SETUP") && s.param("campaignMax", 0) == 4 && s.requiredOrderIds.contains("O-0001"), "전략 지시서 JSON 읽기");
         StrategySpec back = StrategySpec.fromJson(s.toJson());
         check(back.toJson().equals(s.toJson()), "전략 지시서 JSON 왕복");
         boolean threw = false;

@@ -24,6 +24,9 @@ public final class Kpi {
     public double cellUtilStdevPct;
     /** 같은 종류 셀 사이 가동률 최대−최소 중 가장 큰 값. docs/05 maxCellUtilSpreadPct와 같은 정의. */
     public double cellUtilSpreadPct;
+    /** 병목 공정 종류와 그 종류의 셀당 작업시간(셋업 제외). 완료시간의 하한 참고값이다: 이보다 짧게 끝날 수 없다. */
+    public String bottleneckType = "";
+    public double bottleneckWorkPerCellSec;
     public double computeMillis;
     public boolean finished;
 
@@ -38,6 +41,7 @@ public final class Kpi {
         b.append(", \"setupTotalSec\": ").append(setupTotalSec).append(", \"setupCount\": ").append(setupCount);
         b.append(", \"completedWithin16h\": ").append(completedWithin16h);
         b.append(", \"cellUtilStdevPct\": ").append(cellUtilStdevPct).append(", \"cellUtilSpreadPct\": ").append(cellUtilSpreadPct);
+        b.append(", \"bottleneckType\": ").append(Json.quote(bottleneckType)).append(", \"bottleneckWorkPerCellSec\": ").append(bottleneckWorkPerCellSec);
         b.append(", \"computeMillis\": ").append(computeMillis).append(", \"cellUtil\": {");
         boolean first = true;
         for (Map.Entry<String, Double> e : cellUtil.entrySet()) {
