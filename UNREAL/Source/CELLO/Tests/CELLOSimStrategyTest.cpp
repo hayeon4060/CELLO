@@ -15,6 +15,7 @@
 #include "../Sim/CELLOSimLoader.h"
 #include "../Sim/CELLOSimExport.h"
 #include "../Sim/CELLOSimStrategy.h"
+#include "CELLOSimCaseFiles.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -38,6 +39,13 @@ bool FCELLOSimStrategySpecTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("모르는 파라미터는 거부"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"SLACK\",\"ruleSetVersion\":\"0.3.0-draft\",\"params\":{\"campaignMax\":4}}"), Spec, Error));
 	TestTrue(TEXT("공통 파라미터는 모든 전략이 받음"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"FIFO\",\"ruleSetVersion\":\"0.3.0-draft\",\"params\":{\"maxWip\":24}}"), Spec, Error));
 	TestFalse(TEXT("숫자가 아닌 파라미터는 거부"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"SLACK\",\"ruleSetVersion\":\"0.3.0-draft\",\"params\":{\"priority\":\"x\"}}"), Spec, Error));
+	// v0.4: 0.4 지시서는 0.4 이름을 받고, 0.3 지시서는 0.4 이름을 거부한다. 0.2는 계속 거부.
+	TestTrue(TEXT("0.4 지시서 수락"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"BALANCE\",\"ruleSetVersion\":\"0.4.0-draft\",\"params\":{\"balanceBy\":2,\"loadTolSec\":3600,\"cellSetupFirst\":1,\"dueGuard\":1,\"guardMarginSec\":14400}}"), Spec, Error));
+	TestTrue(TEXT("0.4 MAKESPAN 이름"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"MAKESPAN\",\"ruleSetVersion\":\"0.4.0-draft\",\"params\":{\"bnStreams\":1,\"bnCellTolSec\":600,\"dueGuard\":0}}"), Spec, Error));
+	TestTrue(TEXT("0.4 SETUP 이름"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":\"0.4.0-draft\",\"params\":{\"guardSameModel\":0,\"guardMarginSec\":3600}}"), Spec, Error));
+	TestFalse(TEXT("0.3 지시서는 0.4 이름 거부"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"BALANCE\",\"ruleSetVersion\":\"0.3.0-draft\",\"params\":{\"balanceBy\":2}}"), Spec, Error));
+	TestFalse(TEXT("0.4에서도 다른 전략의 이름은 거부"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"SLACK\",\"ruleSetVersion\":\"0.4.0-draft\",\"params\":{\"dueGuard\":1}}"), Spec, Error));
+	TestFalse(TEXT("0.4.1은 거부(정확히 같은 문자열만)"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"FIFO\",\"ruleSetVersion\":\"0.4.1-draft\"}"), Spec, Error));
 	TestFalse(TEXT("JSON이 아니면 거부"), CELLOSimLoader::ParseStrategy(TEXT("not json"), Spec, Error));
 	return true;
 }
@@ -113,17 +121,10 @@ namespace
 
 bool FCELLOSimStrategyTest::RunTest(const FString& Parameters)
 {
-	const FString CasesPath = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../MES/backend/plan/testvectors/strategy_cases.json")));
-	FString CasesText;
-	if (!FFileHelper::LoadFileToString(CasesText, *CasesPath))
+	const TSharedPtr<FJsonObject> Doc = CELLOSimCaseFiles::LoadAll();
+	if (!Doc.IsValid())
 	{
-		AddError(FString::Printf(TEXT("시험 사례 파일을 읽을 수 없음: %s"), *CasesPath));
-		return false;
-	}
-	TSharedPtr<FJsonObject> Doc;
-	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(CasesText), Doc))
-	{
-		AddError(TEXT("시험 사례 JSON 오류"));
+		AddError(TEXT("시험 사례 파일을 읽을 수 없음"));
 		return false;
 	}
 	const TSharedPtr<FJsonObject> Cond = Doc->GetObjectField(TEXT("conditions"));

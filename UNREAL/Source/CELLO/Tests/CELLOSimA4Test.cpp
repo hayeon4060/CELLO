@@ -17,6 +17,7 @@
 #include "../Sim/CELLOSimExport.h"
 #include "../Sim/CELLOSimKpi.h"
 #include "Dom/JsonValue.h"
+#include "CELLOSimCaseFiles.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -193,7 +194,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimKpiTest, "CELLO.Sim.Kpi",
 
 bool FCELLOSimKpiTest::RunTest(const FString& Parameters)
 {
-	const TSharedPtr<FJsonObject> Doc = LoadCases();
+	const TSharedPtr<FJsonObject> Doc = CELLOSimCaseFiles::LoadAll();
 	if (!Doc.IsValid())
 	{
 		AddError(TEXT("시험 사례 파일을 읽을 수 없음"));

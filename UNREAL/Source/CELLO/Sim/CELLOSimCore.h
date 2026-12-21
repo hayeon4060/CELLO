@@ -81,6 +81,9 @@ private:
 		TArray<int32> Reserved;
 		/** 이 셀에 배정한 작업시간 누적(BALANCE용). 전략이 있을 때만 쓴다. */
 		double AssignedWork = 0.0;
+		/** v0.4: 배정 대수와 배정한 셋업 시간 누적 */
+		int32 AssignedCount = 0;
+		double AssignedSetup = 0.0;
 	};
 
 	struct FAgv
@@ -124,6 +127,9 @@ private:
 	int32 ActiveCount() const;
 	bool IsRequired(int32 VehicleIndex) const;
 	void FindBottleneck();
+	/** v0.4 납기 보호: 투입 대기 차량 중 병목 기준 예상 완료 + margin이 납기를 넘는 차량(docs/14 §2.2, Java PlanSim.dueRisk) */
+	TSet<int32> DueRisk(const TArray<int32>& Pending, double Margin) const;
+	void Assign(const FCELLOSimCandidate& Candidate);
 
 	// ICELLOSimStrategyView
 	virtual double NowSec() const override { return Now; }
@@ -132,6 +138,7 @@ private:
 	virtual int32 CapacityAt(const FString& Type) const override;
 	virtual double SlackNow(int32 Vehicle) const override { return SlackOf(Vehicle); }
 	virtual FString ModelOf(int32 Vehicle) const override { return Vehicles[Vehicle].Order.Model; }
+	virtual int32 BottleneckCells() const override;
 	virtual double BottleneckSetup(const FString& FromModel, const FString& ToModel) const override;
 	double ExpectedWait(const FCell& Cell, const FString& Model) const;
 	double SetupTime(const FCell& Cell, const FString& FromModel, const FString& ToModel) const;

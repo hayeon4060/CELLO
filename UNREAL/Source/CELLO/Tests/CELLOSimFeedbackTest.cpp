@@ -13,6 +13,7 @@
 #include "../Sim/CELLOSimCore.h"
 #include "../Sim/CELLOSimLoader.h"
 #include "../Sim/CELLOSimExport.h"
+#include "CELLOSimCaseFiles.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -306,10 +307,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimFeedbackZeroDelayTest, "CELLO.Sim.Feed
 
 bool FCELLOSimFeedbackZeroDelayTest::RunTest(const FString& Parameters)
 {
-	const FString CasesPath = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../MES/backend/plan/testvectors/strategy_cases.json")));
-	FString Text;
-	TSharedPtr<FJsonObject> Doc;
-	if (!FFileHelper::LoadFileToString(Text, *CasesPath) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Doc))
+	const TSharedPtr<FJsonObject> Doc = CELLOSimCaseFiles::LoadAll();
+	if (!Doc.IsValid())
 	{
 		AddError(TEXT("시험 사례 파일을 읽을 수 없음"));
 		return false;

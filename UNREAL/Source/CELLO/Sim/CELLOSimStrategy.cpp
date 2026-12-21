@@ -2,9 +2,11 @@
 
 namespace CELLOSimStrategy
 {
-	const TCHAR* const RuleSetVersion = TEXT("0.3.0-draft");
+	const TCHAR* const RuleSetVersion03 = TEXT("0.3.0-draft");
+	const TCHAR* const RuleSetVersion04 = TEXT("0.4.0-draft");
 
-	static const TMap<FString, TArray<FString>>& KnownParams()
+	/** 모든 규칙 버전이 받는 이름 */
+	static const TMap<FString, TArray<FString>>& KnownParamsV03()
 	{
 		static const TMap<FString, TArray<FString>> Known = {
 			{ TEXT("FIFO"), { } },
@@ -16,30 +18,58 @@ namespace CELLOSimStrategy
 		return Known;
 	}
 
+	/** 0.4 지시서에서만 더 받는 이름(docs/14 §2.1). 0.3 지시서에 있으면 거부한다. */
+	static const TMap<FString, TArray<FString>>& ExtraParamsV04()
+	{
+		static const TMap<FString, TArray<FString>> Extra = {
+			{ TEXT("MAKESPAN"), { TEXT("dueGuard"), TEXT("guardMarginSec"), TEXT("bnStreams"), TEXT("bnCellTolSec") } },
+			{ TEXT("SETUP"), { TEXT("dueGuard"), TEXT("guardMarginSec"), TEXT("guardSameModel") } },
+			{ TEXT("BALANCE"), { TEXT("dueGuard"), TEXT("guardMarginSec"), TEXT("balanceBy"), TEXT("loadTolSec"), TEXT("cellSetupFirst") } },
+		};
+		return Extra;
+	}
+
 	bool Validate(const FCELLOSimStrategySpec& Spec, FString& OutError)
 	{
-		const TArray<FString>* Names = KnownParams().Find(Spec.StrategyId);
+		const TArray<FString>* Names = KnownParamsV03().Find(Spec.StrategyId);
 		if (!Names)
 		{
 			OutError = FString::Printf(TEXT("알 수 없는 전략: %s"), *Spec.StrategyId);
 			return false;
 		}
-		if (Spec.RuleSetVersion != RuleSetVersion)
+		const bool bV03 = Spec.RuleSetVersion == RuleSetVersion03;
+		if (!bV03 && Spec.RuleSetVersion != RuleSetVersion04)
 		{
-			OutError = FString::Printf(TEXT("규칙 버전이 다릅니다(지시서 %s, Unreal %s). 실행을 거부합니다"), *Spec.RuleSetVersion, RuleSetVersion);
+			OutError = FString::Printf(TEXT("규칙 버전이 다릅니다(지시서 %s, Unreal %s, %s). 실행을 거부합니다"), *Spec.RuleSetVersion, RuleSetVersion03, RuleSetVersion04);
 			return false;
 		}
+		const TArray<FString>* Extra = bV03 ? nullptr : ExtraParamsV04().Find(Spec.StrategyId);
 		for (const TPair<FString, double>& Param : Spec.Params)
 		{
 			// 공통 파라미터 maxWip, urgentFirst는 모든 전략이 받는다.
-			if (Param.Key != TEXT("maxWip") && Param.Key != TEXT("urgentFirst") && !Names->Contains(Param.Key))
+			if (Param.Key != TEXT("maxWip") && Param.Key != TEXT("urgentFirst") && !Names->Contains(Param.Key) && !(Extra && Extra->Contains(Param.Key)))
 			{
-				OutError = FString::Printf(TEXT("전략 %s가 모르는 파라미터: %s"), *Spec.StrategyId, *Param.Key);
+				OutError = FString::Printf(TEXT("전략 %s(규칙 %s)가 모르는 파라미터: %s"), *Spec.StrategyId, *Spec.RuleSetVersion, *Param.Key);
 				return false;
 			}
 		}
 		return true;
 	}
+}
+
+double FCELLOSimStrategy::Param(const TCHAR* Name, double V03Default) const
+{
+	if (!CELLOSimStrategy::IsV03(Spec))
+	{
+		const double* Default = nullptr;
+		const TMap<FString, double> Defaults = V04Defaults();
+		Default = Defaults.Find(Name);
+		if (Default)
+		{
+			return Spec.Param(Name, *Default);
+		}
+	}
+	return Spec.Param(Name, V03Default);
 }
 
 int32 FCELLOSimStrategy::Cmp(double X, double Y)
@@ -82,6 +112,19 @@ int32 FCELLOSimStrategy::CompareVehicles(const FCELLOSimCandidate& A, const FCEL
 		// 필수 주문끼리는 납기 여유가 작은 차부터(전략과 무관).
 		const int32 R = Cmp(A.VehicleSlack, B.VehicleSlack);
 		return R != 0 ? R : IntCompare(A.Seq, B.Seq);
+	}
+	// v0.4 납기 보호: 납기 위험 차량 먼저, 그 안에서는 납기가 이른 차 먼저(같으면 전략 기준).
+	if (A.bAtRisk != B.bAtRisk)
+	{
+		return A.bAtRisk ? -1 : 1;
+	}
+	if (A.bAtRisk)
+	{
+		const int32 R = Cmp(A.DueSec, B.DueSec);
+		if (R != 0)
+		{
+			return R;
+		}
 	}
 	if (UrgentFirst())
 	{
@@ -144,10 +187,15 @@ namespace
 	public:
 		using FCELLOSimStrategy::FCELLOSimStrategy;
 
+		virtual TMap<FString, double> V04Defaults() const override
+		{
+			return { { TEXT("dueGuard"), 1.0 }, { TEXT("guardMarginSec"), 3600.0 }, { TEXT("bnStreams"), 1.0 }, { TEXT("urgentFirst"), 0.0 } };
+		}
+
 		virtual bool MayRelease(const ICELLOSimStrategyView& InView) override
 		{
 			View = &InView;
-			const double Target = Spec.Param(TEXT("bnTarget"), 0);
+			const double Target = Param(TEXT("bnTarget"), 0);
 			if (Target <= 0.0)
 			{
 				return true;
@@ -158,7 +206,7 @@ namespace
 
 		virtual TArray<int32> ReleasePool(const TArray<int32>& Pending, const ICELLOSimStrategyView& InView) override
 		{
-			const int32 K = static_cast<int32>(Spec.Param(TEXT("window"), 0));
+			const int32 K = static_cast<int32>(Param(TEXT("window"), 0));
 			if (K > 0 && Pending.Num() > K)
 			{
 				return TArray<int32>(Pending.GetData(), K);
@@ -168,23 +216,51 @@ namespace
 
 		virtual int32 VehiclePrimary(const FCELLOSimCandidate& A, const FCELLOSimCandidate& B) override
 		{
-			if (Spec.Param(TEXT("bnSetup"), 1) == 1.0 && View)
+			if (Param(TEXT("bnSetup"), 1) == 1.0 && View)
 			{
-				const int32 C = Cmp(View->BottleneckSetup(LastModel, A.Model), View->BottleneckSetup(LastModel, B.Model));
+				const FString Prev = PreviousForSetup();
+				const int32 C = Cmp(View->BottleneckSetup(Prev, A.Model), View->BottleneckSetup(Prev, B.Model));
 				if (C != 0)
 				{
 					return C;
 				}
 			}
-			return Spec.Param(TEXT("priority"), 1) == 1.0 ? Cmp(B.TotalWork, A.TotalWork) : 0;
+			return Param(TEXT("priority"), 1) == 1.0 ? Cmp(B.TotalWork, A.TotalWork) : 0;
 		}
 
-		virtual void OnRelease(const FString& Model) override { LastModel = Model; }
-		virtual int32 CellPrimary(const FCELLOSimCandidate& A, const FCELLOSimCandidate& B) override { return Cmp(A.F, B.F); }
+		virtual void OnRelease(const FString& Model) override
+		{
+			LastModel = Model;
+			if (View)
+			{
+				const int32 M = FMath::Max(1, View->BottleneckCells());
+				while (StreamLast.Num() < M)
+				{
+					StreamLast.Add(FString());
+				}
+				StreamLast[Releases % M] = Model;
+			}
+			++Releases;
+		}
+
+		/** v0.4 bnCellTolSec: 셋업 없는 셀을 먼저 고르되 예상 완료가 이 값보다 늦어지면 f 최소 셀(0이면 v0.3과 같음). */
+		virtual int32 CellPrimary(const FCELLOSimCandidate& A, const FCELLOSimCandidate& B) override
+		{
+			const double Tol = Param(TEXT("bnCellTolSec"), 0);
+			if (Tol > 0.0 && FMath::Abs(A.F - B.F) <= Tol)
+			{
+				const int32 C = (A.Setup > 0.0 ? 1 : 0) - (B.Setup > 0.0 ? 1 : 0);
+				if (C != 0)
+				{
+					return C < 0 ? -1 : 1;
+				}
+			}
+			return Cmp(A.F, B.F);
+		}
 
 		virtual int32 PickQueued(const FString& CellLastModel, const TArray<FCELLOSimQueued>& Queue) override
 		{
-			if (Spec.Param(TEXT("acceptLongest"), 0) == 0.0)
+			if (Param(TEXT("acceptLongest"), 0) == 0.0)
 			{
 				return Earliest(Queue);
 			}
@@ -201,8 +277,25 @@ namespace
 		}
 
 	private:
+		/** bnStreams=1이면 병목 셀 수만큼의 투입 흐름 중 이번 차례 흐름의 직전 차종, 아니면 직전 투입 차종 */
+		FString PreviousForSetup()
+		{
+			if (Param(TEXT("bnStreams"), 0) == 0.0 || !View)
+			{
+				return LastModel;
+			}
+			const int32 M = FMath::Max(1, View->BottleneckCells());
+			while (StreamLast.Num() < M)
+			{
+				StreamLast.Add(FString());
+			}
+			return StreamLast[Releases % M];
+		}
+
 		const ICELLOSimStrategyView* View = nullptr;
 		FString LastModel;
+		TArray<FString> StreamLast;
+		int32 Releases = 0;
 	};
 
 	/** 납기 안정성: 납기 여유(또는 임계비율)가 작은 차 먼저, 셀 수락도 여유가 작은 차 먼저. */
@@ -211,15 +304,20 @@ namespace
 	public:
 		using FCELLOSimStrategy::FCELLOSimStrategy;
 
+		virtual TMap<FString, double> V04Defaults() const override
+		{
+			return { { TEXT("priority"), 1.0 }, { TEXT("accept"), 0.0 }, { TEXT("maxWip"), 0.0 }, { TEXT("urgentFirst"), 0.0 } };
+		}
+
 		virtual int32 VehiclePrimary(const FCELLOSimCandidate& A, const FCELLOSimCandidate& B) override
 		{
-			return Spec.Param(TEXT("priority"), 0) == 1.0 ? Cmp(A.CriticalRatio, B.CriticalRatio) : Cmp(A.VehicleSlack, B.VehicleSlack);
+			return Param(TEXT("priority"), 0) == 1.0 ? Cmp(A.CriticalRatio, B.CriticalRatio) : Cmp(A.VehicleSlack, B.VehicleSlack);
 		}
 		virtual int32 CellPrimary(const FCELLOSimCandidate& A, const FCELLOSimCandidate& B) override { return Cmp(A.F, B.F); }
 
 		virtual int32 PickQueued(const FString& CellLastModel, const TArray<FCELLOSimQueued>& Queue) override
 		{
-			if (Spec.Param(TEXT("accept"), 1) == 0.0)
+			if (Param(TEXT("accept"), 1) == 0.0)
 			{
 				return Earliest(Queue);
 			}
@@ -242,9 +340,27 @@ namespace
 	public:
 		using FCELLOSimStrategy::FCELLOSimStrategy;
 
+		virtual TMap<FString, double> V04Defaults() const override
+		{
+			return { { TEXT("campaignMax"), 40.0 }, { TEXT("switchBy"), 0.0 }, { TEXT("acceptSame"), 1.0 }, { TEXT("guardSlackSec"), 0.0 }, { TEXT("cellTolSec"), 1200.0 },
+				{ TEXT("dueGuard"), 1.0 }, { TEXT("guardMarginSec"), 7200.0 }, { TEXT("guardSameModel"), 1.0 } };
+		}
+
+		/** v0.4 guardSameModel=1: 후보(캠페인 + 납기 위험 차량) 중 직전 투입 차종과 같은 차를 먼저. 0이면 투입 순서. */
+		virtual int32 VehiclePrimary(const FCELLOSimCandidate& A, const FCELLOSimCandidate& B) override
+		{
+			if (Param(TEXT("guardSameModel"), 0) == 0.0)
+			{
+				return 0;
+			}
+			const int32 Ra = A.Model == LastReleased ? 0 : 1;
+			const int32 Rb = B.Model == LastReleased ? 0 : 1;
+			return Ra < Rb ? -1 : (Ra > Rb ? 1 : 0);
+		}
+
 		virtual TArray<int32> ReleasePool(const TArray<int32>& Pending, const ICELLOSimStrategyView& View) override
 		{
-			const int32 Max = static_cast<int32>(Spec.Param(TEXT("campaignMax"), 12));
+			const int32 Max = static_cast<int32>(Param(TEXT("campaignMax"), 12));
 			bool bHas = false;
 			for (const int32 K : Pending)
 			{
@@ -256,10 +372,10 @@ namespace
 			}
 			if (Campaign.IsEmpty() || Count >= Max || !bHas)
 			{
-				Campaign = Spec.Param(TEXT("switchBy"), 0) == 1.0 ? LargestGroup(Pending, View) : View.ModelOf(Pending[0]);
+				Campaign = Param(TEXT("switchBy"), 0) == 1.0 ? LargestGroup(Pending, View) : View.ModelOf(Pending[0]);
 				Count = 0;
 			}
-			const double Guard = Spec.Param(TEXT("guardSlackSec"), 0);
+			const double Guard = Param(TEXT("guardSlackSec"), 0);
 			TArray<int32> Pool;
 			for (const int32 K : Pending)
 			{
@@ -273,7 +389,7 @@ namespace
 
 		virtual int32 CellPrimary(const FCELLOSimCandidate& A, const FCELLOSimCandidate& B) override
 		{
-			const double Tol = Spec.Param(TEXT("cellTolSec"), 1200);
+			const double Tol = Param(TEXT("cellTolSec"), 1200);
 			if (FMath::Abs(A.F - B.F) <= Tol)
 			{
 				const int32 C = (A.Setup > 0.0 ? 1 : 0) - (B.Setup > 0.0 ? 1 : 0);
@@ -287,7 +403,7 @@ namespace
 
 		virtual int32 PickQueued(const FString& CellLastModel, const TArray<FCELLOSimQueued>& Queue) override
 		{
-			if (Spec.Param(TEXT("acceptSame"), 1) == 0.0)
+			if (Param(TEXT("acceptSame"), 1) == 0.0)
 			{
 				return Earliest(Queue);
 			}
@@ -312,6 +428,7 @@ namespace
 			{
 				++Count;
 			}
+			LastReleased = Model;
 		}
 
 	private:
@@ -341,18 +458,44 @@ namespace
 		}
 
 		FString Campaign;
+		FString LastReleased;
 		int32 Count = 0;
 	};
 
-	/** 보조: 같은 종류 셀 중 누적 배정 작업이 적은 셀 먼저. */
+	/** 보조: 같은 종류 셀 중 누적 배정이 적은 셀 먼저. v0.4는 점유(작업+셋업) 기준과 허용 오차, 셋업 없는 셀 우선을 더한다. */
 	class FBalance : public FCELLOSimStrategy
 	{
 	public:
 		using FCELLOSimStrategy::FCELLOSimStrategy;
+
+		virtual TMap<FString, double> V04Defaults() const override
+		{
+			return { { TEXT("balanceBy"), 2.0 }, { TEXT("loadTolSec"), 3600.0 }, { TEXT("cellSetupFirst"), 1.0 }, { TEXT("dueGuard"), 1.0 }, { TEXT("guardMarginSec"), 14400.0 }, { TEXT("urgentFirst"), 0.0 } };
+		}
+
 		virtual int32 CellPrimary(const FCELLOSimCandidate& A, const FCELLOSimCandidate& B) override
 		{
-			const int32 C = Cmp(A.CellAssigned, B.CellAssigned);
-			return C != 0 ? C : Cmp(A.F, B.F);
+			const int32 By = static_cast<int32>(Param(TEXT("balanceBy"), 1));
+			if (By == 0)
+			{
+				const int32 C = A.CellAssignedCount < B.CellAssignedCount ? -1 : (A.CellAssignedCount > B.CellAssignedCount ? 1 : 0);
+				return C != 0 ? C : Cmp(A.F, B.F);
+			}
+			const double La = A.CellAssigned + (By == 2 ? A.CellAssignedSetup : 0.0);
+			const double Lb = B.CellAssigned + (By == 2 ? B.CellAssignedSetup : 0.0);
+			if (FMath::Abs(La - Lb) > Param(TEXT("loadTolSec"), 0) + CELLOSimStrategy::Eps)
+			{
+				return La < Lb ? -1 : 1;
+			}
+			if (Param(TEXT("cellSetupFirst"), 0) != 0.0)
+			{
+				const int32 C = (A.Setup > 0.0 ? 1 : 0) - (B.Setup > 0.0 ? 1 : 0);
+				if (C != 0)
+				{
+					return C < 0 ? -1 : 1;
+				}
+			}
+			return Cmp(A.F, B.F);
 		}
 	};
 }

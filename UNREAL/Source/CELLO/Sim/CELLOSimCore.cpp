@@ -953,6 +953,12 @@ FCELLOSimCandidate FCELLOSimCore::MakeCandidate(int32 VehicleIndex, int32 CellIn
 		X.Distance = RouteDistance(Vehicle.Cell, CellIndex);
 	}
 	X.CellAssigned = Cell.AssignedWork;
+	X.CellAssignedCount = Cell.AssignedCount;
+	X.CellAssignedSetup = Cell.AssignedSetup;
+	if (Vehicle.Order.DueSec >= 0.0)
+	{
+		X.DueSec = Vehicle.Order.DueSec;
+	}
 	double Sum = 0.0;
 	int32 N = 0;
 	for (const FCell& Other : Cells)
@@ -983,7 +989,7 @@ void FCELLOSimCore::ReleaseByStrategy()
 		{
 			return;
 		}
-		const int32 MaxWip = static_cast<int32>(Input.Strategy.Param(TEXT("maxWip"), 0));
+		const int32 MaxWip = static_cast<int32>(Strategy->Param(TEXT("maxWip"), 0));
 		if (MaxWip > 0 && ActiveCount() >= MaxWip)
 		{
 			return;
@@ -1012,6 +1018,19 @@ void FCELLOSimCore::ReleaseByStrategy()
 		{
 			Pool = Strategy->ReleasePool(Pending, *this);
 		}
+		// v0.4 납기 보호: 납기 위험 차량은 전략의 후보 범위와 상관없이 후보에 넣고 먼저 비교한다.
+		TSet<int32> Risk;
+		if (!Strategy->StrictOrder() && Strategy->DueGuard())
+		{
+			Risk = DueRisk(Pending, Strategy->GuardMarginSec());
+			for (const int32 K : Pending)
+			{
+				if (Risk.Contains(K) && !Pool.Contains(K))
+				{
+					Pool.Add(K);
+				}
+			}
+		}
 		// 필수 주문 차량은 전략의 후보 범위와 상관없이 항상 후보에 넣는다.
 		for (const int32 K : Pending)
 		{
@@ -1032,7 +1051,8 @@ void FCELLOSimCore::ReleaseByStrategy()
 				{
 					continue;
 				}
-				const FCELLOSimCandidate X = MakeCandidate(K, C);
+				FCELLOSimCandidate X = MakeCandidate(K, C);
+				X.bAtRisk = Risk.Contains(K);
 				if (!BestCell.IsSet() || Strategy->CompareCells(X, BestCell.GetValue()) < 0)
 				{
 					BestCell = X;
@@ -1052,7 +1072,7 @@ void FCELLOSimCore::ReleaseByStrategy()
 		FVehicle& Vehicle = Vehicles[Best->Vehicle];
 		Agvs[Agv].bFree = false;
 		Vehicle.Agv = Agv;
-		Cells[Best->Cell].AssignedWork += Best->Work;
+		Assign(Best.GetValue());
 		AddEvent(TEXT("vehicle.released"), &Vehicle, INDEX_NONE, Agv);
 		AddEvent(TEXT("vehicle.cellSelected"), &Vehicle, Best->Cell, Agv, Strategy->Id());
 		Vehicle.Target = Best->Cell;
@@ -1084,7 +1104,7 @@ int32 FCELLOSimCore::SelectCellByStrategy(const FVehicle& Vehicle, FString& OutR
 		}
 	}
 	checkf(Best.IsSet(), TEXT("공정 %s를 처리할 셀이 없습니다"), *Type);
-	Cells[Best->Cell].AssignedWork += Best->Work;
+	Assign(Best.GetValue());
 	OutRule = Strategy->Id();
 	return Best->Cell;
 }
@@ -1131,4 +1151,106 @@ int32 FCELLOSimCore::PickQueuedByStrategy(int32 CellIndex)
 		return Queue[Required].Vehicle;
 	}
 	return Queue[Strategy->PickQueued(Cells[CellIndex].LastModel, Queue)].Vehicle;
+}
+
+
+void FCELLOSimCore::Assign(const FCELLOSimCandidate& Candidate)
+{
+	FCell& Cell = Cells[Candidate.Cell];
+	Cell.AssignedWork += Candidate.Work;
+	++Cell.AssignedCount;
+	Cell.AssignedSetup += Candidate.Setup;
+}
+
+int32 FCELLOSimCore::BottleneckCells() const
+{
+	int32 Count = 0;
+	for (const FCell& Cell : Cells)
+	{
+		Count += Cell.Def.Type == Bottleneck ? 1 : 0;
+	}
+	return Count;
+}
+
+TSet<int32> FCELLOSimCore::DueRisk(const TArray<int32>& Pending, double Margin) const
+{
+	TSet<int32> Out;
+	const int32 M = BottleneckCells();
+	if (M == 0)
+	{
+		return Out;
+	}
+	// 이미 투입한 차량의 남은 병목 작업(병목 앞 공정도 포함). 다 더한 다음 한 번 나눈다(Java와 부동소수 순서를 맞춘다).
+	double Backlog = 0.0;
+	for (const FVehicle& Vehicle : Vehicles)
+	{
+		if (Vehicle.State == EState::Pending || Vehicle.State == EState::Done)
+		{
+			continue;
+		}
+		const int32 Idx = Input.ProcessFlow.FindChecked(Vehicle.Order.Model).IndexOfByKey(Bottleneck);
+		if (Idx == INDEX_NONE || Vehicle.ProcessIndex > Idx)
+		{
+			continue;
+		}
+		const double Work = WorkTime(Vehicle, Bottleneck);
+		if (Vehicle.ProcessIndex == Idx && Vehicle.State == EState::Working)
+		{
+			Backlog += FMath::Max(0.0, Vehicle.Time - Now);
+		}
+		else if (Vehicle.ProcessIndex == Idx && Vehicle.State == EState::Setup)
+		{
+			Backlog += FMath::Max(0.0, Vehicle.Time - Now) + Work;
+		}
+		else
+		{
+			Backlog += Work;
+		}
+	}
+	Backlog /= M;
+	TArray<int32> ByDue;
+	for (const int32 K : Pending)
+	{
+		if (Vehicles[K].Order.DueSec >= 0.0)
+		{
+			ByDue.Add(K);
+		}
+	}
+	ByDue.StableSort([this](int32 A, int32 B)
+	{
+		const double Da = Vehicles[A].Order.DueSec;
+		const double Db = Vehicles[B].Order.DueSec;
+		return Da != Db ? Da < Db : A < B;
+	});
+	double Ahead = 0.0;
+	for (const int32 K : ByDue)
+	{
+		const FVehicle& Vehicle = Vehicles[K];
+		const TArray<FString>& Flow = Input.ProcessFlow.FindChecked(Vehicle.Order.Model);
+		const int32 Idx = Flow.IndexOfByKey(Bottleneck);
+		double Head = 0.0, Tail = 0.0, Pb = 0.0;
+		for (int32 P = 0; P < Flow.Num(); ++P)
+		{
+			const double W = WorkTime(Vehicle, Flow[P]);
+			if (Idx == INDEX_NONE || P < Idx)
+			{
+				Head += W;
+			}
+			else if (P == Idx)
+			{
+				Pb = W;
+			}
+			else
+			{
+				Tail += W;
+			}
+		}
+		const double Est = Now + FMath::Max(Head, Backlog + Ahead) + Pb + Tail;
+		if (Est + Margin > Vehicle.Order.DueSec)
+		{
+			Out.Add(K);
+		}
+		Ahead += Pb / M;
+	}
+	return Out;
 }

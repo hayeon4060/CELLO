@@ -8,8 +8,10 @@
 
 namespace CELLOSimStrategy
 {
-	/** 백엔드 계산기의 StrategySpec.RULE_SET_VERSION과 같아야 한다. */
-	extern const TCHAR* const RuleSetVersion;
+	/** 백엔드 계산기(StrategySpec.SUPPORTED_VERSIONS)가 받는 규칙 버전. 정확히 같은 문자열만 받는다. */
+	extern const TCHAR* const RuleSetVersion03;
+	extern const TCHAR* const RuleSetVersion04;
+	inline bool IsV03(const FCELLOSimStrategySpec& Spec) { return Spec.RuleSetVersion == RuleSetVersion03; }
 	constexpr double NoDue = 1e12;
 	constexpr double Eps = 1e-4;
 
@@ -40,6 +42,11 @@ struct FCELLOSimCandidate
 	double CriticalRatio = CELLOSimStrategy::NoDue;
 	double CellAssigned = 0.0;
 	double TypeMeanAssigned = 0.0;
+	/** v0.4 납기 보호 대상(투입 때 DueRisk가 정한다) */
+	bool bAtRisk = false;
+	double DueSec = CELLOSimStrategy::NoDue;
+	int32 CellAssignedCount = 0;
+	double CellAssignedSetup = 0.0;
 };
 
 /** 셀 앞에서 작업 시작을 기다리는 차량. */
@@ -65,6 +72,8 @@ public:
 	virtual int32 CapacityAt(const FString& Type) const = 0;
 	virtual double SlackNow(int32 Vehicle) const = 0;
 	virtual FString ModelOf(int32 Vehicle) const = 0;
+	/** 병목 종류 셀 수 */
+	virtual int32 BottleneckCells() const = 0;
 	virtual double BottleneckSetup(const FString& FromModel, const FString& ToModel) const = 0;
 };
 
@@ -80,7 +89,12 @@ public:
 
 	/** true면 투입 대기 맨 앞 차량만 후보로 본다(FIFO). */
 	virtual bool StrictOrder() const { return false; }
-	virtual bool UrgentFirst() const { return Spec.Param(TEXT("urgentFirst"), 1) != 0.0; }
+	virtual bool UrgentFirst() const { return Param(TEXT("urgentFirst"), 1) != 0.0; }
+	/** v0.4 납기 보호. 켜면 DueRisk로 납기 위험 차량을 먼저 후보에 넣는다. */
+	bool DueGuard() const { return Param(TEXT("dueGuard"), 0) != 0.0; }
+	double GuardMarginSec() const { return Param(TEXT("guardMarginSec"), 0); }
+	/** 파라미터 값. 지시서 값 > (v0.4이면) 전략별 v0.4 기본값 > v0.3 기본값(인자). Java Strategy.param과 같다. */
+	double Param(const TCHAR* Name, double V03Default) const;
 	/** 1 투입 시점. false면 이번 스텝은 투입하지 않는다. */
 	virtual bool MayRelease(const ICELLOSimStrategyView& View) { return true; }
 	/** 2-a 후보 차량 범위. 입력은 계획 순서의 투입 대기 차량 번호. */
@@ -103,6 +117,8 @@ public:
 	static int32 Earliest(const TArray<FCELLOSimQueued>& Queue);
 
 protected:
+	/** 전략별 v0.4 기본값. 여기 없는 파라미터는 v0.3 기본값을 쓴다. */
+	virtual TMap<FString, double> V04Defaults() const { return {}; }
 	FCELLOSimStrategySpec Spec;
 
 private:
