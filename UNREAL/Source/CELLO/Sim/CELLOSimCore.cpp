@@ -57,7 +57,81 @@ void FCELLOSimCore::Step()
 	Arrive();
 	StartWork();
 	Release();
+	if (Input.bExternalCompletion && IsHolding())
+	{
+		// 확인되지 않은 도착·복귀가 있으면 시간을 더 보내지 않는다.
+		return;
+	}
 	Now += Input.StepSec;
+}
+
+bool FCELLOSimCore::IsHolding() const
+{
+	if (!Input.bExternalCompletion)
+	{
+		return false;
+	}
+	for (const FVehicle& Vehicle : Vehicles)
+	{
+		if (Vehicle.State == EState::Moving && Vehicle.Time <= Now && !Vehicle.bArrivalConfirmed)
+		{
+			return true;
+		}
+	}
+	return Agvs.ContainsByPredicate([this](const FAgv& Agv)
+	{
+		return Agv.bReturning && !Agv.PendingTrip.IsSet() && Agv.FreeSince <= Now && !Agv.bReturnConfirmed;
+	});
+}
+
+TArray<FCELLOSimCore::FInFlight> FCELLOSimCore::GetInFlight() const
+{
+	TArray<FInFlight> Out;
+	for (const FVehicle& Vehicle : Vehicles)
+	{
+		if (Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
+		{
+			Out.Add({ TEXT("move"), Vehicle.Order.VehicleId, AgvName(Vehicle.Agv), Vehicle.Time, Vehicle.Time <= Now });
+		}
+	}
+	for (int32 Index = 0; Index < Agvs.Num(); ++Index)
+	{
+		const FAgv& Agv = Agvs[Index];
+		if (Agv.bReturning && !Agv.PendingTrip.IsSet() && !Agv.bReturnConfirmed)
+		{
+			Out.Add({ TEXT("return"), FString(), AgvName(Index), Agv.FreeSince, Agv.FreeSince <= Now });
+		}
+	}
+	return Out;
+}
+
+bool FCELLOSimCore::ConfirmArrival(const FString& VehicleId, double ActualTime)
+{
+	for (FVehicle& Vehicle : Vehicles)
+	{
+		if (Vehicle.Order.VehicleId == VehicleId && Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
+		{
+			Vehicle.bArrivalConfirmed = true;
+			Vehicle.Time = FMath::Max(Vehicle.Time, ActualTime);
+			return true;
+		}
+	}
+	return false;
+}
+
+bool FCELLOSimCore::ConfirmReturn(const FString& AgvId, double ActualTime)
+{
+	for (int32 Index = 0; Index < Agvs.Num(); ++Index)
+	{
+		FAgv& Agv = Agvs[Index];
+		if (AgvName(Index) == AgvId && Agv.bReturning && !Agv.PendingTrip.IsSet() && !Agv.bReturnConfirmed)
+		{
+			Agv.bReturnConfirmed = true;
+			Agv.FreeSince = FMath::Max(Agv.FreeSince, ActualTime);
+			return true;
+		}
+	}
+	return false;
 }
 
 bool FCELLOSimCore::IsSettled() const
@@ -69,6 +143,10 @@ bool FCELLOSimCore::RunToEnd(double MaxTime)
 {
 	while (!IsFinished() && Now <= MaxTime)
 	{
+		if (IsHolding())
+		{
+			return false;
+		}
 		Step();
 	}
 	// 마지막 차 출고 뒤에 남은 빈 AGV 복귀까지 기록한다.
@@ -89,8 +167,9 @@ void FCELLOSimCore::ReturnAgvs()
 	for (int32 Index = 0; Index < Agvs.Num(); ++Index)
 	{
 		FAgv& Agv = Agvs[Index];
-		if (Agv.bReturning && !Agv.PendingTrip.IsSet() && Agv.FreeSince <= Now)
+		if (Agv.bReturning && !Agv.PendingTrip.IsSet() && Agv.FreeSince <= Now && (!Input.bExternalCompletion || Agv.bReturnConfirmed))
 		{
+			Agv.bReturnConfirmed = false;
 			Agv.bReturning = false;
 			Agv.bFree = true;
 			AddEvent(TEXT("agv.returnEnd"), nullptr, INDEX_NONE, Index);
@@ -175,8 +254,9 @@ void FCELLOSimCore::Arrive()
 {
 	for (FVehicle& Vehicle : Vehicles)
 	{
-		if (Vehicle.State == EState::Moving && Vehicle.Time <= Now)
+		if (Vehicle.State == EState::Moving && Vehicle.Time <= Now && (!Input.bExternalCompletion || Vehicle.bArrivalConfirmed))
 		{
+			Vehicle.bArrivalConfirmed = false;
 			Vehicle.State = EState::Queued;
 			Vehicle.Cell = Vehicle.Target;
 			Vehicle.Time = Now;
@@ -557,11 +637,13 @@ void FCELLOSimCore::DepartTrip(int32 AgvIndex)
 	}
 	if (bReturning)
 	{
+		Agv.bReturnConfirmed = false;
 		Agv.FreeSince = Now + Trip.Duration;
 	}
 	else
 	{
 		Vehicle.State = EState::Moving;
+		Vehicle.bArrivalConfirmed = false;
 		Vehicle.Time = Now + Trip.Duration;
 	}
 	FCELLOSimEvent& Depart = AddEvent(bReturning ? TEXT("agv.returnStart") : TEXT("agv.depart"),

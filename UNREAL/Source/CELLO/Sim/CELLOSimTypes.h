@@ -117,6 +117,13 @@ struct FCELLOSimInput
 	double AgvSpeedCmPerSec = 0.0;
 	/** 실제 실행에서는 AGV 길이만큼 간선·지점 점유 여유를 둔다. 계산기 비교 시에는 끈다. */
 	bool bEnableTraffic = false;
+
+	/**
+	 * true면 이동 도착과 빈 AGV 복귀를 바깥(화면·AGV)이 확인해 줄 때까지 코어가 그 시각에서 멈춘다.
+	 * 확인(ConfirmArrival / ConfirmReturn)에 실제 시각이 담기며, 늦었으면 그 시각까지 늦춰 후속 결정을 낸다.
+	 * false면 지금까지처럼 계산한 시각에 도착한 것으로 본다(기본, 기존 결과와 같다).
+	 */
+	bool bExternalCompletion = false;
 	double AgvClearanceCm = 486.0;
 };
 

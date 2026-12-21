@@ -19,6 +19,29 @@ public:
 	/** 모든 차가 끝날 때까지 진행한다. MaxTime 안에 못 끝나면 false. */
 	bool RunToEnd(double MaxTime = 7.0 * 24.0 * 3600.0);
 
+	// ---- 완료 확인 (Input.bExternalCompletion일 때) ----
+	// 확정되지 않은 일을 코어가 앞질러 정하지 않게 한다. 도착·복귀 시각이 되면 코어는 그 시각에서 멈추고(IsHolding),
+	// 바깥이 "실제로 끝났다(실제 시각)"를 알려 주면 그 시각부터 후속 일(작업 시작, 다음 투입 등)을 진행한다.
+	// 사건(GetEvents)에는 확인된 일만 들어간다. 아직 일어나지 않은 일의 예상은 GetInFlight로 따로 본다.
+	struct FInFlight
+	{
+		/** "move"(셀로 이동) 또는 "return"(빈 AGV 복귀) */
+		FString Kind;
+		FString VehicleId;
+		FString AgvId;
+		/** 계산상 끝나는 시각(예상). 연출용이며 실적이 아니다. */
+		double DueTime = 0.0;
+		/** 이미 DueTime이 되어 코어가 확인을 기다리는 중 */
+		bool bAwaiting = false;
+	};
+	TArray<FInFlight> GetInFlight() const;
+	/** 확인을 기다리느라 코어가 멈춰 있다. Step을 불러도 시간이 가지 않는다. */
+	bool IsHolding() const;
+	/** 차량 VehicleId의 이동이 ActualTime에 끝났다. 예상보다 이르면 예상 시각으로 본다. 해당 이동이 없으면 false. */
+	bool ConfirmArrival(const FString& VehicleId, double ActualTime);
+	/** 빈 AGV(AGV-01 …)의 복귀가 ActualTime에 끝났다. */
+	bool ConfirmReturn(const FString& AgvId, double ActualTime);
+
 	bool IsFinished() const;
 	/** 모든 차가 끝났고 빈 AGV도 모두 복귀했다. 더 진행할 일이 없다. */
 	bool IsSettled() const;
@@ -41,6 +64,8 @@ private:
 		double Time = 0.0;
 		double BlockedSince = 0.0;
 		bool bReportedReleaseWait = false;
+		/** 바깥이 이동 완료를 확인했다(bExternalCompletion). */
+		bool bArrivalConfirmed = false;
 	};
 
 	struct FCell
@@ -70,6 +95,7 @@ private:
 		double FreeSince = 0.0;
 		bool bReturning = false;
 		bool bFree = true;
+		bool bReturnConfirmed = false;
 	};
 
 	void ReturnAgvs();
