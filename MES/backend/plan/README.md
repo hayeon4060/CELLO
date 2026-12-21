@@ -33,7 +33,11 @@ java -Dfile.encoding=UTF-8 -cp out cello.plan.Compare <시나리오 폴더> --ag
 java -Dfile.encoding=UTF-8 -cp out cello.plan.Tune --unseen --out tune.md --csv grid.csv   # 파라미터 탐색(학습/검증/미사용)
 java -Dfile.encoding=UTF-8 -cp out cello.plan.StrategyTests                                 # 자동 시험
 scripts/run-strategy-experiments.sh results                                                 # 위 실험 전체 재생성
+java -Dfile.encoding=UTF-8 -cp out cello.plan.TuneV04 --search --out results/v0.4/search.md --csv results/v0.4/search_grid.csv  # v0.4 탐색(약 11분)
+java -Dfile.encoding=UTF-8 -cp out cello.plan.TuneV04 --eval --final --out results/v0.4/eval.md                               # FIFO·v0.3·v0.4 비교 + g1~g8
 ```
 
 - `testdata_unseen/`: 규칙·파라미터를 정한 뒤에 처음 쓴 시나리오 6개(규칙 조정에 쓰면 미사용 검증이 되지 않는다).
 - `results/`: 현재 규칙으로 만든 실험 결과(`defaults.md`, `tune.md`, `tune_grid.csv`).
+- `testdata_v04_unseen/`: v0.4 미사용 g1~g8(시드 401~408). 규칙 고정(커밋 52cd0e2) 뒤 한 번 실행했다. 이후 규칙을 고치면 이것도 검증으로 내리고 새 시나리오를 만든다.
+- `results/v0.4/`: v0.4 탐색(`search.md`, `search_grid.csv`)과 비교(`eval.md`). v0.4는 지시서 `ruleSetVersion: "0.4.0-draft"`로 쓴다(Java 기본은 아직 0.3).
