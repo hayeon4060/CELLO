@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, PLAN_DATE } from '../api/client.js'
+import { fromBackendCalc } from '../api/calc.js'
 import { DEFAULT_LIMITS } from '../api/mock.js'
 import StreamView from '../components/StreamView.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
@@ -44,7 +45,9 @@ export default function SchedulePage() {
   useTopic(`/topic/production-plans/${PLAN_DATE}`, (m) => m?.outdated && setPlansChanged(true))
   const deployed = deployments.data?.at(-1)
 
-  const result = calc ?? latest.data
+  // 아직 계산한 적이 없으면(404) 빈 표와 계산하기 버튼을 보여 준다
+  const none = latest.error?.status === 404 ? { rows: [], basis: {}, objectives: [], limits } : null
+  const result = calc ?? fromBackendCalc(latest.data) ?? none
   const rows = result?.rows ?? []
   const row = rows.find((r) => r.key === selectedKey) ?? rows.find((r) => r.isDefault) ?? rows[0]
   const changed = result && (JSON.stringify(objectives) !== JSON.stringify(result.objectives) || JSON.stringify(limits) !== JSON.stringify(result.limits))
@@ -54,7 +57,7 @@ export default function SchedulePage() {
     setBusy(true)
     setCalcError(null)
     try {
-      setCalc(await api(`/production-plans/${PLAN_DATE}/calculations`, { method: 'POST', body: { objectives, limits } }))
+      setCalc(fromBackendCalc(await api(`/production-plans/${PLAN_DATE}/calculations`, { method: 'POST', body: { objectives, limits } }), objectives, limits))
       setPlansChanged(false)
     } catch (e) {
       setCalcError(e)
@@ -82,7 +85,7 @@ export default function SchedulePage() {
         <section className="card left" aria-label="조건과 안 비교">
           <div className="sch-sec">
             <div className="sch-head">
-              <b>{shortDate(PLAN_DATE)} · {result.basis.vehicles}대</b>
+              <b>{shortDate(PLAN_DATE)} · {result.basis.vehicles ?? '—'}대</b>
               <Deadline deployed={deployed} settings={settings.data} />
               <span className="spacer" />
               <button type="button" className="fold-btn" onClick={() => setFolded(true)} aria-label="왼쪽 접기">‹</button>

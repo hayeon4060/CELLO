@@ -8,7 +8,7 @@ import { sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
 
-const ALERT_KIND = { behindPlan: '계획보다 늦음', dueRisk: '납기 위험', autoDeployed: '05:50 자동 배포', cellBlock: '블로킹', releaseWait: '투입 대기', agvBlock: 'AGV 정체' }
+const ALERT_KIND = { behindPlan: '계획보다 늦음', dueRisk: '납기 위험', autoDeployed: '05:50 자동 배포', cellBlock: '블로킹', releaseWait: '투입 대기', agvBlock: 'AGV 정체', erpImported: 'ERP 계획 수신', erpImportFailed: 'ERP 수신 실패' }
 const IDLE_TEXT = {
   NO_DEPLOYED_PLAN: '운영 중인 계획이 없어요',
   READY: '배포된 안이 운영 시작을 기다리고 있어요',
