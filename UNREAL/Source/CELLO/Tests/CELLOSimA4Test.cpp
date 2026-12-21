@@ -346,6 +346,100 @@ bool FCELLOSimA4CompareTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimA4CompareV04Test, "CELLO.Sim.A4.CompareV04",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FCELLOSimA4CompareV04Test::RunTest(const FString& Parameters)
+{
+	const TSharedPtr<FJsonObject> Doc = ReadJson(FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../MES/backend/plan/testvectors/strategy_cases_v0.4.json"))));
+	if (!Doc.IsValid())
+	{
+		AddError(TEXT("시험 사례 파일을 읽을 수 없음"));
+		return false;
+	}
+	FString Csv = TEXT("tag,scenario,strategy,profile,exp_makespan,act_makespan,exp_late,act_late,exp_tardiness,act_tardiness,exp_minSlack,act_minSlack,exp_setupSec,act_setupSec,exp_utilSpread,act_utilSpread,decisions_changed\n");
+	int32 Runs = 0;
+	for (const TSharedPtr<FJsonValue>& Value : Doc->GetArrayField(TEXT("cases")))
+	{
+		const TSharedPtr<FJsonObject> Case = Value->AsObject();
+		const TSharedPtr<FJsonObject> SpecObj = Case->GetObjectField(TEXT("spec"));
+		if (SpecObj->HasField(TEXT("requiredOrderIds")) && SpecObj->GetArrayField(TEXT("requiredOrderIds")).Num() > 0)
+		{
+			continue; // 필수 주문 사례는 A4.Required에서 본다
+		}
+		const FString Tag = Case->GetStringField(TEXT("tag"));
+		const FString SpecJson = SpecToString(SpecObj);
+		FCELLOSimInput Base;
+		FString Error;
+		if (!LoadCase(Case->GetStringField(TEXT("scenario")), SpecJson, 3, true, Base, Error))
+		{
+			AddError(FString::Printf(TEXT("%s: %s"), *Tag, *Error));
+			continue;
+		}
+		// 예상: 지연 없이 확정한 실행. 지연 0에서는 Java 예상 KPI와 같다(CELLO.Sim.Kpi).
+		FCELLOSimCore Plain(Base);
+		if (!RunDriven(Plain, MakeProfile(TEXT("none"))))
+		{
+			AddError(FString::Printf(TEXT("%s: 기준 실행이 끝나지 않음"), *Tag));
+			continue;
+		}
+		const FCELLOSimKpi Expected = CELLOSimKpi::Compute(Base, Plain.GetEvents());
+		TMap<FString, FString> BaseChoice;
+		for (const FCELLOSimEvent& E : Plain.GetEvents())
+		{
+			if (E.Kind == TEXT("vehicle.cellSelected"))
+			{
+				BaseChoice.Add(FString::Printf(TEXT("%s#%d"), *E.VehicleId, BaseChoice.Num()), E.CellId);
+			}
+		}
+		for (const TCHAR* Profile : { TEXT("none"), TEXT("move"), TEXT("jam"), TEXT("work"), TEXT("combo") })
+		{
+			FCELLOSimInput Input = Base;
+			FCELLOSimCore Sim(Input);
+			if (!RunDriven(Sim, MakeProfile(Profile)))
+			{
+				AddError(FString::Printf(TEXT("%s/%s: 끝나지 않음"), *Tag, Profile));
+				continue;
+			}
+			++Runs;
+			for (const FString& V : Check(Input, Sim.GetEvents()))
+			{
+				AddError(FString::Printf(TEXT("%s/%s: %s"), *Tag, Profile, *V));
+			}
+			const FCELLOSimKpi Actual = CELLOSimKpi::Compute(Input, Sim.GetEvents());
+			if (FString(Profile) == TEXT("none") && (Actual.MakespanSec != Expected.MakespanSec || Actual.LateCount != Expected.LateCount))
+			{
+				AddError(FString::Printf(TEXT("%s: 지연 없음인데 예상과 실행이 다름"), *Tag));
+			}
+			// 결정이 달라진 정도: 같은 차량·같은 순번에서 고른 셀이 다른 개수
+			TMap<FString, int32> Seen;
+			int32 Changed = 0, Index = 0;
+			TMap<FString, FString> Choice;
+			for (const FCELLOSimEvent& E : Sim.GetEvents())
+			{
+				if (E.Kind == TEXT("vehicle.cellSelected"))
+				{
+					Choice.Add(FString::Printf(TEXT("%s#%d"), *E.VehicleId, Index++), E.CellId);
+				}
+			}
+			// 차량별 순번으로 맞추기 위해 차량 안에서 다시 센다
+			TMap<FString, FString> A, B;
+			TMap<FString, int32> CountA, CountB;
+			for (const FCELLOSimEvent& E : Plain.GetEvents()) { if (E.Kind == TEXT("vehicle.cellSelected")) { A.Add(FString::Printf(TEXT("%s#%d"), *E.VehicleId, CountA.FindOrAdd(E.VehicleId)++), E.CellId); } }
+			for (const FCELLOSimEvent& E : Sim.GetEvents()) { if (E.Kind == TEXT("vehicle.cellSelected")) { B.Add(FString::Printf(TEXT("%s#%d"), *E.VehicleId, CountB.FindOrAdd(E.VehicleId)++), E.CellId); } }
+			for (const TPair<FString, FString>& P : A) { const FString* O = B.Find(P.Key); Changed += (!O || *O != P.Value) ? 1 : 0; }
+			auto Slack = [](const FCELLOSimKpi& K) { return K.bHasDue ? FString::Printf(TEXT("%.0f"), K.MinSlackSec) : FString(TEXT("")); };
+			Csv += FString::Printf(TEXT("%s,%s,%s,%s,%.0f,%.0f,%d,%d,%.0f,%.0f,%s,%s,%.0f,%.0f,%.3f,%.3f,%d\n"), *Tag, *Case->GetStringField(TEXT("scenario")), *SpecObj->GetStringField(TEXT("strategyId")), Profile,
+				Expected.MakespanSec, Actual.MakespanSec, Expected.LateCount, Actual.LateCount, Expected.TotalTardinessSec, Actual.TotalTardinessSec, *Slack(Expected), *Slack(Actual),
+				Expected.SetupTotalSec, Actual.SetupTotalSec, Expected.CellUtilSpreadPct, Actual.CellUtilSpreadPct, Changed);
+		}
+	}
+	FFileHelper::SaveStringToFile(Csv, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Sim/a4_compare_v0.4.csv")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	UE_LOG(LogTemp, Display, TEXT("CELLO A4 v0.4 비교: %d회 실행, Saved/Sim/a4_compare_v0.4.csv"), Runs);
+	TestTrue(TEXT("실행했음"), Runs > 0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimA4BufferTest, "CELLO.Sim.A4.Buffer",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
