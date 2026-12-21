@@ -1,0 +1,16 @@
+server:
+  port: 8080   # 8000은 Unreal MCP가 사용
+
+spring:
+  application:
+    name: cello-mes-backend
+
+cello:
+  cors:
+    allowed-origin-patterns: ${CELLO_ALLOWED_ORIGIN_PATTERNS:http://localhost:*,http://127.0.0.1:*}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
