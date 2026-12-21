@@ -34,9 +34,9 @@ abstract class Strategy {
         return param("urgentFirst", 1) != 0;
     }
 
-    /** 규칙 버전이 0.3이면 v0.3 기본값을 쓴다. 0.3 지시서는 v0.3과 같은 결과를 낸다(회귀 벡터 kpi_v0.3.0-draft로 확인). */
+    /** 규칙 버전이 0.3.0-draft면 v0.3 기본값을 쓴다(그 밖의 버전은 StrategySpec에서 이미 거부됨). 0.3 지시서는 v0.3과 같은 결과를 낸다(회귀 벡터 kpi_v0.3.0-draft로 확인). */
     final boolean v03() {
-        return spec.ruleSetVersion.startsWith("0.3");
+        return spec.ruleSetVersion.equals(StrategySpec.V03);
     }
 
     /** 전략별 v0.4 기본값. 여기 없는 파라미터는 v0.3 기본값을 그대로 쓴다. 값의 근거는 docs/10 §v0.4. */
