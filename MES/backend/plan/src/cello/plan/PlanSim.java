@@ -655,8 +655,10 @@ final class PlanSim {
     private void beginWork(int vehicle) {
         Vehicle v = vehicles.get(vehicle);
         v.state = State.WORKING;
-        v.time = now + workTime(v, cells.get(v.cell).def.type);
-        add("vehicle.cellIn", v, v.cell, v.agv);
+        double duration = workTime(v, cells.get(v.cell).def.type);
+        v.time = now + duration;
+        // 화면이 팔 동작 길이를 정할 수 있게 작업 시간(초)을 싣는다(Unreal 코어와 같다).
+        add("vehicle.cellIn", v, v.cell, v.agv).durationSec = duration;
     }
 
     private void leaveCell(int vehicle) {
