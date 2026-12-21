@@ -6,8 +6,9 @@
 #include "CELLOSimTypes.h"
 #include "CELLOSimRoutes.h"
 #include "CELLOSimTraffic.h"
+#include "CELLOSimStrategy.h"
 
-class FCELLOSimCore
+class FCELLOSimCore : private ICELLOSimStrategyView
 {
 public:
 	explicit FCELLOSimCore(const FCELLOSimInput& InInput);
@@ -17,6 +18,31 @@ public:
 
 	/** 모든 차가 끝날 때까지 진행한다. MaxTime 안에 못 끝나면 false. */
 	bool RunToEnd(double MaxTime = 7.0 * 24.0 * 3600.0);
+
+	// ---- 완료 확인 (Input.bExternalCompletion일 때) ----
+	// 확정되지 않은 일을 코어가 앞질러 정하지 않게 한다. 도착·복귀 시각이 되면 코어는 그 시각에서 멈추고(IsHolding),
+	// 바깥이 "실제로 끝났다(실제 시각)"를 알려 주면 그 시각부터 후속 일(작업 시작, 다음 투입 등)을 진행한다.
+	// 사건(GetEvents)에는 확인된 일만 들어간다. 아직 일어나지 않은 일의 예상은 GetInFlight로 따로 본다.
+	struct FInFlight
+	{
+		/** "move"(셀로 이동), "work"(셀 작업), "return"(빈 AGV 복귀) */
+		FString Kind;
+		FString VehicleId;
+		FString AgvId;
+		/** 계산상 끝나는 시각(예상). 연출용이며 실적이 아니다. */
+		double DueTime = 0.0;
+		/** 이미 DueTime이 되어 코어가 확인을 기다리는 중 */
+		bool bAwaiting = false;
+	};
+	TArray<FInFlight> GetInFlight() const;
+	/** 확인을 기다리느라 코어가 멈춰 있다. Step을 불러도 시간이 가지 않는다. */
+	bool IsHolding() const;
+	/** 차량 VehicleId의 이동이 ActualTime에 끝났다. 예상보다 이르면 예상 시각으로 본다. 해당 이동이 없으면 false. */
+	bool ConfirmArrival(const FString& VehicleId, double ActualTime);
+	/** 빈 AGV(AGV-01 …)의 복귀가 ActualTime에 끝났다. */
+	bool ConfirmReturn(const FString& AgvId, double ActualTime);
+	/** 차량 VehicleId의 셀 작업(팔 동작)이 ActualTime에 끝났다. 작업 중이 아니면 false. */
+	bool ConfirmWorkDone(const FString& VehicleId, double ActualTime);
 
 	bool IsFinished() const;
 	/** 모든 차가 끝났고 빈 AGV도 모두 복귀했다. 더 진행할 일이 없다. */
@@ -40,6 +66,10 @@ private:
 		double Time = 0.0;
 		double BlockedSince = 0.0;
 		bool bReportedReleaseWait = false;
+		/** 바깥이 이동 완료를 확인했다(bExternalCompletion). */
+		bool bArrivalConfirmed = false;
+		/** 바깥이 작업 완료를 확인했다(bExternalCompletion). */
+		bool bWorkConfirmed = false;
 	};
 
 	struct FCell
@@ -49,6 +79,11 @@ private:
 		int32 Current = INDEX_NONE;
 		/** 이 셀 자리를 차지한 차. 이동 중인 예약분 포함. */
 		TArray<int32> Reserved;
+		/** 이 셀에 배정한 작업시간 누적(BALANCE용). 전략이 있을 때만 쓴다. */
+		double AssignedWork = 0.0;
+		/** v0.4: 배정 대수와 배정한 셋업 시간 누적 */
+		int32 AssignedCount = 0;
+		double AssignedSetup = 0.0;
 	};
 
 	struct FAgv
@@ -67,6 +102,7 @@ private:
 		double FreeSince = 0.0;
 		bool bReturning = false;
 		bool bFree = true;
+		bool bReturnConfirmed = false;
 	};
 
 	void ReturnAgvs();
@@ -77,7 +113,33 @@ private:
 	void StartWork();
 	void Release();
 
-	int32 SelectCell(const FVehicle& Vehicle, FString& OutRule) const;
+	int32 SelectCell(const FVehicle& Vehicle, FString& OutRule);
+
+	// ---- 전략 기반 의사결정 (bHasStrategy일 때만 쓴다. 규칙은 docs/09, Java PlanSim과 같은 식) ----
+	void ReleaseByStrategy();
+	int32 SelectCellByStrategy(const FVehicle& Vehicle, FString& OutRule);
+	/** 셀이 비었을 때 대기열에서 시작할 차량. 대기열이 비면 INDEX_NONE. */
+	int32 PickQueuedByStrategy(int32 CellIndex);
+	FCELLOSimCandidate MakeCandidate(int32 VehicleIndex, int32 CellIndex) const;
+	/** {셀이 비기까지 예상 대기(내 셋업 제외), 내 셋업}. */
+	void WaitAndSetup(const FCell& Cell, const FString& Model, double& OutWait, double& OutSetup) const;
+	double SlackOf(int32 VehicleIndex) const;
+	int32 ActiveCount() const;
+	bool IsRequired(int32 VehicleIndex) const;
+	void FindBottleneck();
+	/** v0.4 납기 보호: 투입 대기 차량 중 병목 기준 예상 완료 + margin이 납기를 넘는 차량(docs/14 §2.2, Java PlanSim.dueRisk) */
+	TSet<int32> DueRisk(const TArray<int32>& Pending, double Margin) const;
+	void Assign(const FCELLOSimCandidate& Candidate);
+
+	// ICELLOSimStrategyView
+	virtual double NowSec() const override { return Now; }
+	virtual FString BottleneckType() const override { return Bottleneck; }
+	virtual int32 InFlowAt(const FString& Type) const override;
+	virtual int32 CapacityAt(const FString& Type) const override;
+	virtual double SlackNow(int32 Vehicle) const override { return SlackOf(Vehicle); }
+	virtual FString ModelOf(int32 Vehicle) const override { return Vehicles[Vehicle].Order.Model; }
+	virtual int32 BottleneckCells() const override;
+	virtual double BottleneckSetup(const FString& FromModel, const FString& ToModel) const override;
 	double ExpectedWait(const FCell& Cell, const FString& Model) const;
 	double SetupTime(const FCell& Cell, const FString& FromModel, const FString& ToModel) const;
 	/** 차종과 옵션을 반영한 작업 시간(초). */
@@ -108,4 +170,6 @@ private:
 	FString EntryPoint;
 	TMap<FString, FString> CellPoint;
 	double Now = 0.0;
+	TSharedPtr<FCELLOSimStrategy> Strategy;
+	FString Bottleneck;
 };

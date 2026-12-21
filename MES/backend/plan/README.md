@@ -23,3 +23,17 @@ java -Dfile.encoding=UTF-8 -cp out cello.plan.Main <시나리오 폴더> <결과
 
 1. 위 명령으로 `UNREAL/Saved/Sim/plan_<시나리오>.json`을 만든다.
 2. Unreal 자동 테스트 `CELLO.Sim.Backend`를 실행한다. 어긋난 차와 첫 다른 사건이 출력된다.
+
+## 목적별 전략 비교 (v0.2.0-draft)
+
+규칙은 `docs/09_스케줄링_전략_규칙.md`, 실험 결과는 `docs/10_스케줄링_전략_실험결과.md`. 전략을 주지 않으면 위의 기존 경로와 결과가 같다.
+
+```
+java -Dfile.encoding=UTF-8 -cp out cello.plan.Compare <시나리오 폴더> --agv 12 --buffer 3 --map <지도 폴더> --speed 40
+java -Dfile.encoding=UTF-8 -cp out cello.plan.Tune --unseen --out tune.md --csv grid.csv   # 파라미터 탐색(학습/검증/미사용)
+java -Dfile.encoding=UTF-8 -cp out cello.plan.StrategyTests                                 # 자동 시험
+scripts/run-strategy-experiments.sh results                                                 # 위 실험 전체 재생성
+```
+
+- `testdata_unseen/`: 규칙·파라미터를 정한 뒤에 처음 쓴 시나리오 6개(규칙 조정에 쓰면 미사용 검증이 되지 않는다).
+- `results/`: 현재 규칙으로 만든 실험 결과(`defaults.md`, `tune.md`, `tune_grid.csv`).

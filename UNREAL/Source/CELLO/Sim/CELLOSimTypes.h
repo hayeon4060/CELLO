@@ -6,6 +6,8 @@
 struct FCELLOSimVehicleOrder
 {
 	FString VehicleId;
+	/** 생산 주문 ID. 필수 주문 지정에 쓴다. 없으면 빈 문자열. */
+	FString OrderId;
 	FString Model;
 	int32 ReleaseSeq = 0;
 	double ReleaseAt = 0.0;
@@ -62,8 +64,32 @@ struct FCELLOSimSetupRule
 	double ModelChange = -1.0;
 };
 
+/**
+ * 전략 지시서(백엔드 -> Unreal, docs/11 §2). 투입 순서·시각 없이 전략과 파라미터만 담는다.
+ * 규칙 설명은 docs/09, 파라미터 표는 docs/11 §3.
+ */
+struct FCELLOSimStrategySpec
+{
+	/** FIFO, MAKESPAN, SLACK, SETUP, BALANCE */
+	FString StrategyId;
+	/** 백엔드(Java)와 같아야 한다. 다르면 실행을 거부한다. */
+	FString RuleSetVersion;
+	TMap<FString, double> Params;
+	TArray<FString> RequiredOrderIds;
+
+	double Param(const TCHAR* Name, double Fallback) const
+	{
+		const double* Value = Params.Find(Name);
+		return Value ? *Value : Fallback;
+	}
+};
+
 struct FCELLOSimInput
 {
+	/** 전략이 있으면 확정된 투입 순서·시각(ReleaseSeq, ReleaseAt) 대신 전략이 지금 상태로 투입·셀 배정을 정한다. */
+	bool bHasStrategy = false;
+	FCELLOSimStrategySpec Strategy;
+
 	int32 Seed = 0;
 	double StepSec = 1.0;
 	TArray<FCELLOSimVehicleOrder> Vehicles;
@@ -91,6 +117,13 @@ struct FCELLOSimInput
 	double AgvSpeedCmPerSec = 0.0;
 	/** 실제 실행에서는 AGV 길이만큼 간선·지점 점유 여유를 둔다. 계산기 비교 시에는 끈다. */
 	bool bEnableTraffic = false;
+
+	/**
+	 * true면 이동 도착과 빈 AGV 복귀를 바깥(화면·AGV)이 확인해 줄 때까지 코어가 그 시각에서 멈춘다.
+	 * 확인(ConfirmArrival / ConfirmReturn)에 실제 시각이 담기며, 늦었으면 그 시각까지 늦춰 후속 결정을 낸다.
+	 * false면 지금까지처럼 계산한 시각에 도착한 것으로 본다(기본, 기존 결과와 같다).
+	 */
+	bool bExternalCompletion = false;
 	double AgvClearanceCm = 486.0;
 };
 

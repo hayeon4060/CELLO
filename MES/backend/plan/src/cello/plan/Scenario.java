@@ -14,6 +14,8 @@ import java.util.Map;
 final class Scenario {
     static final class VehicleOrder {
         String id;
+        /** 생산 주문 ID. 필수 주문 지정에 쓴다. 없으면 빈 문자열. */
+        String orderId = "";
         String model;
         int seq;
         double releaseAt;
@@ -63,8 +65,21 @@ final class Scenario {
     Map<String, String> cellPoint = new HashMap<>();
 
     static Scenario load(Path dir) throws IOException {
-        Map<String, Object> order = Json.object(Json.parse(read(dir.resolve("workorder.json"))));
-        Map<String, Object> layout = Json.object(Json.parse(read(dir.resolve("layout.json"))));
+        String orderText = read(dir.resolve("workorder.json"));
+        String layoutText = read(dir.resolve("layout.json"));
+        Map<String, Object> layout = Json.object(Json.parse(layoutText));
+        // layout.json의 "map"은 TestData 아래 폴더 이름. 없으면 시나리오 폴더.
+        Path mapDir = layout.containsKey("map") ? dir.toAbsolutePath().getParent().resolve((String) layout.get("map")) : dir;
+        return parse(orderText, layoutText, mapDir);
+    }
+
+    /**
+     * MES가 주는 work-orders / layout JSON 문자열에서 시나리오를 만든다(docs/06 §4). 파일이 필요 없다.
+     * @param mapDir 길 표(points.csv, edges.csv)가 있는 폴더. 없으면 null(그러면 길 표 없이 계산한다).
+     */
+    static Scenario parse(String orderText, String layoutText, Path mapDir) {
+        Map<String, Object> order = Json.object(Json.parse(orderText));
+        Map<String, Object> layout = Json.object(Json.parse(layoutText));
         Scenario sc = new Scenario();
         sc.runId = (String) order.get("runId");
         sc.stepSec = num(order.get("stepSec"));
@@ -82,6 +97,7 @@ final class Scenario {
             VehicleOrder v = new VehicleOrder();
             v.id = (String) m.get("vehicleId");
             v.model = (String) m.get("model");
+            if (m.containsKey("orderId")) v.orderId = (String) m.get("orderId");
             v.seq = (int) num(m.get("releaseSeq"));
             v.releaseAt = num(m.get("releaseAt"));
             if (m.containsKey("dueAt") && order.containsKey("startAt")) {
@@ -137,15 +153,27 @@ final class Scenario {
         }
         sc.travelTimeSec = num(layout.get("travelTimeSec"));
 
-        // layout.json의 "map"은 TestData 아래 폴더 이름. 없으면 시나리오 폴더.
-        Path mapDir = layout.containsKey("map") ? dir.toAbsolutePath().getParent().resolve((String) layout.get("map")) : dir;
-        if (Files.exists(mapDir.resolve("points.csv"))) {
+        if (mapDir != null && Files.exists(mapDir.resolve("points.csv"))) {
             sc.agvSpeedCmPerSec = num(layout.get("agvSpeedCmPerSec"));
             if (sc.agvSpeedCmPerSec <= 0) throw new IllegalArgumentException("agvSpeedCmPerSec는 0보다 커야 합니다");
-            sc.loadMap(mapDir);
+            try {
+                sc.loadMap(mapDir);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
         }
         if (sc.stepSec <= 0 || sc.agvCount <= 0 || sc.vehicles.isEmpty()) throw new IllegalArgumentException("stepSec, agvCount, vehicles 값을 확인하세요");
         return sc;
+    }
+
+    /** 실험용 조건 덮어쓰기: AGV 대수, 셀 앞 버퍼 칸 수(모든 종류), 길 표와 속도. 값이 null/0이면 그대로 둔다. */
+    void override(Integer agv, Integer buffer, Path mapDir, double speedCmPerSec) throws IOException {
+        if (agv != null && agv > 0) agvCount = agv;
+        if (buffer != null && buffer >= 0) for (String k : new ArrayList<>(bufferSize.keySet())) bufferSize.put(k, buffer);
+        if (mapDir != null) {
+            agvSpeedCmPerSec = speedCmPerSec > 0 ? speedCmPerSec : 40.0;
+            loadMap(mapDir);
+        }
     }
 
     private void loadMap(Path dir) throws IOException {
@@ -191,5 +219,17 @@ final class Scenario {
 
     static double num(Object o) {
         return ((Number) o).doubleValue();
+    }
+
+    /** 차량 하나의 공정별 표준 작업시간(셋업·이동·대기 제외). PlanSim의 workTime과 같은 식이다. */
+    double standardWork(VehicleOrder v, String type) {
+        Double std = v.stdSec.get(type);
+        if (std != null) return std;
+        if (models.isEmpty()) return workTime.getOrDefault(type, 0.0);
+        double seconds = models.get(v.model).workSec.getOrDefault(type, 0.0);
+        for (String option : v.options) {
+            seconds += optionAddSec.getOrDefault(option, java.util.Collections.emptyMap()).getOrDefault(type, 0.0);
+        }
+        return seconds;
     }
 }
