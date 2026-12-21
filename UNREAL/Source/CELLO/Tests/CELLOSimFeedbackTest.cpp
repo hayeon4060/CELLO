@@ -80,7 +80,8 @@ namespace
 						continue;
 					}
 					const double Actual = Item.DueTime + FMath::Max(0.0, Delay(Item));
-					const bool bOk = Item.Kind == TEXT("move") ? Sim.ConfirmArrival(Item.VehicleId, Actual) : Sim.ConfirmReturn(Item.AgvId, Actual);
+					const bool bOk = Item.Kind == TEXT("move") ? Sim.ConfirmArrival(Item.VehicleId, Actual)
+						: Item.Kind == TEXT("work") ? Sim.ConfirmWorkDone(Item.VehicleId, Actual) : Sim.ConfirmReturn(Item.AgvId, Actual);
 					if (!bOk)
 					{
 						return false;
@@ -203,6 +204,10 @@ bool FCELLOSimFeedbackHoldTest::RunTest(const FString& Parameters)
 				{
 					Sim.ConfirmArrival(Item.VehicleId, Item.DueTime);
 				}
+				else if (Item.bAwaiting && Item.Kind == TEXT("work"))
+				{
+					Sim.ConfirmWorkDone(Item.VehicleId, Item.DueTime);
+				}
 				else if (Item.bAwaiting)
 				{
 					Sim.ConfirmReturn(Item.AgvId, Item.DueTime);
@@ -215,6 +220,83 @@ bool FCELLOSimFeedbackHoldTest::RunTest(const FString& Parameters)
 	if (TestNotNull(TEXT("지연된 도착 사건이 남"), Arrive))
 	{
 		TestTrue(TEXT("도착 사건 시각이 실제 시각 이후"), Arrive->Time >= Actual);
+	}
+
+	// 작업 시간: cellIn 사건에 작업 시간(초)이 실려 있고 표준 작업 시간과 같다.
+	const FCELLOSimEvent* CellIn = Sim.GetEvents().FindByPredicate([](const FCELLOSimEvent& E) { return E.Kind == TEXT("vehicle.cellIn"); });
+	if (!CellIn)
+	{
+		// 첫 도착을 확인해 주며 첫 작업 시작까지 진행한다.
+		for (int32 I = 0; I < 400000 && !CellIn; ++I)
+		{
+			if (Sim.IsHolding())
+			{
+				for (const FCELLOSimCore::FInFlight& Item : Sim.GetInFlight())
+				{
+					if (Item.bAwaiting && Item.Kind == TEXT("move")) { Sim.ConfirmArrival(Item.VehicleId, Item.DueTime); }
+					else if (Item.bAwaiting && Item.Kind == TEXT("work")) { Sim.ConfirmWorkDone(Item.VehicleId, Item.DueTime); }
+					else if (Item.bAwaiting) { Sim.ConfirmReturn(Item.AgvId, Item.DueTime); }
+				}
+			}
+			Sim.Step();
+			CellIn = Sim.GetEvents().FindByPredicate([](const FCELLOSimEvent& E) { return E.Kind == TEXT("vehicle.cellIn"); });
+		}
+	}
+	if (TestNotNull(TEXT("cellIn 사건이 있음"), CellIn))
+	{
+		TestTrue(TEXT("cellIn에 작업 시간(초)이 실림"), CellIn->DurationSec > 0.0);
+	}
+
+	// 작업 완료 확인: 작업 끝 시각에서 멈추고, 늦게 확인하면 cellOut이 그 시각 이후에 난다.
+	FCELLOSimInput Input2;
+	if (!LoadCase(TEXT("v2_verify3"), Spec(TEXT("FIFO")), true, Input2, Error))
+	{
+		AddError(Error);
+		return false;
+	}
+	FCELLOSimCore Work(Input2);
+	FString WorkVehicle;
+	double WorkActual = 0.0;
+	for (int32 I = 0; I < 600000 && WorkVehicle.IsEmpty(); ++I)
+	{
+		if (Work.IsHolding())
+		{
+			for (const FCELLOSimCore::FInFlight& Item : Work.GetInFlight())
+			{
+				if (!Item.bAwaiting) { continue; }
+				if (Item.Kind == TEXT("work") && WorkVehicle.IsEmpty())
+				{
+					WorkVehicle = Item.VehicleId;
+					WorkActual = Item.DueTime + 240.0;
+					TestFalse(TEXT("확인 전에는 cellOut이 없음"), Work.GetEvents().ContainsByPredicate([&WorkVehicle](const FCELLOSimEvent& E) { return E.Kind == TEXT("vehicle.cellOut") && E.VehicleId == WorkVehicle; }));
+					TestTrue(TEXT("작업 완료 확인"), Work.ConfirmWorkDone(Item.VehicleId, WorkActual));
+					TestFalse(TEXT("같은 작업을 두 번 확인할 수 없음"), Work.ConfirmWorkDone(Item.VehicleId, WorkActual));
+				}
+				else if (Item.Kind == TEXT("move")) { Work.ConfirmArrival(Item.VehicleId, Item.DueTime); }
+				else if (Item.Kind == TEXT("return")) { Work.ConfirmReturn(Item.AgvId, Item.DueTime); }
+			}
+		}
+		Work.Step();
+	}
+	TestFalse(TEXT("확인할 작업이 있었음"), WorkVehicle.IsEmpty());
+	for (int32 I = 0; I < 600000 && !Work.GetEvents().ContainsByPredicate([&WorkVehicle](const FCELLOSimEvent& E) { return E.Kind == TEXT("vehicle.cellOut") && E.VehicleId == WorkVehicle; }); ++I)
+	{
+		if (Work.IsHolding())
+		{
+			for (const FCELLOSimCore::FInFlight& Item : Work.GetInFlight())
+			{
+				if (!Item.bAwaiting) { continue; }
+				if (Item.Kind == TEXT("move")) { Work.ConfirmArrival(Item.VehicleId, Item.DueTime); }
+				else if (Item.Kind == TEXT("work")) { Work.ConfirmWorkDone(Item.VehicleId, Item.DueTime); }
+				else { Work.ConfirmReturn(Item.AgvId, Item.DueTime); }
+			}
+		}
+		Work.Step();
+	}
+	const FCELLOSimEvent* Out = Work.GetEvents().FindByPredicate([&WorkVehicle](const FCELLOSimEvent& E) { return E.Kind == TEXT("vehicle.cellOut") && E.VehicleId == WorkVehicle; });
+	if (TestNotNull(TEXT("지연된 cellOut이 남"), Out))
+	{
+		TestTrue(TEXT("cellOut 시각이 실제 작업 끝 이후"), Out->Time >= WorkActual);
 	}
 	return true;
 }
@@ -316,7 +398,7 @@ bool FCELLOSimFeedbackDelayTest::RunTest(const FString& Parameters)
 			int32 MoveIndex = 0;
 			auto DelayA = [&MoveIndex](const FCELLOSimCore::FInFlight& Item)
 			{
-				return Item.Kind == TEXT("move") ? ((MoveIndex++ % 3) == 0 ? 120.0 : 0.0) : 60.0;
+				return Item.Kind == TEXT("move") ? ((MoveIndex++ % 3) == 0 ? 120.0 : 0.0) : Item.Kind == TEXT("work") ? 0.0 : 60.0;
 			};
 			// 지연 B(정체): 1~3번 AGV는 두 번째 시간(3600~7200초)에 나가는 이동이 모두 900초 늦다.
 			auto DelayB = [](const FCELLOSimCore::FInFlight& Item)
@@ -325,11 +407,18 @@ bool FCELLOSimFeedbackDelayTest::RunTest(const FString& Parameters)
 				return (bJam && Item.DueTime >= 3600.0 && Item.DueTime <= 7200.0) ? 900.0 : 0.0;
 			};
 
+			// 지연 C(작업지연): 4번째 작업마다 180초 늦게 끝난다(팔 동작 지연).
+			int32 WorkIndex = 0;
+			auto DelayC = [&WorkIndex](const FCELLOSimCore::FInFlight& Item)
+			{
+				return Item.Kind == TEXT("work") ? ((WorkIndex++ % 4) == 0 ? 180.0 : 0.0) : 0.0;
+			};
 			const TArray<TPair<const TCHAR*, TFunction<double(const FCELLOSimCore::FInFlight&)>>> Delays = {
-				{ TEXT("이동지연"), DelayA }, { TEXT("AGV정체"), DelayB } };
+				{ TEXT("이동지연"), DelayA }, { TEXT("AGV정체"), DelayB }, { TEXT("작업지연"), DelayC } };
 			for (const auto& Delay : Delays)
 			{
 				MoveIndex = 0;
+				WorkIndex = 0;
 				FCELLOSimInput Input = Base;
 				FCELLOSimCore Sim(Input);
 				TArray<FConfirmation> Confirmed;
@@ -371,6 +460,30 @@ bool FCELLOSimFeedbackDelayTest::RunTest(const FString& Parameters)
 					if (Event.Time + 1e-6 < (*Actuals)[Nth])
 					{
 						AddError(FString::Printf(TEXT("%s/%s/%s: %s 도착 사건(t=%.0f)이 실제 도착(%.0f)보다 이름"), *Scenario, Strategy.Name, Delay.Key, *Event.VehicleId, Event.Time, (*Actuals)[Nth]));
+						break;
+					}
+				}
+				// 불변식: cellOut 사건은 확인된 실제 작업 끝 시각보다 이르면 안 된다.
+				TMap<FString, TArray<double>> WorkActual;
+				for (const FConfirmation& C : Confirmed)
+				{
+					if (C.Kind == TEXT("work"))
+					{
+						WorkActual.FindOrAdd(C.VehicleId).Add(C.Actual);
+					}
+				}
+				TMap<FString, int32> OutSeen;
+				for (const FCELLOSimEvent& Event : Sim.GetEvents())
+				{
+					if (Event.Kind != TEXT("vehicle.cellOut"))
+					{
+						continue;
+					}
+					const TArray<double>* Actuals = WorkActual.Find(Event.VehicleId);
+					const int32 Nth = OutSeen.FindOrAdd(Event.VehicleId)++;
+					if (!Actuals || !Actuals->IsValidIndex(Nth) || Event.Time + 1e-6 < (*Actuals)[Nth])
+					{
+						AddError(FString::Printf(TEXT("%s/%s/%s: %s cellOut이 확인된 작업 끝보다 이르거나 확인이 없음"), *Scenario, Strategy.Name, Delay.Key, *Event.VehicleId));
 						break;
 					}
 				}

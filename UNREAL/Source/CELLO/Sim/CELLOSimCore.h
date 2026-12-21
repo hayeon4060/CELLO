@@ -25,7 +25,7 @@ public:
 	// 사건(GetEvents)에는 확인된 일만 들어간다. 아직 일어나지 않은 일의 예상은 GetInFlight로 따로 본다.
 	struct FInFlight
 	{
-		/** "move"(셀로 이동) 또는 "return"(빈 AGV 복귀) */
+		/** "move"(셀로 이동), "work"(셀 작업), "return"(빈 AGV 복귀) */
 		FString Kind;
 		FString VehicleId;
 		FString AgvId;
@@ -41,6 +41,8 @@ public:
 	bool ConfirmArrival(const FString& VehicleId, double ActualTime);
 	/** 빈 AGV(AGV-01 …)의 복귀가 ActualTime에 끝났다. */
 	bool ConfirmReturn(const FString& AgvId, double ActualTime);
+	/** 차량 VehicleId의 셀 작업(팔 동작)이 ActualTime에 끝났다. 작업 중이 아니면 false. */
+	bool ConfirmWorkDone(const FString& VehicleId, double ActualTime);
 
 	bool IsFinished() const;
 	/** 모든 차가 끝났고 빈 AGV도 모두 복귀했다. 더 진행할 일이 없다. */
@@ -66,6 +68,8 @@ private:
 		bool bReportedReleaseWait = false;
 		/** 바깥이 이동 완료를 확인했다(bExternalCompletion). */
 		bool bArrivalConfirmed = false;
+		/** 바깥이 작업 완료를 확인했다(bExternalCompletion). */
+		bool bWorkConfirmed = false;
 	};
 
 	struct FCell

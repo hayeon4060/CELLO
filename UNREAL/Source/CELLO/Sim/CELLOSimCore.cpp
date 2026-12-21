@@ -73,9 +73,13 @@ bool FCELLOSimCore::IsHolding() const
 	}
 	for (const FVehicle& Vehicle : Vehicles)
 	{
-		if (Vehicle.State == EState::Moving && Vehicle.Time <= Now && !Vehicle.bArrivalConfirmed)
+		if ((Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
+			|| (Vehicle.State == EState::Working && !Vehicle.bWorkConfirmed))
 		{
-			return true;
+			if (Vehicle.Time <= Now)
+			{
+				return true;
+			}
 		}
 	}
 	return Agvs.ContainsByPredicate([this](const FAgv& Agv)
@@ -92,6 +96,13 @@ TArray<FCELLOSimCore::FInFlight> FCELLOSimCore::GetInFlight() const
 		if (Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
 		{
 			Out.Add({ TEXT("move"), Vehicle.Order.VehicleId, AgvName(Vehicle.Agv), Vehicle.Time, Vehicle.Time <= Now });
+		}
+	}
+	for (const FVehicle& Vehicle : Vehicles)
+	{
+		if (Vehicle.State == EState::Working && !Vehicle.bWorkConfirmed)
+		{
+			Out.Add({ TEXT("work"), Vehicle.Order.VehicleId, AgvName(Vehicle.Agv), Vehicle.Time, Vehicle.Time <= Now });
 		}
 	}
 	for (int32 Index = 0; Index < Agvs.Num(); ++Index)
@@ -112,6 +123,20 @@ bool FCELLOSimCore::ConfirmArrival(const FString& VehicleId, double ActualTime)
 		if (Vehicle.Order.VehicleId == VehicleId && Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
 		{
 			Vehicle.bArrivalConfirmed = true;
+			Vehicle.Time = FMath::Max(Vehicle.Time, ActualTime);
+			return true;
+		}
+	}
+	return false;
+}
+
+bool FCELLOSimCore::ConfirmWorkDone(const FString& VehicleId, double ActualTime)
+{
+	for (FVehicle& Vehicle : Vehicles)
+	{
+		if (Vehicle.Order.VehicleId == VehicleId && Vehicle.State == EState::Working && !Vehicle.bWorkConfirmed)
+		{
+			Vehicle.bWorkConfirmed = true;
 			Vehicle.Time = FMath::Max(Vehicle.Time, ActualTime);
 			return true;
 		}
@@ -186,10 +211,11 @@ void FCELLOSimCore::FinishWork()
 		{
 			BeginWork(Index);
 		}
-		if (Vehicle.State != EState::Working || Vehicle.Time > Now)
+		if (Vehicle.State != EState::Working || Vehicle.Time > Now || (Input.bExternalCompletion && !Vehicle.bWorkConfirmed))
 		{
 			continue;
 		}
+		Vehicle.bWorkConfirmed = false;
 
 		AddEvent(TEXT("vehicle.cellOut"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
 		++Vehicle.ProcessIndex;
@@ -662,8 +688,10 @@ void FCELLOSimCore::BeginWork(int32 VehicleIndex)
 		Duration *= 1.0 + Random.FRandRange(-Range, Range);
 	}
 	Vehicle.State = EState::Working;
+	Vehicle.bWorkConfirmed = false;
 	Vehicle.Time = Now + Duration;
-	AddEvent(TEXT("vehicle.cellIn"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
+	// 화면이 팔 동작 길이를 정할 수 있게 작업 시간(초)을 싣는다. 셋업 시간은 vehicle.setup 사건에 있다.
+	AddEvent(TEXT("vehicle.cellIn"), &Vehicle, Vehicle.Cell, Vehicle.Agv).DurationSec = Duration;
 }
 
 void FCELLOSimCore::LeaveCell(int32 VehicleIndex)
