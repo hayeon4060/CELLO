@@ -1,4 +1,15 @@
-// Unreal에 보내는 명령(카메라 시점 등). 실제로는 Pixel Streaming 데이터 채널로 간다.
-// 받을 모양: { type: 'camera.preset', preset } / { type: 'camera.followAgv', direction }
-// shortcut: 영상이 아직 없어 보내지 않고 false. 명령 이름은 인기님 CELLO-123과 맞춘 뒤 확정, 연결은 CELLO-95
-export const sendStreamCommand = () => false
+// Unreal에 보내는 명령. Pixel Streaming 데이터 채널(emitUIInteraction)로 간다.
+// 모양은 docs/06 §6.1: { type: 'camera.preset', payload: { name: 'overview' } }
+// Unreal이 받는 것(PR 34): camera.preset(overview·inbound·cells·outbound), sim.pause, sim.resume, sim.speed({ x })
+let player = null
+
+// StreamView가 영상에 붙으면 넣고, 떨어지면 null로 비운다
+export function setStreamPlayer(p) {
+  player = p
+}
+
+// 보냈으면 true. 영상이 아직 없으면 false (화면에서 "영상이 연결되면…" 안내)
+export function sendStreamCommand(type, payload = {}) {
+  if (!player) return false
+  return player.emitUIInteraction({ type, payload }) !== false
+}

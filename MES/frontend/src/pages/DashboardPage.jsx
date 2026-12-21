@@ -15,7 +15,8 @@ const IDLE_TEXT = {
   LAST_STOPPED: '운영이 중지됐어요',
   LAST_COMPLETED: '오늘 운영이 끝났어요',
 }
-const CAMERA = [['overview', '공장 전체'], ['trimChassis', '트림·샤시 구역'], ['flexFinal', '유연·파이널 구역'], ['inspectOut', '검차·출고 구역']]
+// Unreal 카메라 프리셋 이름(PR 34): overview · inbound · cells · outbound
+const CAMERA = [['overview', '공장 전체'], ['inbound', '입고'], ['cells', '셀 구역'], ['outbound', '출고']]
 const REPORT_LOST_SEC = 10
 const shortCell = (id) => id.replace('-0', '') // CM-01 → CM1
 
@@ -157,16 +158,14 @@ function Alerts({ alerts }) {
 function CameraBar() {
   const [view, setView] = useState('overview')
   const [note, setNote] = useState('')
-  const send = (key, command) => {
-    setView(key)
-    if (!sendStreamCommand(command)) setNote('영상이 연결되면 시점이 바뀌어요')
+  const send = (name) => {
+    setView(name)
+    setNote(sendStreamCommand('camera.preset', { name }) ? '' : '영상이 연결되면 시점이 바뀌어요')
   }
   return (
     <div className="overlay camera-bar" role="toolbar" aria-label="3D 카메라 시점">
       <span className="muted small">3D 카메라 시점</span>
-      {CAMERA.map(([preset, label]) => <button type="button" key={preset} className={`btn small ${view === preset ? 'primary' : ''}`} aria-pressed={view === preset} onClick={() => send(preset, { type: 'camera.preset', preset })}>{label}</button>)}
-      <button type="button" className={`btn small ${view === 'agv' ? 'primary' : ''}`} aria-pressed={view === 'agv'} onClick={() => send('agv', { type: 'camera.followAgv', direction: 'next' })}>AGV 따라가기</button>
-      {view === 'agv' && <><button type="button" className="icon-btn" aria-label="이전 AGV" onClick={() => send('agv', { type: 'camera.followAgv', direction: 'prev' })}>◀</button><button type="button" className="icon-btn" aria-label="다음 AGV" onClick={() => send('agv', { type: 'camera.followAgv', direction: 'next' })}>▶</button></>}
+      {CAMERA.map(([name, label]) => <button type="button" key={name} className={`btn small ${view === name ? 'primary' : ''}`} aria-pressed={view === name} onClick={() => send(name)}>{label}</button>)}
       {note && <span className="warn-text small" role="status">{note}</span>}
     </div>
   )

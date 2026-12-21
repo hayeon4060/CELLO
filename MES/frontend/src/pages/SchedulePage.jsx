@@ -6,6 +6,7 @@ import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_TINT, OBJ, minText, shortDate, toMin } from '../format.js'
 import { useApi } from '../useApi.js'
+import { sendStreamCommand } from '../stream.js'
 import { useTopic } from '../useLive.js'
 
 // 목적마다 한도 하나. step = −/+ 한 번에 바뀌는 양. sign/unit = 목업 표기(≤ 21:30, ≥ 60분)
@@ -231,8 +232,8 @@ function Preview({ row }) {
         </div>
       )}
       <div className="overlay top-right player">
-        <button type="button" className="pbtn" onClick={() => setPlaying(!playing)} aria-label={playing ? '일시정지' : '재생'}>{playing ? '❚❚' : '▶'}</button>
-        {[1, 10, 60].map((s) => <button type="button" key={s} className={`pbtn ${speed === s ? 'on' : ''}`} onClick={() => setSpeed(s)} aria-pressed={speed === s}>{s}×</button>)}
+        <button type="button" className="pbtn" onClick={() => { sendStreamCommand(playing ? 'sim.pause' : 'sim.resume'); setPlaying(!playing) }} aria-label={playing ? '일시정지' : '재생'}>{playing ? '❚❚' : '▶'}</button>
+        {[1, 10, 60].map((s) => <button type="button" key={s} className={`pbtn ${speed === s ? 'on' : ''}`} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setSpeed(s) }} aria-pressed={speed === s}>{s}×</button>)}
         <b className="mono">D1 {clock}</b>
       </div>
       <div className="play-progress" role="progressbar" aria-label="재생 위치" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, t / span) * 100)}><span style={{ width: `${Math.min(1, t / span) * 100}%` }} /></div>
