@@ -19,6 +19,8 @@ import java.util.Locale;
 public final class StrategyTests {
     static final Path DATA = Paths.get("../../../UNREAL/TestData");
     static final Path VECTORS = Paths.get("testvectors/kpi_v0.3.0-draft.txt");
+    static final Path VECTORS_V04 = Paths.get("testvectors/kpi_v0.4.0-draft.txt");
+    static final String V04 = "0.4.0-draft";
     static final String[] VECTOR_SCENARIOS = {"small", "v2_group10", "v2_due50", "v2_due70", "day100"};
     static int failed;
     static int passed;
@@ -38,8 +40,9 @@ public final class StrategyTests {
 
     public static void main(String[] args) throws IOException {
         if (args.length > 0 && args[0].equals("--update")) {
-            Files.write(VECTORS, vectorText().getBytes(StandardCharsets.UTF_8));
-            System.out.println("테스트 벡터를 다시 만들었습니다: " + VECTORS);
+            Files.write(VECTORS, vectorText(StrategySpec.RULE_SET_VERSION).getBytes(StandardCharsets.UTF_8));
+            Files.write(VECTORS_V04, vectorText(V04).getBytes(StandardCharsets.UTF_8));
+            System.out.println("테스트 벡터를 다시 만들었습니다: " + VECTORS + ", " + VECTORS_V04);
             return;
         }
         legacyPathUnchanged();
@@ -54,6 +57,8 @@ public final class StrategyTests {
         requiredOrdersPrioritizedAndReported();
         specJsonAndUnknownStrategy();
         regressionVectors();
+        v04ParamsByVersion();
+        v04RespectsConstraints();
         System.out.println("통과 " + passed + ", 실패 " + failed);
         if (failed > 0) System.exit(1);
     }
@@ -222,20 +227,47 @@ public final class StrategyTests {
 
     /** 규칙을 바꾸면 이 벡터도 의도적으로 다시 만들어야 한다(--update). */
     static void regressionVectors() throws IOException {
-        if (!Files.exists(VECTORS)) { check(false, "테스트 벡터 파일 없음"); return; }
-        List<String> want = Files.readAllLines(VECTORS, StandardCharsets.UTF_8);
-        List<String> got = new ArrayList<>(List.of(vectorText().split("\n")));
-        check(want.equals(got), "KPI 회귀 벡터 " + want.size() + "줄 일치");
+        compareVectors(VECTORS, StrategySpec.RULE_SET_VERSION);
+        compareVectors(VECTORS_V04, V04);
+    }
+
+    static void compareVectors(Path file, String version) throws IOException {
+        if (!Files.exists(file)) { check(false, "테스트 벡터 파일 없음 " + file); return; }
+        List<String> want = Files.readAllLines(file, StandardCharsets.UTF_8);
+        List<String> got = new ArrayList<>(List.of(vectorText(version).split("\n")));
+        check(want.equals(got), "KPI 회귀 벡터 " + version + " " + want.size() + "줄 일치");
         if (!want.equals(got)) for (int k = 0; k < Math.min(want.size(), got.size()); k++) if (!want.get(k).equals(got.get(k))) { System.out.println("  기대 " + want.get(k) + "\n  실제 " + got.get(k)); break; }
     }
 
-    static String vectorText() throws IOException {
+    /** 0.3 지시서는 v0.4 기본값을 쓰지 않고, 0.4 지시서는 v0.4 기본값을 쓰며, 지시서에 적은 값이 기본값보다 우선한다. */
+    static void v04ParamsByVersion() {
+        Strategy a = Strategies.create(new StrategySpec("MAKESPAN", StrategySpec.RULE_SET_VERSION));
+        check(!a.dueGuard() && a.urgentFirst(), "0.3 지시서: v0.3 기본값(dueGuard 0, urgentFirst 1)");
+        Strategy b = Strategies.create(new StrategySpec("MAKESPAN", V04));
+        check(b.dueGuard() && b.guardMarginSec() == 3600 && !b.urgentFirst(), "0.4 지시서: v0.4 기본값(dueGuard 1, margin 3600, urgentFirst 0)");
+        Strategy c = Strategies.create(new StrategySpec("SETUP", V04).with("dueGuard", 0).with("campaignMax", 4));
+        check(!c.dueGuard() && c.param("campaignMax", 12) == 4 && c.param("guardSameModel", 0) == 1, "0.4 지시서: 적은 값이 우선, 안 적은 값은 v0.4 기본값");
+        check(!Strategies.create(new StrategySpec("FIFO", V04)).dueGuard(), "FIFO는 v0.4에서도 납기 보호 없음");
+    }
+
+    static void v04RespectsConstraints() throws IOException {
+        for (String scenario : new String[] {"small", "v2_group10", "v2_due50", "day100"}) {
+            for (String id : Strategies.IDS) {
+                StrategyRunner.Result r = StrategyRunner.run(DATA.resolve(scenario), standard(), new StrategySpec(id, V04));
+                check(r.violations.isEmpty() && r.kpi.finished && r.kpi.completed == r.kpi.vehicles, scenario + "/" + id + " v0.4 제약 만족·전 차량 완료");
+            }
+        }
+        StrategyRunner.Result r = StrategyRunner.run(DATA.resolve("v2_due50"), standard(), new StrategySpec("MAKESPAN", V04).required("O-0001"));
+        check(r.violations.isEmpty() && r.kpi.completed == r.kpi.vehicles, "v0.4 납기 보호와 필수 주문을 같이 써도 제약 만족");
+    }
+
+    static String vectorText(String version) throws IOException {
         StringBuilder b = new StringBuilder();
-        b.append("# 규칙 버전 ").append(StrategySpec.RULE_SET_VERSION).append(", AGV 12, 버퍼 3, map_hong_factoryrun, 40cm/s\n");
+        b.append("# 규칙 버전 ").append(version).append(", AGV 12, 버퍼 3, map_hong_factoryrun, 40cm/s\n");
         b.append("# 시나리오|전략|완료|완료시간(s)|지연대수|총셋업(s)|셋업횟수|16h내완료\n");
         for (String scenario : VECTOR_SCENARIOS) {
             for (String id : Strategies.IDS) {
-                Kpi k = StrategyRunner.run(DATA.resolve(scenario), standard(), StrategySpec.of(id)).kpi;
+                Kpi k = StrategyRunner.run(DATA.resolve(scenario), standard(), new StrategySpec(id, version)).kpi;
                 b.append(String.format(Locale.ROOT, "%s|%s|%d|%.0f|%d|%.0f|%d|%d\n", scenario, id, k.completed, k.makespanSec, k.lateCount, k.setupTotalSec, k.setupCount, k.completedWithin16h));
             }
         }
