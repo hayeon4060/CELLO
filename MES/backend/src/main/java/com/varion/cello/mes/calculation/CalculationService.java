@@ -1,0 +1,236 @@
+package com.varion.cello.mes.calculation;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import com.varion.cello.mes.common.ApiException;
+import com.varion.cello.mes.master.MasterCatalog;
+import com.varion.cello.mes.plans.ProductionPlanService;
+
+import cello.plan.Strategies;
+import cello.plan.MesBridge;
+import cello.plan.StrategySpec;
+import tools.jackson.databind.ObjectMapper;
+
+@Service
+public class CalculationService {
+    public record Basis(long masterVersion, int planRevision, int vehicles) {}
+    public record Row(String strategyId, String ruleSetVersion, Map<String, Double> params,
+            List<String> requiredOrderIds, String status, Map<String, Object> kpi,
+            Map<String, Object> required, List<String> violations) {}
+    public record Calculation(String calcId, LocalDate planDate, OffsetDateTime calculatedAt,
+            Basis basis, String inputHash, boolean outdated, List<Row> rows) {}
+
+    private static final ZoneOffset KST = ZoneOffset.ofHours(9);
+    private static final Map<String, String> TYPES = Map.of("TR", "TRIM", "CM", "MRG",
+            "FX", "FLEX", "FN", "FINAL", "IN", "INSP");
+    private static final Map<String, Set<String>> PARAMS = Map.of(
+            "FIFO", Set.of("maxWip"),
+            "MAKESPAN", Set.of("maxWip", "urgentFirst", "bnSetup", "priority", "window", "bnTarget", "acceptLongest"),
+            "SLACK", Set.of("maxWip", "urgentFirst", "priority", "accept"),
+            "SETUP", Set.of("maxWip", "urgentFirst", "campaignMax", "switchBy", "acceptSame", "guardSlackSec", "cellTolSec"),
+            "BALANCE", Set.of("maxWip", "urgentFirst"));
+
+    private final ProductionPlanService plans;
+    private final MasterCatalog master;
+    private final ObjectMapper mapper;
+    private final Path mapDir;
+    private final Map<String, Calculation> calculations = new HashMap<>();
+    private final Map<LocalDate, String> latestIds = new HashMap<>();
+
+    public CalculationService(ProductionPlanService plans, MasterCatalog master, ObjectMapper mapper,
+            @Value("${cello.plan.map-dir}") String mapDir) {
+        this.plans = plans;
+        this.master = master;
+        this.mapper = mapper;
+        this.mapDir = Path.of(mapDir);
+    }
+
+    public synchronized Calculation calculate(LocalDate date, CalculationController.CalculateRequest request) throws IOException {
+        ProductionPlanService.PlanView plan = plans.plan(date);
+        if (!Files.isRegularFile(mapDir.resolve("points.csv")) || !Files.isRegularFile(mapDir.resolve("edges.csv"))) {
+            throw new IllegalStateException("계산기 지도 파일이 없습니다: " + mapDir);
+        }
+        List<StrategySpec> specs = specs(request, plan);
+        String workorder = mapper.writeValueAsString(workorder(plan));
+        String layout = mapper.writeValueAsString(layout());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> bridge = mapper.readValue(MesBridge.calculate(workorder, layout, mapDir,
+                null, specs.stream().map(StrategySpec::toJson).toList()), Map.class);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> results = (List<Map<String, Object>>) bridge.get("results");
+        List<Row> rows = new ArrayList<>();
+        for (Map<String, Object> result : results) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> strategy = (Map<String, Object>) result.get("strategy");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> kpi = (Map<String, Object>) result.get("kpi");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> requiredReport = (Map<String, Object>) result.get("required");
+            @SuppressWarnings("unchecked")
+            List<String> violations = (List<String>) result.get("violations");
+            @SuppressWarnings("unchecked")
+            Map<String, Double> params = (Map<String, Double>) strategy.get("params");
+            @SuppressWarnings("unchecked")
+            List<String> requiredIds = (List<String>) strategy.get("requiredOrderIds");
+            rows.add(new Row((String) strategy.get("strategyId"), (String) strategy.get("ruleSetVersion"),
+                    params, requiredIds, violations.isEmpty() ? "OK" : "INVALID", kpi,
+                    requiredReport, violations));
+        }
+        Calculation value = new Calculation("CALC-" + UUID.randomUUID(), date, OffsetDateTime.now(KST),
+                new Basis(master.version().masterVersion(), plan.revision(), plan.total().vehicles()),
+                (String) bridge.get("inputHash"), false,
+                List.copyOf(rows));
+        calculations.put(value.calcId(), value);
+        latestIds.put(date, value.calcId());
+        return value;
+    }
+
+    public synchronized Calculation get(String id) {
+        Calculation value = calculations.get(id);
+        if (value == null) throw ApiException.notFound("CALCULATION", id);
+        return withOutdated(value);
+    }
+
+    public synchronized Calculation latest(LocalDate date) {
+        String id = latestIds.get(date);
+        if (id == null) throw ApiException.notFound("CALCULATION", date.toString());
+        return get(id);
+    }
+
+    private Calculation withOutdated(Calculation value) {
+        boolean outdated = value.basis().masterVersion() != master.version().masterVersion()
+                || value.basis().planRevision() != plans.plan(value.planDate()).revision();
+        return new Calculation(value.calcId(), value.planDate(), value.calculatedAt(), value.basis(),
+                value.inputHash(), outdated, value.rows());
+    }
+
+    private List<StrategySpec> specs(CalculationController.CalculateRequest request, ProductionPlanService.PlanView plan) {
+        List<CalculationController.StrategyInput> inputs = request == null ? null : request.strategies();
+        List<String> required = request == null || request.requiredOrderIds() == null
+                ? List.of() : request.requiredOrderIds();
+        Set<String> lineIds = new HashSet<>();
+        for (ProductionPlanService.PlanLine line : plan.items()) lineIds.add(line.lineId());
+        if (required.stream().anyMatch(id -> id == null || !lineIds.contains(id))) {
+            throw new IllegalArgumentException("requiredOrderIds에 없는 계획 줄 번호가 있습니다");
+        }
+        if (inputs == null || inputs.isEmpty()) {
+            inputs = Strategies.IDS.stream().map(id -> new CalculationController.StrategyInput(
+                    id, StrategySpec.RULE_SET_VERSION, Map.of())).toList();
+        }
+        List<StrategySpec> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (CalculationController.StrategyInput input : inputs) {
+            if (input == null || !Strategies.IDS.contains(input.strategyId()) || !seen.add(input.strategyId())) {
+                throw new IllegalArgumentException("전략 ID가 없거나 중복되었습니다");
+            }
+            String version = input.ruleSetVersion() == null ? StrategySpec.RULE_SET_VERSION : input.ruleSetVersion();
+            if (!StrategySpec.RULE_SET_VERSION.equals(version)) throw new IllegalArgumentException("규칙 버전이 다릅니다: " + version);
+            StrategySpec spec = new StrategySpec(input.strategyId(), version);
+            if (input.params() != null) {
+                input.params().forEach((key, value) -> {
+                    if (key == null || value == null || !Double.isFinite(value)) throw new IllegalArgumentException("전략 파라미터가 잘못되었습니다");
+                    if (!PARAMS.get(input.strategyId()).contains(key)) throw new IllegalArgumentException("알 수 없는 전략 파라미터: " + key);
+                    spec.with(key, value);
+                });
+            }
+            required.forEach(spec::required);
+            out.add(spec);
+        }
+        return out;
+    }
+
+    private Map<String, Object> workorder(ProductionPlanService.PlanView plan) {
+        List<Map<String, Object>> vehicles = new ArrayList<>();
+        int seq = 0;
+        for (ProductionPlanService.PlanLine line : plan.items()) {
+            Map<String, Double> stdSec = standardTimes(line);
+            OffsetDateTime dueAt = line.dueAt() == null
+                    ? line.dueDate().atTime(22, 0).atOffset(KST) : line.dueAt();
+            for (String vehicleId : line.vehicles()) {
+                Map<String, Object> vehicle = new LinkedHashMap<>();
+                vehicle.put("vehicleId", vehicleId);
+                vehicle.put("orderId", line.lineId());
+                vehicle.put("model", line.model());
+                vehicle.put("options", line.options());
+                vehicle.put("releaseSeq", ++seq);
+                vehicle.put("releaseAt", 0);
+                vehicle.put("dueAt", dueAt.toString());
+                vehicle.put("stdSec", stdSec);
+                vehicles.add(vehicle);
+            }
+        }
+        return Map.of("runId", "CALC-" + plan.planDate(), "startAt", plan.planDate() + "T06:00:00+09:00",
+                "stepSec", 1, "agvCount", master.operation().agvCount(), "variation", Map.of("workTimePct", 0),
+                "bufferSize", bufferSizes(), "vehicles", vehicles);
+    }
+
+    private Map<String, Double> standardTimes(ProductionPlanService.PlanLine line) {
+        Map<String, Double> times = new LinkedHashMap<>();
+        for (MasterCatalog.BaseTime base : master.stdTimes().base()) {
+            if (base.model().equals(line.model())) times.put(TYPES.get(base.cellType()), (double) base.sec());
+        }
+        for (String option : line.options()) {
+            for (String type : TYPES.keySet()) {
+                MasterCatalog.OptionAdd selected = null;
+                for (MasterCatalog.OptionAdd add : master.stdTimes().optionAdd()) {
+                    if (!option.equals(add.option()) || !type.equals(add.cellType())) continue;
+                    if (line.model().equals(add.model())) { selected = add; break; }
+                    if (add.model() == null) selected = add;
+                }
+                if (selected != null) times.merge(TYPES.get(type), (double) selected.sec(), Double::sum);
+            }
+        }
+        return times;
+    }
+
+    private Map<String, Integer> bufferSizes() {
+        Map<String, Integer> sizes = new LinkedHashMap<>();
+        for (MasterCatalog.CellType type : master.cellTypes()) sizes.put(TYPES.get(type.cellType()), type.defaultBuffer());
+        return sizes;
+    }
+
+    private Map<String, Object> layout() {
+        List<Map<String, String>> cells = new ArrayList<>();
+        Map<String, List<String>> flow = new LinkedHashMap<>();
+        Map<String, Object> models = new LinkedHashMap<>();
+        Map<String, Object> setup = new LinkedHashMap<>();
+        for (MasterCatalog.CellType type : master.cellTypes()) {
+            String code = TYPES.get(type.cellType());
+            for (int i = 1; i <= type.count(); i++) cells.add(Map.of("cellId", code + "-%02d".formatted(i), "type", code));
+            setup.put(code, Map.of("samePowertrain", type.setup().samePowertrainSec() / 60.0,
+                    "otherPowertrain", type.setup().diffPowertrainSec() / 60.0));
+        }
+        for (MasterCatalog.Model model : master.models()) {
+            flow.put(model.model(), model.processFlow().stream().map(TYPES::get).toList());
+            Map<String, Double> workMin = new LinkedHashMap<>();
+            for (MasterCatalog.BaseTime base : master.stdTimes().base()) {
+                if (base.model().equals(model.model())) workMin.put(TYPES.get(base.cellType()), base.sec() / 60.0);
+            }
+            models.put(model.model(), Map.of("powertrain", model.powertrain(), "workMin", workMin));
+        }
+        Map<String, Object> layout = new LinkedHashMap<>();
+        layout.put("cells", cells);
+        layout.put("processFlow", flow);
+        layout.put("models", models);
+        layout.put("setupRules", setup);
+        layout.put("travelTimeSec", 60);
+        layout.put("agvSpeedCmPerSec", master.operation().agvSpeedMps() * 100);
+        return layout;
+    }
+}

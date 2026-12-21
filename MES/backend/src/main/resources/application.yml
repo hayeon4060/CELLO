@@ -11,6 +11,8 @@ cello:
   erp:
     sample-dir: ${CELLO_ERP_SAMPLE_DIR:erp-sample}
     import-cron: ${CELLO_ERP_IMPORT_CRON:0 0 0 * * *}
+  plan:
+    map-dir: ${CELLO_PLAN_MAP_DIR:../../UNREAL/TestData/map_hong_factoryrun}
 
 management:
   endpoints:
