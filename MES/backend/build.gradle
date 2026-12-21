@@ -13,6 +13,12 @@ java {
 	}
 }
 
+sourceSets {
+	main {
+		java.srcDir 'plan/src'
+	}
+}
+
 repositories {
 	mavenCentral()
 }
