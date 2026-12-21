@@ -68,14 +68,15 @@ export default function PlansPage() {
   }
 
   const { items, total, forecast, receivedAt } = plans.data
-  const late = toMin(forecast.lastCompleteAt) - toMin(forecast.planLastCompleteAt)
+  // 배포된 안이 없으면 forecast가 null이고 줄에도 예상 완료가 없다(계산·배포 전)
+  const late = forecast ? toMin(forecast.lastCompleteAt) - toMin(forecast.planLastCompleteAt) : 0
   const rows = items.filter((l) => l.lineId.includes(filter.q.trim()) && (!filter.model || l.model === filter.model) && (!filter.status || l.status === filter.status))
   const pages = Math.max(1, Math.ceil(rows.length / PAGE))
   const count = (s) => items.filter((l) => l.status === s).length
-  const behind = items.filter((l) => l.status === 'IN_PRODUCTION' && toMin(l.forecastCompleteAt) > toMin(l.planCompleteAt))
+  const behind = items.filter((l) => l.status === 'IN_PRODUCTION' && l.forecastCompleteAt && toMin(l.forecastCompleteAt) > toMin(l.planCompleteAt))
   const byModel = MODELS.map((m) => [m, items.filter((l) => l.model === m).reduce((s, l) => s + l.qty, 0)])
   const maxQty = Math.max(1, ...byModel.map(([, q]) => q))
-  const spare = 22 * 60 - toMin(forecast.lastCompleteAt)
+  const spare = forecast ? 22 * 60 - toMin(forecast.lastCompleteAt) : null
 
   return (
     <div className="page plans">
@@ -84,8 +85,13 @@ export default function PlansPage() {
       <div className="stat-row">
         <Stat label={`${today ? '오늘 생산계획' : '생산계획'} · ${shortDate(date)}${today ? ' (D1)' : ''}`} value={`${total.lines}건 · ${total.vehicles}대`} sub="완료 목표 22:00 (근무 끝)" />
         <Stat label="생산 완료" value={`${total.completed} / ${total.vehicles}대`} sub={`완료 ${count('DONE')}건 · 생산 중 ${count('IN_PRODUCTION')}건 · 투입 전 ${count('PLANNED')}건`} />
-        <Stat label="예상 마지막 완료" value={<>{forecast.lastCompleteAt} {late > 0 && <small>(+{late}분)</small>}</>} tone={late > 0 ? 'warn' : ''} sub={`배포안 계획 ${forecast.planLastCompleteAt}`} />
-        <Stat label="22:00 넘김 예상" value={`${forecast.overLimitCount}대`} tone={forecast.overLimitCount ? 'bad' : 'good'} sub={forecast.overLimitCount ? '스케줄 안 비교 표에서 연장 시간 확인' : `22:00까지 여유 ${spare}분`} />
+        {forecast ? <>
+          <Stat label="예상 마지막 완료" value={<>{forecast.lastCompleteAt} {late > 0 && <small>(+{late}분)</small>}</>} tone={late > 0 ? 'warn' : ''} sub={`배포안 계획 ${forecast.planLastCompleteAt}`} />
+          <Stat label="22:00 넘김 예상" value={`${forecast.overLimitCount}대`} tone={forecast.overLimitCount ? 'bad' : 'good'} sub={forecast.overLimitCount ? '스케줄 안 비교 표에서 연장 시간 확인' : `22:00까지 여유 ${spare}분`} />
+        </> : <>
+          <Stat label="예상 마지막 완료" value="-" sub="배포된 안이 없어요" />
+          <Stat label="22:00 넘김 예상" value="-" sub="스케줄 최적화에서 계산·배포하면 나와요" />
+        </>}
       </div>
 
       <div className="split">
@@ -96,7 +102,7 @@ export default function PlansPage() {
               <thead><tr><th>계획 번호</th><th>차종</th><th>옵션</th><th className="num">수량</th><th>납기</th><th>생산 완료</th><th>예상 완료</th><th>상태</th></tr></thead>
               <tbody>
                 {rows.slice(page * PAGE, page * PAGE + PAGE).map((l) => {
-                  const diff = toMin(l.forecastCompleteAt) - toMin(l.planCompleteAt)
+                  const diff = l.forecastCompleteAt ? toMin(l.forecastCompleteAt) - toMin(l.planCompleteAt) : 0
                   const done = l.status === 'DONE'
                   return (
                     <tr key={l.lineId} className={selected === l.lineId ? 'selected' : ''} onClick={() => setSelected(l.lineId)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelected(l.lineId)}>
@@ -106,7 +112,7 @@ export default function PlansPage() {
                       <td className="num">{l.prevQty != null && l.prevQty !== l.qty ? <span className="warn-text" title="ERP가 수량을 바꿔 보냈어요">{l.prevQty}→</span> : null}{l.qty}</td>
                       <td className={l.dueDate === date ? 'strong' : 'muted'}>{shortDate(l.dueDate)}{l.dueAt ? ` ${l.dueAt.slice(11, 16)}` : ''}</td>
                       <td><span className="bar long"><span style={{ width: `${(l.progress.completed / l.progress.total) * 100}%` }} /></span> <span className="muted small">{l.progress.completed}/{l.progress.total}</span></td>
-                      <td className={done ? 'muted' : ''}>{l.forecastCompleteAt}{done ? ' 완료' : diff > 0 && <b className="late-text"> +{diff}분</b>}</td>
+                      <td className={done ? 'muted' : ''}>{l.forecastCompleteAt ?? '-'}{l.forecastCompleteAt && done ? ' 완료' : diff > 0 && <b className="late-text"> +{diff}분</b>}</td>
                       <td><span className={`pill ${l.status}`}>{LINE_STATUS[l.status]}</span></td>
                     </tr>
                   )
@@ -168,10 +174,10 @@ function LineDetail({ date, lineId, onClose }) {
   const std = useApi('/master/std-times')
   const adds = (std.data?.optionAdd ?? []).filter((a) => data?.options.includes(a.option) && (a.model == null || a.model === data.model))
   if (!data) return <Card><Loading error={error} onRetry={reload} /></Card>
-  const diff = toMin(data.forecastCompleteAt) - toMin(data.planCompleteAt)
+  const diff = data.forecastCompleteAt ? toMin(data.forecastCompleteAt) - toMin(data.planCompleteAt) : 0
   return (
     <Card title={lineId} right={<button type="button" className="icon-btn" onClick={onClose} aria-label="상세 닫기">✕</button>}>
-      <p className="detail-first">예상 완료 <b>{data.forecastCompleteAt}</b> / 계획 {data.planCompleteAt} {diff > 0 && <b className="late-text">+{diff}분</b>}</p>
+      <p className="detail-first">예상 완료 <b>{data.forecastCompleteAt ?? '-'}</b> / 계획 {data.planCompleteAt ?? '-'} {diff > 0 && <b className="late-text">+{diff}분</b>}</p>
       <ul className="kv">
         <li><span>차종 · 옵션</span><b>차종 {data.model} · {optionText(data.options)}</b></li>
         <li><span>수량 · 생산 완료</span><b>{data.qty}대 · {data.progress.completed}대</b></li>
