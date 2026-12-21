@@ -65,8 +65,21 @@ final class Scenario {
     Map<String, String> cellPoint = new HashMap<>();
 
     static Scenario load(Path dir) throws IOException {
-        Map<String, Object> order = Json.object(Json.parse(read(dir.resolve("workorder.json"))));
-        Map<String, Object> layout = Json.object(Json.parse(read(dir.resolve("layout.json"))));
+        String orderText = read(dir.resolve("workorder.json"));
+        String layoutText = read(dir.resolve("layout.json"));
+        Map<String, Object> layout = Json.object(Json.parse(layoutText));
+        // layout.json의 "map"은 TestData 아래 폴더 이름. 없으면 시나리오 폴더.
+        Path mapDir = layout.containsKey("map") ? dir.toAbsolutePath().getParent().resolve((String) layout.get("map")) : dir;
+        return parse(orderText, layoutText, mapDir);
+    }
+
+    /**
+     * MES가 주는 work-orders / layout JSON 문자열에서 시나리오를 만든다(docs/06 §4). 파일이 필요 없다.
+     * @param mapDir 길 표(points.csv, edges.csv)가 있는 폴더. 없으면 null(그러면 길 표 없이 계산한다).
+     */
+    static Scenario parse(String orderText, String layoutText, Path mapDir) {
+        Map<String, Object> order = Json.object(Json.parse(orderText));
+        Map<String, Object> layout = Json.object(Json.parse(layoutText));
         Scenario sc = new Scenario();
         sc.runId = (String) order.get("runId");
         sc.stepSec = num(order.get("stepSec"));
@@ -140,12 +153,14 @@ final class Scenario {
         }
         sc.travelTimeSec = num(layout.get("travelTimeSec"));
 
-        // layout.json의 "map"은 TestData 아래 폴더 이름. 없으면 시나리오 폴더.
-        Path mapDir = layout.containsKey("map") ? dir.toAbsolutePath().getParent().resolve((String) layout.get("map")) : dir;
-        if (Files.exists(mapDir.resolve("points.csv"))) {
+        if (mapDir != null && Files.exists(mapDir.resolve("points.csv"))) {
             sc.agvSpeedCmPerSec = num(layout.get("agvSpeedCmPerSec"));
             if (sc.agvSpeedCmPerSec <= 0) throw new IllegalArgumentException("agvSpeedCmPerSec는 0보다 커야 합니다");
-            sc.loadMap(mapDir);
+            try {
+                sc.loadMap(mapDir);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
         }
         if (sc.stepSec <= 0 || sc.agvCount <= 0 || sc.vehicles.isEmpty()) throw new IllegalArgumentException("stepSec, agvCount, vehicles 값을 확인하세요");
         return sc;
