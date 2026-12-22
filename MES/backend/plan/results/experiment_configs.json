@@ -59,6 +59,11 @@
    "runtime": "JDK 버전 미기록",
    "threads": 1,
    "note": "원시 기록의 environment_id는 container-4vcpu. 같은 JVM에서 예열 1회 뒤 5회 반복한 중앙값"
+  },
+  "core-gpp-stub": {
+   "cpu": "클라우드 컨테이너",
+   "runtime": "Unreal 코어 소스를 엔진 없이 g++로 컴파일(UE 형식은 대체 헤더)",
+   "note": "Unreal 에디터·FactoryRun 실행이 아니다"
   }
  },
  "experiments": {
@@ -154,6 +159,10 @@
   "E017": {
    "title": "공통 60대 주문서 기준값(v0.3·v0.4·v0.5, 5전략)",
    "purpose": "통합 검증의 Java 예측 기준과 계산시간"
+  },
+  "E018": {
+   "title": "Java–Unreal 코어 사건 정합(v0.3·v0.4·v0.5)",
+   "purpose": "규칙 이식 확인. FactoryRun 실행 아님"
   }
  },
  "representative": {
@@ -1227,6 +1236,160 @@
    "strategy": "BALANCE",
    "rule_set_version": "0.5.0-draft",
    "params": {}
+  },
+  "SLACK@0.3/required/std12": {
+   "condition": "std12",
+   "strategy": "SLACK",
+   "rule_set_version": "0.3.0-draft",
+   "params": {
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  },
+  "SETUP@0.3/required/std12": {
+   "condition": "std12",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  },
+  "MAKESPAN@0.3/required/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  },
+  "MAKESPAN@0.4/required/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.4.0-draft",
+   "params": {
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  },
+  "SETUP@0.4/required/std12": {
+   "condition": "std12",
+   "strategy": "SETUP",
+   "rule_set_version": "0.4.0-draft",
+   "params": {
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  },
+  "BALANCE@0.4/required/std12": {
+   "condition": "std12",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.4.0-draft",
+   "params": {
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  },
+  "MAKESPAN@0.5/margin0/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {
+    "planMarginSec": 0
+   }
+  },
+  "MAKESPAN@0.5/head/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {
+    "bnPlan": 0,
+    "bnSetup": 0,
+    "priority": 4
+   }
+  },
+  "MAKESPAN@0.5/dueGuard/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {
+    "dueGuard": 1,
+    "guardMarginSec": 3600
+   }
+  },
+  "MAKESPAN@0.5/required/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  },
+  "MAKESPAN@0.5/noPlan/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {
+    "bnPlan": 0
+   }
+  },
+  "MAKESPAN@0.5/johnson/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {
+    "bnPlan": 0,
+    "bnSetup": 0,
+    "priority": 2
+   }
+  },
+  "MAKESPAN@0.5/noPlanAccept/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {
+    "planAccept": 0
+   }
+  },
+  "MAKESPAN@0.5/headMinusTail/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {
+    "bnPlan": 0,
+    "bnSetup": 0,
+    "priority": 3
+   }
   }
  },
  "scenarios": {
@@ -1840,6 +2003,24 @@
    "vehicle_count": 70,
    "seed": null,
    "has_due": true,
+   "cells": 12
+  },
+  "v2_ev8": {
+   "path": "UNREAL/TestData/v2_ev8",
+   "input_hash": "4468b924185755b8",
+   "order_count": 22,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": false,
+   "cells": 12
+  },
+  "v2_hev8": {
+   "path": "UNREAL/TestData/v2_hev8",
+   "input_hash": "c0f26d363a3805dc",
+   "order_count": 23,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": false,
    "cells": 12
   }
  },

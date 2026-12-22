@@ -13,6 +13,7 @@
 "min_slack_sec":{"unit":"s","goal":"max","definition":"min(납기 − 완료). SLACK 전략의 1차 KPI"},
 "utilization_gap_pp":{"unit":"%p","goal":"min","definition":"같은 종류 셀 사이 가동률 최대−최소 가운데 가장 큰 값. 가동률 = (셋업+작업) / makespan"},
 "completed_vehicle_count":{"unit":"대","goal":"max","definition":"vehicle.completed 수"},
+"event_mismatch_count":{"unit":"건","goal":"min","definition":"같은 입력·규칙에서 Unreal 코어와 Java의 사건 목록을 차례로 비교했을 때 다른 사건 수. note에 비교한 사건 수를 적는다"},
 "constraint_violation_count":{"unit":"건","goal":"min","definition":"Validator가 찾은 셀·버퍼·AGV·공정순서 위반 수"},
 "runtime_ms":{"unit":"ms","goal":"min","definition":"시뮬레이션 1회 계산시간(파일 읽기 제외). 같은 environment_id끼리만 비교"},
 "objective_value":{"unit":"objective","goal":"-","definition":"objective_id 목적함수 값(가중합 등 별도 목적함수를 쓸 때만)"},

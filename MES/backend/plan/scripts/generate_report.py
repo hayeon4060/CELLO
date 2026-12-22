@@ -301,6 +301,11 @@ def report(schema, conf, rows):
         if r.engine == 'Unreal 코어' and r.reference_run_id and (r.algorithm_version == 'v0.3' or r.label == 'default') and isrep(r): dl[r.algorithm_version, r.strategy, r.cond[6:]].append(100 * (r.get('makespan_sec') / R[r.reference_run_id].get('makespan_sec') - 1))
     pf = ['move', 'jam', 'work', 'combo']
     out.append(table(['버전', '전략'] + pf, [[v, s] + [fmt(st.mean(dl[v, s, p]), 1, True) if dl[v, s, p] else '–' for p in pf] for v in ('v0.3', 'v0.4') for s in ALL]))
+    pm = defaultdict(list)
+    for r in R.values():
+        if (d := r.get('event_mismatch_count')) is not None: pm[r.experiment_id, r.algorithm_version].append(d)
+    out.append('<p class="n">Java와 Unreal 코어의 사건 정합. 코어 소스를 엔진 없이 컴파일한 시험이며 FactoryRun 실행이 아니다.</p>')
+    out.append(table(['실험', '규칙', '비교 실행', '사건 차이 합'], [[*k, len(v), fmt(sum(v), 0)] for k, v in sorted(pm.items())]))
     # 9
     CM = RP['common']; H('9. 공통 60대 주문서 기준값', '모든 모듈이 함께 쓰기로 한 60대 주문서(UNREAL/TestData/v2_due50, MES 주문서는 같은 내용에 납기만 7일 뒤)의 Java 예측(' + CM['java'] + ')과 Unreal 실행. Unreal –는 아직 실행하지 않은 값이다. v0.5는 MAKESPAN만 v0.4와 다르다. 이 주문서는 규칙 개발에 쓰인 입력이라 일반화 성능의 근거가 아니다.')
     cj, cu = defaultdict(list), {}
