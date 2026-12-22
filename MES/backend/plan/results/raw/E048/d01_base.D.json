@@ -1,0 +1,183 @@
+{
+ "case": "d01_base",
+ "problem": "D",
+ "start": 63557,
+ "best": 63557,
+ "after_fixed_order": 63557,
+ "lb_old": 61567,
+ "proven_bound": 61567,
+ "global_optimal": false,
+ "gap_pct": 3.232,
+ "wall_s": 271.2,
+ "workers": 4,
+ "limit_s": 600.0,
+ "log": [
+  {
+   "t": 0.3,
+   "best": 63557,
+   "step": "기존 하한",
+   "lb_old": 61567,
+   "lb_cell": 61567
+  },
+  {
+   "t": 28.3,
+   "best": 63557,
+   "step": "창 완화 하한",
+   "lb": 61567,
+   "partitions": 6,
+   "solved": 6
+  },
+  {
+   "t": 28.4,
+   "best": 63557,
+   "step": "병목 순서 후보",
+   "orders": 0,
+   "usable": 0,
+   "smallest": null
+  },
+  {
+   "t": 88.9,
+   "best": 63557,
+   "step": "다듬기",
+   "order": -1,
+   "before": 63557.0,
+   "after": 63557.0,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 149.6,
+   "best": 63557,
+   "step": "다듬기",
+   "order": -1,
+   "before": 63557.0,
+   "after": 63557.0,
+   "near": [
+    [
+     14,
+     6,
+     0
+    ],
+    [
+     0,
+     14,
+     0
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     4,
+     4,
+     1
+    ]
+   ],
+   "status": [
+    "UNKNOWN",
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 210.4,
+   "best": 63557,
+   "step": "다듬기",
+   "order": -1,
+   "before": 63557.0,
+   "after": 63557.0,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 271.2,
+   "best": 63557,
+   "step": "다듬기",
+   "order": -1,
+   "before": 63557.0,
+   "after": 63557.0,
+   "near": [
+    [
+     14,
+     6,
+     0
+    ],
+    [
+     0,
+     14,
+     0
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     4,
+     4,
+     1
+    ]
+   ],
+   "status": [
+    "UNKNOWN",
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  }
+ ]
+}

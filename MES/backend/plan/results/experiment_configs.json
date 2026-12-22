@@ -613,6 +613,10 @@
   "E047": {
    "title": "병목 중심 탐색으로 공통 60대의 전역 최적 확인(납기를 v0.5보다 악화시키지 않는 문제)",
    "purpose": "병목 순서 후보를 먼저 좁히고 병목 앞뒤 공정까지 넣어 하한을 강화. 찾은 해와 전체 문제의 증명 하한이 59,297초로 같음. 개발에 쓴 주문서 1개, 같은 방법으로 2회 실행해 같은 값. 오프라인 검증용이며 운영 성과가 아님. 납기 제약이 없는 문제의 최적값은 아직 모름"
+  },
+  "E048": {
+   "title": "기존 정확 탐색과 병목 중심 탐색의 비교(60대 5개, 600초)",
+   "purpose": "병목 중심 탐색이 공통 60대 밖에서도 해와 하한을 개선하는지 확인. 개발 주문 4개는 해 개선 0건, 하한만 d09 +300초, d07 +60초. 공통 60대를 고친 코드로 다시 실행하니 1,200초에 59,309초로 증명하지 못함. 개발 주문의 기존 방식은 E041 실행의 600초 시점(2 workers)이고 병목 중심 탐색은 4 workers. 오프라인 검증용이며 운영 성과가 아님"
   }
  },
  "representative": {
@@ -3696,6 +3700,50 @@
    "rule_set_version": "-",
    "params": {},
    "method": "MES/backend/plan/opt/exact/cell_bound.py (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-600s-w4-orig/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 600,
+    "workers": 4,
+    "hint": "v0.5"
+   },
+   "method": "MES/backend/plan/opt/cello_cp.py (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-600s-of-1800s-w2/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 600,
+    "workers": 2,
+    "hint": "v0.5"
+   },
+   "method": "MES/backend/plan/opt/v06/cp_due_long.py, 1,800초 실행의 600초 시점 (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-guided2-600s-w4/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 600,
+    "workers": 4,
+    "hint": "v0.5"
+   },
+   "method": "MES/backend/plan/opt/exact/guided.py(고친 버전) (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-guided2-1200s-w4/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 1200,
+    "workers": 4,
+    "hint": "v0.5"
+   },
+   "method": "MES/backend/plan/opt/exact/guided.py(고친 버전) (브랜치 exp/exact-engine)"
   }
  },
  "scenarios": {

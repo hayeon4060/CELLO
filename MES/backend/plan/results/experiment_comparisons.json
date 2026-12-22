@@ -639,6 +639,90 @@
    "docs": [
     "docs/portfolio_p14.md"
    ]
+  },
+  {
+   "id": "C14",
+   "case": "P04, P14",
+   "kind": "정확 모델의 해와 하한",
+   "status": "부분 검증",
+   "title": "병목 중심 탐색 전후: 공통 60대",
+   "before": {
+    "label": "기존 방식 600초",
+    "experiment": "E048",
+    "where": {
+     "config_id": "600s-w4-orig"
+    }
+   },
+   "after": {
+    "label": "병목 중심 탐색 606초",
+    "experiment": "E047",
+    "where": {
+     "config_id": "guided-1200s"
+    }
+   },
+   "pair_by": [
+    "scenario_id"
+   ],
+   "metrics": [
+    {
+     "metric": "makespan_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "objective_lower_bound",
+     "agg": "mean",
+     "better": "max"
+    }
+   ],
+   "scope": "공통 60대 1개, 4 workers, 납기를 v0.5보다 악화시키지 않는 조건",
+   "limits": "처음 버전(19230d1)은 두 번 모두 증명했으나(606초, 1,020초), 고친 버전은 1,200초에 59,309초에서 멈춤(E048). 매번 10분 안에 증명된다고 쓰지 않는다. 주문 1개의 결과",
+   "docs": [
+    "docs/portfolio_core.md",
+    "results/raw/E048/README.md"
+   ]
+  },
+  {
+   "id": "C15",
+   "case": "P04, P14",
+   "kind": "정확 모델의 해와 하한",
+   "status": "목표 미달",
+   "title": "병목 중심 탐색 전후: 개발 주문 4개",
+   "before": {
+    "label": "기존 방식 600초 시점(2 workers)",
+    "experiment": "E048",
+    "where": {
+     "config_id": "600s-of-1800s"
+    }
+   },
+   "after": {
+    "label": "병목 중심 탐색 최대 600초(4 workers)",
+    "experiment": "E048",
+    "where": {
+     "config_id": "guided2-600s"
+    }
+   },
+   "pair_by": [
+    "scenario_id"
+   ],
+   "metrics": [
+    {
+     "metric": "makespan_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "objective_lower_bound",
+     "agg": "mean",
+     "better": "max"
+    }
+   ],
+   "scope": "60대 개발 주문 4개, 납기를 v0.5보다 악화시키지 않는 조건",
+   "limits": "해가 좋아진 주문은 없고 3개는 나빠짐. 하한만 2개에서 오름. 새 방식이 계산 자원을 더 많이 썼는데도 해는 낫지 않음. 원인은 순서 후보를 하한에 가까운 병목 분할에서만 만든 도구 결함이며 아직 고치지 않음",
+   "docs": [
+    "docs/portfolio_core.md",
+    "results/raw/E048/README.md"
+   ]
   }
  ]
 }
