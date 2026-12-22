@@ -57,7 +57,9 @@ class RunApiTests {
 		assertThat(active.get("runId")).isEqualTo(runId);
 		assertThat(api.get().uri("/api/operations/current").retrieve().body(Map.class).get("unrealSilentSec")).isNotNull();
 		assertThat(((Map<?, ?>) active.get("strategy")).get("strategyId")).isEqualTo("SLACK");
-		assertThat((List<?>) api.get().uri("/api/runs/" + runId + "/work-orders").retrieve().body(Map.class).get("vehicles")).hasSize(vehicles);
+		List<?> orders = (List<?>) api.get().uri("/api/runs/" + runId + "/work-orders").retrieve().body(Map.class).get("vehicles");
+		assertThat(orders).hasSize(vehicles);
+		assertThat(((Map<?, ?>) orders.get(0)).get("dueAt")).isEqualTo("2026-12-15T22:00:00+09:00");
 
 		// Unreal 흉내: 계산기의 예상 사건을 두 묶음으로 보낸다. 두 번째 묶음을 먼저 보내면 1이 빠졌다고 알려 준다.
 		JsonNode events = mapper.readTree(calcs.plannedEvents(calcId, "SLACK")).get("events");

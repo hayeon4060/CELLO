@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -190,7 +191,7 @@ public class CalculationService {
                 vehicle.put("options", line.options());
                 vehicle.put("releaseSeq", ++seq);
                 vehicle.put("releaseAt", 0);
-                vehicle.put("dueAt", dueAt.toString());
+                vehicle.put("dueAt", DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(dueAt)); // toString()은 0초를 빼서 Unreal이 납기를 못 읽는다
                 vehicle.put("stdSec", stdSec);
                 vehicles.add(vehicle);
             }
