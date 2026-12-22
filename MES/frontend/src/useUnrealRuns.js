@@ -8,9 +8,12 @@ const RUNS = `/stats/runs?from=${PLAN_DATE}&to=${PLAN_DATE}&type=preview`
 const POLL_MS = 5000
 const isActive = (r) => ['READY', 'RUNNING', 'PAUSED'].includes(r.status)
 
+// Unreal을 다른 PC에서 켜 두는 구성(.env.local의 VITE_UNREAL_REMOTE=true). 여기서 켜지 않고, 그 Unreal이 서버에서 안을 받아 간다
+const REMOTE = import.meta.env?.VITE_UNREAL_REMOTE === 'true'
+
 // 이 PC의 Unreal을 켜고 끄는 곳(scripts/unreal-launcher.js)
 async function unreal(method, body) {
-  if (isMock) return { runId: null, alive: false, other: false, up: false, ready: false, openingSec: null, error: null }
+  if (isMock || REMOTE) return { runId: null, alive: false, other: REMOTE, up: false, ready: false, openingSec: null, error: null }
   const res = await fetch('/local/unreal', { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, 'UNREAL', data?.message ?? 'Unreal을 켜는 서버에 연결하지 못했어요')
@@ -31,7 +34,9 @@ export async function startRun(calcId, strategy, speed) {
 
 // 계속 켜 두지 않는 설정이면 Unreal을 닫는다. 켜 두면 맵만 새로 연다. 30초 안에 안 열리면 서버가 Unreal을 새로 켠다
 async function reset() {
-  if (!(await unreal('GET')).keep) return unreal('DELETE')
+  const before = await unreal('GET')
+  if (!before.alive) return before // 따로 켠 Unreal은 끄지 않는다. 다음 안은 스스로 받아 간다
+  if (!before.keep) return unreal('DELETE')
   const now = await unreal('PUT')
   resetFactory()
   return now
