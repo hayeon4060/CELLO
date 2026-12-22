@@ -3,6 +3,7 @@ package com.varion.cello.mes.run;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -83,14 +84,14 @@ public class RunController {
 
 	@GetMapping("/dashboard/summary")
 	public Map<String, Object> summary() {
-		return runs.dashboard(master.operation().agvCount());
+		return runs.dashboard(master.operation(), OffsetDateTime.now(RunService.KST));
 	}
 
 	@GetMapping("/dashboard/alerts")
 	public List<Object> alerts(@RequestParam(defaultValue = "20") int limit) {
 		int max = Math.max(1, Math.min(limit, 100));
 		// 운영 알림이 먼저, 00시 ERP 자동 수신 알림이 뒤
-		return Stream.concat(runs.alerts(max).stream(), erpAlerts.recent(max).stream()).limit(max).toList();
+		return Stream.concat(runs.alerts(max, OffsetDateTime.now(RunService.KST)).stream(), erpAlerts.recent(max).stream()).limit(max).toList();
 	}
 
 	@GetMapping("/runs/{runId}/plan-vs-actual")
@@ -99,8 +100,9 @@ public class RunController {
 	}
 
 	@GetMapping("/stats/runs")
-	public List<Map<String, Object>> statsRuns(@RequestParam LocalDate from, @RequestParam LocalDate to) {
-		return runs.statsRuns(from, to);
+	public List<Map<String, Object>> statsRuns(@RequestParam LocalDate from, @RequestParam LocalDate to,
+			@RequestParam(defaultValue = "operation") String type) {
+		return runs.statsRuns(from, to, type);
 	}
 
 	@GetMapping("/stats/estimate-accuracy")

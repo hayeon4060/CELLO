@@ -25,6 +25,7 @@
 #include "../Sim/CELLOSimCore.h"
 #include "../Sim/CELLOSimLoader.h"
 #include "../Sim/CELLOSimRoutes.h"
+#include "Scalability.h"
 #include "UObject/StructOnScope.h"
 #include "UObject/UnrealType.h"
 
@@ -239,10 +240,10 @@ ACELLOFactoryRun::ACELLOFactoryRun()
 void ACELLOFactoryRun::BeginPlay()
 {
 	Super::BeginPlay();
-	// 엔진 기본 상한은 20배다. 60배속을 쓰려고 올린다.
-	GetWorldSettings()->MaxGlobalTimeDilation = FMath::Max(GetWorldSettings()->MaxGlobalTimeDilation, 60.f);
+	// 엔진 기본 상한은 20배다. 더 높은 배속을 쓰려고 올린다.
+	GetWorldSettings()->MaxGlobalTimeDilation = FMath::Max(GetWorldSettings()->MaxGlobalTimeDilation, MaxTimeScale);
 	FParse::Value(FCommandLine::Get(), TEXT("CELLOTimeScale="), TimeScale);
-	TimeScale = FMath::Clamp(TimeScale, 1.f, 60.f);
+	TimeScale = FMath::Clamp(TimeScale, 1.f, MaxTimeScale);
 	ApplyTimeScale();
 
 	if (CellWorks.Num() != UE_ARRAY_COUNT(CellTypes) || CellWorks.Contains(nullptr) || Agvs.IsEmpty() || Agvs.Contains(nullptr) || VehicleClasses.Num() < 8)
@@ -1677,7 +1678,7 @@ void ACELLOFactoryRun::UpdateCells()
 			SetValue(Work, TEXT("SpeedScale"), ArmRate() / TimeScale);
 			Call(Work, TEXT("BuildSegs"));
 		}
-		else if (Cell.Phase == ECellPhase::Work && GetBoolValue(Work, TEXT("bDone")))
+		else if (Cell.Phase == ECellPhase::Work && bFirstStep && GetBoolValue(Work, TEXT("bDone")))
 		{
 			Cell.Phase = ECellPhase::Done;
 			Cell.PhaseStart = Now;
@@ -1877,6 +1878,10 @@ void ACELLOFactoryRun::UpdateHangers(double Dt)
 			Hanger.Dist = FMath::Min(0.0, LastDist - HangerPitch);
 			StartHangerCar(Index);
 		}
+		if (!bLastStep)
+		{
+			continue;
+		}
 
 		const FTransform At = RailTransform(Hanger.Dist);
 		const FQuat Rotation = At.GetRotation();
@@ -1982,7 +1987,7 @@ void ACELLOFactoryRun::UpdateLift(double Dt)
 		break;
 	}
 
-	if (LiftPads)
+	if (LiftPads && bLastStep)
 	{
 		// 메시 원점은 바닥. 타이어 밑면은 차 원점보다 2 cm 낮다.
 		LiftPads->SetWorldLocation(FVector(LiftPos, FMath::Max(OutFloorZ, CarOnAgvZ + LiftHeight - 2.0 - PadThick)));
@@ -2014,6 +2019,10 @@ void ACELLOFactoryRun::UpdateLeavingCars(double Dt)
 		const double OldSpeed = Car.Speed;
 		Car.Speed = FMath::Min(Car.Speed + 70.0 * Dt, 280.0);
 		Car.Dist += Car.Speed * Dt;
+		if (!bLastStep)
+		{
+			continue;
+		}
 		const double Yaw = FMath::Clamp(Car.Dist - Straight, 0.0, ArcLength) / Radius;
 		const FVector2D Pos(LiftPos.X + FMath::Min(Car.Dist, Straight) + Radius * FMath::Sin(Yaw),
 			LiftPos.Y + Radius * (1.0 - FMath::Cos(Yaw)) + FMath::Max(0.0, Car.Dist - Straight - ArcLength));
@@ -2065,6 +2074,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	const double RealSeconds = GetWorld()->DeltaRealTimeSeconds;
 	UpdateKeys();
 	UpdateCamera(RealSeconds);
+	UpdateQuality();
 	if (!bStarted)
 	{
 		LoadRetryDelay -= RealSeconds;
@@ -2089,10 +2099,12 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 		}
 	}
 
-	// 배속이 높으면 한 프레임이 0.5초까지 커진다. 0.1초씩 나눠 돌려 움직임이 건너뛰지 않게 한다.
-	for (double Left = bPaused ? 0.0 : DeltaSeconds; Left > 0.0; Left -= 0.1)
+	// 배속이 높으면 한 프레임이 몇 초까지 커진다. 0.1초씩 나눠 돌려 움직임이 건너뛰지 않게 한다.
+	bFirstStep = true;
+	for (double Left = bPaused ? 0.0 : DeltaSeconds; Left > 0.0; Left -= 0.1, bFirstStep = false)
 	{
 		const double Dt = FMath::Min(Left, 0.1);
+		bLastStep = Left <= 0.1;
 		Now += Dt;
 		Lag = 0.0;
 		PumpCore();
@@ -2109,7 +2121,10 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 			if (!Agv.Path.IsEmpty())
 			{
 				MoveAgv(Index, Dt);
-				Agvs[Index]->SetActorLocationAndRotation(FVector(Agv.Pose.Pos, Agvs[Index]->GetActorLocation().Z), FRotator(0.0, Agv.Pose.Yaw, 0.0));
+				if (bLastStep || Agv.Path.IsEmpty())
+				{
+					Agvs[Index]->SetActorLocationAndRotation(FVector(Agv.Pose.Pos, Agvs[Index]->GetActorLocation().Z), FRotator(0.0, Agv.Pose.Yaw, 0.0));
+				}
 				if (Agv.Path.IsEmpty())
 				{
 					OnArrive(Index);
@@ -2131,7 +2146,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 
 void ACELLOFactoryRun::SetSpeed(float NewTimeScale)
 {
-	TimeScale = FMath::Clamp(NewTimeScale, 1.f, 60.f);
+	TimeScale = FMath::Clamp(NewTimeScale, 1.f, MaxTimeScale);
 	ApplyTimeScale();
 }
 
@@ -2144,6 +2159,26 @@ void ACELLOFactoryRun::SetPaused(bool bNewPaused)
 double ACELLOFactoryRun::ArmRate() const
 {
 	return 1.0 + (TimeScale - 1.0) * FMath::Clamp(ArmSpeedRatio, 0.f, 1.f);
+}
+
+void ACELLOFactoryRun::UpdateQuality() const
+{
+	// 엔진 전체 설정이라 맵을 새로 열어도 남는다. 그래서 원래 품질과 지금 상태도 액터 밖에 둔다.
+	static const Scalability::FQualityLevels Normal = Scalability::GetQualityLevels();
+	static bool bLow = false;
+	const bool bFast = TimeScale > FastTimeScale && Completed < Plan.Num();
+	if (bLow == bFast)
+	{
+		return;
+	}
+	bLow = bFast;
+	Scalability::FQualityLevels Levels = Normal;
+	if (bLow)
+	{
+		Levels.ShadowQuality = Levels.GlobalIlluminationQuality = Levels.ReflectionQuality = Levels.PostProcessQuality = Levels.EffectsQuality = 0;
+		Levels.ResolutionQuality = 67.f;
+	}
+	Scalability::SetQualityLevels(Levels);
 }
 
 void ACELLOFactoryRun::ApplyTimeScale()
@@ -2174,7 +2209,8 @@ void ACELLOFactoryRun::UpdateKeys()
 	static const TTuple<FKey, FKey, float> SpeedKeys[] = {
 		{ EKeys::One, EKeys::NumPadOne, 1.f }, { EKeys::Two, EKeys::NumPadTwo, 2.f },
 		{ EKeys::Three, EKeys::NumPadThree, 5.f }, { EKeys::Four, EKeys::NumPadFour, 10.f },
-		{ EKeys::Five, EKeys::NumPadFive, 30.f }, { EKeys::Six, EKeys::NumPadSix, 60.f } };
+		{ EKeys::Five, EKeys::NumPadFive, 30.f }, { EKeys::Six, EKeys::NumPadSix, 60.f },
+		{ EKeys::Hyphen, EKeys::Subtract, 120.f }, { EKeys::Equals, EKeys::Add, MaxTimeScale } };
 	for (const TTuple<FKey, FKey, float>& Key : SpeedKeys)
 	{
 		if (Pressed(Key.Get<0>()) || Pressed(Key.Get<1>()))
@@ -2212,6 +2248,15 @@ bool ACELLOFactoryRun::SetCameraPreset(FName Name)
 	}
 	if (Name.IsNone())
 	{
+		if (APawn* Pawn = Player->GetPawn(); Pawn && CameraIndex != INDEX_NONE)
+		{
+			// 보던 자리에서 이어서 움직인다.
+			FVector Location;
+			FRotator Rotation;
+			Player->GetPlayerViewPoint(Location, Rotation);
+			Pawn->SetActorLocation(Location - FVector(0.0, 0.0, Pawn->BaseEyeHeight));
+			Player->SetControlRotation(Rotation);
+		}
 		CameraIndex = INDEX_NONE;
 		Player->SetViewTarget(Player->GetPawn());
 		return true;
@@ -2238,6 +2283,12 @@ bool ACELLOFactoryRun::SetCameraPreset(FName Name)
 
 void ACELLOFactoryRun::UpdateCamera(double RealSeconds)
 {
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (APawn* Pawn = Player ? Player->GetPawn() : nullptr)
+	{
+		// 자유 시점도 배속·일시정지와 상관없이 같은 빠르기로 움직인다.
+		Pawn->CustomTimeDilation = 1.f / (bPaused ? PausedDilation : TimeScale);
+	}
 	if (Camera && CameraPresets.IsValidIndex(CameraIndex))
 	{
 		// 배속·일시정지와 상관없이 같은 빠르기로 움직인다.
@@ -2268,6 +2319,11 @@ void ACELLOFactoryRun::ShowStatus() const
 	}
 	if (!bStarted)
 	{
+		if (RunId == TEXT("WAIT"))
+		{
+			Show(0, FColor::Green, TEXT("준비됐어요. 스케줄에서 ▶를 누르세요"));
+			return;
+		}
 		Show(0, FColor::Yellow, FString::Printf(TEXT("서버에서 %s 작업지시를 받는 중 (실패 %d/%d번)"), *RunId, LoadFailures, MesLoadAttempts));
 		return;
 	}
@@ -2293,7 +2349,7 @@ void ACELLOFactoryRun::ShowStatus() const
 	{
 		Show(4, FColor::Orange, FString::Printf(TEXT("화면이 코어보다 %.0f초 늦습니다(하강·리프트 연출, 앞 AGV 기다림)"), Lag));
 	}
-	Show(2, FColor::Silver, TEXT("1~6 배속(1·2·5·10·30·60)   P 일시정지   7 전체  8 입고  9 셀  0 출고  C 자유 시점"));
+	Show(2, FColor::Silver, TEXT("1~6 배속(1·2·5·10·30·60)   - 120배   = 최고 배속   P 일시정지   7 전체  8 입고  9 셀  0 출고  C 자유 시점(WASD·마우스)"));
 
 	if (Reporter)
 	{

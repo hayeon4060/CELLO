@@ -44,7 +44,11 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** 배속(1~60). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
+	static constexpr float MaxTimeScale = 1500.f;
+	/** 이보다 빠르면 화면 품질을 낮춘다. */
+	static constexpr float FastTimeScale = 240.f;
+
+	/** 배속(1~MaxTimeScale). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
 	void SetSpeed(float NewTimeScale);
 	void SetPaused(bool bNewPaused);
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
@@ -105,7 +109,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	bool bAnimateSpots = false;
 
-	/** 시작 배속(1~60). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배. */
+	/** 시작 배속(1~MaxTimeScale). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 120배·최고 배속. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float TimeScale = 1.f;
 
@@ -301,8 +305,14 @@ private:
 	void UpdateKeys();
 	void UpdateCamera(double RealSeconds);
 	void ApplyTimeScale();
+	/** 높은 배속에서는 그림자·반사·조명 품질을 낮춘다. */
+	void UpdateQuality() const;
 	double ArmRate() const;
 	bool bSpotsStopped = false;
+	/** 이번 프레임의 마지막 걸음. 메시 자리는 이때만 옮긴다(높은 배속에서는 한 프레임이 수천 걸음이다). */
+	bool bLastStep = true;
+	/** 이번 프레임의 첫 걸음. 블루프린트 값은 프레임마다 한 번만 바뀌므로 이때만 읽는다. */
+	bool bFirstStep = true;
 	void ShowStatus() const;
 
 	void StartHangerCar(int32 HangerIndex);

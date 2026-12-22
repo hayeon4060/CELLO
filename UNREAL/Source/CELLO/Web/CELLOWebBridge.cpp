@@ -113,7 +113,7 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 		{
 			return Fail(TEXT("BAD_MESSAGE"), TEXT("name이 없음"));
 		}
-		if (!Factory->SetCameraPreset(FName(*Name)))
+		if (!Factory->SetCameraPreset(Name == TEXT("free") ? FName() : FName(*Name)))
 		{
 			return Fail(TEXT("BAD_MESSAGE"), FString::Printf(TEXT("모르는 시점 이름 %s"), *Name));
 		}
@@ -130,11 +130,11 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 		FString Text;
 		if (Payload.TryGetStringField(TEXT("x"), Text) && Text == TEXT("max"))
 		{
-			Speed = 60.0;
+			Speed = ACELLOFactoryRun::MaxTimeScale;
 		}
 		else if (!Payload.TryGetNumberField(TEXT("x"), Speed) || Speed < 1.0)
 		{
-			return Fail(TEXT("BAD_MESSAGE"), TEXT("x는 1~60 또는 \"max\""));
+			return Fail(TEXT("BAD_MESSAGE"), FString::Printf(TEXT("x는 1~%.0f 또는 \"max\""), ACELLOFactoryRun::MaxTimeScale));
 		}
 		Factory->SetSpeed(static_cast<float>(Speed));
 		return true;
