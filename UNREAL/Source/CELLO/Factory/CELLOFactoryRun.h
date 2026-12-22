@@ -64,7 +64,7 @@ public:
 
 	/** 프로젝트 폴더 기준 경로. workorder.json과 layout.json이 있어야 한다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")
-	FString PlanDirectory = TEXT("TestData/doc_hong60");
+	FString PlanDirectory = TEXT("TestData/common_60");
 
 	/** 이 레벨의 길 표(points.csv, edges.csv). 계획에 다른 맵이 있어도 이것으로 바꿔 코어를 돌린다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")

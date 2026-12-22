@@ -127,6 +127,10 @@ private:
 	int32 ActiveCount() const;
 	bool IsRequired(int32 VehicleIndex) const;
 	void FindBottleneck();
+	/** v0.5 병목 계획. 병목 셀이 2개가 아니거나 두 셀의 셋업이 다르면 nullptr(Java PlanSim.buildPlan) */
+	TSharedPtr<FCELLOSimBottleneckPlan> BuildPlan() const;
+	/** 종류 FromType 셀(비어 있으면 입고)에서 종류 ToType 셀로 가는 가장 짧은 이동 시간 */
+	double MinMoveTime(const FString& FromType, const FString& ToType) const;
 	/** v0.4 납기 보호: 투입 대기 차량 중 병목 기준 예상 완료 + margin이 납기를 넘는 차량(docs/14 §2.2, Java PlanSim.dueRisk) */
 	TSet<int32> DueRisk(const TArray<int32>& Pending, double Margin) const;
 	void Assign(const FCELLOSimCandidate& Candidate);

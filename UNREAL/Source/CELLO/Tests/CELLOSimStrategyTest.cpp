@@ -2,7 +2,7 @@
 //  CELLO.Sim.StrategySpec     전략 지시서 검증(전략 ID, 규칙 버전, 파라미터 이름)
 //  CELLO.Sim.Strategy         시험 사례(MES/backend/plan/testvectors/strategy_cases.json)마다
 //                             (1) 전 차량 완료와 물리 제약, (2) Java 계산기 결과(Saved/Sim/plan_<tag>.json)와 사건 일치 확인
-// Java 결과 만들기: cd MES/backend/plan && java -cp out cello.plan.ExportPlans testvectors/strategy_cases.json ../../../UNREAL/TestData ../../../UNREAL/Saved/Sim
+// Java 결과 만들기: cd MES/backend/plan && java -cp out cello.plan.ExportPlans testvectors/strategy_cases.json ../../../UNREAL/TestData ../../../UNREAL/Saved/Sim  (v0.4·v0.5 사례 파일도 같은 방법으로)
 #include "Misc/AutomationTest.h"
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
@@ -45,6 +45,9 @@ bool FCELLOSimStrategySpecTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("0.4 SETUP 이름"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":\"0.4.0-draft\",\"params\":{\"guardSameModel\":0,\"guardMarginSec\":3600}}"), Spec, Error));
 	TestFalse(TEXT("0.3 지시서는 0.4 이름 거부"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"BALANCE\",\"ruleSetVersion\":\"0.3.0-draft\",\"params\":{\"balanceBy\":2}}"), Spec, Error));
 	TestFalse(TEXT("0.4에서도 다른 전략의 이름은 거부"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"SLACK\",\"ruleSetVersion\":\"0.4.0-draft\",\"params\":{\"dueGuard\":1}}"), Spec, Error));
+	TestTrue(TEXT("0.5 지시서 수락"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"MAKESPAN\",\"ruleSetVersion\":\"0.5.0-draft\",\"params\":{\"bnPlan\":1,\"planMarginSec\":3600,\"dueGuard\":0}}"), Spec, Error));
+	TestFalse(TEXT("0.4 지시서는 0.5 이름 거부"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"MAKESPAN\",\"ruleSetVersion\":\"0.4.0-draft\",\"params\":{\"bnPlan\":1}}"), Spec, Error));
+	TestFalse(TEXT("0.5에서도 다른 전략의 이름은 거부"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":\"0.5.0-draft\",\"params\":{\"bnPlan\":1}}"), Spec, Error));
 	TestFalse(TEXT("0.4.1은 거부(정확히 같은 문자열만)"), CELLOSimLoader::ParseStrategy(TEXT("{\"strategyId\":\"FIFO\",\"ruleSetVersion\":\"0.4.1-draft\"}"), Spec, Error));
 	TestFalse(TEXT("JSON이 아니면 거부"), CELLOSimLoader::ParseStrategy(TEXT("not json"), Spec, Error));
 	return true;

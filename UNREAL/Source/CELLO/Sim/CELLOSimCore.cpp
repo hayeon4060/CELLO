@@ -45,6 +45,10 @@ FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput)
 		Strategy = CELLOSimStrategy::Create(Input.Strategy, Error);
 		checkf(Strategy.IsValid(), TEXT("전략 지시서 오류: %s"), *Error);
 		FindBottleneck();
+		if (Strategy->WantsPlan())
+		{
+			Strategy->SetPlan(BuildPlan());
+		}
 	}
 }
 
@@ -814,6 +818,102 @@ void FCELLOSimCore::FindBottleneck()
 	}
 }
 
+TSharedPtr<FCELLOSimBottleneckPlan> FCELLOSimCore::BuildPlan() const
+{
+	TArray<int32> BottleneckCellIndexes;
+	for (int32 C = 0; C < Cells.Num(); ++C)
+	{
+		if (Cells[C].Def.Type == Bottleneck)
+		{
+			BottleneckCellIndexes.Add(C);
+		}
+	}
+	if (BottleneckCellIndexes.Num() != 2)
+	{
+		return nullptr;
+	}
+
+	TArray<FString> Models;
+	for (const FVehicle& Vehicle : Vehicles)
+	{
+		Models.AddUnique(Vehicle.Order.Model);
+	}
+	TArray<TArray<double>> Setup;
+	for (const FString& From : Models)
+	{
+		TArray<double>& Row = Setup.AddDefaulted_GetRef();
+		for (const FString& To : Models)
+		{
+			Row.Add(SetupTime(Cells[BottleneckCellIndexes[0]], From, To));
+			if (Row.Last() != SetupTime(Cells[BottleneckCellIndexes[1]], From, To))
+			{
+				return nullptr;
+			}
+		}
+	}
+
+	TArray<FCELLOSimBottleneckPlan::FJob> Jobs;
+	for (int32 K = 0; K < Vehicles.Num(); ++K)
+	{
+		const FVehicle& Vehicle = Vehicles[K];
+		const TArray<FString>& Flow = Input.ProcessFlow.FindChecked(Vehicle.Order.Model);
+		const int32 BottleneckStep = Flow.IndexOfByKey(Bottleneck);
+		if (BottleneckStep == INDEX_NONE)
+		{
+			continue;
+		}
+		FCELLOSimBottleneckPlan::FJob& Job = Jobs.AddDefaulted_GetRef();
+		Job.Vehicle = K;
+		Job.Model = Models.IndexOfByKey(Vehicle.Order.Model);
+		Job.Work = WorkTime(Vehicle, Bottleneck);
+		Job.Due = Vehicle.Order.DueSec >= 0.0 ? Vehicle.Order.DueSec : CELLOSimStrategy::NoDue;
+		for (int32 P = 0; P < Flow.Num(); ++P)
+		{
+			const double Move = MinMoveTime(P == 0 ? FString() : Flow[P - 1], Flow[P]);
+			const double Work = WorkTime(Vehicle, Flow[P]);
+			if (P <= BottleneckStep)
+			{
+				Job.Head += Move;
+			}
+			if (P < BottleneckStep)
+			{
+				Job.Head += Work;
+			}
+			if (P > BottleneckStep)
+			{
+				Job.Tail += Work + Move;
+			}
+		}
+	}
+	// 나눔 범위 3%, 후보 300개는 Java와 같은 상수다.
+	return FCELLOSimBottleneckPlan::Make(Jobs, Setup, BottleneckCellIndexes, Vehicles.Num(), Strategy->Param(TEXT("planMarginSec"), 3600), 0.03, 300);
+}
+
+double FCELLOSimCore::MinMoveTime(const FString& FromType, const FString& ToType) const
+{
+	double Best = TNumericLimits<double>::Max();
+	for (int32 To = 0; To < Cells.Num(); ++To)
+	{
+		if (Cells[To].Def.Type != ToType)
+		{
+			continue;
+		}
+		if (FromType.IsEmpty())
+		{
+			Best = FMath::Min(Best, MoveTime(INDEX_NONE, To));
+			continue;
+		}
+		for (int32 From = 0; From < Cells.Num(); ++From)
+		{
+			if (Cells[From].Def.Type == FromType)
+			{
+				Best = FMath::Min(Best, MoveTime(From, To));
+			}
+		}
+	}
+	return Best == TNumericLimits<double>::Max() ? 0.0 : Best;
+}
+
 int32 FCELLOSimCore::InFlowAt(const FString& Type) const
 {
 	int32 Count = 0;
@@ -951,6 +1051,23 @@ FCELLOSimCandidate FCELLOSimCore::MakeCandidate(int32 VehicleIndex, int32 CellIn
 	if (!Input.Points.IsEmpty())
 	{
 		X.Distance = RouteDistance(Vehicle.Cell, CellIndex);
+	}
+	const int32 BottleneckStep = Flow.IndexOfByKey(Bottleneck);
+	for (int32 P = Vehicle.ProcessIndex; P < Flow.Num(); ++P)
+	{
+		const double Work = WorkTime(Vehicle, Flow[P]);
+		if (BottleneckStep < Vehicle.ProcessIndex || P > BottleneckStep)
+		{
+			X.BnTail += Work;
+		}
+		else if (P < BottleneckStep)
+		{
+			X.BnHead += Work;
+		}
+		else
+		{
+			X.BnWork = Work;
+		}
 	}
 	X.CellAssigned = Cell.AssignedWork;
 	X.CellAssignedCount = Cell.AssignedCount;
