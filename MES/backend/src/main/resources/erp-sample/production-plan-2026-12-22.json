@@ -1,9 +1,29 @@
 {
   "planDate": "2026-12-22",
   "lines": [
-    { "lineId": "SO-26122201", "model": "A", "options": ["ADAS"], "qty": 2, "dueDate": "2026-12-22", "dueAt": null },
-    { "lineId": "SO-26122202", "model": "B", "options": [], "qty": 2, "dueDate": "2026-12-22", "dueAt": "2026-12-22T11:00:00+09:00" },
-    { "lineId": "SO-26122203", "model": "C", "options": ["SEAT"], "qty": 2, "dueDate": "2026-12-22", "dueAt": null },
-    { "lineId": "SO-26122204", "model": "H", "options": ["SUNROOF"], "qty": 2, "dueDate": "2026-12-23", "dueAt": null }
+    {"lineId": "SO-26122201", "model": "H", "options": ["ADAS", "SUNROOF", "SEAT"], "qty": 2, "dueDate": "2026-12-23", "dueAt": "2026-12-23T14:00:00+09:00"},
+    {"lineId": "SO-26122202", "model": "C", "options": [], "qty": 3, "dueDate": "2026-12-23", "dueAt": "2026-12-23T22:00:00+09:00"},
+    {"lineId": "SO-26122203", "model": "B", "options": [], "qty": 3, "dueDate": "2026-12-22", "dueAt": "2026-12-22T18:00:00+09:00"},
+    {"lineId": "SO-26122204", "model": "A", "options": ["SEAT"], "qty": 3, "dueDate": "2026-12-23", "dueAt": "2026-12-23T18:00:00+09:00"},
+    {"lineId": "SO-26122205", "model": "D", "options": [], "qty": 3, "dueDate": "2026-12-23", "dueAt": "2026-12-23T14:00:00+09:00"},
+    {"lineId": "SO-26122206", "model": "A", "options": ["ADAS"], "qty": 3, "dueDate": "2026-12-22", "dueAt": "2026-12-22T22:00:00+09:00"},
+    {"lineId": "SO-26122207", "model": "F", "options": ["SUNROOF"], "qty": 2, "dueDate": "2026-12-23", "dueAt": "2026-12-23T22:00:00+09:00"},
+    {"lineId": "SO-26122208", "model": "A", "options": ["ADAS", "SUNROOF", "SEAT"], "qty": 3, "dueDate": "2026-12-22", "dueAt": "2026-12-22T22:00:00+09:00"},
+    {"lineId": "SO-26122209", "model": "G", "options": ["ADAS", "SUNROOF"], "qty": 3, "dueDate": "2026-12-23", "dueAt": "2026-12-23T18:00:00+09:00"},
+    {"lineId": "SO-26122210", "model": "B", "options": ["SEAT"], "qty": 1, "dueDate": "2026-12-23", "dueAt": "2026-12-23T14:00:00+09:00"},
+    {"lineId": "SO-26122211", "model": "A", "options": ["ADAS"], "qty": 3, "dueDate": "2026-12-22", "dueAt": "2026-12-22T18:00:00+09:00"},
+    {"lineId": "SO-26122212", "model": "E", "options": [], "qty": 2, "dueDate": "2026-12-22", "dueAt": "2026-12-22T22:00:00+09:00"},
+    {"lineId": "SO-26122213", "model": "D", "options": ["SUNROOF", "SEAT"], "qty": 1, "dueDate": "2026-12-23", "dueAt": "2026-12-23T14:00:00+09:00"},
+    {"lineId": "SO-26122214", "model": "B", "options": ["ADAS"], "qty": 3, "dueDate": "2026-12-22", "dueAt": "2026-12-22T22:00:00+09:00"},
+    {"lineId": "SO-26122215", "model": "E", "options": ["ADAS"], "qty": 3, "dueDate": "2026-12-22", "dueAt": "2026-12-22T18:00:00+09:00"},
+    {"lineId": "SO-26122216", "model": "C", "options": ["ADAS", "SUNROOF"], "qty": 3, "dueDate": "2026-12-23", "dueAt": "2026-12-23T18:00:00+09:00"},
+    {"lineId": "SO-26122217", "model": "D", "options": [], "qty": 3, "dueDate": "2026-12-23", "dueAt": "2026-12-23T14:00:00+09:00"},
+    {"lineId": "SO-26122218", "model": "H", "options": [], "qty": 3, "dueDate": "2026-12-23", "dueAt": "2026-12-23T10:00:00+09:00"},
+    {"lineId": "SO-26122219", "model": "F", "options": ["SEAT"], "qty": 3, "dueDate": "2026-12-23", "dueAt": "2026-12-23T14:00:00+09:00"},
+    {"lineId": "SO-26122220", "model": "B", "options": ["ADAS", "SUNROOF", "SEAT"], "qty": 3, "dueDate": "2026-12-22", "dueAt": "2026-12-22T18:00:00+09:00"},
+    {"lineId": "SO-26122221", "model": "C", "options": ["SUNROOF"], "qty": 2, "dueDate": "2026-12-23", "dueAt": "2026-12-23T18:00:00+09:00"},
+    {"lineId": "SO-26122222", "model": "G", "options": ["SUNROOF", "SEAT"], "qty": 3, "dueDate": "2026-12-22", "dueAt": "2026-12-22T18:00:00+09:00"},
+    {"lineId": "SO-26122223", "model": "G", "options": ["ADAS", "SUNROOF"], "qty": 1, "dueDate": "2026-12-22", "dueAt": "2026-12-22T18:00:00+09:00"},
+    {"lineId": "SO-26122224", "model": "A", "options": ["ADAS", "SUNROOF", "SEAT"], "qty": 1, "dueDate": "2026-12-22", "dueAt": "2026-12-22T22:00:00+09:00"}
   ]
 }
