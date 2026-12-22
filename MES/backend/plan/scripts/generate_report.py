@@ -240,7 +240,7 @@ def report(schema, conf, rows):
     if xs:
         out.append(table(['차량'] + ALL, [[x] + [fmt(st.median(rt[x, s])) for s in ALL] for x in xs])); out.append(lines(xs, ALL, lambda x, s: st.median(rt[x, s]), '계산시간 중앙값(ms)', '대'))
     # 5
-    H('5. 최적해 대비 Optimality Gap', '증명된 최적해가 있으면 정확 격차, 없으면 유효한 하한을 이용한 격차의 상한을 쓴다. 하한은 v0.5의 조합 하한(병목 셀 2개에 차량을 나누는 모든 방법과 최소 셋업을 따진 완화)과 CP-SAT 하한 중 큰 값이다. 완료시간 기준이므로 SETUP·BALANCE·SLACK은 참고값이다. 개발·검증 시나리오 결과이며 최종 검증(k1~k8)은 아직 실행하지 않았다.')
+    H('5. 최적해 대비 Optimality Gap', '증명된 최적해가 있으면 정확 격차, 없으면 유효한 하한을 이용한 격차의 상한을 쓴다. 하한은 v0.5의 조합 하한(병목 셀 2개에 차량을 나누는 모든 방법과 최소 셋업을 따진 완화)과 CP-SAT 하한 중 큰 값이다. 완료시간 기준이므로 SETUP·BALANCE·SLACK은 참고값이다. 첫 표는 개발·검증 시나리오, 둘째 표는 독립 검증 결과다.')
     opt = {}; lbs = {}
     for r in R.values():
         for (m, o), v in r.m.items():
@@ -257,6 +257,13 @@ def report(schema, conf, rows):
             if c: C[v, s] = st.mean(c); body.append(['–' if s == 'FIFO' else v, s, len(c), fmt(st.mean(c), 2), fmt(min(c), 2), fmt(max(c), 2), f'{sum(x < 3 for x in c)}/{len(c)}', f'{len(e)}개, 평균 {st.mean(e):.2f}' if e else '증명된 최적해 없음'])
     out.append(table(['버전', '전략', '시나리오', '격차 상한 평균 %', '최소', '최대', '3% 미만', '정확 격차 %'], body))
     if C: out.append(bars(list(RP['gap']), STRATS, lambda v, s: C.get((v, s)), '격차 상한 평균(%), 하한 대비'))
+    fin = {(r.scenario_id, r.strategy, r.algorithm_version): r for r in R.values() if r.engine == 'Java' and r.experiment_id == RP['final']}; X = conf['experiments'][RP['final']]
+    cols = sorted({(s, v) for _, s, v in fin}); body = []
+    for sc in sorted({k[0] for k in fin}):
+        g = lambda r: fmt(100 * (r.get('makespan_sec') / lbs[r.input_hash, r.cond, 'makespan_sec'] - 1), 2)
+        body.append([sc] + [f"{g(fin[sc, s, v])} ({fmt(fin[sc, s, v].get('tardy_vehicle_count'), 0)})" for s, v in cols] + [X['verdict'][sc]])
+    out.append(f"<p class=\"n\">{html.escape(X['title'])}({RP['final']}). 격차 상한 %, 괄호는 지연 대수. {html.escape(X['decision'])}.</p>")
+    out.append(table(['시나리오'] + [s if s == 'FIFO' else f'{v} {s}' for s, v in cols] + ['v0.5 판정'], body))
     ex5 = {(r.scenario_id, r.strategy, r.algorithm_version): r for r in R.values() if r.engine == 'Java' and r.experiment_id == RP['exact']}; body = []
     for sc in sorted({k[0] for k in ex5}, key=lambda s: (int(conf['scenarios'][s]['vehicle_count']), s)):
         key = lambda o: opt.get((conf['scenarios'][sc]['input_hash'], 'std12', o))
@@ -274,7 +281,7 @@ def report(schema, conf, rows):
         if r.experiment_id == RP['ablation'] and r.cond == 'std12' and r.scenario_id in ('v2_due50', 'f5_ev') and r.strategy in ('MAKESPAN', 'SETUP', 'BALANCE'): ab[r.strategy, r.label][r.scenario_id] = r
     out.append(table(['전략', '설정', '1차 KPI', '평균 이득', '지연 대수(FIFO)', '셋업 개선 %'], [[s, '전체 규칙' if l == 'default' else l, UNIT[s], fmt((a := agg(list(d.values())))['mean']), f"{a['late']} ({a['flate']})", fmt(a['su'])] for (s, l), d in sorted(ab.items(), key=lambda x: (STRATS.index(x[0][0]), x[0][1] != 'default', x[0][1]))]))
     # 7
-    H('7. holdout 성공률과 평균·최악 성능', '규칙을 고정한 뒤 처음 실행한 집합만 모았다. 집합이 서로 달라 버전 간 직접 비교는 같은 실험 안에서만 한다.')
+    H('7. holdout 성공률과 평균·최악 성능', '규칙을 고정한 뒤 처음 실행한 집합만 모았다. 집합이 서로 달라 버전 간 직접 비교는 같은 실험 안에서만 한다. 성공은 1절의 FIFO 대비 기준이라 v0.5의 채택 판정(5절, 8개 중 5개 합격)과 다르다.')
     body = []
     for k in sorted((k for k in grp if k[1] == 'holdout'), key=lambda k: (k[0], STRATS.index(k[2]), k[3])):
         a = agg(grp[k]); body.append([k[0], k[2], k[3], a['ok'], UNIT[k[2]], fmt(a['mean']), fmt(a['worst']), f"{a['late']} ({a['flate']})"])

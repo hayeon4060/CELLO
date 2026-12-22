@@ -53,6 +53,12 @@
    "runtime": "Python 3.13.18, OR-Tools 9.15.6755",
    "workers": 8,
    "note": "Solver 풀이 시간. Java 계산시간과 비교하지 않는다"
+  },
+  "container-4vcpu-final-v05": {
+   "cpu": "4 vCPU (클라우드 컨테이너)",
+   "runtime": "JDK 버전 미기록",
+   "threads": 1,
+   "note": "원시 기록의 environment_id는 container-4vcpu. 같은 JVM에서 예열 1회 뒤 5회 반복한 중앙값"
   }
  },
  "experiments": {
@@ -128,6 +134,22 @@
   "E013": {
    "title": "CP-SAT 정확 모델 규모별 풀이(6~60대)",
    "purpose": "최적해 증명 가능 규모와 최적값·하한 확보"
+  },
+  "E016": {
+   "title": "v0.5 MAKESPAN 최종 독립 검증 k1~k8",
+   "purpose": "채택 판정. 1회 실행 후 소진, 재실행 금지",
+   "protocol": "MES/backend/plan/results/v0.5/holdout_protocol.md",
+   "verdict": {
+    "k1_group3": "합격",
+    "k2_verify3": "불합격: 완료시간<=v0.4",
+    "k3_group2_tight": "합격",
+    "k4_mixed": "불합격: 지연대수<=v0.4, 총지연<=v0.4",
+    "k5_hev": "합격",
+    "k6_vol80": "불합격: gap<3%",
+    "k7_group5_tight": "합격",
+    "k8_ev_vol70": "합격"
+   },
+   "decision": "8개 중 5개 합격. 8개 모두 합격해야 하는 기준에 따라 v0.5 MAKESPAN은 채택 후보가 아님. 기준 변경·재튜닝·재실행 없음"
   }
  },
  "representative": {
@@ -1719,6 +1741,78 @@
    "seed": null,
    "has_due": false,
    "cells": 12
+  },
+  "k1_group3": {
+   "path": "MES/backend/plan/testdata_holdout_v05/k1_group3",
+   "input_hash": "7f7a56b6874bf562",
+   "order_count": 24,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12
+  },
+  "k2_verify3": {
+   "path": "MES/backend/plan/testdata_holdout_v05/k2_verify3",
+   "input_hash": "ef1485f5149811ed",
+   "order_count": 20,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12
+  },
+  "k3_group2_tight": {
+   "path": "MES/backend/plan/testdata_holdout_v05/k3_group2_tight",
+   "input_hash": "54d9cdb67fae6fd3",
+   "order_count": 33,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12
+  },
+  "k4_mixed": {
+   "path": "MES/backend/plan/testdata_holdout_v05/k4_mixed",
+   "input_hash": "4e0aabfe5d561d68",
+   "order_count": 60,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12
+  },
+  "k5_hev": {
+   "path": "MES/backend/plan/testdata_holdout_v05/k5_hev",
+   "input_hash": "200a85a1fb359546",
+   "order_count": 23,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12
+  },
+  "k6_vol80": {
+   "path": "MES/backend/plan/testdata_holdout_v05/k6_vol80",
+   "input_hash": "5ebf7d1794d8d435",
+   "order_count": 29,
+   "vehicle_count": 80,
+   "seed": null,
+   "has_due": true,
+   "cells": 12
+  },
+  "k7_group5_tight": {
+   "path": "MES/backend/plan/testdata_holdout_v05/k7_group5_tight",
+   "input_hash": "9953b9990c722ded",
+   "order_count": 14,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12
+  },
+  "k8_ev_vol70": {
+   "path": "MES/backend/plan/testdata_holdout_v05/k8_ev_vol70",
+   "input_hash": "b8afeda2d1dfa294",
+   "order_count": 36,
+   "vehicle_count": 70,
+   "seed": null,
+   "has_due": true,
+   "cells": 12
   }
  },
  "locked_scenarios": [
@@ -1760,6 +1854,7 @@
    "E010"
   ],
   "ablation": "E007",
-  "exact": "E015"
+  "exact": "E015",
+  "final": "E016"
  }
 }
