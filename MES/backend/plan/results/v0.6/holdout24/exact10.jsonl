@@ -1,0 +1,6 @@
+{"status": "OPTIMAL", "obj": 16687.0, "bound": 16687.0, "wall": 27.54082751274109, "H": 141600, "case": "t01_n10_hev_wide_loose", "branches": 643144, "conflicts": 53267, "workers": 4}
+{"status": "OPTIMAL", "obj": 16327.0, "bound": 16327.0, "wall": 25.047913312911987, "H": 143820, "case": "t02_n10_uniform_single_over", "branches": 407241, "conflicts": 46041, "workers": 4}
+{"status": "FEASIBLE", "obj": 15257.0, "bound": 14407.0, "wall": 600.0444688796997, "H": 131460, "case": "t03_n10_base_large_tight", "branches": 482277, "conflicts": 310526, "workers": 4}
+{"status": "OPTIMAL", "obj": 15547.0, "bound": 15547.0, "wall": 25.139522552490234, "H": 135180, "case": "t04_n10_skew_small_mixed", "branches": 580980, "conflicts": 49184, "workers": 4}
+{"status": "OPTIMAL", "obj": 16987.0, "bound": 16987.0, "wall": 15.773430109024048, "H": 138840, "case": "t05_n10_skew_wide_loose", "branches": 260851, "conflicts": 69798, "workers": 4}
+{"status": "OPTIMAL", "obj": 15487.0, "bound": 15487.0, "wall": 60.74399447441101, "H": 138900, "case": "t06_n10_ev_small_mixed", "branches": 901572, "conflicts": 133303, "workers": 4}

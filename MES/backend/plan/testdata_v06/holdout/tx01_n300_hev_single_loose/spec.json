@@ -1,0 +1,9 @@
+{
+	"n": 300,
+	"mix": "hev",
+	"opt": "high",
+	"batch": "single",
+	"due": "loose",
+	"seed": "holdout-large/447bd6ebf359d2d5f7e36c9507b6b56e47640d26/1",
+	"split": "holdout"
+}

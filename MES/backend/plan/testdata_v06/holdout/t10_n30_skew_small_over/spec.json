@@ -1,0 +1,9 @@
+{
+	"n": 30,
+	"mix": "skew",
+	"opt": "none",
+	"batch": "small",
+	"due": "over",
+	"seed": "holdout/447bd6ebf359d2d5f7e36c9507b6b56e47640d26/10",
+	"split": "holdout"
+}

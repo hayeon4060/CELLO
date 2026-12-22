@@ -1,0 +1,9 @@
+{
+	"n": 30,
+	"mix": "ev",
+	"opt": "base",
+	"batch": "large",
+	"due": "mixed",
+	"seed": "holdout/447bd6ebf359d2d5f7e36c9507b6b56e47640d26/11",
+	"split": "holdout"
+}
