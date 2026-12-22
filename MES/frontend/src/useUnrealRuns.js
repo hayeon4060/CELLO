@@ -23,13 +23,20 @@ async function unreal(method, body) {
 /** 이 PC에서 도는 실행. 여기서 켜지 않은 Unreal은 서버의 최근 미리보기를 스스로 따라간다(/runs/active). */
 export const findRunning = (local, runs) => runs?.find((r) => isActive(r) && (local?.alive ? r.runId === local.runId : local?.other))
 
-/** 이 전략 그대로 실행을 만들고 Unreal을 켠다. 도는 중이면 새 미리보기를 만들지 않는다(만들면 돌던 실행이 끊긴다). */
+/** 이 전략 그대로 실행을 만들고 Unreal을 켠다. 도는 중이면 새 미리보기를 만들지 않는다(만들면 돌던 실행이 끊긴다). path는 switchLoading.js 참고 */
 export async function startRun(calcId, strategy, speed) {
   if (isMock) throw new ApiError(400, 'MOCK', '샘플 데이터에서는 Unreal을 켤 수 없어요')
   const now = await unreal('GET')
   if (findRunning(now, await api(RUNS))) throw new ApiError(409, 'UNREAL', '이미 도는 안이 있어요. 끝나거나 멈춘 뒤에 눌러 주세요')
   const { runId } = await api('/previews', { method: 'POST', body: { calcId, ...strategy } })
-  if (now.alive || !now.other) await unreal('POST', { runId, speed })
+  if (!now.alive && now.other) return { runId, path: 'B' }
+  try {
+    await unreal('POST', { runId, speed })
+  } catch (e) {
+    await abort(runId).catch(() => {}) // 못 켰으면 만든 실행을 남기지 않는다
+    throw e
+  }
+  return { runId, path: 'A' }
 }
 
 // 계속 켜 두지 않는 설정이면 Unreal을 닫는다. 켜 두면 맵만 새로 연다. 30초 안에 안 열리면 서버가 Unreal을 새로 켠다
@@ -42,9 +49,11 @@ async function reset() {
   return now
 }
 
+const abort = (runId) => api(`/runs/${runId}/complete`, { method: 'POST', body: { status: 'aborted' } })
+
 export async function stopRun(runId) {
   await reset()
-  await api(`/runs/${runId}/complete`, { method: 'POST', body: { status: 'aborted' } })
+  await abort(runId)
 }
 
 /** 이 생산일의 안별 실행 목록(최근 것부터)과 지금 도는 실행 */
@@ -67,7 +76,7 @@ export function useUnrealRuns(autoReset) {
   }, [ended, autoReset, local])
   // Unreal을 켜지 않은 채 남은 READY는 돌린 것으로 치지 않는다
   const runs = data?.filter((r) => r.status !== 'READY' || r === running)
-  return { runs, running, local, error, reload: () => { unreal('GET').then(setLocal, () => {}); reload() } }
+  return { runs, all: data, running, local, error, reload: () => { unreal('GET').then(setLocal, () => {}); reload() } }
 }
 
 /** 목적 하나를 대표할 실행: 도는 중 → 가장 최근에 끝까지 돈 것 → 가장 최근 것 */

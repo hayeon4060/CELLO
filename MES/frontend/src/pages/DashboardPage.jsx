@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api, isMock } from '../api/client.js'
 import { strategyLabel } from '../api/strategy.js'
 import StreamView from '../components/StreamView.jsx'
+import SwitchLoading from '../components/SwitchLoading.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_STATE, minText, toMin } from '../format.js'
 import { SIM_SPEEDS, TOP_VIEW_SPEED, onFreeCamera, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
+import { useSwitchLoading } from '../useSwitchLoading.js'
 
 const ALERT_KIND = { behindPlan: '계획보다 늦음', dueRisk: '납기 위험', autoDeployed: '05:50 자동 배포', cellBlock: '블로킹', releaseWait: '투입 대기', agvBlock: 'AGV 정체', erpImported: 'ERP 계획 수신', erpImportFailed: 'ERP 수신 실패' }
 const IDLE_TEXT = {
@@ -36,6 +38,17 @@ export default function DashboardPage() {
   const op = summary.data?.operation ?? today
   const { reload } = summary
   const reloadAlerts = alerts.reload
+  const current = useMemo(() => summary.data && [{ ...summary.data.operation }], [summary.data]) // 운영이 없으면 {}
+  const { loading, send: sendLoading, video, reconnect } = useSwitchLoading(current)
+  const started = ({ runId, status }) => {
+    setKpi(null) // 이전 운영의 숫자가 남지 않게
+    sendLoading({ type: 'begin' })
+    sendLoading({ type: 'made', runId, path: 'C' })
+    sendLoading({ type: 'status', status })
+    reload()
+  }
+  const switching = Boolean(loading)
+  const cover = <SwitchLoading loading={loading} onReconnect={reconnect} onClose={() => sendLoading({ type: 'close' })} />
 
   useTopic('/topic/operations/current', () => { summary.reload(); alerts.reload() }) // 운영 알림은 실적에서 만들어져 /topic/alerts로 따로 오지 않는다
   useTopic('/topic/alerts', () => alerts.reload())
@@ -51,10 +64,10 @@ export default function DashboardPage() {
   // 오늘 화면은 시계를 따라가고, 자정·06:00에 날이 바뀌는 것도 여기서 따라간다
   const operating = Boolean(summary.data?.operation)
   useEffect(() => {
-    if (operating || isMock) return undefined
+    if ((operating && !switching) || isMock) return undefined
     const id = setInterval(() => { reload(); reloadAlerts() }, CLOCK_MS)
     return () => clearInterval(id)
-  }, [operating, reload, reloadAlerts])
+  }, [operating, switching, reload, reloadAlerts])
 
   if (!summary.data) return <div className="page dashboard"><StreamView record="불러오는 중"><div className="overlay top-left"><Loading error={summary.error} onRetry={summary.reload} /></div></StreamView></div>
   const { pipeline, operationState: state } = summary.data
@@ -63,7 +76,7 @@ export default function DashboardPage() {
     return (
       <div className="page dashboard">
         <StreamView record="운영 중이 아니에요">
-          <IdleCard state={state} deployment={pipeline.deployment} onStarted={summary.reload} />
+          {loading ? cover : <IdleCard state={state} deployment={pipeline.deployment} onStarted={started} />}
         </StreamView>
       </div>
     )
@@ -82,7 +95,8 @@ export default function DashboardPage() {
 
   return (
     <div className="page dashboard">
-      <StreamView cells={cells} agvs={op.agvs} record={today && '저장된 Unreal 기록으로 그린 공장'} onCellClick={(code) => setDialog({ cell: code })}>
+      <StreamView key={video.key} onFrame={video.onFrame} cells={cells} agvs={op.agvs} record={today && '저장된 Unreal 기록으로 그린 공장'} onCellClick={(code) => setDialog({ cell: code })}>
+        {cover}
         {live === 'closed' && <div className="band warn">실시간 연결이 끊겼어요 · 3초마다 다시 연결 중</div>}
         {silentSec > REPORT_LOST_SEC && <div className="band bad">Unreal 보고가 {silentSec}초째 없어요 · 계속되면 "연결 끊김"으로 기록돼요</div>}
         <div className="dash-left">
@@ -92,7 +106,7 @@ export default function DashboardPage() {
             <div className="small muted">AGV {op.agvCount}대 중 운행 {op.agvActive} · 복귀 {op.agvCount - op.agvActive}</div>
             <div className="live-actions">
               <button type="button" className="btn small outline" onClick={() => setDialog('orders')}>작업 대상 보기</button>
-              {today ? <StartButton state={state} deployment={pipeline.deployment} onStarted={summary.reload} /> : <>
+              {today ? <StartButton state={state} deployment={pipeline.deployment} onStarted={started} /> : <>
                 <span className="muted small">다 만들면 자동 완료</span>
                 <button type="button" className="link-btn" onClick={() => setDialog('stop')}>운영 중지</button>
               </>}
@@ -151,8 +165,7 @@ function StartButton({ state, deployment, onStarted }) {
     setBusy(true)
     setFail(null)
     try {
-      await api('/operations', { method: 'POST', body: { deploymentId: deployment.deploymentId } })
-      onStarted()
+      onStarted(await api('/operations', { method: 'POST', body: { deploymentId: deployment.deploymentId } }))
     } catch (e) {
       setFail(e)
       setBusy(false)

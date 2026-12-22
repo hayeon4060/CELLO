@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api, PLAN_DATE } from '../api/client.js'
 import { DEFAULT_RULE_VERSION, RULE_VERSIONS, failedLimits, ruleVersionText, strategyLabel, toRow } from '../api/strategy.js'
 import StreamView from '../components/StreamView.jsx'
+import SwitchLoading from '../components/SwitchLoading.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_TINT, OBJ, minText, shortDate, toMin } from '../format.js'
 import { useApi } from '../useApi.js'
 import { SIM_SPEEDS, sendStreamCommand } from '../stream.js'
 import { useTopic } from '../useLive.js'
+import { isWaiting } from '../switchLoading.js'
+import { useSwitchLoading } from '../useSwitchLoading.js'
 import { pickRun, startRun, stopRun, useUnrealRuns } from '../useUnrealRuns.js'
 
 // 화면 기본 한도. 백엔드로 보내지 않고 화면에서 결과를 거른다(새 전략 계약에는 한도 필드가 없음).
@@ -47,7 +50,8 @@ export default function SchedulePage() {
   const [plansChanged, setPlansChanged] = useState(false)
   const [pickedSpeed, setPickedSpeed] = useState(null) // 이 화면에서 고른 배속. 고르기 전에는 Unreal의 배속을 건드리지 않는다
   const speed = pickedSpeed ?? DEFAULT_SPEED
-  const { runs, running, local, reload: reloadRuns } = useUnrealRuns(true)
+  const { runs, all, running, local, reload: reloadRuns } = useUnrealRuns(true)
+  const { loading, send: sendLoading, video, reconnect } = useSwitchLoading(all, local)
   const shownSpeed = pickedSpeed ?? (running || local?.other ? null : DEFAULT_SPEED) // 돌던 화면을 다시 열었거나 따로 켠 Unreal이면 지금 배속을 모르니 표시하지 않는다
   const [launching, setLaunching] = useState(false)
   const [runError, setRunError] = useState(null)
@@ -87,7 +91,10 @@ export default function SchedulePage() {
     }
   }
 
+  const acting = useRef(false) // 버튼이 꺼지기 전에 연달아 눌러도 한 번만
   async function runUnreal(action) {
+    if (acting.current) return
+    acting.current = true
     setLaunching(true)
     setRunError(null)
     try {
@@ -95,10 +102,22 @@ export default function SchedulePage() {
     } catch (e) {
       setRunError(e)
     } finally {
+      acting.current = false
       setLaunching(false)
       reloadRuns()
     }
   }
+
+  // 안 하나를 돌리고 새 영상이 보일 때까지 로딩을 띄운다. 오류도 로딩 자리에 보여 준다
+  const launch = (args, oldRunId) => runUnreal(async () => {
+    sendLoading({ type: 'begin', args })
+    try {
+      if (oldRunId) await stopRun(oldRunId).catch(() => {}) // 이미 끝난 실행이면 실패해도 된다. 아직 돌고 있으면 startRun이 막는다
+      sendLoading({ type: 'made', ...await startRun(...args) })
+    } catch (e) {
+      sendLoading({ type: 'fail', text: e.code === 'BUSY' ? '지금 운영 중이에요. 운영을 끝낸 뒤 눌러 주세요' : e.message })
+    }
+  })
 
   const toggle = (key) => setObjectives((o) => (o.includes(key) ? o.filter((k) => k !== key) : GOALS.map((g) => g.key).filter((k) => k === key || o.includes(k))))
 
@@ -164,7 +183,7 @@ export default function SchedulePage() {
                   const bold = (k) => (BOLD[r.key] === k ? 'strong' : '')
                   return (
                     <tr key={r.key} className={`${r === row ? 'selected' : ''} ${r.status !== 'OK' ? 'failed' : ''}`} style={{ boxShadow: `inset 3px 0 0 ${OBJ[r.key].color}` }} onClick={() => setSelectedKey(r.key)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelectedKey(r.key)} aria-selected={r === row} title={r.status === 'INVALID' ? `계산 규칙 위반: ${r.violations.join(', ')}` : r.status === 'LIMIT_FAILED' ? '한도를 못 맞춘 안 (참고용)' : r.label}>
-                      <td><RunButton row={r} run={pickRun(runs?.filter((x) => x.plan.vehicles === result?.basis.vehicles), running, r.key)} running={running} disabled={launching || needCalc || r.status === 'INVALID'} onStart={() => { setSelectedKey(r.key); setPickedSpeed(speed); sendStreamCommand('sim.speed', { x: speed }); runUnreal(() => startRun(result.calcId, r.strategy, speed)) }} /></td>
+                      <td><RunButton row={r} run={pickRun(runs?.filter((x) => x.plan.vehicles === result?.basis.vehicles), running, r.key)} running={running} disabled={launching || isWaiting(loading) || needCalc || r.status === 'INVALID'} onStart={() => { setSelectedKey(r.key); setPickedSpeed(speed); sendStreamCommand('sim.speed', { x: speed }); launch([result.calcId, r.strategy, speed]) }} /></td>
                       <td><b>{r.label}</b>{r.status === 'LIMIT_FAILED' && <span className="tag fail">조건 미달</span>}{r.status === 'INVALID' && <span className="tag fail">규칙 위반</span>}</td>
                       <td className={`num ${r.kpi.overLimitCount ? 'bad-text' : ''}`}>{r.kpi.overLimitCount}대</td>
                       <td className={`num ${fail('latestCompleteAt')} ${bold('done')}`}>{r.kpi.lastCompleteAt}</td>
@@ -186,8 +205,9 @@ export default function SchedulePage() {
         {runError && <div className="notice error">Unreal 실행 실패: {runError.code === 'BUSY' ? '지금 운영 중이에요. 운영을 끝낸 뒤 눌러 주세요' : runError.message}</div>}
         {!runError && local?.error && <div className="notice error">{local.error}. ▶를 누르면 다시 켜요</div>}
         {/* Unreal이 새로 뜨면 영상에 다시 붙는다 */}
-        <StreamView key={local?.up ? 'on' : 'off'} onReady={() => pickedSpeed && sendStreamCommand('sim.speed', { x: pickedSpeed })}>
-          {running ? <Preview key={running.runId} run={running} local={local} busy={launching} onStop={() => runUnreal(() => stopRun(running.runId))} /> : (
+        <StreamView key={`${local?.up ? 'on' : 'off'}-${video.key}`} onReady={() => pickedSpeed && sendStreamCommand('sim.speed', { x: pickedSpeed })} onFrame={video.onFrame}>
+          <SwitchLoading loading={loading} onRetry={() => launch(loading.args, loading.runId)} onReconnect={reconnect} onClose={() => sendLoading({ type: 'close' })} />
+          {running ? <Preview key={running.runId} run={running} local={local} busy={launching} onStop={() => { sendLoading({ type: 'close' }); runUnreal(() => stopRun(running.runId)) }} /> : (
             <div className="overlay top-left pace"><b>{unrealText(local, launching)}</b><a className="small" href="#compare">목적별 계산·실제 비교 보기</a></div>
           )}
           <div className="overlay bottom-right player" role="group" aria-label="배속">

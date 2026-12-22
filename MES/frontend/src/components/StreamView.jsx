@@ -143,7 +143,8 @@ function CameraPad({ pressed, press }) {
 // Unreal 영상(Pixel Streaming 2, UE 5.8). VITE_PS_URL이 있으면 Epic 공식 라이브러리로 붙고, 영상이 뜨기 전·끊긴 동안은 공장 그림을 보여 준다.
 // cells = { TR1: { state, queue, vehicleId } } 를 주면 그림의 셀 안쪽 색으로 상태를 보여 준다. onCellClick이 있으면 셀을 누를 수 있다.
 // record = 저장된 기록을 그림으로 보여 주는 중. 영상에는 붙지 않는다(스케줄에서 돌리는 Unreal이 섞이지 않게).
-export default function StreamView({ children, cells, agvs, record, onCellClick, onReady }) {
+// onFrame을 주면 그 뒤에 새로 그려진 첫 영상 장면에서 한 번 부른다(영상 주소가 없으면 바로).
+export default function StreamView({ children, cells, agvs, record, onCellClick, onReady, onFrame }) {
   const ready = useRef(null)
   useEffect(() => { ready.current = onReady })
   const videoRef = useRef(null)
@@ -173,6 +174,15 @@ export default function StreamView({ children, cells, agvs, record, onCellClick,
       setVideo('connecting')
     }
   }, [record])
+
+  useEffect(() => {
+    if (!onFrame) return undefined
+    if (!PS_URL) return void onFrame()
+    const el = video === 'on' && videoRef.current.querySelector('video')
+    if (!el) return undefined
+    const id = el.requestVideoFrameCallback(() => onFrame())
+    return () => el.cancelVideoFrameCallback(id)
+  }, [video, onFrame])
 
   const [pressed, press] = useFreeCamera(videoRef, video === 'on')
 
