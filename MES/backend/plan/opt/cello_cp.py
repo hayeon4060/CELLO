@@ -51,7 +51,7 @@ def horizon(d):
 
 
 class Model:
-    def __init__(self, d, H=None, skip=(), respect_release=False, lean=False):
+    def __init__(self, d, H=None, skip=(), respect_release=False, lean=False, no_circuit=()):
         """lean=True: 최적값을 바꾸지 않는 축소. (1) 셋업이 모두 0인 셀은 순서 회로를 빼고 겹침 금지만 둔다
         (2) 차종·공정·작업시간·납기가 모두 같은 차량은 서로 바꿔도 같은 일정이므로 병목 시작 순서를 번호순으로 묶는다."""
         self.d = d
@@ -145,6 +145,8 @@ class Model:
         for c in range(len(C)):
             if "circuit" in skip:
                 break
+            if c in no_circuit:  # 부르는 쪽이 이 셀의 순서와 셋업을 직접 준다(셋업이 0뿐인 셀은 겹침 금지로 충분)
+                continue
             ops = ops_on[c]
             S = C[c]["setup"]
             if lean and not any(x for r in S for x in r):
@@ -276,8 +278,11 @@ class Model:
 
 def parse_events(d, path):
     """규칙 사건 로그 → {(차량, 공정): {cell, dep, st, su, ws, we}}."""
-    with open(path, encoding="utf-8") as f:
-        ev = json.load(f)["events"]
+    if isinstance(path, dict):  # to_events가 만든 사건을 바로 읽을 때
+        ev = path["events"]
+    else:
+        with open(path, encoding="utf-8") as f:
+            ev = json.load(f)["events"]
     vid = {v["id"]: k for k, v in enumerate(d["vehicles"])}
     stage = {}
     out = {}

@@ -1,0 +1,303 @@
+{
+ "case": "common_60",
+ "problem": "D",
+ "start": 60447,
+ "best": 59297,
+ "after_fixed_order": 59439,
+ "lb_old": 59167,
+ "proven_bound": 59297,
+ "global_optimal": true,
+ "gap_pct": 0.0,
+ "wall_s": 606.3,
+ "workers": 4,
+ "limit_s": 1200.0,
+ "log": [
+  {
+   "t": 3.8,
+   "best": 60447,
+   "step": "기존 하한",
+   "lb_old": 59167,
+   "lb_cell": 59177
+  },
+  {
+   "t": 89.1,
+   "best": 60447,
+   "step": "창 완화 하한",
+   "lb": 59297,
+   "partitions": 648,
+   "solved": 20
+  },
+  {
+   "t": 90.7,
+   "best": 60447,
+   "step": "병목 순서 후보",
+   "orders": 60,
+   "usable": 42,
+   "smallest": 59297.0
+  },
+  {
+   "t": 140.9,
+   "best": 60447,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AEHFC",
+    "DGBC"
+   ],
+   "window": 59297.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 140.9,
+   "best": 60447,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AEHFC",
+    "GDBC"
+   ],
+   "window": 59297.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 191.2,
+   "best": 60447,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AEFHC",
+    "DGBC"
+   ],
+   "window": 59297.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 191.2,
+   "best": 60447,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AEFHC",
+    "GDBC"
+   ],
+   "window": 59297.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 241.5,
+   "best": 59439,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AHBC",
+    "ADEGFC"
+   ],
+   "window": 59357.0,
+   "status": "FEASIBLE",
+   "found": 59439
+  },
+  {
+   "t": 241.5,
+   "best": 59439,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AHBC",
+    "AGEDFC"
+   ],
+   "window": 59357.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 303.8,
+   "best": 59417,
+   "step": "다듬기",
+   "order": 4,
+   "before": 59439,
+   "after": 59417,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "OPTIMAL",
+    "FEASIBLE",
+    "FEASIBLE",
+    "FEASIBLE"
+   ]
+  },
+  {
+   "t": 372.4,
+   "best": 59417,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AEHFC",
+    "DGBC"
+   ],
+   "window": 59297.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 372.4,
+   "best": 59369,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AEHFC",
+    "GDBC"
+   ],
+   "window": 59297.0,
+   "status": "FEASIBLE",
+   "found": 59369
+  },
+  {
+   "t": 433.1,
+   "best": 59299,
+   "step": "다듬기",
+   "order": 1,
+   "before": 59369,
+   "after": 59299,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "OPTIMAL",
+    "FEASIBLE",
+    "FEASIBLE",
+    "FEASIBLE"
+   ]
+  },
+  {
+   "t": 503.9,
+   "best": 59298,
+   "step": "다듬기",
+   "order": 1,
+   "before": 59299,
+   "after": 59298,
+   "near": [
+    [
+     14,
+     6,
+     0
+    ],
+    [
+     0,
+     14,
+     0
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     4,
+     4,
+     1
+    ]
+   ],
+   "status": [
+    "FEASIBLE",
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 566.0,
+   "best": 59298,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AEHFC",
+    "DGBC"
+   ],
+   "window": 59297.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 566.0,
+   "best": 59298,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AEFHC",
+    "DGBC"
+   ],
+   "window": 59297.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 606.2,
+   "best": 59297,
+   "step": "다듬기",
+   "order": 1,
+   "before": 59298,
+   "after": 59297,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "OPTIMAL",
+    "OPTIMAL",
+    "OPTIMAL",
+    "OPTIMAL"
+   ]
+  }
+ ]
+}
