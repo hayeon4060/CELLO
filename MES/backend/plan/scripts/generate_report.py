@@ -330,6 +330,12 @@ def report(schema, conf, rows):
             worse = sum(any((dv[sp, c][s].get(m) or 0) > (base[s].get(m) or 0) for m in ('tardy_vehicle_count', 'total_tardiness_sec')) for s in common)
             body.append([sp, c, len(q), fmt(st.mean(q), 2), fmt(st.median(q), 2), fmt(max(q), 2), f'{sum(x < 1 for x in q)}/{len(q)}', f'{sum(x <= 2 for x in q)}/{len(q)}', '기준' if c.startswith('MAKESPAN@0.4') else worse])
     out.append(table(['집합', '설정', '시나리오', '격차 평균 %', '중앙값', '최대', '1% 미만', '2% 이하', '납기 회귀'], body))
+    body = []
+    for r in sorted((r for r in R.values() if r.experiment_id == RP['v06_exact']), key=lambda r: r.scenario_id):
+        b = R[r.reference_run_id]; lb = lbs[b.input_hash, b.cond, 'makespan_sec']; m = r.get('makespan_sec'); q = lambda v: fmt(100 * (v / lb - 1), 2)
+        body.append([r.scenario_id, fmt(b.get('makespan_sec'), 0), fmt(m, 0), fmt(b.get('makespan_sec') - m, 0), q(b.get('makespan_sec')), q(m), f"{fmt(b.get('tardy_vehicle_count'), 0)} / {fmt(r.get('tardy_vehicle_count'), 0)}", fmt(r.get('runtime_ms') / 1000, 0), r.solver_status])
+    out.append(f"<p class=\"n\">납기를 v0.5보다 악화시키지 않는 정확 모델이 찾은 해({RP['v06_exact']}). 운영 계산시간 밖에서 개선 가능성을 본 값이며 운영 성과가 아니다. 최적을 증명하지 못했다. 격차는 두 값 모두 원래 완료시간 문제의 하한 대비다.</p>")
+    out.append(table(['시나리오', 'v0.5 완료 초', '정확 모델 완료 초', '단축 초', 'v0.5 격차 %', '정확 모델 격차 %', '지연 대수(v0.5 / 모델)', '풀이 초', 'Solver 상태'], body))
     ne = len({r['experiment_id'] for r in rows}); ev = defaultdict(set)
     for r in rows: ev[r['evidence_type']].add(r['run_id'])
     head = f'<h1>CELLO 실험 비교 보고서</h1><p class="n">experiment_master.csv에서 자동 생성. 실험 {ne}개, 실행 {len({r["run_id"] for r in rows}):,}회, {len(rows):,}행. 근거: ' + ', '.join(f'{k} {len(v):,}회' for k, v in ev.items()) + '. Java 결과는 예측이며 실제 공장 실행 성과가 아니다.</p>'

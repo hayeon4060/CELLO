@@ -182,6 +182,28 @@
    "time_scale": 1200,
    "rendering": "미기록. 서버·영상 송출 없음",
    "build": "PR 55 브랜치 feat/factory-run-server-strategy(실행 당시 미병합, 이후 main 3a18d27로 병합). 앞차 판정·꺾는 지점 수정, 빈 행거 정지, 배속 한도 변경 포함"
+  },
+  "std12-late-le-v05": {
+   "base": "std12",
+   "constraint": "지연 대수와 총 지연이 v0.5 이하. 이 조건의 하한은 std12의 하한으로 쓰지 않는다"
+  },
+  "agv60-buf3": {
+   "base": "std12",
+   "agv": 60,
+   "buffer": 3,
+   "note": "대조 실행. 실제 공장 조건이 아니다"
+  },
+  "agv12-buf30": {
+   "base": "std12",
+   "agv": 12,
+   "buffer": 30,
+   "note": "대조 실행. 실제 공장 조건이 아니다"
+  },
+  "agv60-buf30": {
+   "base": "std12",
+   "agv": 60,
+   "buffer": 30,
+   "note": "대조 실행. 실제 공장 조건이 아니다"
   }
  },
  "environments": {
@@ -392,6 +414,22 @@
   "E033": {
    "title": "생산 전략 전환 구간별 시간(전환 4회, 화면 없음, 개선 전)",
    "purpose": "Unreal을 켜 둔 채 전략을 바꿀 때 구간별 시간 확인. 전환마다 1회이고 화면을 끈 실행이라 E030이나 사용자 대기시간과 직접 비교하지 않음"
+  },
+  "E034": {
+   "title": "납기를 v0.5보다 악화시키지 않는 정확 모델(60대 개발 주문 4개, 300초)",
+   "purpose": "운영 시간을 넘겨서라도 완료시간을 얼마나 더 줄일 수 있는지 확인. 전체 문제 모델이며 최적 증명 없음. 운영 성과가 아님"
+  },
+  "E035": {
+   "title": "v0.6 실험 후보: 병목 끝부분 재배치 3종(개발 주문 25개, 고정 전)",
+   "purpose": "계획을 한 번만 더 계산해 완료시간이 줄어드는지 확인. 채택 후보가 아님"
+  },
+  "E036": {
+   "title": "AGV 60대·버퍼 30칸 대조 실행(개발 주문 25개, v0.5)",
+   "purpose": "완료시간 손실이 물류 자원 부족 때문인지 확인"
+  },
+  "E037": {
+   "title": "완료시간 하한 강화 시험(MRG와 FINAL만 남긴 완화)",
+   "purpose": "하한만 강화하는 시험이며 스케줄 개선이 아님. 12대 부분 주문 d01_n12의 2회는 주문 파일이 저장소에 없어 행으로 넣지 않음(원시 파일에만 보존, 강화 0)"
   }
  },
  "representative": {
@@ -1966,6 +2004,91 @@
    "strategy": "BALANCE",
    "rule_set_version": "0.5.0-draft",
    "params": {}
+  },
+  "cp-makespan-300s-w2/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 300,
+    "workers": 2,
+    "hint": "v0.5 해",
+    "fixed_decisions": "없음",
+    "horizon": "v0.5 완료시간",
+    "lb": "조합 하한 주입"
+   },
+   "method": "MES/backend/plan/opt/v06/cp_due_makespan.py (브랜치 exp/opt-v0.6)"
+  },
+  "MAKESPAN@0.6/bnRefine1-inside/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.6-실험(미고정)",
+   "params": {
+    "variant": "bnRefine1-inside"
+   },
+   "note": "끝부분 재배치 1차(덩어리 안 순서만). v0.5보다 지연이 늘지 않고 완료시간이 짧을 때만 채택, 아니면 v0.5"
+  },
+  "MAKESPAN@0.6/bnRefine1-ends/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.6-실험(미고정)",
+   "params": {
+    "variant": "bnRefine1-ends"
+   },
+   "note": "끝부분 재배치 2차(마지막 차종 덩어리 선택 추가). v0.5보다 지연이 늘지 않고 완료시간이 짧을 때만 채택, 아니면 v0.5"
+  },
+  "MAKESPAN@0.6/bnRefine2-joint/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.6-실험(미고정)",
+   "params": {
+    "variant": "bnRefine2-joint"
+   },
+   "note": "끝부분 재배치 3차(두 셀과 하류 공정 대기를 넣은 예상). v0.5보다 지연이 늘지 않고 완료시간이 짧을 때만 채택, 아니면 v0.5"
+  },
+  "MAKESPAN@0.5/default/agv60-buf3": {
+   "condition": "agv60-buf3",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/agv12-buf30": {
+   "condition": "agv12-buf30",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/agv60-buf30": {
+   "condition": "agv60-buf30",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "relax-MRG+FINAL/std12": {
+   "condition": "std12",
+   "strategy": "LB-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "keep": [
+     "MRG",
+     "FINAL"
+    ],
+    "setup": true
+   },
+   "method": "MES/backend/plan/opt/v06/relax2.py (브랜치 exp/opt-v0.6)"
+  },
+  "relax-MRG+FINAL-nosetup/std12": {
+   "condition": "std12",
+   "strategy": "LB-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "keep": [
+     "MRG",
+     "FINAL"
+    ],
+    "setup": false
+   },
+   "method": "MES/backend/plan/opt/v06/relax2.py (브랜치 exp/opt-v0.6)"
   }
  },
  "scenarios": {
@@ -2973,7 +3096,9 @@
   },
   "v06_dev": [
    "E020",
-   "E026"
-  ]
+   "E026",
+   "E035"
+  ],
+  "v06_exact": "E034"
  }
 }
