@@ -258,6 +258,18 @@
    "delay": "없음",
    "request_delivery": "저장 확정 뒤 STOMP 알림, 상태 1회 확인, 정기 조회 없음, READY면 5·10·20초 뒤 재발행",
    "unreal": "모의(Node). 레벨 다시 열기는 대기로 흉내"
+  },
+  "std12-noidle": {
+   "base": "std12",
+   "constraint": "도착한 차가 있는데 셀을 비워 두는 대기 금지. 이 조건의 하한은 std12의 하한으로 쓰지 않는다"
+  },
+  "std12-nowait": {
+   "base": "std12",
+   "constraint": "셀 비우기, 출발 미루기(필요조건만), 투입 미루기 금지. 이 조건의 하한은 std12의 하한으로 쓰지 않는다"
+  },
+  "std12-nowait0": {
+   "base": "std12",
+   "constraint": "셀 비우기, 막힌 출발까지 포함한 출발 미루기, 투입 미루기 금지. 이 조건의 하한은 std12의 하한으로 쓰지 않는다"
   }
  },
  "environments": {
@@ -328,6 +340,13 @@
    "memory_gb": 15,
    "runtime": "Java 21, PostgreSQL 16, Node(모의 Unreal)",
    "note": "서버·DB·모의 Unreal이 같은 기계. 서버는 main 2d5595d에 이벤트 시제품을 더한 사본(저장소에 없음, raw/E040/c-prototype.diff). 화면 주기 20ms 모의가 없어 E038보다 짧게 나온다"
+  },
+  "container-4vcpu-ortools9.15.6755-py3.13": {
+   "cpu": "미기록",
+   "logical_cpus": 4,
+   "runtime": "OR-Tools 9.15.6755",
+   "threads": 4,
+   "python": "3.13"
   }
  },
  "experiments": {
@@ -515,6 +534,22 @@
   "E040": {
    "title": "이벤트 방식 상세 설계 시험(모의 Unreal, 실제 Unreal 아님)",
    "purpose": "정기 조회 없이 저장 확정 뒤 STOMP 알림만 쓰는 설계를 현재의 2초 조회와 같은 시험으로 비교. 설계를 고르기 위한 측정이며 개선 성과로 쓰지 않음. E038 값과 섞지 않음"
+  },
+  "E041": {
+   "title": "납기를 v0.5보다 악화시키지 않는 정확 모델(60대 개발 주문 4개, 1,800초)",
+   "purpose": "E034와 같은 문제를 여섯 배 시간으로 풀어 전역 최적을 증명할 수 있는지 확인. 증명 0개, 하한 강화 0. 2개씩 동시 실행. 이번 값은 오프라인 검증용이며 운영 성과가 아님"
+  },
+  "E042": {
+   "title": "정확 모델 60대 300초(공통 60대와 개발 주문 4개, 축소 모델)",
+   "purpose": "공통 60대에서 v0.5의 손실이 얼마인지와 축소 모델이 60대에서도 유리한지 확인. 공통 60대는 기존 모델도 같은 값을 찾아 축소 모델의 효과로 보지 않음. 증명 0개. 2개씩 동시 실행. 이번 값은 오프라인 검증용이며 운영 성과가 아님"
+  },
+  "E043": {
+   "title": "정확 모델 축소 전후 비교(6~10대 12개, 완료시간만)",
+   "purpose": "최적값을 바꾸지 않는 축소(셋업 없는 셀의 순서 제약 제거, 같은 차량의 대칭 제거)가 값을 보존하고 증명을 빠르게 하는지 확인. 초기해 없음, 150초"
+  },
+  "E044": {
+   "title": "일부러 기다리는 결정을 금지한 정확 모델(6·8대 6개, 완료시간만)",
+   "purpose": "규칙 엔진에 없는 의도적 대기가 최적값에 필요한지 확인. 60대에서는 확인하지 않음"
   }
  },
  "representative": {
@@ -2408,6 +2443,107 @@
    "strategy": "-",
    "rule_set_version": "0.5.0-draft",
    "params": {}
+  },
+  "cp-makespan-1800s-w2/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 1800,
+    "workers": 2,
+    "hint": "v0.5 해",
+    "fixed_decisions": "없음",
+    "horizon": "v0.5 완료시간",
+    "lb": "조합 하한 주입"
+   },
+   "method": "MES/backend/plan/opt/v06/cp_due_long.py (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-300s-w2-lean/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 300,
+    "workers": 2,
+    "hint": "v0.5 해",
+    "fixed_decisions": "없음",
+    "horizon": "v0.5 완료시간",
+    "lb": "조합 하한 주입",
+    "model": "lean"
+   },
+   "method": "MES/backend/plan/opt/v06/cp_due_long.py (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-300s-w2-orig/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 300,
+    "workers": 2,
+    "hint": "v0.5 해",
+    "fixed_decisions": "없음",
+    "horizon": "v0.5 완료시간",
+    "lb": "조합 하한 주입",
+    "model": "orig"
+   },
+   "method": "MES/backend/plan/opt/v06/cp_due_long.py (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-150s-w2-lean/default/std12": {
+   "condition": "std12",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 150,
+    "workers": 2,
+    "model": "lean",
+    "hint": "없음"
+   },
+   "method": "MES/backend/plan/opt/cello_cp.py (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-150s-w2-orig/default/std12": {
+   "condition": "std12",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 150,
+    "workers": 2,
+    "model": "orig",
+    "hint": "없음"
+   },
+   "method": "MES/backend/plan/opt/cello_cp.py (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-90s-w2/noidle/std12-noidle": {
+   "condition": "std12-noidle",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 90,
+    "workers": 2,
+    "ban": "idle"
+   },
+   "method": "MES/backend/plan/opt/exact/nowait.py (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-90s-w2/nowait/std12-nowait": {
+   "condition": "std12-nowait",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 90,
+    "workers": 2,
+    "ban": "idle,hold,release"
+   },
+   "method": "MES/backend/plan/opt/exact/nowait.py (브랜치 exp/exact-engine)"
+  },
+  "cp-makespan-100s-w1/nowait0/std12-nowait0": {
+   "condition": "std12-nowait0",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 100,
+    "workers": 1,
+    "ban": "idle,hold0,release"
+   },
+   "method": "MES/backend/plan/opt/exact/nowait.py (브랜치 exp/exact-engine)"
   }
  },
  "scenarios": {
@@ -3418,6 +3554,6 @@
    "E026",
    "E035"
   ],
-  "v06_exact": "E034"
+  "v06_exact": "E041"
  }
 }
