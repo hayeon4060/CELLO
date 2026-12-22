@@ -24,5 +24,6 @@
 "improvement_vs_baseline_pct":{"unit":"%","goal":"max","derived":true,"definition":"100 × (기준 − 값) / 기준, 최소화 지표용. 기준은 같은 실험·시나리오·조건의 FIFO. 기준이 0이면 비움. 가동률 격차와 최소 여유는 비율 대신 차이로 본다."},
 "prediction_execution_error_pct":{"unit":"%","goal":"0에 가깝게","derived":true,"definition":"100 × (실행 − 예측) / 예측. 예측은 reference_run_id"},
 "completed_within_16h_count":{"unit":"대","goal":"max","definition":"시작 후 16시간(57,600초) 안에 vehicle.completed가 난 차량 수. 빈 공장에서 시작한 값"},
+"completed_within_18h_count":{"unit":"대","goal":"max","definition":"시작 후 18시간(64,800초, 연장 마지노선) 안에 vehicle.completed가 난 차량 수. 빈 공장에서 시작한 값"},
 "bottleneck_load_pct":{"unit":"%","goal":"min","definition":"샤시(MRG) 셀의 (작업+셋업) ÷ (셀 수 × 16시간). 100%를 넘으면 하루 가용시간을 넘는다. 완료시간으로 나눈 가동률과 다르다"},
 "run_void":{"unit":"-","goal":"-","definition":"무효 처리 표시. 값은 1"}}}

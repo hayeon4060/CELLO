@@ -101,19 +101,21 @@ def summary(path):
             if not ok(g[n]): break
             best = n
         return best
-    span = lambda v: str(v[0]) if v[0] == v[-1] else f'{v[0]}~{v[-1]}'
-    mean = lambda v: sum(v) / len(v)
-    print('| 구성 | 16시간 안에 모두 완료: FIFO | 최선 전략 | 샤시 부하 100% 이하: FIFO | MAKESPAN | 60대일 때 MAKESPAN 완료(h) / 부하(%) | 60대 하한(h) |\n|---|---|---|---|---|---|---|')
+    def span(v):
+        t = lambda x: f'{x} 이상' if x == SIZES[-1] else str(x)
+        return t(v[0]) if v[0] == v[-1] else f'{v[0]}~{t(v[-1])}'
+    done = lambda s, h: lambda r: r['runs'][s]['makespan_sec'] <= h * 3600
+    load = lambda s, h: lambda r: r['runs'][s]['mrg_load_pct'] * 16 / h <= 100
+    print('| 구성 | 완료 16시간: FIFO | MAKESPAN | 완료 18시간: FIFO | MAKESPAN | 부하 16시간: FIFO | MAKESPAN | 부하 18시간: FIFO | MAKESPAN |\n|---|' + '---|' * 8)
     for case in CASES:
-        gs = [by[case, s] for s in SEEDS]; f = lambda ok: span(sorted(top(g, ok) for g in gs)); m = [g[60]['runs']['MAKESPAN'] for g in gs]
-        print('|', ' | '.join([CASES[case][0], f(lambda r: r['runs']['FIFO']['makespan_sec'] <= DAY), f(lambda r: min(x['makespan_sec'] for x in r['runs'].values()) <= DAY),
-              f(lambda r: r['runs']['FIFO']['mrg_load_pct'] <= 100), f(lambda r: r['runs']['MAKESPAN']['mrg_load_pct'] <= 100),
-              f"{mean([x['makespan_sec'] for x in m]) / 3600:.1f} / {mean([x['mrg_load_pct'] for x in m]):.0f}",
-              '~'.join(f'{v / 3600:.1f}' for v in (min(g[60]['makespan_lb_sec'] for g in gs), max(g[60]['makespan_lb_sec'] for g in gs)))]), '|')
-    print('\n| 대수(기준 구성) | FIFO 완료(h) / 부하(%) / 16h 안 완료(대) | MAKESPAN 완료(h) / 부하(%) / 16h 안 완료(대) |\n|---|---|---|')
-    for n in SIZES + [80, 100]:
-        print(f'| {n} |', ' | '.join('{:.1f} / {:.0f} / {:.1f}'.format(*(mean([by['base', s][n]['runs'][k][m] for s in SEEDS]) / d for m, d in (('makespan_sec', 3600), ('mrg_load_pct', 1), ('done_16h', 1)))) for k in ('FIFO', 'MAKESPAN')), '|')
-    for n in LB_SIZES: print(f'\n{n}대: 하한만으로 16시간 초과가 증명된 주문', sum(r['makespan_lb_sec'] > DAY for r in rows if r['vehicles'] == n), '/', sum(r['vehicles'] == n for r in rows), end='')
+        gs = [by[case, s] for s in SEEDS]
+        print('|', ' | '.join([CASES[case][0]] + [span(sorted(top(g, f(s, h)) for g in gs)) for f in (done, load) for h in (16, 18) for s in ('FIFO', 'MAKESPAN')]), '|')
+    print('\n| 60대 주문 | 하한(h) | MAKESPAN 완료(h) | 18시간 안에 모두 끝난 주문: FIFO | MAKESPAN | SLACK | SETUP | BALANCE |\n|---|' + '---|' * 7)
+    for case in CASES:
+        gs = [by[case, s][60] for s in SEEDS]; rng = lambda v: f'{min(v) / 3600:.1f}~{max(v) / 3600:.1f}'
+        print('|', ' | '.join([CASES[case][0], rng([g['makespan_lb_sec'] for g in gs]), rng([g['runs']['MAKESPAN']['makespan_sec'] for g in gs])]
+                              + [f"{sum(done(s, 18)(g) for g in gs)}/{len(gs)}" for s in STRATEGIES]), '|')
+    for h in (16, 18): print(f'\n하한만으로 {h}시간 초과가 증명된 60대 주문', sum(r['makespan_lb_sec'] > h * 3600 for r in rows if r['vehicles'] == 60), '/', sum(r['vehicles'] == 60 for r in rows), end='')
     print('\n제약 위반', sum(x['violations'] for r in rows for x in r['runs'].values()), '건, 실행', sum(len(r['runs']) for r in rows), '회')
 
 
