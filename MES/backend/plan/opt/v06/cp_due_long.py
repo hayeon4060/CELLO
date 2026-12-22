@@ -1,6 +1,7 @@
 """오프라인 장시간 정확 모델(검증 전용): cp_due_makespan.py와 같은 모델·제약·초기해·workers에 제한시간만 늘리고,
 해가 좋아질 때마다(시각, 완료시간, 지연 대수, 총 지연)와 로그의 증명 하한 변화를 남겨 체크포인트 시각별 값을 만든다.
-사용: cp_due_long.py <inst> <v0.5 사건> <v0.5 kpi> <제한 초> <workers> <출력 접두어>"""
+사용: cp_due_long.py <inst> <v0.5 사건> <v0.5 kpi> <제한 초> <workers> <출력 접두어> [lean]
+lean을 주면 cello_cp의 축소 모델(최적값 동일)을 쓴다."""
 import json
 import os
 import re
@@ -13,12 +14,13 @@ from bounds import makespan_lb  # noqa: E402
 from cello_cp import Model, load, parse_events, to_events  # noqa: E402
 
 inst, ev, kpi, limit, workers, out = sys.argv[1:7]
+lean = "lean" in sys.argv[7:]
 d = load(inst)
 V = d["vehicles"]
 k = json.load(open(kpi))
 L05, T05, C05 = int(k["lateCount"]), float(k["totalTardinessSec"]), int(k["makespanSec"])
 lb, _ = makespan_lb(d)
-M = Model(d, H=C05)
+M = Model(d, H=C05, lean=lean)
 M.objective("makespan", lb=lb, ub=C05)
 m = M.m
 tv, lv = [], []
@@ -67,7 +69,7 @@ sv.parameters.log_to_stdout = False
 sv.log_callback = logcb
 st = sv.Solve(m, CB())
 wall = round(time.time() - t0, 1)
-res = dict(case=os.path.basename(inst).replace(".json", ""), status=sv.StatusName(st), wall_s=wall, limit_s=float(limit), workers=int(workers),
+res = dict(case=os.path.basename(inst).replace(".json", ""), status=sv.StatusName(st), wall_s=wall, limit_s=float(limit), workers=int(workers), lean=lean,
            v05=dict(makespan=C05, late=L05, tard=T05), lb_comb=lb, best=sv.ObjectiveValue() if st in (2, 4) else None, bound=sv.BestObjectiveBound(),
            branches=sv.NumBranches(), conflicts=sv.NumConflicts(), solutions=sols, bound_trace=bounds)
 json.dump(res, open(out + ".json", "w"), ensure_ascii=False)

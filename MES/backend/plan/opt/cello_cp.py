@@ -51,8 +51,11 @@ def horizon(d):
 
 
 class Model:
-    def __init__(self, d, H=None, skip=(), respect_release=False):
+    def __init__(self, d, H=None, skip=(), respect_release=False, lean=False):
+        """lean=True: 최적값을 바꾸지 않는 축소. (1) 셋업이 모두 0인 셀은 순서 회로를 빼고 겹침 금지만 둔다
+        (2) 차종·공정·작업시간·납기가 모두 같은 차량은 서로 바꿔도 같은 일정이므로 병목 시작 순서를 번호순으로 묶는다."""
         self.d = d
+        self.lean = lean
         m = self.m = cp_model.CpModel()
         V = d["vehicles"]
         C = d["cells"]
@@ -117,6 +120,7 @@ class Model:
                 m.AddNoOverlap(occ[c])
             if "res" not in skip:
                 m.AddCumulative(res[c], [1] * len(res[c]), int(C[c]["capacity"]))
+        self.arc, self.first = {}, {}
         work_on = {}
         # 중복 제약(해 집합은 같고 전파만 강해짐): 종류별 작업 구간 [작업 시작, 작업 끝)은 동시에 셀 수 이하,
         # 셀별 작업 구간(길이 고정) 겹침 금지
@@ -143,6 +147,10 @@ class Model:
                 break
             ops = ops_on[c]
             S = C[c]["setup"]
+            if lean and not any(x for r in S for x in r):
+                for k, s in ops:  # 이 종류에 셋업이 있는 다른 셀이 있어도 이 셀에서는 0이다
+                    m.Add(self.su[k, s] == 0).OnlyEnforceIf(self.x[k, s, c])
+                continue
             arcs = []
             for i, (k, s) in enumerate(ops):
                 xi = self.x[k, s, c]
@@ -150,6 +158,7 @@ class Model:
                 arcs.append((i + 1, i + 1, xi.Not()))
                 first = m.NewBoolVar("")
                 arcs.append((0, i + 1, first))
+                self.first[c, (k, s)] = first
                 m.Add(self.su[k, s] == 0).OnlyEnforceIf(first)
                 arcs.append((i + 1, 0, m.NewBoolVar("")))
                 for j, (k2, s2) in enumerate(ops):
@@ -157,12 +166,47 @@ class Model:
                         continue
                     lit = m.NewBoolVar("")
                     arcs.append((i + 1, j + 1, lit))
+                    self.arc[c, (k, s), (k2, s2)] = lit
                     m.Add(self.st[k2, s2] >= self.lv[k, s]).OnlyEnforceIf(lit)
                     m.Add(self.su[k2, s2] == int(S[mi][d["mi"][V[k2]["model"]]])).OnlyEnforceIf(lit)
             if not ops:
                 continue
             arcs.append((0, 0, m.NewBoolVar("")))  # 셀을 아무도 안 쓰는 경우
             m.AddCircuit(arcs)
+
+        if lean:
+            for g in self.twins():
+                for a, b in zip(g, g[1:]):
+                    s = self.sym_stage(a)
+                    m.Add(self.st[a, s] <= self.st[b, s])
+
+    def twins(self):
+        """서로 바꿔도 같은 차량 묶음(번호순)."""
+        g = {}
+        for k, v in enumerate(self.d["vehicles"]):
+            g.setdefault((v["model"], tuple(v["flow"]), tuple(v["work"]), v["due"], v["release"]), []).append(k)
+        return [x for x in g.values() if len(x) > 1]
+
+    def sym_stage(self, k):
+        """셀당 작업량이 가장 큰 공정 종류(병목)의 단계."""
+        d = self.d
+        load = {}
+        for v in d["vehicles"]:
+            for t, w in zip(v["flow"], v["work"]):
+                load[t] = load.get(t, 0) + w
+        t = max(sorted(load), key=lambda t: load[t] / sum(1 for c in d["cells"] if c["type"] == t))
+        f = d["vehicles"][k]["flow"]
+        return f.index(t) if t in f else 0
+
+    def relabel(self, sched):
+        """초기해의 같은 차량끼리 일정을 바꿔 붙여 lean 순서 제약을 만족시킨다(일정 자체는 그대로)."""
+        out = dict(sched)
+        for g in self.twins():
+            s = self.sym_stage(g[0])
+            for k, src in zip(g, sorted(g, key=lambda k: (sched[k, s]["st"], k))):
+                for i in range(len(self.d["vehicles"][k]["flow"])):
+                    out[k, i] = sched[src, i]
+        return out
 
     # ---- 목적 ----
     def objective(self, name, lb=None, ub=None):
@@ -213,6 +257,8 @@ class Model:
     def hint(self, sched, fix=False):
         """sched: parse_events() 결과. fix=True면 일정 값을 고정해(타당성 시험) 모델이 받아들이는지 본다."""
         m = self.m
+        if self.lean:
+            sched = self.relabel(sched)
         for (k, s), o in sched.items():
             for c in range(len(self.d["cells"])):
                 if (k, s, c) in self.x:
