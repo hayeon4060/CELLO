@@ -20,3 +20,4 @@ Gap: Exact = (값 − 증명된 최적)/최적, Certified = (값 − 하한)/하
 | raw/refine_joint_dev.jsonl | 끝부분 재배치 3차(bnRefine=2, 두 셀+하류 공정 목록 일정 예상). 2차보다 개선 1개 적음 |
 | raw/counterfactual_agv_buffer_dev.jsonl | AGV 60대·버퍼 30칸 대조 실행. 25개 모두 완료시간 변화 0 |
 | raw/cp_due_constrained_dev4.jsonl, raw/cp_due_events/ | 납기 제약(지연<=v0.5) 정확 모델 300초 4개, 해 사건 파일(CheckPlan 위반 0) |
+| raw/lb_relax2.jsonl | MRG+FINAL 2단계 완화 하한(opt/v06/relax2.py). 10대 이하만 강화(최적값 이하 확인), 12대 이상은 강화 0 |
