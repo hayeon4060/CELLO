@@ -9,7 +9,7 @@ import check_dataset_quality as check  # noqa: E402
 import make_dataset_general as gen  # noqa: E402
 
 LAYOUT = check.load(gen.LAYOUT)
-WORK = check.load(os.path.join(gen.OUT, 'development', 'g13_n60', 'workorder.json'))
+WORK = check.load(os.path.join(gen.OUT, 'development', 'g17_n60', 'workorder.json'))
 
 
 class InputErrors(unittest.TestCase):
