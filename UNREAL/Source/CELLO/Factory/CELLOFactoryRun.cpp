@@ -83,6 +83,7 @@ namespace
 	constexpr double FixedStep = 1.0 / 60.0;
 	constexpr int32 MaxStepsPerFrame = 2400;  // 한 프레임에 따라잡는 한도(40초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
 	constexpr float MaxTimeScale = 1200.f;
+	const FName TopCameraName(TEXT("top"));
 	constexpr double ActivePollSeconds = 2.0;
 
 	// 자유 시점이 움직일 수 있는 범위(cm). 건물 안, 바닥 위, 천장 아래
@@ -310,6 +311,10 @@ void ACELLOFactoryRun::BeginPlay()
 	}
 	TimeScale = FMath::Clamp(TimeScale, 1.f, MaxTimeScale);
 	ApplyTimeScale();
+	if (IsCameraLocked())
+	{
+		SetCameraPreset(TopCameraName);
+	}
 
 	if (CellWorks.Num() != UE_ARRAY_COUNT(CellTypes) || CellWorks.Contains(nullptr) || Agvs.IsEmpty() || Agvs.Contains(nullptr) || VehicleClasses.Num() < 8)
 	{
@@ -2345,6 +2350,15 @@ void ACELLOFactoryRun::SetSpeed(float NewTimeScale)
 {
 	TimeScale = FMath::Clamp(NewTimeScale, 1.f, MaxTimeScale);
 	ApplyTimeScale();
+	if (IsCameraLocked())
+	{
+		SetCameraPreset(TopCameraName);
+	}
+}
+
+bool ACELLOFactoryRun::IsCameraLocked() const
+{
+	return TimeScale >= MaxTimeScale;
 }
 
 void ACELLOFactoryRun::SetPaused(bool bNewPaused)
@@ -2425,6 +2439,10 @@ void ACELLOFactoryRun::UpdateKeys()
 
 bool ACELLOFactoryRun::SetCameraPreset(FName Name)
 {
+	if (IsCameraLocked() && Name != TopCameraName)
+	{
+		return false;
+	}
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (!Player)
 	{
@@ -2474,6 +2492,10 @@ void ACELLOFactoryRun::EnterFreeCamera()
 
 void ACELLOFactoryRun::MoveFreeCamera(const FVector& Move, double YawDeg, double PitchDeg)
 {
+	if (IsCameraLocked())
+	{
+		return;
+	}
 	if (!bFreeReady || CameraIndex != INDEX_NONE)
 	{
 		EnterFreeCamera();
@@ -2489,6 +2511,10 @@ void ACELLOFactoryRun::MoveFreeCamera(const FVector& Move, double YawDeg, double
 
 void ACELLOFactoryRun::SetFreeCamera(const FVector& Location, double YawDeg, double PitchDeg)
 {
+	if (IsCameraLocked())
+	{
+		return;
+	}
 	MoveFreeCamera(FVector::ZeroVector, 0.0, 0.0);
 	FreeLoc = Location.BoundToBox(FreeMin, FreeMax);
 	FreeRot = FRotator(FMath::Clamp(PitchDeg, -89.0, 45.0), FRotator::NormalizeAxis(YawDeg), 0.0);
@@ -2530,6 +2556,14 @@ void ACELLOFactoryRun::UpdateCamera(double RealSeconds)
 			FreeRot = Rotation;
 			Camera->SetActorLocationAndRotation(FreeLoc, FreeRot);
 			CameraIndex = CameraPresets.IsValidIndex(Restored) ? Restored : INDEX_NONE;
+		}
+	}
+	if (IsCameraLocked())
+	{
+		const int32 TopIndex = CameraPresets.IndexOfByPredicate([](const FCELLOCameraPreset& Preset) { return Preset.Name == TopCameraName; });
+		if (CameraIndex != TopIndex)
+		{
+			SetCameraPreset(TopCameraName);
 		}
 	}
 	// 배속·일시정지와 상관없이 같은 빠르기로 움직인다.

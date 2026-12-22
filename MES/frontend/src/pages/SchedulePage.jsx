@@ -6,7 +6,7 @@ import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_TINT, OBJ, minText, shortDate, toMin } from '../format.js'
 import { useApi } from '../useApi.js'
-import { sendStreamCommand } from '../stream.js'
+import { SIM_SPEEDS, sendStreamCommand } from '../stream.js'
 import { useTopic } from '../useLive.js'
 
 // 화면 기본 한도. 백엔드로 보내지 않고 화면에서 결과를 거른다(새 전략 계약에는 한도 필드가 없음).
@@ -253,7 +253,7 @@ function Preview({ calcId, row }) {
       )}
       <div className="overlay top-right player">
         <button type="button" className="pbtn" onClick={() => { sendStreamCommand(playing ? 'sim.pause' : 'sim.resume'); setPlaying(!playing) }} aria-label={playing ? '일시정지' : '재생'}>{playing ? '❚❚' : '▶'}</button>
-        {[1, 10, 60, 300, 1200].map((s) => <button type="button" key={s} className={`pbtn ${speed === s ? 'on' : ''}`} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setSpeed(s) }} aria-pressed={speed === s}>{s}×</button>)}
+        {SIM_SPEEDS.map((s) => <button type="button" key={s} className={`pbtn ${speed === s ? 'on' : ''}`} onClick={() => { if (sendStreamCommand('sim.speed', { x: s })) setSpeed(s) }} aria-pressed={speed === s}>{s}×</button>)}
         <b className="mono">D1 {clock}</b>
       </div>
       <div className="play-progress" role="progressbar" aria-label="재생 위치" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, t / span) * 100)}><span style={{ width: `${Math.min(1, t / span) * 100}%` }} /></div>

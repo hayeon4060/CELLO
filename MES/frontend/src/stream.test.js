@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { sendStreamCommand, setStreamPlayer } from './stream.js'
+import { SIM_SPEEDS, sendStreamCommand, setStreamPlayer } from './stream.js'
+
+test('운영 중 선택 가능한 배속에 600과 1200이 있다', () => {
+  assert.deepEqual(SIM_SPEEDS, [1, 10, 60, 300, 600, 1200])
+})
 
 test('영상이 없으면 보내지 않고 false', () => {
   setStreamPlayer(null)

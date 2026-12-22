@@ -5,7 +5,7 @@ import StreamView from '../components/StreamView.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_STATE, minText, toMin } from '../format.js'
-import { onFreeCamera, sendStreamCommand } from '../stream.js'
+import { SIM_SPEEDS, onFreeCamera, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
 
@@ -28,6 +28,7 @@ export default function DashboardPage() {
   const [kpi, setKpi] = useState(null)
   const [lastReport, setLastReport] = useState(null)
   const [now, setNow] = useState(() => Date.now())
+  const [speedChoice, setSpeedChoice] = useState(null)
   const live = useLiveStatus()
   const op = summary.data?.operation
 
@@ -63,6 +64,7 @@ export default function DashboardPage() {
   const t = kpi?.t ?? op.t
   const simClock = `${String(6 + Math.floor(t / 3600)).padStart(2, '0')}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`
   const cells = Object.fromEntries((op.cells ?? []).map((c) => [shortCell(c.cellId), c]))
+  const selectedSpeed = speedChoice?.runId === op.runId ? speedChoice.speed : op.speed
 
   return (
     <div className="page dashboard">
@@ -72,7 +74,7 @@ export default function DashboardPage() {
         <div className="dash-left">
           <section className="overlay live-card" aria-label="운영 현황">
             <div className="live-head"><span className="live-pill">{op.status === 'PAUSED' ? '일시정지' : 'LIVE'}</span> 운영 현황 · {op.runId}</div>
-            <div className="small muted">배포안 {strategyLabel(pipeline.deployment?.strategyId)} · {pipeline.planDate.slice(5).replace('-', '/')} (D1) {simClock} · x{op.speed}</div>
+            <div className="small muted">배포안 {strategyLabel(pipeline.deployment?.strategyId)} · {pipeline.planDate.slice(5).replace('-', '/')} (D1) {simClock} · x{selectedSpeed}</div>
             <div className="small muted">AGV {op.agvCount}대 중 운행 {op.agvActive} · 복귀 {op.agvCount - op.agvActive}</div>
             <div className="live-actions">
               <button type="button" className="btn small outline" onClick={() => setDialog('orders')}>작업 대상 보기</button>
@@ -92,12 +94,32 @@ export default function DashboardPage() {
           <a href="#plans" className="overlay dstat"><span>22:00 넘김 예상</span><b className={op.forecast.overLimitCount ? 'bad-text' : 'good-text'}>{op.forecast.overLimitCount}대 <small>{op.forecast.overLimitCount ? `연장 ${minText(op.forecast.overtimeSec ?? 0)}` : `여유 ${22 * 60 - toMin(op.forecast.lastCompleteAt)}분`}</small></b><em>생산계획 보기 ›</em></a>
           <div className="overlay dstat"><span>셀 가동률</span><b>{Math.round(op.cellUtilAvg * 100)}%</b></div>
         </div>
-        <CameraBar />
+        <CameraBar locked={selectedSpeed >= 1200} />
+        <SpeedBar speed={selectedSpeed} onChange={(speed) => setSpeedChoice({ runId: op.runId, speed })} />
         {dialog?.cell && <CellDetail cell={(op.cells ?? []).find((c) => shortCell(c.cellId) === dialog.cell)} code={dialog.cell} onClose={() => setDialog(null)} />}
       </StreamView>
 
       {dialog === 'orders' && <WorkOrdersDialog planDate={pipeline.planDate} label={strategyLabel(pipeline.deployment?.strategyId)} onClose={() => setDialog(null)} />}
       {dialog === 'stop' && <StopDialog op={op} onClose={() => setDialog(null)} onDone={() => { setDialog(null); summary.reload() }} />}
+    </div>
+  )
+}
+
+function SpeedBar({ speed, onChange }) {
+  const [note, setNote] = useState('')
+  const choose = (next) => {
+    if (!sendStreamCommand('sim.speed', { x: next })) {
+      setNote('영상 연결 후 바꿀 수 있어요')
+      return
+    }
+    onChange(next)
+    setNote('')
+  }
+  return (
+    <div className="overlay speed-bar" role="toolbar" aria-label="시뮬레이션 배속">
+      <span className="muted small">배속</span>
+      {SIM_SPEEDS.map((value) => <button type="button" key={value} className={`speed ${speed === value ? 'on' : ''}`} aria-pressed={speed === value} onClick={() => choose(value)}>{value}×</button>)}
+      {note && <span className="warn-text small" role="status">{note}</span>}
     </div>
   )
 }
@@ -156,21 +178,26 @@ function Alerts({ alerts }) {
   )
 }
 
-function CameraBar() {
-  const [view, setView] = useState('overview')
+function CameraBar({ locked }) {
+  const [chosen, setView] = useState('overview')
+  // 1200배속이면 Unreal이 위에서 보기로 고정하고, 배속을 낮춰도 그 시점에 머문다.
+  if (locked && chosen !== 'top') setView('top')
+  const view = locked ? 'top' : chosen
   const [note, setNote] = useState('')
   const send = (name) => {
+    if (locked) return
     setView(name)
     const sent = name === 'free' ? sendStreamCommand('camera.free') : sendStreamCommand('camera.preset', { name })
     setNote(sent ? '' : '영상이 연결되면 시점이 바뀌어요')
   }
   // 영상 위에서 끌면 Unreal이 자유 시점으로 바뀐다. 버튼 표시도 맞춘다.
-  useEffect(() => onFreeCamera(() => setView('free')), [])
+  useEffect(() => onFreeCamera(() => { if (!locked) setView('free') }), [locked])
   return (
     <div className="overlay camera-bar" role="toolbar" aria-label="3D 카메라 시점">
       <span className="muted small">3D 카메라 시점</span>
-      {CAMERA.map(([name, label]) => <button type="button" key={name} className={`btn small ${view === name ? 'primary' : ''}`} aria-pressed={view === name} onClick={() => send(name)}>{label}</button>)}
-      <button type="button" className={`btn small ${view === 'free' ? 'primary' : ''}`} aria-pressed={view === 'free'} onClick={() => send('free')} title="영상 위에서 끌기 = 둘러보기 · 오른쪽 끌기 = 이동 · 휠 = 확대 · WASD·QE = 이동">자유 시점</button>
+      {CAMERA.map(([name, label]) => <button type="button" key={name} className={`btn small ${view === name ? 'primary' : ''}`} aria-pressed={view === name} onClick={() => send(name)} disabled={locked}>{label}</button>)}
+      <button type="button" className={`btn small ${view === 'free' ? 'primary' : ''}`} aria-pressed={view === 'free'} onClick={() => send('free')} disabled={locked} title="영상 위에서 끌기 = 둘러보기 · 오른쪽 끌기 = 이동 · 휠 = 확대 · WASD·QE = 이동">자유 시점</button>
+      {locked && <span className="muted small">1200×에서는 위에서 보기로 고정</span>}
       {note && <span className="warn-text small" role="status">{note}</span>}
     </div>
   )

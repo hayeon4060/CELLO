@@ -55,6 +55,8 @@ public:
 	/** 배속(1~1200). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
 	void SetSpeed(float NewTimeScale);
 	void SetPaused(bool bNewPaused);
+	/** 1200배 시험 중에는 렌더링 부하가 일정하도록 위에서 보기(top) 시점으로 잠근다. */
+	bool IsCameraLocked() const;
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
 	bool SetCameraPreset(FName Name);
 	/**

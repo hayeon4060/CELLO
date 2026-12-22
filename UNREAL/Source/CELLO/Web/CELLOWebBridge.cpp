@@ -110,6 +110,10 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 	{
 		return Fail(TEXT("NOT_ALLOWED"), TEXT("공장 화면이 없음"));
 	}
+	if (Type.StartsWith(TEXT("camera.")) && Factory->IsCameraLocked())
+	{
+		return Fail(TEXT("NOT_ALLOWED"), TEXT("1200배속에서는 위에서 보기 시점으로 고정됩니다"));
+	}
 	if (Type == TEXT("camera.preset"))
 	{
 		FString Name;
@@ -168,7 +172,7 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 		{
 			Speed = 1200.0;
 		}
-		else if (!Payload.TryGetNumberField(TEXT("x"), Speed) || Speed < 1.0)
+		else if (!Payload.TryGetNumberField(TEXT("x"), Speed) || Speed < 1.0 || Speed > 1200.0)
 		{
 			return Fail(TEXT("BAD_MESSAGE"), TEXT("x는 1~1200 또는 \"max\""));
 		}
