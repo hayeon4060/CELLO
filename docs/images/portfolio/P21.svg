@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 1270 494" width="1270" height="494" role="img" aria-label="스케줄링 코어와 물류 실행 로직 간 설계 충돌 발견 및 개선의 AS-IS와 TO-BE 비교. 실제로는 막힌 AGV를 코어가 도착으로 알고 있었다. 물류 측은 고쳤고, 코어 측은 막힘을 구분하도록 구현해 코어 단독 시험까지 마쳤다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 1270 494" width="1270" height="494" role="img" aria-label="스케줄링 코어와 물류 실행 로직 간 설계 충돌 발견 및 예외상황 대응 개선의 AS-IS와 TO-BE 비교. 실제로는 막힌 AGV를 코어가 도착으로 알고 있었다. 물류 측은 고쳤고, 코어 측은 막힘을 구분하도록 구현해 코어 단독 시험까지 마쳤다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
 <rect x="-12" y="-8" width="1270" height="494" fill="#ffffff"/>
 <text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
 <text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">셋업 전략, AGV-05 정체 (E029)</text>

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""발표용 KPI 그래프와 P21 원인 도식을 만든다. 값은 Experiment Master에서 읽는다.
+"""발표용 KPI 그래프와 P21 원인 도식을 만든다. 값은 Experiment Master에서 읽고, P21의 공정별 차이만 results/raw/E029/process_diff.csv에서 읽는다.
 
 사용: python3 scripts/build_portfolio_charts.py [--check]
-만드는 파일: docs/images/portfolio/{P14,P21,P24,P25}-kpi.svg, P21-cause.svg
+만드는 파일: docs/images/portfolio/{P14,P21,P24,P25}-kpi.svg, P21-cause.svg, P21-process.svg, P21-diagnosis.svg
 --check는 파일을 쓰지 않고, 만든 결과와 다르면 1로 끝난다.
 """
+import csv
 import statistics
 import sys
 from html import escape
@@ -202,9 +203,81 @@ def cause():
     return d.svg(486)
 
 
+def process():
+    """전체 완료시간 차이가 작은 두 실행의 공정별 작업 완료 시각 차이."""
+    with open(PLAN / "results" / "raw" / "E029" / "process_diff.csv", encoding="utf-8") as file:
+        rows = list(csv.DictReader(file))
+    d = Drawing("P21. 전체 완료시간은 비슷해도 공정별 시각은 달랐다",
+                "공통 60대, v0.5, 전략마다 1회(E029). 같은 차량과 공정끼리 비교한 작업 완료 시각의 차이(실행 - 예측, 분)")
+    names = ("TRIM", "MRG", "FLEX", "FINAL", "INSP")
+    left, width, low, high = 150, 700, -80, 100
+    place = lambda minute: left + (minute - low) / (high - low) * width
+    y = 92
+    for strategy in ("MAKESPAN", "BALANCE"):
+        group = [row for row in rows if row["strategy"] == strategy]
+        total = max(int(row["end_actual"]) for row in group) - max(int(row["end_plan"]) for row in group)
+        moved = sum(row["same_cell"] == "0" for row in group)
+        far = sum(abs(int(row["end_diff"])) > 1200 for row in group)
+        d.text(0, y, f"{STRATEGY[strategy]} 전략 ({group[0]['run_id']}): 전체 완료 +{number(total)}초", 16, INK, weight=700)
+        d.text(WIDTH, y, f"20분 넘게 어긋난 작업 {far}건, 셀이 바뀐 작업 {moved}건 (300건 중)", 14, INK, "end")
+        top = y + 16
+        y += 40
+        for name in names:
+            values = [int(row["end_diff"]) / 60 for row in group if row["process"] == name]
+            d.text(left - 14, y + 5, name, 14, INK, "end")
+            d.line(left, y, left + width, y)
+            d.rect(place(min(values)), y - 7, place(max(values)) - place(min(values)), 14, "#a9c8ee", radius=4)
+            middle = statistics.median(values)
+            d.rect(place(middle) - 3, y - 11, 6, 22, BLUE)
+            d.text(left + width + 18, y + 5, f"{min(values):.1f} ~ {max(values):.1f}분, 중앙값 {middle:.1f}분", 14, INK)
+            y += 32
+        d.line(place(total / 60), top, place(total / 60), y - 12, ORANGE)
+        for tick in range(low, high + 1, 20):
+            d.text(place(tick), y + 6, f"{tick}", 13, SOFT, "middle")
+        y += 52
+    d.legend(0, y - 6, [("#a9c8ee", "차량 60대의 최소~최대"), (BLUE, "중앙값"), (ORANGE, "전체 완료시간의 차이")])
+    d.notes(y + 24, ["완료시간 전략은 MRG(병목)까지 약 19분 늦었다가 마지막 4대의 셀 배정이 바뀌며 뒤 공정에서 회복했다. 균형 전략의 +3초도 지연과 단축이 상쇄된 값이다.",
+                     "셋업 전략의 +4,495초(약 75분)는 다른 실행(R-20261222-061)이다. 차이에는 셀 배정과 순서가 달라진 효과가 들어 있으며 모두 오류라는 뜻은 아니다."])
+    return d.svg(y + 54)
+
+
+def diagnosis():
+    d = Drawing("P21. 예측과 실행을 비교하는 방법의 AS-IS와 TO-BE", "최종 KPI가 비슷해도 만들어지는 과정까지 같다고 볼 수 없다는 판단에서 비교 범위를 넓혔다")
+    half = 560
+    d.text(0, 90, "AS-IS: 최종 KPI만 비교", 17, INK, weight=700)
+    d.rect(0, 104, half, 62, "#f4f5f6", "#8b8f94", 6)
+    d.text(14, 130, "전체 완료시간과 전략별 KPI", 16, INK, weight=700)
+    d.text(14, 152, "완료시간 전략 +278초(0.5%), 균형 전략 +3초(0.0%)", 14)
+    d.line(half / 2, 166, half / 2, 190, SOFT, True)
+    d.rect(0, 192, half, 62, "#ffe9e4", "#c5301a", 6)
+    d.text(14, 218, "거의 일치한다고 판단할 수 있음", 16, INK, weight=700)
+    d.text(14, 240, "지연과 단축이 상쇄되면 공정의 차이가 드러나지 않음", 14)
+    x = WIDTH - half
+    d.text(x, 90, "TO-BE: 네 단계로 내려가며 비교", 17, INK, weight=700)
+    levels = [
+        ("1. 전체 KPI", "완료시간, 납기, 셋업", "어느 전략이 얼마나 다른지"),
+        ("2. 공정별, 셀별", "시작과 완료 시각, 작업과 대기", "완료시간 전략의 MRG는 마지막 작업이 약 19분 늦음"),
+        ("3. 차량별 사건", "셀 배정, 순서, 도착, 작업 시작", "셀이 바뀐 차를 따로 구분"),
+        ("4. 병목 상태", "빈 시간, 막힘, 상쇄된 양", "셋업 전략에서 MRG-01이 1,124초 빔"),
+    ]
+    for i, (name, what, found) in enumerate(levels):
+        y = 104 + i * 86
+        d.rect(x, y, half, 62, "#e2edff", "#1f5fbf", 6)
+        d.text(x + 14, y + 26, name, 16, INK, weight=700)
+        d.text(x + 170, y + 26, what, 14, INK)
+        d.text(x + 170, y + 48, found, 13)
+        d.line(x + half / 2, y + 62, x + half / 2, y + 84, SOFT, True)
+    d.rect(x, 448, half, 62, "#dcf3ec", "#0f7a5a", 6)
+    d.text(x + 14, 474, "물리적 제약과 설계 충돌을 구분", 16, INK, weight=700)
+    d.text(x + 14, 496, "경로 판정, 5초 강제 도착, 코어 전역 대기의 맞물림을 찾음(셋업 전략)", 14)
+    d.notes(540, ["공통 60대, v0.5, 전략마다 1회 실행한 결과다(E029). AGV 정체 시간은 실적에 사건이 없어 아직 자동으로 비교하지 못한다."])
+    return d.svg(548)
+
+
 if __name__ == "__main__":
     data = load()[0]
-    files = {"P21-kpi": p21(data), "P25-kpi": p25(data), "P14-kpi": p14(data), "P24-kpi": p24(data), "P21-cause": cause()}
+    files = {"P21-kpi": p21(data), "P25-kpi": p25(data), "P14-kpi": p14(data), "P24-kpi": p24(data), "P21-cause": cause(),
+             "P21-process": process(), "P21-diagnosis": diagnosis()}
     paths = {IMAGES / f"{name}.svg": text for name, text in files.items()}
     if "--check" in sys.argv[1:]:
         stale = [path.name for path, text in paths.items() if not path.exists() or path.read_text(encoding="utf-8") != text]

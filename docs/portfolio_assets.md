@@ -15,11 +15,17 @@
 
 ![P21 전후 KPI](images/portfolio/P21-kpi.svg)
 
+![P21 공정별 차이](images/portfolio/P21-process.svg)
+
+![P21 비교 방법](images/portfolio/P21-diagnosis.svg)
+
 | 필요한 자료 | 있는 것 | 상태 |
 |---|---|---|
 | AS-IS / TO-BE | `images/portfolio/P21.svg` | 있음 |
 | 원인과 해결 원리 | `images/portfolio/P21-cause.svg` | 있음 |
 | 전후 KPI | `images/portfolio/P21-kpi.svg` | 코어 독립 시험 |
+| 공정별 편차 | `images/portfolio/P21-process.svg` | 있음. 전략마다 1회 실행(E029) |
+| 상세 진단의 AS-IS / TO-BE | `images/portfolio/P21-diagnosis.svg` | 있음 |
 | 조건과 범위 | 공통 60대, v0.5 규칙, 전략 5개, 135회 실행. E046, 비교 C02~C04 | 부분 검증 |
 | 화면, 로그, 원시 | 정체 구간 영상(홍인기, Slack DM 12/22 16:53), 원시 E029(수정 전), P21-blocked-agv(위치 기록), E032(PR 55 뒤), E046(코어 시험) | 영상은 저장소에 없음. 쓰기 전에 홍인기에게 확인 |
 | 한계와 후속 | 15개 조건 중 7개는 완료시간 증가. 화면 연결 합의, Unreal 빌드, PR 55만 적용한 실행과의 비교가 남음 | 실제 Unreal 미검증 |

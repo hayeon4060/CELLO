@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 666" width="1200" height="666" role="img" aria-label="P21. 전체 완료시간은 비슷해도 공정별 시각은 달랐다" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="666" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">P21. 전체 완료시간은 비슷해도 공정별 시각은 달랐다</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">공통 60대, v0.5, 전략마다 1회(E029). 같은 차량과 공정끼리 비교한 작업 완료 시각의 차이(실행 - 예측, 분)</text>
+<text x="0" y="92" font-size="16" fill="#16181b" text-anchor="start" font-weight="700">완료시간 전략 (R-20261222-053): 전체 완료 +278초</text>
+<text x="1160" y="92" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">20분 넘게 어긋난 작업 3건, 셀이 바뀐 작업 10건 (300건 중)</text>
+<text x="136" y="137" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">TRIM</text>
+<path d="M150 132L850 132" stroke="#d9dcdf" fill="none"/>
+<rect x="463.38" y="125" width="73.5648" height="14" rx="4" fill="#a9c8ee" stroke="none"/>
+<rect x="510.806" y="121" width="6" height="22" rx="2" fill="#257de0" stroke="none"/>
+<text x="868" y="137" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">0.6 ~ 19.5분, 중앙값 13.6분</text>
+<text x="136" y="169" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">MRG</text>
+<path d="M150 164L850 164" stroke="#d9dcdf" fill="none"/>
+<rect x="480.685" y="157" width="56" height="14" rx="4" fill="#a9c8ee" stroke="none"/>
+<rect x="508.375" y="153" width="6" height="22" rx="2" fill="#257de0" stroke="none"/>
+<text x="868" y="169" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">5.0 ~ 19.4분, 중앙값 12.9분</text>
+<text x="136" y="201" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">FLEX</text>
+<path d="M150 196L850 196" stroke="#d9dcdf" fill="none"/>
+<rect x="475.241" y="189" width="87.0463" height="14" rx="4" fill="#a9c8ee" stroke="none"/>
+<rect x="508.375" y="185" width="6" height="22" rx="2" fill="#257de0" stroke="none"/>
+<text x="868" y="201" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">3.6 ~ 26.0분, 중앙값 12.9분</text>
+<text x="136" y="233" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">FINAL</text>
+<path d="M150 228L850 228" stroke="#d9dcdf" fill="none"/>
+<rect x="474.528" y="221" width="91.5833" height="14" rx="4" fill="#a9c8ee" stroke="none"/>
+<rect x="509.931" y="217" width="6" height="22" rx="2" fill="#257de0" stroke="none"/>
+<text x="868" y="233" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">3.5 ~ 27.0분, 중앙값 13.3분</text>
+<text x="136" y="265" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">INSP</text>
+<path d="M150 260L850 260" stroke="#d9dcdf" fill="none"/>
+<rect x="476.083" y="253" width="91.5833" height="14" rx="4" fill="#a9c8ee" stroke="none"/>
+<rect x="511.486" y="249" width="6" height="22" rx="2" fill="#257de0" stroke="none"/>
+<text x="868" y="265" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">3.9 ~ 27.4분, 중앙값 13.7분</text>
+<path d="M479.13 108L479.13 280" stroke="#d9480f" fill="none"/>
+<text x="150" y="298" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-80</text>
+<text x="227.778" y="298" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-60</text>
+<text x="305.556" y="298" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-40</text>
+<text x="383.333" y="298" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-20</text>
+<text x="461.111" y="298" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0</text>
+<text x="538.889" y="298" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">20</text>
+<text x="616.667" y="298" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">40</text>
+<text x="694.444" y="298" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">60</text>
+<text x="772.222" y="298" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">80</text>
+<text x="850" y="298" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">100</text>
+<text x="0" y="344" font-size="16" fill="#16181b" text-anchor="start" font-weight="700">균형 전략 (R-20261222-063): 전체 완료 +3초</text>
+<text x="1160" y="344" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">20분 넘게 어긋난 작업 100건, 셀이 바뀐 작업 140건 (300건 중)</text>
+<text x="136" y="389" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">TRIM</text>
+<path d="M150 384L850 384" stroke="#d9dcdf" fill="none"/>
+<rect x="182.537" y="377" width="617.62" height="14" rx="4" fill="#a9c8ee" stroke="none"/>
+<rect x="494.958" y="373" width="6" height="22" rx="2" fill="#257de0" stroke="none"/>
+<text x="868" y="389" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">-71.6 ~ 87.2분, 중앙값 9.5분</text>
+<text x="136" y="421" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">MRG</text>
+<path d="M150 416L850 416" stroke="#d9dcdf" fill="none"/>
+<rect x="200.62" y="409" width="627.796" height="14" rx="4" fill="#a9c8ee" stroke="none"/>
+<rect x="492.009" y="405" width="6" height="22" rx="2" fill="#257de0" stroke="none"/>
+<text x="868" y="421" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">-67.0 ~ 94.5분, 중앙값 8.7분</text>
+<text x="136" y="453" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">FLEX</text>
+<path d="M150 448L850 448" stroke="#d9dcdf" fill="none"/>
+<rect x="176.574" y="441" width="653.398" height="14" rx="4" fill="#a9c8ee" stroke="none"/>
+<rect x="492.009" y="437" width="6" height="22" rx="2" fill="#257de0" stroke="none"/>
+<text x="868" y="453" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">-73.2 ~ 94.8분, 중앙값 8.7분</text>
+<text x="136" y="485" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">FINAL</text>
+<path d="M150 480L850 480" stroke="#d9dcdf" fill="none"/>
+<rect x="192.778" y="473" width="643.287" height="14" rx="4" fill="#a9c8ee" stroke="none"/>
+<rect x="493.954" y="469" width="6" height="22" rx="2" fill="#257de0" stroke="none"/>
+<text x="868" y="485" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">-69.0 ~ 96.4분, 중앙값 9.2분</text>
+<text x="136" y="517" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">INSP</text>
+<path d="M150 512L850 512" stroke="#d9dcdf" fill="none"/>
+<rect x="194.333" y="505" width="643.287" height="14" rx="4" fill="#a9c8ee" stroke="none"/>
+<rect x="496.806" y="501" width="6" height="22" rx="2" fill="#257de0" stroke="none"/>
+<text x="868" y="517" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">-68.6 ~ 96.8분, 중앙값 9.9분</text>
+<path d="M461.306 360L461.306 532" stroke="#d9480f" fill="none"/>
+<text x="150" y="550" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-80</text>
+<text x="227.778" y="550" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-60</text>
+<text x="305.556" y="550" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-40</text>
+<text x="383.333" y="550" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-20</text>
+<text x="461.111" y="550" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0</text>
+<text x="538.889" y="550" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">20</text>
+<text x="616.667" y="550" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">40</text>
+<text x="694.444" y="550" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">60</text>
+<text x="772.222" y="550" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">80</text>
+<text x="850" y="550" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">100</text>
+<rect x="0" y="579" width="13" height="13" rx="2" fill="#a9c8ee" stroke="none"/>
+<text x="19" y="590" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">차량 60대의 최소~최대</text>
+<rect x="224" y="579" width="13" height="13" rx="2" fill="#257de0" stroke="none"/>
+<text x="243" y="590" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">중앙값</text>
+<rect x="308" y="579" width="13" height="13" rx="2" fill="#d9480f" stroke="none"/>
+<text x="327" y="590" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">전체 완료시간의 차이</text>
+<text x="0" y="620" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">완료시간 전략은 MRG(병목)까지 약 19분 늦었다가 마지막 4대의 셀 배정이 바뀌며 뒤 공정에서 회복했다. 균형 전략의 +3초도 지연과 단축이 상쇄된 값이다.</text>
+<text x="0" y="641" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">셋업 전략의 +4,495초(약 75분)는 다른 실행(R-20261222-061)이다. 차이에는 셀 배정과 순서가 달라진 효과가 들어 있으며 모두 오류라는 뜻은 아니다.</text>
+</svg>
