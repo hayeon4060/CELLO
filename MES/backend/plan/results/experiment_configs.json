@@ -163,6 +163,10 @@
   "E018": {
    "title": "Java–Unreal 코어 사건 정합(v0.3·v0.4·v0.5)",
    "purpose": "규칙 이식 확인. FactoryRun 실행 아님"
+  },
+  "E019": {
+   "title": "Java–Unreal 코어 사건 정합 재실행(193404d)",
+   "purpose": "E018을 별도 환경에서 재현. FactoryRun 실행 아님"
   }
  },
  "representative": {
