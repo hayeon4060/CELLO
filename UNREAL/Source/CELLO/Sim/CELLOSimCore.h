@@ -33,10 +33,18 @@ public:
 		double DueTime = 0.0;
 		/** 이미 DueTime이 되어 코어가 확인을 기다리는 중 */
 		bool bAwaiting = false;
+		/** 늦어진다고 알려 왔다(ReportBlocked). 끝난 것이 아니며, 코어는 이 일만 기다리고 시간은 계속 보낸다. */
+		bool bBlocked = false;
 	};
 	TArray<FInFlight> GetInFlight() const;
-	/** 확인을 기다리느라 코어가 멈춰 있다. Step을 불러도 시간이 가지 않는다. */
+	/** 확인을 기다리느라 코어가 멈춰 있다. Step을 불러도 시간이 가지 않는다. 막혔다고 알린 일은 기다리지 않는다. */
 	bool IsHolding() const;
+	/**
+	 * 진행 중인 일(FInFlight의 Kind와 차량 또는 AGV 이름)이 막혀 예정보다 늦어진다고 알린다. 끝났다는 뜻이 아니다.
+	 * 그 차와 자리는 그대로 묶어 두고 나머지 공장의 시간만 다시 보낸다. 실제로 끝나면 Confirm 함수로 알려야 한다.
+	 * 해당하는 일이 없거나 이미 끝났다고 확인했으면 false. 여러 번 불러도 된다.
+	 */
+	bool ReportBlocked(const FString& Kind, const FString& Id);
 	/** 차량 VehicleId의 이동이 ActualTime에 끝났다. 예상보다 이르면 예상 시각으로 본다. 해당 이동이 없으면 false. */
 	bool ConfirmArrival(const FString& VehicleId, double ActualTime);
 	/** 빈 AGV(AGV-01 …)의 복귀가 ActualTime에 끝났다. */
@@ -70,6 +78,8 @@ private:
 		bool bArrivalConfirmed = false;
 		/** 바깥이 작업 완료를 확인했다(bExternalCompletion). */
 		bool bWorkConfirmed = false;
+		/** 지금 하는 이동이나 작업이 막혔다고 바깥이 알렸다. */
+		bool bBlockedReported = false;
 	};
 
 	struct FCell
@@ -103,6 +113,8 @@ private:
 		bool bReturning = false;
 		bool bFree = true;
 		bool bReturnConfirmed = false;
+		/** 복귀가 막혔다고 바깥이 알렸다. */
+		bool bBlockedReported = false;
 	};
 
 	void ReturnAgvs();
@@ -123,6 +135,8 @@ private:
 	FCELLOSimCandidate MakeCandidate(int32 VehicleIndex, int32 CellIndex) const;
 	/** {셀이 비기까지 예상 대기(내 셋업 제외), 내 셋업}. */
 	void WaitAndSetup(const FCell& Cell, const FString& Model, double& OutWait, double& OutSetup) const;
+	/** 작업 중인 차의 남은 시간. 막혔다고 알린 작업은 예정 시각을 지날 수 있어 0 아래로 내려가지 않게 한다. */
+	double RemainingWork(const FVehicle& Vehicle) const;
 	double SlackOf(int32 VehicleIndex) const;
 	int32 ActiveCount() const;
 	bool IsRequired(int32 VehicleIndex) const;

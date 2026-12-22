@@ -77,8 +77,9 @@ bool FCELLOSimCore::IsHolding() const
 	}
 	for (const FVehicle& Vehicle : Vehicles)
 	{
-		if ((Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
-			|| (Vehicle.State == EState::Working && !Vehicle.bWorkConfirmed))
+		if (!Vehicle.bBlockedReported
+			&& ((Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
+				|| (Vehicle.State == EState::Working && !Vehicle.bWorkConfirmed)))
 		{
 			if (Vehicle.Time <= Now)
 			{
@@ -88,7 +89,7 @@ bool FCELLOSimCore::IsHolding() const
 	}
 	return Agvs.ContainsByPredicate([this](const FAgv& Agv)
 	{
-		return Agv.bReturning && !Agv.PendingTrip.IsSet() && Agv.FreeSince <= Now && !Agv.bReturnConfirmed;
+		return Agv.bReturning && !Agv.PendingTrip.IsSet() && Agv.FreeSince <= Now && !Agv.bReturnConfirmed && !Agv.bBlockedReported;
 	});
 }
 
@@ -99,14 +100,14 @@ TArray<FCELLOSimCore::FInFlight> FCELLOSimCore::GetInFlight() const
 	{
 		if (Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
 		{
-			Out.Add({ TEXT("move"), Vehicle.Order.VehicleId, AgvName(Vehicle.Agv), Vehicle.Time, Vehicle.Time <= Now });
+			Out.Add({ TEXT("move"), Vehicle.Order.VehicleId, AgvName(Vehicle.Agv), Vehicle.Time, Vehicle.Time <= Now, Vehicle.bBlockedReported });
 		}
 	}
 	for (const FVehicle& Vehicle : Vehicles)
 	{
 		if (Vehicle.State == EState::Working && !Vehicle.bWorkConfirmed)
 		{
-			Out.Add({ TEXT("work"), Vehicle.Order.VehicleId, AgvName(Vehicle.Agv), Vehicle.Time, Vehicle.Time <= Now });
+			Out.Add({ TEXT("work"), Vehicle.Order.VehicleId, AgvName(Vehicle.Agv), Vehicle.Time, Vehicle.Time <= Now, Vehicle.bBlockedReported });
 		}
 	}
 	for (int32 Index = 0; Index < Agvs.Num(); ++Index)
@@ -114,10 +115,42 @@ TArray<FCELLOSimCore::FInFlight> FCELLOSimCore::GetInFlight() const
 		const FAgv& Agv = Agvs[Index];
 		if (Agv.bReturning && !Agv.PendingTrip.IsSet() && !Agv.bReturnConfirmed)
 		{
-			Out.Add({ TEXT("return"), FString(), AgvName(Index), Agv.FreeSince, Agv.FreeSince <= Now });
+			Out.Add({ TEXT("return"), FString(), AgvName(Index), Agv.FreeSince, Agv.FreeSince <= Now, Agv.bBlockedReported });
 		}
 	}
 	return Out;
+}
+
+bool FCELLOSimCore::ReportBlocked(const FString& Kind, const FString& Id)
+{
+	if (!Input.bExternalCompletion)
+	{
+		return false;
+	}
+	if (Kind == TEXT("return"))
+	{
+		for (int32 Index = 0; Index < Agvs.Num(); ++Index)
+		{
+			FAgv& Agv = Agvs[Index];
+			if (AgvName(Index) == Id && Agv.bReturning && !Agv.PendingTrip.IsSet() && !Agv.bReturnConfirmed)
+			{
+				Agv.bBlockedReported = true;
+				return true;
+			}
+		}
+		return false;
+	}
+	for (FVehicle& Vehicle : Vehicles)
+	{
+		if (Vehicle.Order.VehicleId == Id
+			&& ((Kind == TEXT("move") && Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
+				|| (Kind == TEXT("work") && Vehicle.State == EState::Working && !Vehicle.bWorkConfirmed)))
+		{
+			Vehicle.bBlockedReported = true;
+			return true;
+		}
+	}
+	return false;
 }
 
 bool FCELLOSimCore::ConfirmArrival(const FString& VehicleId, double ActualTime)
@@ -199,6 +232,7 @@ void FCELLOSimCore::ReturnAgvs()
 		if (Agv.bReturning && !Agv.PendingTrip.IsSet() && Agv.FreeSince <= Now && (!Input.bExternalCompletion || Agv.bReturnConfirmed))
 		{
 			Agv.bReturnConfirmed = false;
+			Agv.bBlockedReported = false;
 			Agv.bReturning = false;
 			Agv.bFree = true;
 			AddEvent(TEXT("agv.returnEnd"), nullptr, INDEX_NONE, Index);
@@ -220,6 +254,7 @@ void FCELLOSimCore::FinishWork()
 			continue;
 		}
 		Vehicle.bWorkConfirmed = false;
+		Vehicle.bBlockedReported = false;
 
 		AddEvent(TEXT("vehicle.cellOut"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
 		++Vehicle.ProcessIndex;
@@ -287,6 +322,7 @@ void FCELLOSimCore::Arrive()
 		if (Vehicle.State == EState::Moving && Vehicle.Time <= Now && (!Input.bExternalCompletion || Vehicle.bArrivalConfirmed))
 		{
 			Vehicle.bArrivalConfirmed = false;
+			Vehicle.bBlockedReported = false;
 			Vehicle.State = EState::Queued;
 			Vehicle.Cell = Vehicle.Target;
 			Vehicle.Time = Now;
@@ -510,7 +546,7 @@ double FCELLOSimCore::ExpectedWait(const FCell& Cell, const FString& Model) cons
 		}
 		else if (Current.State == EState::Working)
 		{
-			Wait += Current.Time - Now;
+			Wait += RemainingWork(Current);
 		}
 		else if (Current.State == EState::WaitingMove || Current.State == EState::Done)
 		{
@@ -668,6 +704,7 @@ void FCELLOSimCore::DepartTrip(int32 AgvIndex)
 	if (bReturning)
 	{
 		Agv.bReturnConfirmed = false;
+		Agv.bBlockedReported = false;
 		Agv.FreeSince = Now + Trip.Duration;
 	}
 	else
@@ -956,6 +993,12 @@ double FCELLOSimCore::BottleneckSetup(const FString& FromModel, const FString& T
 	return 0.0;
 }
 
+double FCELLOSimCore::RemainingWork(const FVehicle& Vehicle) const
+{
+	const double Left = Vehicle.Time - Now;
+	return Vehicle.bBlockedReported ? FMath::Max(0.0, Left) : Left;
+}
+
 /** 납기 - (지금 + 현재 공정부터 남은 표준 작업시간 합). 납기가 없으면 NoDue. */
 double FCELLOSimCore::SlackOf(int32 VehicleIndex) const
 {
@@ -986,7 +1029,7 @@ void FCELLOSimCore::WaitAndSetup(const FCell& Cell, const FString& Model, double
 		}
 		else if (Current.State == EState::Working)
 		{
-			Wait += Current.Time - Now;
+			Wait += RemainingWork(Current);
 		}
 	}
 	for (const int32 Index : Cell.Reserved)
