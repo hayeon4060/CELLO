@@ -70,6 +70,7 @@
 | P12·P11 | `images/portfolio/P12-P11.svg` | 같음 |
 | P08·P07 | `images/portfolio/P08-P07.svg` | 같음, 원시 E029 |
 | P16 | `images/portfolio/P16.svg` | 보고값이며 원본 로그 없음 |
+| P26 | `images/portfolio/P26.svg` | `portfolio_p26.md`. 개선 성과 없음, TO-BE는 미실행. 의사결정 흐름도, 커버리지 전후, 순서별 개선율 분포는 후보 |
 | P22 | `images/portfolio/P22.svg` | 원시 E033, `portfolio_p22.md` |
 
 ## 아직 만들지 않은 자료
