@@ -282,6 +282,45 @@
   "std12-corrupt-short": {
    "base": "std12",
    "change": "마지막 작업 60초 단축(검사기 시험용으로 고의로 틀림)"
+  },
+  "core-exc-normal": {
+   "base": "std12",
+   "injected": "없음"
+  },
+  "core-exc-delay900": {
+   "base": "std12",
+   "injected": "이동 하나를 900초 늦춤"
+  },
+  "core-exc-dependent": {
+   "base": "std12",
+   "injected": "다른 차가 셀에 들어가야 풀리는 막힘"
+  },
+  "core-exc-lost-arrival": {
+   "base": "std12",
+   "injected": "도착 알림 하나가 오지 않음"
+  },
+  "core-exc-lost-work": {
+   "base": "std12",
+   "injected": "작업 완료 알림 하나가 오지 않음"
+  },
+  "core-exc-lost-return": {
+   "base": "std12",
+   "injected": "AGV 복귀 알림 하나가 오지 않음"
+  },
+  "core-exc-combo-b0": {
+   "base": "std12",
+   "injected": "버퍼 0칸. 이동 3대 중 1대 +120초, 작업 4건 중 1건 +180초, 복귀 +60초",
+   "buffer": 0
+  },
+  "core-exc-combo-b1": {
+   "base": "std12",
+   "injected": "버퍼 1칸. 이동 3대 중 1대 +120초, 작업 4건 중 1건 +180초, 복귀 +60초",
+   "buffer": 1
+  },
+  "core-exc-combo-b2": {
+   "base": "std12",
+   "injected": "버퍼 2칸. 이동 3대 중 1대 +120초, 작업 4건 중 1건 +180초, 복귀 +60초",
+   "buffer": 2
   }
  },
  "environments": {
@@ -566,6 +605,10 @@
   "E045": {
    "title": "일정 검사기 비교: 시간이 틀린 일정을 잡는가",
    "purpose": "기존 Java 검사기와 이동·작업·셋업 시간을 입력과 대조하는 새 검사기에 같은 일정을 넣어 오류 수를 비교. v0.5 일정 135개와 정확 모델 일정 10개는 원본, 정확 모델 10개는 시간을 세 가지로 틀리게 바꾼 것도 검사. 고의로 틀린 일정의 오류 수는 생산 일정의 위반이 아님"
+  },
+  "E046": {
+   "title": "코어 막힘 알림 전후 비교(예외상황 9가지, 공통 60대, 5전략)",
+   "purpose": "완료 확인이 늦거나 빠질 때 다른 셀로 번지는 지연, 완료 대수, 교착, 도착 오보, 제약 위반을 알리는 방법 세 가지로 비교. 코어만 g++로 실행했고 Unreal 빌드와 FactoryRun 실행이 아님. 고속 엔진 규칙 이식과 별개"
   }
  },
  "representative": {
@@ -2686,6 +2729,951 @@
    "rule_set_version": "-",
    "params": {},
    "method": "MES/backend/plan/opt/exact/verify_schedule.py (브랜치 exp/exact-engine)"
+  },
+  "FIFO@0.5/wait/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SLACK@0.5/wait/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SETUP@0.5/wait/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "BALANCE@0.5/wait/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "MAKESPAN@0.5/wait/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "FIFO@0.5/arrival5/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SLACK@0.5/arrival5/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SETUP@0.5/arrival5/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "BALANCE@0.5/arrival5/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "MAKESPAN@0.5/arrival5/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "FIFO@0.5/blocked/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SLACK@0.5/blocked/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SETUP@0.5/blocked/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "BALANCE@0.5/blocked/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "MAKESPAN@0.5/blocked/core-exc-normal": {
+   "condition": "core-exc-normal",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "FIFO@0.5/wait/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SLACK@0.5/wait/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SETUP@0.5/wait/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "BALANCE@0.5/wait/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "MAKESPAN@0.5/wait/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "FIFO@0.5/arrival5/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SLACK@0.5/arrival5/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SETUP@0.5/arrival5/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "BALANCE@0.5/arrival5/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "MAKESPAN@0.5/arrival5/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "FIFO@0.5/blocked/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SLACK@0.5/blocked/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SETUP@0.5/blocked/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "BALANCE@0.5/blocked/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "MAKESPAN@0.5/blocked/core-exc-delay900": {
+   "condition": "core-exc-delay900",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "FIFO@0.5/wait/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SLACK@0.5/wait/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SETUP@0.5/wait/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "BALANCE@0.5/wait/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "MAKESPAN@0.5/wait/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "FIFO@0.5/arrival5/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SLACK@0.5/arrival5/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SETUP@0.5/arrival5/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "BALANCE@0.5/arrival5/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "MAKESPAN@0.5/arrival5/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "FIFO@0.5/blocked/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SLACK@0.5/blocked/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SETUP@0.5/blocked/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "BALANCE@0.5/blocked/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "MAKESPAN@0.5/blocked/core-exc-dependent": {
+   "condition": "core-exc-dependent",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "FIFO@0.5/wait/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SLACK@0.5/wait/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SETUP@0.5/wait/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "BALANCE@0.5/wait/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "MAKESPAN@0.5/wait/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "FIFO@0.5/arrival5/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SLACK@0.5/arrival5/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SETUP@0.5/arrival5/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "BALANCE@0.5/arrival5/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "MAKESPAN@0.5/arrival5/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "FIFO@0.5/blocked/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SLACK@0.5/blocked/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SETUP@0.5/blocked/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "BALANCE@0.5/blocked/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "MAKESPAN@0.5/blocked/core-exc-lost-arrival": {
+   "condition": "core-exc-lost-arrival",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "FIFO@0.5/wait/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SLACK@0.5/wait/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SETUP@0.5/wait/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "BALANCE@0.5/wait/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "MAKESPAN@0.5/wait/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "FIFO@0.5/arrival5/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SLACK@0.5/arrival5/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SETUP@0.5/arrival5/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "BALANCE@0.5/arrival5/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "MAKESPAN@0.5/arrival5/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "FIFO@0.5/blocked/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SLACK@0.5/blocked/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SETUP@0.5/blocked/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "BALANCE@0.5/blocked/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "MAKESPAN@0.5/blocked/core-exc-lost-work": {
+   "condition": "core-exc-lost-work",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "FIFO@0.5/wait/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SLACK@0.5/wait/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SETUP@0.5/wait/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "BALANCE@0.5/wait/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "MAKESPAN@0.5/wait/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "FIFO@0.5/arrival5/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SLACK@0.5/arrival5/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SETUP@0.5/arrival5/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "BALANCE@0.5/arrival5/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "MAKESPAN@0.5/arrival5/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "FIFO@0.5/blocked/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SLACK@0.5/blocked/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SETUP@0.5/blocked/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "BALANCE@0.5/blocked/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "MAKESPAN@0.5/blocked/core-exc-lost-return": {
+   "condition": "core-exc-lost-return",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "FIFO@0.5/wait/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SLACK@0.5/wait/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SETUP@0.5/wait/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "BALANCE@0.5/wait/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "MAKESPAN@0.5/wait/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "FIFO@0.5/arrival5/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SLACK@0.5/arrival5/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SETUP@0.5/arrival5/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "BALANCE@0.5/arrival5/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "MAKESPAN@0.5/arrival5/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "FIFO@0.5/blocked/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SLACK@0.5/blocked/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SETUP@0.5/blocked/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "BALANCE@0.5/blocked/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "MAKESPAN@0.5/blocked/core-exc-combo-b0": {
+   "condition": "core-exc-combo-b0",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "FIFO@0.5/wait/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SLACK@0.5/wait/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SETUP@0.5/wait/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "BALANCE@0.5/wait/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "MAKESPAN@0.5/wait/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "FIFO@0.5/arrival5/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SLACK@0.5/arrival5/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SETUP@0.5/arrival5/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "BALANCE@0.5/arrival5/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "MAKESPAN@0.5/arrival5/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "FIFO@0.5/blocked/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SLACK@0.5/blocked/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SETUP@0.5/blocked/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "BALANCE@0.5/blocked/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "MAKESPAN@0.5/blocked/core-exc-combo-b1": {
+   "condition": "core-exc-combo-b1",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "FIFO@0.5/wait/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SLACK@0.5/wait/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "SETUP@0.5/wait/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "BALANCE@0.5/wait/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "MAKESPAN@0.5/wait/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "알리지 않음"
+  },
+  "FIFO@0.5/arrival5/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SLACK@0.5/arrival5/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "SETUP@0.5/arrival5/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "BALANCE@0.5/arrival5/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "MAKESPAN@0.5/arrival5/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "5초 뒤 도착"
+  },
+  "FIFO@0.5/blocked/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SLACK@0.5/blocked/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "SETUP@0.5/blocked/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "BALANCE@0.5/blocked/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
+  },
+  "MAKESPAN@0.5/blocked/core-exc-combo-b2": {
+   "condition": "core-exc-combo-b2",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {},
+   "delay_report": "막힘 알림"
   }
  },
  "scenarios": {

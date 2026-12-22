@@ -1,0 +1,8 @@
+== CELLO.Sim.MesCellCodes 검사 6 오류 0 (0.4초)
+== CELLO.Sim.Small 검사 20 오류 0 (0.0초)
+== CELLO.Sim.Route 검사 28 오류 0 (0.0초)
+== CELLO.Sim.Traffic 검사 76 오류 0 (0.1초)
+== CELLO.Sim.Export 검사 8 오류 0 (0.0초)
+ERROR CELLO.Sim.Backend: 비교한 시나리오가 있음
+== CELLO.Sim.Backend 검사 1 오류 1 (0.0초)
+== CELLO.Sim.Multi 검사 5 오류 0 (0.4초)

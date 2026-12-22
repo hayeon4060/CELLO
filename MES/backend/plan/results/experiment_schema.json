@@ -48,4 +48,8 @@
 "fault_check_count":{"unit":"건","goal":"none","definition":"전달 구조 예외상황 점검 수(시험 코드 잘못으로 실패한 점검은 제외)"},
 "fault_pass_count":{"unit":"건","goal":"max","definition":"예외상황 점검 가운데 통과한 수"},
 "burst_reload_count":{"unit":"회","goal":"min","definition":"실행을 연달아 3건 요청했을 때 레벨을 다시 연 횟수(모의)"},
-"checker_error_count":{"unit":"건","goal":"-","definition":"일정 검사기가 보고한 오류 수. 시간을 고의로 틀리게 바꾼 일정도 있어 제약 위반 지표(constraint_violation_count)와 따로 둔다"}}}
+"checker_error_count":{"unit":"건","goal":"-","definition":"일정 검사기가 보고한 오류 수. 시간을 고의로 틀리게 바꾼 일정도 있어 제약 위반 지표(constraint_violation_count)와 따로 둔다"},
+"core_hold_sec":{"unit":"s","goal":"min","definition":"완료 확인을 기다리며 코어 시간이 멈춘 합계"},
+"delay_propagation_max_sec":{"unit":"s","goal":"min","definition":"이상이 없는 차의 작업이 끝난 뒤 코어가 처리하기까지 가장 오래 걸린 시간"},
+"false_arrival_count":{"unit":"건","goal":"min","definition":"실제로 오지 않은 차를 도착으로 기록한 횟수"},
+"work_before_arrival_count":{"unit":"건","goal":"min","definition":"실제로 오지 않은 차의 셀 작업(셋업 포함)을 시작한 횟수"}}}
