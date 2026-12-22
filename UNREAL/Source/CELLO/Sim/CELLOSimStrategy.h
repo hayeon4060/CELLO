@@ -5,12 +5,14 @@
 
 #include "CoreMinimal.h"
 #include "CELLOSimTypes.h"
+#include "CELLOSimBottleneckPlan.h"
 
 namespace CELLOSimStrategy
 {
 	/** 백엔드 계산기(StrategySpec.SUPPORTED_VERSIONS)가 받는 규칙 버전. 정확히 같은 문자열만 받는다. */
 	extern const TCHAR* const RuleSetVersion03;
 	extern const TCHAR* const RuleSetVersion04;
+	extern const TCHAR* const RuleSetVersion05;
 	inline bool IsV03(const FCELLOSimStrategySpec& Spec) { return Spec.RuleSetVersion == RuleSetVersion03; }
 	constexpr double NoDue = 1e12;
 	constexpr double Eps = 1e-4;
@@ -47,6 +49,10 @@ struct FCELLOSimCandidate
 	double DueSec = CELLOSimStrategy::NoDue;
 	int32 CellAssignedCount = 0;
 	double CellAssignedSetup = 0.0;
+	/** v0.5: 지금 공정부터 병목 앞까지 / 병목 / 병목 뒤에 남은 표준 작업(초). 병목을 지났으면 앞 둘은 0이고 남은 작업은 모두 뒤에 넣는다. */
+	double BnHead = 0.0;
+	double BnWork = 0.0;
+	double BnTail = 0.0;
 };
 
 /** 셀 앞에서 작업 시작을 기다리는 차량. */
@@ -93,7 +99,7 @@ public:
 	/** v0.4 납기 보호. 켜면 DueRisk로 납기 위험 차량을 먼저 후보에 넣는다. */
 	bool DueGuard() const { return Param(TEXT("dueGuard"), 0) != 0.0; }
 	double GuardMarginSec() const { return Param(TEXT("guardMarginSec"), 0); }
-	/** 파라미터 값. 지시서 값 > (v0.4이면) 전략별 v0.4 기본값 > v0.3 기본값(인자). Java Strategy.param과 같다. */
+	/** 파라미터 값. 지시서 값 > (v0.5이면) v0.5 기본값 > (v0.4·v0.5이면) v0.4 기본값 > v0.3 기본값(인자). Java Strategy.param과 같다. */
 	double Param(const TCHAR* Name, double V03Default) const;
 	/** 1 투입 시점. false면 이번 스텝은 투입하지 않는다. */
 	virtual bool MayRelease(const ICELLOSimStrategyView& View) { return true; }
@@ -106,6 +112,10 @@ public:
 	/** 4 셀 수락: 대기열에서 시작할 차량의 위치. */
 	virtual int32 PickQueued(const FString& CellLastModel, const TArray<FCELLOSimQueued>& Queue) { return Earliest(Queue); }
 	virtual void OnRelease(const FString& Model) {}
+	/** v0.5: 시작할 때 병목 계획이 필요한가 */
+	virtual bool WantsPlan() const { return false; }
+	/** v0.5: 시작할 때 한 번 받는다. 계획을 만들 수 없었으면 nullptr. */
+	virtual void SetPlan(TSharedPtr<FCELLOSimBottleneckPlan> InPlan) {}
 
 	/** 서로 다른 차량 비교: 필수 주문 -> 납기 위험 -> 전략 기준 -> 투입 순서. */
 	int32 CompareVehicles(const FCELLOSimCandidate& A, const FCELLOSimCandidate& B);
@@ -119,6 +129,8 @@ public:
 protected:
 	/** 전략별 v0.4 기본값. 여기 없는 파라미터는 v0.3 기본값을 쓴다. */
 	virtual TMap<FString, double> V04Defaults() const { return {}; }
+	/** 전략별 v0.5 기본값. 여기 없는 파라미터는 v0.4 기본값을 쓴다. */
+	virtual TMap<FString, double> V05Defaults() const { return {}; }
 	FCELLOSimStrategySpec Spec;
 
 private:

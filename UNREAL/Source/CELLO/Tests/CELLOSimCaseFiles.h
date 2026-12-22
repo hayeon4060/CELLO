@@ -1,7 +1,8 @@
 // 정합 시험 사례 파일(MES/backend/plan/testvectors)을 모두 읽어 하나로 합친다.
 //  strategy_cases.json       v0.3 사례 51개
 //  strategy_cases_v0.4.json  v0.4 사례 58개(있을 때만)
-// Java 사건 파일은 사례마다 Saved/Sim/plan_<tag>.json 이다(ExportPlans로 만든다. v0.4 사례는 반드시 v0.4 Java로).
+//  strategy_cases_v0.5.json  v0.5 사례 38개(있을 때만)
+// Java 사건 파일은 사례마다 Saved/Sim/plan_<tag>.json 이다(ExportPlans로 만든다. 규칙 버전마다 그 버전을 지원하는 Java로).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -18,7 +19,7 @@ namespace CELLOSimCaseFiles
 	{
 		TSharedPtr<FJsonObject> Merged;
 		TArray<TSharedPtr<FJsonValue>> Cases;
-		for (const TCHAR* Name : { TEXT("strategy_cases.json"), TEXT("strategy_cases_v0.4.json") })
+		for (const TCHAR* Name : { TEXT("strategy_cases.json"), TEXT("strategy_cases_v0.4.json"), TEXT("strategy_cases_v0.5.json") })
 		{
 			if (!bIncludeV04 && FString(Name).Contains(TEXT("v0.4")))
 			{

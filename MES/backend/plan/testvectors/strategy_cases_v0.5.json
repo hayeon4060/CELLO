@@ -1,0 +1,426 @@
+{
+ "comment": "v0.5.0-draft 정합 시험 사례. Java(ExportPlans)와 Unreal(CELLO.Sim.Strategy)이 같이 읽는다. 조건은 strategy_cases.json과 같다. v0.5는 MAKESPAN만 다르고(bnPlan, docs/09 §5.2), 나머지 전략은 v0.4와 같은지 두 시나리오로 확인한다. 최종 검증 집합 k1~k8은 넣지 않는다.",
+ "conditions": {
+  "agv": 12,
+  "buffer": 3,
+  "map": "map_hong_factoryrun",
+  "speedCmPerSec": 40
+ },
+ "cases": [
+  {
+   "tag": "v05__v2_verify3__MAKESPAN",
+   "scenario": "v2_verify3",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__MAKESPAN",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_group10__MAKESPAN",
+   "scenario": "v2_group10",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__day100__MAKESPAN",
+   "scenario": "day100",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__f1_group3__MAKESPAN",
+   "scenario": "f1_group3",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__f3_group2_tight__MAKESPAN",
+   "scenario": "f3_group2_tight",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__f5_ev__MAKESPAN",
+   "scenario": "f5_ev",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__small__MAKESPAN",
+   "scenario": "small",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_base8__MAKESPAN",
+   "scenario": "v2_base8",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_group5__MAKESPAN",
+   "scenario": "v2_group5",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_mixed8__MAKESPAN",
+   "scenario": "v2_mixed8",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due30__MAKESPAN",
+   "scenario": "v2_due30",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due70__MAKESPAN",
+   "scenario": "v2_due70",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_ev8__MAKESPAN",
+   "scenario": "v2_ev8",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_hev8__MAKESPAN",
+   "scenario": "v2_hev8",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__u1_group3__MAKESPAN",
+   "scenario": "u1_group3",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__u3_group2_tight__MAKESPAN",
+   "scenario": "u3_group2_tight",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__f6_vol80__MAKESPAN",
+   "scenario": "f6_vol80",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__FIFO",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "FIFO",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__SLACK",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__SETUP",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__BALANCE",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "BALANCE",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__f5_ev__FIFO",
+   "scenario": "f5_ev",
+   "spec": {
+    "strategyId": "FIFO",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__f5_ev__SLACK",
+   "scenario": "f5_ev",
+   "spec": {
+    "strategyId": "SLACK",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__f5_ev__SETUP",
+   "scenario": "f5_ev",
+   "spec": {
+    "strategyId": "SETUP",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__f5_ev__BALANCE",
+   "scenario": "f5_ev",
+   "spec": {
+    "strategyId": "BALANCE",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__MAKESPAN_noPlan",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "bnPlan": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__MAKESPAN_noPlanAccept",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "planAccept": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__MAKESPAN_margin0",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "planMarginSec": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__MAKESPAN_dueGuard",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "dueGuard": 1,
+     "guardMarginSec": 3600
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due70__MAKESPAN_noPlan",
+   "scenario": "v2_due70",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "bnPlan": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due70__MAKESPAN_noPlanAccept",
+   "scenario": "v2_due70",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "planAccept": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due70__MAKESPAN_margin0",
+   "scenario": "v2_due70",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "planMarginSec": 0
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due70__MAKESPAN_dueGuard",
+   "scenario": "v2_due70",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "dueGuard": 1,
+     "guardMarginSec": 3600
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__MAKESPAN_johnson",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "bnPlan": 0,
+     "bnSetup": 0,
+     "priority": 2
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__MAKESPAN_headMinusTail",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "bnPlan": 0,
+     "bnSetup": 0,
+     "priority": 3
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due50__MAKESPAN_head",
+   "scenario": "v2_due50",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {
+     "bnPlan": 0,
+     "bnSetup": 0,
+     "priority": 4
+    },
+    "requiredOrderIds": []
+   }
+  },
+  {
+   "tag": "v05__v2_due70__MAKESPAN_required",
+   "scenario": "v2_due70",
+   "spec": {
+    "strategyId": "MAKESPAN",
+    "ruleSetVersion": "0.5.0-draft",
+    "params": {},
+    "requiredOrderIds": [
+     "O-0018",
+     "O-0020",
+     "O-0022",
+     "O-0023"
+    ]
+   }
+  }
+ ]
+}
