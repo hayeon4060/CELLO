@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react'
+import { api, ApiError, isMock, PLAN_DATE } from './api/client.js'
+import { resetFactory, streamOn } from './stream.js'
+import { useApi } from './useApi.js'
+
+// 안별 시뮬레이션: 백엔드 미리보기(PREVIEW)로 만들어서 운영 실적·생산계획 진행과 섞이지 않는다.
+const RUNS = `/stats/runs?from=${PLAN_DATE}&to=${PLAN_DATE}&type=preview`
+const POLL_MS = 5000
+const isActive = (r) => ['READY', 'RUNNING', 'PAUSED'].includes(r.status)
+
+// 이 PC의 Unreal을 켜고 끄는 곳(scripts/unreal-launcher.js)
+async function unreal(method, body) {
+  if (isMock) return { runId: null, alive: false, other: false, up: false, ready: false, openingSec: null, error: null }
+  const res = await fetch('/local/unreal', { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new ApiError(res.status, 'UNREAL', data?.message ?? 'Unreal을 켜는 서버에 연결하지 못했어요')
+  return data
+}
+
+/** 이 전략 그대로 실행을 만들고 Unreal을 켠다. 도는 중이면 새 미리보기를 만들지 않는다(만들면 돌던 실행이 끊긴다). */
+export async function startRun(calcId, strategy, speed) {
+  if (isMock) throw new ApiError(400, 'MOCK', '샘플 데이터에서는 Unreal을 켤 수 없어요')
+  const now = await unreal('GET')
+  if (now.other) throw new ApiError(409, 'UNREAL', '이미 켜진 Unreal이 있어요. 닫고 다시 눌러 주세요')
+  if (now.alive && (await api(RUNS)).some((r) => r.runId === now.runId && isActive(r))) throw new ApiError(409, 'UNREAL', '이미 도는 안이 있어요. 끝나거나 멈춘 뒤에 눌러 주세요')
+  const { runId } = await api('/previews', { method: 'POST', body: { calcId, ...strategy } })
+  await unreal('POST', { runId, speed })
+}
+
+// 계속 켜 두지 않는 설정이면 Unreal을 닫는다. 켜 두면 맵만 새로 연다. 30초 안에 안 열리면 서버가 Unreal을 새로 켠다
+async function reset() {
+  if (!(await unreal('GET')).keep) return unreal('DELETE')
+  const now = await unreal('PUT')
+  resetFactory()
+  return now
+}
+
+export async function stopRun(runId) {
+  await reset()
+  await api(`/runs/${runId}/complete`, { method: 'POST', body: { status: 'aborted' } })
+}
+
+/** 이 생산일의 안별 실행 목록(최근 것부터)과 지금 도는 실행 */
+/** autoReset이면 한 안이 끝난 뒤 다음 안을 받게 맵을 새로 연다. 영상이 붙어 있는 화면에서만 켠다. */
+export function useUnrealRuns(autoReset) {
+  const { data, error, reload } = useApi(RUNS)
+  const [local, setLocal] = useState(null)
+  useEffect(() => {
+    let on = true
+    const poll = () => unreal('GET').then((s) => on && setLocal(s), () => on && setLocal(null))
+    poll()
+    const id = setInterval(() => { poll(); reload() }, POLL_MS)
+    return () => { on = false; clearInterval(id) }
+  }, [reload])
+  const running = local?.alive ? data?.find((r) => r.runId === local.runId && isActive(r)) : undefined
+  const mine = data?.find((r) => r.runId === local?.runId)
+  const ended = Boolean(local?.alive && mine && !isActive(mine))
+  useEffect(() => {
+    if (autoReset && ended && (!local.keep || streamOn())) reset().then(setLocal, () => {}) // 못 하면 다음 확인 때 다시 한다
+  }, [ended, autoReset, local])
+  // Unreal을 켜지 않은 채 남은 READY는 돌린 것으로 치지 않는다
+  const runs = data?.filter((r) => r.status !== 'READY' || r === running)
+  return { runs, running, local, error, reload: () => { unreal('GET').then(setLocal, () => {}); reload() } }
+}
+
+/** 목적 하나를 대표할 실행: 도는 중 → 가장 최근에 끝까지 돈 것 → 가장 최근 것 */
+export function pickRun(runs, running, strategyId) {
+  if (running?.deployment.strategyId === strategyId) return running
+  const mine = (runs ?? []).filter((r) => r.deployment.strategyId === strategyId)
+  return mine.find((r) => r.status === 'COMPLETED') ?? mine[0]
+}
