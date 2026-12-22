@@ -162,6 +162,17 @@ button.f-cell:focus-visible { outline: 3px solid #0f172a; }
 .f-zone.kitting { left: 56%; bottom: 3%; width: 26%; height: 11%; background: #d6b98a; color: #fff; }
 .stream-badge { position: absolute; right: 14px; bottom: 26px; padding: 2px 8px; border-radius: 99px; background: rgba(15, 23, 42, .45); color: #fff; font-size: 10px; }
 .overlay { position: absolute; z-index: 1; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .94); box-shadow: 0 4px 16px rgba(15, 23, 42, .12); }
+.cam-pad { right: 12px; bottom: 14px; padding: 8px; background: rgba(255, 255, 255, .72); backdrop-filter: blur(6px); text-align: center; user-select: none; }
+.schedule .cam-pad { bottom: 126px; }
+.cam-keys { display: grid; grid-template-columns: repeat(3, 38px); gap: 5px; }
+.keycap { height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 1px solid #cbd5e1; border-bottom-width: 3px; border-radius: 8px; background: #fff; color: #0f172a; cursor: pointer; touch-action: none; }
+.keycap b { font-size: 13px; line-height: 1.1; }
+.keycap small { color: #64748b; font-size: 9px; line-height: 1.2; }
+.keycap:hover:enabled { border-color: #93c5fd; }
+.keycap.on { border-color: #1d4ed8; border-bottom-width: 1px; background: #2563eb; color: #fff; transform: translateY(2px); }
+.keycap.on small { color: #dbeafe; }
+.keycap:disabled { opacity: .45; cursor: default; }
+.cam-hint { display: block; margin-top: 6px; color: #475569; font-size: 10px; }
 .overlay.top-left { left: 12px; top: 12px; }
 .overlay.center { left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 32px; }
 .overlay.center h2 { margin: 0; font-size: 18px; }

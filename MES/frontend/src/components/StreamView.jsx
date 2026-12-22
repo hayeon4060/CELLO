@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CELL_COLOR, CELL_STATE, cellLook } from '../format.js'
-import { moveStreamCamera, setStreamPlayer } from '../stream.js'
+import { isCameraLocked, moveStreamCamera, onCameraLock, setStreamPlayer } from '../stream.js'
 
 // 시그널링 서버의 플레이어 주소(예: ws://시연PC:80). 없으면 영상 없이 공장 그림만 보여 준다.
 const PS_URL = import.meta.env.VITE_PS_URL
@@ -25,22 +25,30 @@ function Cell({ code, x, y, cell, onClick }) {
 
 // 영상 위에서 자유 시점을 움직인다: 왼쪽 끌기 = 둘러보기, 오른쪽·가운데 끌기(또는 Shift+끌기) = 이동, 휠 = 확대·축소,
 // 마우스를 영상에 올린 채 WASD = 앞뒤좌우, Q·E = 아래·위. 움직임은 모아서 30 ms마다 한 번 보낸다.
+// 돌려주는 값: 눌린 키(pressed)와, 조작 패널이 키를 누르고 떼는 함수(press)
 function useFreeCamera(ref, on) {
+  const keysRef = useRef(new Set())
+  const [pressed, setPressed] = useState('')
+  const press = useCallback((key, down) => {
+    if (down) keysRef.current.add(key)
+    else keysRef.current.delete(key)
+    setPressed([...keysRef.current].join(''))
+  }, [])
   useEffect(() => {
     const el = ref.current
     if (!on || !el) return undefined
     const sum = { forward: 0, right: 0, up: 0, yaw: 0, pitch: 0 }
-    const keys = new Set()
+    const keys = keysRef.current
+    // 패널 위에 있을 때도 키보드가 되게 영상과 그 위 상자를 함께 본다
+    const area = el.parentElement
     let drag = null
     let hover = false
     const flush = () => {
       const step = 0.03
-      if (hover) {
-        const axis = (plus, minus) => (keys.has(plus) ? step : 0) - (keys.has(minus) ? step : 0)
-        sum.forward += axis('w', 's')
-        sum.right += axis('d', 'a')
-        sum.up += axis('e', 'q')
-      }
+      const axis = (plus, minus) => (keys.has(plus) ? step : 0) - (keys.has(minus) ? step : 0)
+      sum.forward += axis('W', 'S')
+      sum.right += axis('D', 'A')
+      sum.up += axis('E', 'Q')
       if (!Object.values(sum).some((v) => v !== 0)) return
       moveStreamCamera({ ...sum })
       Object.keys(sum).forEach((k) => { sum[k] = 0 })
@@ -73,34 +81,63 @@ function useFreeCamera(ref, on) {
     }
     const menu = (e) => e.preventDefault()
     const enter = () => { hover = true }
-    const leave = () => { hover = false; keys.clear() }
+    const release = () => { keys.clear(); setPressed('') }
+    const leave = () => { hover = false; release() }
     const typing = (e) => ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)
-    const keyDown = (e) => { if (hover && !typing(e) && 'wasdqe'.includes(e.key.toLowerCase())) keys.add(e.key.toLowerCase()) }
-    const keyUp = (e) => keys.delete(e.key.toLowerCase())
+    // e.key는 한글 입력 중이면 'ㅈ'이 되어서 글쇠 자리(e.code)로 본다
+    const letter = (e) => /^Key([WASDQE])$/.exec(e.code)?.[1]
+    const keyDown = (e) => { if (hover && !typing(e) && !e.ctrlKey && !e.metaKey && letter(e)) press(letter(e), true) }
+    const keyUp = (e) => { if (letter(e)) press(letter(e), false) }
     el.addEventListener('pointerdown', down)
     el.addEventListener('pointermove', move)
     el.addEventListener('pointerup', up)
     el.addEventListener('pointercancel', up)
     el.addEventListener('wheel', wheel, { passive: false })
     el.addEventListener('contextmenu', menu)
-    el.addEventListener('pointerenter', enter)
-    el.addEventListener('pointerleave', leave)
+    area.addEventListener('pointerenter', enter)
+    area.addEventListener('pointerleave', leave)
     window.addEventListener('keydown', keyDown)
     window.addEventListener('keyup', keyUp)
+    window.addEventListener('blur', release)
     return () => {
       clearInterval(timer)
+      release()
       el.removeEventListener('pointerdown', down)
       el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', up)
       el.removeEventListener('pointercancel', up)
       el.removeEventListener('wheel', wheel)
       el.removeEventListener('contextmenu', menu)
-      el.removeEventListener('pointerenter', enter)
-      el.removeEventListener('pointerleave', leave)
+      area.removeEventListener('pointerenter', enter)
+      area.removeEventListener('pointerleave', leave)
       window.removeEventListener('keydown', keyDown)
       window.removeEventListener('keyup', keyUp)
+      window.removeEventListener('blur', release)
     }
-  }, [ref, on])
+  }, [ref, on, press])
+  return [pressed, press]
+}
+
+// 영상 위 조작 패널. 키보드로 누르면 같은 키가 눌려 보이고, 마우스·터치로 누르고 있어도 움직인다.
+const PAD = [['Q', '아래'], ['W', '앞'], ['E', '위'], ['A', '왼쪽'], ['S', '뒤'], ['D', '오른쪽']]
+function CameraPad({ pressed, press }) {
+  const locked = useSyncExternalStore(onCameraLock, isCameraLocked)
+  return (
+    <div className="overlay cam-pad" role="group" aria-label="시점 조작">
+      <div className="cam-keys">
+        {PAD.map(([key, label]) => (
+          <button type="button" key={key} className={`keycap ${!locked && pressed.includes(key) ? 'on' : ''}`} disabled={locked} aria-label={`시점 이동: ${label} (${key})`}
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); press(key, true) }}
+            onLostPointerCapture={() => press(key, false)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') press(key, true) }}
+            onKeyUp={(e) => { if (e.key === 'Enter' || e.key === ' ') press(key, false) }}
+            onBlur={() => press(key, false)}
+            onContextMenu={(e) => e.preventDefault()}><b>{key}</b><small>{label}</small></button>
+        ))}
+      </div>
+      <span className="cam-hint">{locked ? '1200×는 위에서 보기 고정' : '끌기 회전 · 휠 확대'}</span>
+    </div>
+  )
 }
 
 // Unreal 영상(Pixel Streaming 2, UE 5.8). VITE_PS_URL이 있으면 Epic 공식 라이브러리로 붙고, 영상이 뜨기 전·끊긴 동안은 공장 그림을 보여 준다.
@@ -137,7 +174,7 @@ export default function StreamView({ children, cells, agvs, record, onCellClick,
     }
   }, [record])
 
-  useFreeCamera(videoRef, video === 'on')
+  const [pressed, press] = useFreeCamera(videoRef, video === 'on')
 
   // 셀 정보가 없으면(스케줄 미리보기, 운영 전) 빈 공장을 보여 준다
   const cellOf = (code) => (cells ? cells[code] : IDLE)
@@ -159,6 +196,7 @@ export default function StreamView({ children, cells, agvs, record, onCellClick,
         </div>
       </div>}
       {video !== 'on' && <span className="stream-badge">{{ record, off: 'Unreal 영상 자리 · Pixel Streaming 주소 없음', connecting: 'Unreal 영상 연결 중…', lost: 'Unreal 영상 연결 안 됨 · 시연 PC와 시그널링 서버를 확인하세요' }[video]}</span>}
+      {video === 'on' && <CameraPad pressed={pressed} press={press} />}
       {children}
     </div>
   )

@@ -6,6 +6,12 @@ export const SIM_SPEEDS = [1, 10, 60, 300, 600, 1200]
 // 이 배속부터는 시점을 위에서 보기(top)로 고정한다. Unreal이 아니라 웹에서 막는다.
 export const TOP_VIEW_SPEED = 1200
 let cameraLocked = false
+const lockListeners = new Set()
+export const isCameraLocked = () => cameraLocked
+export function onCameraLock(listener) {
+  lockListeners.add(listener)
+  return () => lockListeners.delete(listener)
+}
 
 // StreamView가 영상에 붙으면 넣고, 떨어지면 null로 비운다
 export function setStreamPlayer(p) {
@@ -25,6 +31,7 @@ export function sendStreamCommand(type, payload = {}) {
   if (player.emitUIInteraction({ type, payload }) === false) return false
   if (type === 'sim.speed') {
     cameraLocked = payload.x >= TOP_VIEW_SPEED
+    lockListeners.forEach((f) => f())
     if (cameraLocked) player.emitUIInteraction({ type: 'camera.preset', payload: { name: 'top' } })
   }
   return true
