@@ -26,8 +26,7 @@ export const LINE_FORECAST = {
   'SO-24121510': ['20:34', '19:49'],
 }
 
-export const OBJECTIVES = ['MAKESPAN', 'SLACK', 'SETUP', 'BALANCE']
-export const LABELS = { FIFO: 'FIFO 기준안', MAKESPAN: '생산성 최대', SLACK: '납기 여유 최대', SETUP: '공정 전환 최소', BALANCE: '자원 부하 균형' }
+export { STRATEGY_LABEL as LABELS } from './strategy.js'
 
 export const KPI = {
   FIFO: { overLimitCount: 7, overtimeSec: 2400, lastCompleteAt: '22:40', minSlackSec: -2400, setupCount: 38, setupSec: 13920, cellUtilSpreadPct: 12.4 },

@@ -1,0 +1,53 @@
+// 새 전략 계약(CELLO-46/163, docs/11): 백엔드는 전략 ID·파라미터별 예상 KPI만 주고, 투입 순서는 Unreal이 정한다.
+// 이 파일은 계산 결과 한 줄을 스케줄 화면이 쓰는 모양으로 바꾸고, 화면의 한도(≤ 21:30 등)를 검사한다.
+export const STRATEGY_LABEL = { FIFO: 'FIFO 기준안', MAKESPAN: '생산성 최대', SLACK: '납기 여유 최대', SETUP: '공정 전환 최소', BALANCE: '자원 부하 균형' }
+export const strategyLabel = (id) => STRATEGY_LABEL[id] ?? id
+
+const SHIFT_START_MIN = 6 * 60 // D1 06:00 시작
+const SHIFT_END_MIN = 22 * 60
+// 계산기 셀 id(TRIM-01) → 화면 셀 이름(TR1)
+const CELL_TYPE = { TRIM: 'TR', MRG: 'CM', FLEX: 'FX', FINAL: 'FN', INSP: 'IN' }
+const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`
+const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+
+export function cellName(id) {
+  const [type, no] = id.split('-')
+  return `${CELL_TYPE[type] ?? type}${Number(no)}`
+}
+
+// 계산 결과 한 줄 → 화면용. strategy는 배포·미리보기에 그대로 다시 보낸다.
+export function toRow(r) {
+  const k = r.kpi
+  const lastMin = SHIFT_START_MIN + Math.ceil(k.makespanSec / 60)
+  return {
+    key: r.strategyId,
+    label: strategyLabel(r.strategyId),
+    status: r.status, // OK / INVALID(violations 있음, 쓰면 안 됨)
+    violations: r.violations ?? [],
+    strategy: { strategyId: r.strategyId, ruleSetVersion: r.ruleSetVersion, params: r.params ?? {}, requiredOrderIds: r.requiredOrderIds ?? [] },
+    kpi: {
+      vehicles: k.vehicles,
+      overLimitCount: k.vehicles - k.completedWithin16h, // 16시간(06:00~22:00) 안에 못 끝낸 차
+      overtimeSec: Math.max(0, (lastMin - SHIFT_END_MIN) * 60),
+      lastCompleteAt: hm(lastMin),
+      minSlackSec: k.minSlackSec, // 납기가 없는 입력이면 null
+      lateCount: k.lateCount,
+      setupCount: k.setupCount,
+      cellUtilSpreadPct: Math.round(k.cellUtilSpreadPct * 10) / 10,
+      computeMillis: k.computeMillis,
+    },
+    cellUtil: Object.fromEntries(Object.entries(k.cellUtil ?? {}).map(([id, u]) => [cellName(id), u]).sort(([a], [b]) => cellOrder(a) - cellOrder(b))),
+  }
+}
+
+const ORDER = ['TR', 'CM', 'FX', 'FN', 'IN']
+const cellOrder = (name) => ORDER.indexOf(name.slice(0, 2)) * 10 + Number(name.slice(2))
+
+// 목적마다 자기 한도 하나만 본다. FIFO는 검사 안 함. 한도는 화면에서만 쓰고 백엔드로 보내지 않는다.
+export function failedLimits(key, kpi, limits) {
+  if (key === 'MAKESPAN' && toMin(kpi.lastCompleteAt) > toMin(limits.latestCompleteAt)) return ['latestCompleteAt']
+  if (key === 'SLACK' && kpi.minSlackSec != null && kpi.minSlackSec < limits.minSlackMin * 60) return ['minSlackMin']
+  if (key === 'SETUP' && kpi.setupCount > limits.maxSetupCount) return ['maxSetupCount']
+  if (key === 'BALANCE' && kpi.cellUtilSpreadPct > limits.maxCellUtilSpreadPct) return ['maxCellUtilSpreadPct']
+  return []
+}

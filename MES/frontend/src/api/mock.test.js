@@ -1,47 +1,38 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { calculate, DEFAULT_LIMITS, failedLimits, mockFetch, resetMock } from './mock.js'
-import { KPI } from './mockData.js'
+import { calculate, mockFetch, resetMock } from './mock.js'
 
-test('기본 조건이면 모든 추천안이 한도를 통과하고 FIFO가 맨 위', () => {
-  const r = calculate()
-  assert.deepEqual(r.rows.map((x) => x.key), ['FIFO', 'MAKESPAN', 'SLACK', 'SETUP', 'BALANCE'])
-  assert.ok(r.rows.every((x) => x.status === 'OK'))
+test('전략을 비워 보내면 5개 전략을 모두 계산하고 FIFO가 맨 위', () => {
+  const r = calculate({ strategies: [], requiredOrderIds: [] })
+  assert.deepEqual(r.rows.map((x) => x.strategyId), ['FIFO', 'MAKESPAN', 'SLACK', 'SETUP', 'BALANCE'])
+  assert.ok(r.rows.every((x) => x.status === 'OK' && x.ruleSetVersion && x.kpi.makespanSec > 0))
 })
 
-test('한도를 조이면 그 목적만 조건 미달', () => {
-  assert.deepEqual(failedLimits('MAKESPAN', KPI.MAKESPAN, { ...DEFAULT_LIMITS, latestCompleteAt: '20:00' }), ['latestCompleteAt'])
-  assert.deepEqual(failedLimits('SLACK', KPI.SLACK, { ...DEFAULT_LIMITS, minSlackMin: 150 }), ['minSlackMin'])
-  assert.deepEqual(failedLimits('SETUP', KPI.SETUP, DEFAULT_LIMITS), [])
-})
-
-test('체크 끈 목적은 안을 만들지 않음', () => {
-  const r = calculate({ objectives: ['SETUP'] })
-  assert.deepEqual(r.rows.map((x) => x.key), ['FIFO', 'SETUP'])
-})
-
-test('작업지시는 60대, 투입 순서대로 번호', () => {
-  const s = mockFetch('GET', '/schedules/S-20261215-003-SLACK')
-  assert.equal(s.vehicles.length, 60)
-  assert.equal(s.vehicles[0].lineId, 'SO-24121504')
-  assert.equal(s.vehicles.at(-1).releaseSeq, 60)
+test('고른 전략만 계산하고, 모르는 전략은 400', () => {
+  const r = calculate({ strategies: [{ strategyId: 'FIFO' }, { strategyId: 'SETUP' }], requiredOrderIds: [] })
+  assert.deepEqual(r.rows.map((x) => x.strategyId), ['FIFO', 'SETUP'])
+  assert.throws(() => calculate({ strategies: [{ strategyId: 'NOPE' }] }), { status: 400 })
 })
 
 test('운영 중에는 배포를 바꿀 수 없고, 중지 → 배포 → 시작 순서로 돈다', () => {
   resetMock()
-  assert.throws(() => mockFetch('POST', '/schedules/S-x-SLACK/deploy'), { code: 'INVALID_STATE' })
+  const c = calculate({ strategies: [], requiredOrderIds: [] })
+  const body = { calcId: c.calcId, strategyId: 'SLACK', ruleSetVersion: c.rows[2].ruleSetVersion, params: {}, requiredOrderIds: [] }
+  assert.throws(() => mockFetch('POST', '/production-plans/2026-12-15/deployments', body), { code: 'INVALID_STATE' })
   mockFetch('POST', '/operations/OP-20261215-001/stop')
   assert.equal(mockFetch('GET', '/operations/current').reason, 'LAST_STOPPED')
-  mockFetch('POST', '/schedules/S-x-SLACK/deploy')
+  assert.throws(() => mockFetch('POST', '/production-plans/2026-12-15/deployments', { ...body, calcId: 'CALC-old' }), { code: 'INVALID_STATE' })
+  const d = mockFetch('POST', '/production-plans/2026-12-15/deployments', body)
+  assert.equal(d.strategyId, 'SLACK')
   assert.equal(mockFetch('GET', '/operations/current').reason, 'READY')
-  assert.throws(() => mockFetch('POST', '/operations', { scheduleId: 'S-x-FIFO' }), { code: 'INVALID_STATE' })
-  mockFetch('POST', '/operations', { scheduleId: 'S-x-SLACK' })
+  assert.throws(() => mockFetch('POST', '/operations', { deploymentId: 'DP-x' }), { code: 'INVALID_STATE' })
+  mockFetch('POST', '/operations', { deploymentId: d.deploymentId })
   assert.equal(mockFetch('GET', '/operations/current').state, 'RUNNING')
 })
 
 test('기준정보 dryRun은 저장하지 않고, 저장하면 버전이 오르고 계산이 오래됨', () => {
   resetMock()
-  calculate()
+  calculate({ strategies: [] })
   const st = mockFetch('GET', '/master/std-times')
   mockFetch('PUT', '/master/std-times?dryRun=true', st)
   assert.equal(mockFetch('GET', '/master/version').masterVersion, 3)

@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test src/api/calc.test.js src/api/mock.test.js src/masterDiff.test.js src/stream.test.js"
+    "test": "node --test src/api/mock.test.js src/api/strategy.test.js src/masterDiff.test.js src/stream.test.js"
   },
   "dependencies": {
     "@epicgames-ps/lib-pixelstreamingfrontend-ue5.8": "^0.1.5",

@@ -95,7 +95,7 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
     <>
       <h2 className="sec-title">계획 vs 실적 · {run.runId} · {run.deployment.label} <small className="muted">{run.planDate.slice(5)}{run.planDate === PLAN_DATE && ' (D1)'} · {run.plan.lines}건 · {run.plan.vehicles}대 · {statusText(run)}</small></h2>
       <div className="stat-row five">
-        <Stat label="22:00 넘김 (계획 → 실적)" value={`0대 → ${run.overLimitCount}대${run.status === 'RUNNING' ? ' (예상)' : ''}`} sub={run.status === 'RUNNING' ? `실행 중 · 계획 마지막 완료 ${run.planLastCompleteAt}` : run.overtimeSec ? `연장 ${minText(run.overtimeSec)}` : '연장 없음'} />
+        <Stat label="22:00 넘김 (계획 → 실적)" value={`${run.planOverLimitCount ?? 0}대 → ${run.overLimitCount}대${run.status === 'RUNNING' ? ' (예상)' : ''}`} sub={run.status === 'RUNNING' ? `실행 중 · 계획 마지막 완료 ${run.planLastCompleteAt}` : run.overtimeSec ? `연장 ${minText(run.overtimeSec)}` : '연장 없음'} />
         <Stat label="계산 정확도 (완료 시각 차이)" value={diff == null ? '-' : signed(diff)} tone={diff >= CAUSE_LIMIT ? 'warn' : ''} sub={avgDiff == null ? '완료된 실행이 없어요' : `최근 3회 평균 ${signed(avgDiff)} ${avgDiff > 0 ? '늦음' : ''}`} />
         <Stat label="평균 리드타임" value={`${avg('actualMin')}분`} sub={`계획 대비 ${signed(avg('actualMin') - avg('planMin'))}`} />
         <Stat label="셀 평균 가동률" value={`${Math.round(avgUtil * 100)}%`} sub={`최고 ${shortCell(best.cellId)} ${Math.round(best.actualUtil * 100)}%`} />

@@ -1,23 +1,13 @@
-// 백엔드가 아직 없을 때 쓰는 가짜 응답. 모양은 docs/05 API 명세서 v0.8을 그대로 따른다.
+// 백엔드가 아직 없을 때 쓰는 가짜 응답. 계산·배포는 새 전략 계약(CELLO-46/163, docs/11) 모양, 나머지는 docs/05 v0.8 모양.
 import {
   CELLS, CELL_TYPE_INFO, CELL_TYPES, CELL_UTIL, KPI, LABELS, LEAD_MIN, LINES, LINE_FORECAST, LINE_ORDER, MODELS,
-  OBJECTIVES, OPERATION, OPTION_ADD, PLAN_DATE, RUNS, RUN_CELL_UTIL,
+  OPERATION, OPTION_ADD, PLAN_DATE, RUNS, RUN_CELL_UTIL,
 } from './mockData.js'
 
-export const DEFAULT_LIMITS = { latestCompleteAt: '21:30', minSlackMin: 60, maxSetupCount: 25, maxCellUtilSpreadPct: 10 }
 
 const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
 const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`
 const cellId = (code) => `${code.slice(0, 2)}-0${code.slice(2)}` // TR1 → TR-01 (§10 cellId)
-
-// 목적마다 자기 한도 하나만 본다 (§5.1). FIFO는 검사 안 함.
-export function failedLimits(key, kpi, limits) {
-  if (key === 'MAKESPAN' && toMin(kpi.lastCompleteAt) > toMin(limits.latestCompleteAt)) return ['latestCompleteAt']
-  if (key === 'SLACK' && kpi.minSlackSec < limits.minSlackMin * 60) return ['minSlackMin']
-  if (key === 'SETUP' && kpi.setupCount > limits.maxSetupCount) return ['maxSetupCount']
-  if (key === 'BALANCE' && kpi.cellUtilSpreadPct > limits.maxCellUtilSpreadPct) return ['maxCellUtilSpreadPct']
-  return []
-}
 
 function apiError(status, code, message) {
   return Object.assign(new Error(message), { status, code })
@@ -28,8 +18,11 @@ let calcSeq = 3
 let lastCalc = null
 let masterVersion = 3
 let master = freshMaster()
-let deployment = { deploymentId: 'DP-20261215-001', scheduleId: 'S-20261215-003-MAKESPAN', label: LABELS.MAKESPAN, planDate: PLAN_DATE, deployedAt: '2026-12-15T05:41:00+09:00', deployedBy: '김관리', method: 'MANUAL' }
-let operation = { operationId: 'OP-20261215-001', runId: 'R-20261215-010', scheduleId: deployment.scheduleId, status: 'RUNNING' }
+const STRATEGIES = ['FIFO', 'MAKESPAN', 'SLACK', 'SETUP', 'BALANCE']
+const RULE_SET_VERSION = '0.3.0-draft'
+const firstDeployment = () => ({ deploymentId: 'DP-20261215-001', calcId: 'CALC-20261215-003', ...strategyOf('MAKESPAN'), planDate: PLAN_DATE, deployedAt: '2026-12-15T05:41:00+09:00', deployedBy: '김관리', method: 'MANUAL' })
+let deployment = firstDeployment()
+let operation = { operationId: 'OP-20261215-001', runId: 'R-20261215-010', deploymentId: deployment.deploymentId, status: 'RUNNING' }
 let lastState = null // 운영이 없을 때 IDLE 이유
 
 export function resetMock() {
@@ -37,8 +30,8 @@ export function resetMock() {
   lastCalc = null
   masterVersion = 3
   master = freshMaster()
-  deployment = { deploymentId: 'DP-20261215-001', scheduleId: 'S-20261215-003-MAKESPAN', label: LABELS.MAKESPAN, planDate: PLAN_DATE, deployedAt: '2026-12-15T05:41:00+09:00', deployedBy: '김관리', method: 'MANUAL' }
-  operation = { operationId: 'OP-20261215-001', runId: 'R-20261215-010', scheduleId: deployment.scheduleId, status: 'RUNNING' }
+  deployment = firstDeployment()
+  operation = { operationId: 'OP-20261215-001', runId: 'R-20261215-010', deploymentId: deployment.deploymentId, status: 'RUNNING' }
   lastState = null
 }
 
@@ -54,46 +47,47 @@ function freshMaster() {
   }
 }
 
+const CALC_CELL = { TR: 'TRIM', CM: 'MRG', FX: 'FLEX', FN: 'FINAL', IN: 'INSP' }
+function strategyOf(strategyId, params = {}) {
+  return { strategyId, ruleSetVersion: RULE_SET_VERSION, params, requiredOrderIds: [] }
+}
+
+// 계산기 KPI 이름(docs/11 §5)으로 만든 예상 KPI. 값은 화면 견본(KPI 표)에서 거꾸로 만든다.
+function calcKpi(id) {
+  const k = KPI[id]
+  return {
+    vehicles: 60, completed: 60, finished: true, makespanSec: (toMin(k.lastCompleteAt) - 360) * 60, minSlackSec: k.minSlackSec,
+    lateCount: k.overLimitCount, setupTotalSec: k.setupSec, setupCount: k.setupCount, completedWithin16h: 60 - k.overLimitCount,
+    cellUtilSpreadPct: k.cellUtilSpreadPct, computeMillis: 84,
+    cellUtil: Object.fromEntries(CELLS.map((c, i) => [`${CALC_CELL[c.slice(0, 2)]}-0${c.slice(2)}`, CELL_UTIL[id][i] / 100])),
+  }
+}
+
+// POST /production-plans/{d}/calculations: { strategies: [{ strategyId, ruleSetVersion?, params? }], requiredOrderIds }
 export function calculate(body = {}) {
-  const objectives = body.objectives ?? OBJECTIVES
-  const limits = { ...DEFAULT_LIMITS, ...body.limits }
-  const calcId = `CALC-20261215-${String(calcSeq++).padStart(3, '0')}`
-  const rows = ['FIFO', ...OBJECTIVES.filter((k) => objectives.includes(k))].map((key) => {
-    const failed = key === 'FIFO' ? [] : failedLimits(key, KPI[key], limits)
-    return {
-      key, label: LABELS[key], scheduleId: `S-${calcId.slice(5)}-${key}`, status: failed.length ? 'LIMIT_FAILED' : 'OK',
-      ...(failed.length && { failed }), ...(key === master.operation.defaultObjective && { isDefault: true }), kpi: KPI[key],
-    }
-  })
+  const asked = body.strategies?.length ? body.strategies : STRATEGIES.map((id) => ({ strategyId: id }))
+  const ids = asked.map((x) => x.strategyId)
+  if (ids.some((id) => !STRATEGIES.includes(id)) || new Set(ids).size !== ids.length) throw apiError(400, 'VALIDATION_FAILED', '전략 ID가 없거나 중복되었습니다')
+  const rows = asked.map((x) => ({ ...strategyOf(x.strategyId, x.params ?? {}), requiredOrderIds: body.requiredOrderIds ?? [], status: 'OK', kpi: calcKpi(x.strategyId), violations: [] }))
   lastCalc = {
-    calcId, planDate: PLAN_DATE, calculatedAt: '2026-12-15T04:30:00+09:00', elapsedMs: 420, outdated: false,
-    basis: { masterVersion, planRevision: 1, vehicles: 60 }, objectives, limits, rows,
+    calcId: `CALC-20261215-${String(calcSeq++).padStart(3, '0')}`, planDate: PLAN_DATE, calculatedAt: '2026-12-15T04:30:00+09:00', outdated: false,
+    basis: { masterVersion, planRevision: 1, vehicles: 60 }, rows,
   }
   return lastCalc
 }
 
-const keyOf = (scheduleId) => scheduleId.split('-').pop()
-
-function schedule(scheduleId) {
-  const key = keyOf(scheduleId)
-  if (!KPI[key]) throw apiError(404, 'SCHEDULE_NOT_FOUND', '스케줄을 찾을 수 없어요')
+// 지난 운영 실행의 차량 견본(통계·계획 vs 실적용). 투입 순서는 그날 전략으로 Unreal이 정한 결과라고 본다.
+function sampleVehicles(key) {
   const order = LINE_ORDER[key].map((n) => LINES[n - 1])
   const cars = order.flatMap((l) => Array.from({ length: l.qty }, (_, k) => ({ line: l, seq: k + 1 })))
   const end = toMin(KPI[key].lastCompleteAt)
   const lead = LEAD_MIN[key]
   const gap = (end - lead - 360) / (cars.length - 1)
-  const vehicles = cars.map(({ line, seq }, i) => {
+  return cars.map(({ line, seq }, i) => {
     const release = Math.round(360 + i * gap)
     const done = Math.round(release + lead + (i - cars.length + 1) * (key === 'FIFO' ? 1.2 : 0.3))
-    return {
-      vehicleId: `${line.lineId}-${String(seq).padStart(2, '0')}`, lineId: line.lineId, model: line.model, options: line.options,
-      releaseSeq: i + 1, releaseAt: hm(release), plannedCompleteAt: hm(done), overLimit: done > 22 * 60,
-    }
+    return { vehicleId: `${line.lineId}-${String(seq).padStart(2, '0')}`, lineId: line.lineId, model: line.model, plannedCompleteAt: hm(done) }
   })
-  return {
-    scheduleId, key, label: LABELS[key], kpi: KPI[key], lineOrder: order.map((l) => l.lineId),
-    cellUtil: Object.fromEntries(CELLS.map((c, i) => [c, CELL_UTIL[key][i] / 100])), vehicles,
-  }
 }
 
 // 12/15 = 오늘(D1). 12/12~14는 다 끝난 지난 날, 그 밖의 날짜는 받은 계획이 없다.
@@ -150,8 +144,8 @@ const PVA_CAUSES = [
 function planVsActual(runId, limit) {
   const run = RUNS.find((r) => r[0] === runId)
   if (!run) throw apiError(404, 'RUN_NOT_FOUND', '실행을 찾을 수 없어요')
-  const s = schedule(`S-x-${run[2]}`)
-  return s.vehicles.slice(0, run[7]).map((v, i) => {
+  const vehicles = sampleVehicles(run[2])
+  return vehicles.slice(0, run[7]).map((v, i) => {
     const causes = PVA_CAUSES[i % 4]
     const explained = causes.reduce((a, c) => a + c.sec, 0)
     const diffSec = explained + (i % 3) * 120
@@ -163,7 +157,7 @@ function planVsActual(runId, limit) {
 function statsRun([runId, planDate, key, method, by, at, status, completed, actualLast, planLast, overCount, overSec]) {
   return {
     runId, type: 'operation', planDate, plan: { lines: 10, vehicles: 60 }, status, completed,
-    deployment: { objective: key, label: LABELS[key], method, deployedBy: by, deployedAt: `${planDate}T${at}:00+09:00` },
+    deployment: { strategyId: key, label: LABELS[key], method, deployedBy: by, deployedAt: `${planDate}T${at}:00+09:00` },
     planLastCompleteAt: planLast ?? KPI[key].lastCompleteAt, actualLastCompleteAt: actualLast,
     overLimitCount: overCount, overtimeSec: overSec,
   }
@@ -197,26 +191,26 @@ const routes = [
   ['POST', /^\/production-plans\/import$/, () => ({ planDate: PLAN_DATE, lines: 10, vehicles: 60, revision: 1, errors: [] })],
   ['POST', /^\/production-plans\/[\d-]+\/calculations$/, (_, body) => calculate(body)],
   ['GET', /^\/calculations\/latest$/, () => lastCalc ?? calculate()],
-  ['GET', /^\/schedules\/([\w-]+)$/, ([id]) => schedule(id)],
-  ['GET', /^\/schedules\/([\w-]+)\/deploy-preview$/, ([id]) => {
-    const s = schedule(id)
-    return { scheduleId: id, label: s.label, vehicles: s.vehicles.length, overLimitCount: s.kpi.overLimitCount, overtimeSec: s.kpi.overtimeSec, masterVersion, outdated: lastCalc?.outdated ?? false }
-  }],
-  ['POST', /^\/schedules\/([\w-]+)\/deploy$/, ([id]) => {
+  // 배포: 투입 순서 대신 전략 ID·파라미터를 확정한다(Unreal은 이 전략으로 실행)
+  ['POST', /^\/production-plans\/([\d-]+)\/deployments$/, ([planDate], body) => {
     if (operation) throw apiError(409, 'INVALID_STATE', '오늘 운영이 이미 시작돼서 배포를 바꿀 수 없어요')
-    deployment = { deploymentId: `DP-20261215-00${deployment ? 2 : 1}`, scheduleId: id, label: LABELS[keyOf(id)], planDate: PLAN_DATE, deployedAt: new Date().toISOString(), deployedBy: '김관리', method: 'MANUAL' }
+    if (!lastCalc || body.calcId !== lastCalc.calcId) throw apiError(409, 'INVALID_STATE', '최신 계산 결과에서만 배포할 수 있어요')
+    if (lastCalc.outdated) throw apiError(409, 'OUTDATED', '계산 뒤에 계획이나 기준정보가 바뀌었어요')
+    if (!lastCalc.rows.some((r) => r.strategyId === body.strategyId)) throw apiError(400, 'VALIDATION_FAILED', '계산에 없는 전략이에요')
+    deployment = { deploymentId: `DP-20261215-00${deployment ? 2 : 1}`, calcId: body.calcId, ...strategyOf(body.strategyId, body.params ?? {}), requiredOrderIds: body.requiredOrderIds ?? [], planDate, deployedAt: new Date().toISOString(), deployedBy: '김관리', method: 'MANUAL' }
     return deployment
   }],
   ['GET', /^\/deployments$/, () => (deployment ? [deployment] : [])],
   ['POST', /^\/previews$/, (_, body) => {
     if (operation) throw apiError(409, 'BUSY', 'Unreal이 운영 실행 중이라 미리보기를 할 수 없어요')
-    const est = toMin(KPI[keyOf(body.scheduleId)].lastCompleteAt)
+    if (!KPI[body.strategyId]) throw apiError(400, 'VALIDATION_FAILED', '전략 ID가 없어요')
+    const est = toMin(KPI[body.strategyId].lastCompleteAt)
     return { previewId: 'PV-20261215-001', runId: 'R-20261215-009', status: 'RUNNING', live: { t: 0, estLastCompleteAt: hm(est), projectedLastCompleteAt: hm(est + 8), agvWaitSec: 960 } }
   }],
   ['POST', /^\/operations$/, (_, body) => {
-    if (!deployment || deployment.scheduleId !== body.scheduleId) throw apiError(409, 'INVALID_STATE', '배포된 안만 운영할 수 있어요')
+    if (!deployment || deployment.deploymentId !== body.deploymentId) throw apiError(409, 'INVALID_STATE', '배포된 안만 운영할 수 있어요')
     if (operation) throw apiError(409, 'BUSY', '이미 운영 중이에요')
-    operation = { operationId: 'OP-20261215-002', runId: 'R-20261215-011', scheduleId: body.scheduleId, status: 'RUNNING' }
+    operation = { operationId: 'OP-20261215-002', runId: 'R-20261215-011', deploymentId: body.deploymentId, status: 'RUNNING' }
     return operation
   }],
   ['GET', /^\/operations\/current$/, () => ({ ...operationState(), operation })],
@@ -263,7 +257,7 @@ const routes = [
   }],
   ['GET', /^\/stats\/lead-time$/, (_, __, path) => {
     const run = RUNS.find((r) => r[1] === query(path).from) ?? RUNS[0] // 하루 1회 운영이라 from=to=생산일이면 실행 하나
-    const done = schedule(`S-x-${run[2]}`).vehicles.slice(0, run[7])
+    const done = sampleVehicles(run[2]).slice(0, run[7])
     const models = [...new Set(done.map((v) => v.model))].sort()
     return models.map((model, i) => ({ model, count: done.filter((v) => v.model === model).length, planMin: LEAD_MIN[run[2]] - 10 + i * 4, actualMin: LEAD_MIN[run[2]] + i * 5 }))
   }],

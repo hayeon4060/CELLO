@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, isMock } from '../api/client.js'
+import { strategyLabel } from '../api/strategy.js'
 import StreamView from '../components/StreamView.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
@@ -30,7 +31,7 @@ export default function DashboardPage() {
   const live = useLiveStatus()
   const op = summary.data?.operation
 
-  useTopic('/topic/operations/current', () => summary.reload())
+  useTopic('/topic/operations/current', () => { summary.reload(); alerts.reload() }) // 운영 알림은 실적에서 만들어져 /topic/alerts로 따로 오지 않는다
   useTopic('/topic/alerts', () => alerts.reload())
   useTopic(op && `/topic/runs/${op.runId}/kpi`, (m) => { setKpi(m); setLastReport(Date.now()) })
 
@@ -71,10 +72,10 @@ export default function DashboardPage() {
         <div className="dash-left">
           <section className="overlay live-card" aria-label="운영 현황">
             <div className="live-head"><span className="live-pill">{op.status === 'PAUSED' ? '일시정지' : 'LIVE'}</span> 운영 현황 · {op.runId}</div>
-            <div className="small muted">배포안 {pipeline.deployment?.label} · {pipeline.planDate.slice(5).replace('-', '/')} (D1) {simClock} · x{op.speed}</div>
+            <div className="small muted">배포안 {strategyLabel(pipeline.deployment?.strategyId)} · {pipeline.planDate.slice(5).replace('-', '/')} (D1) {simClock} · x{op.speed}</div>
             <div className="small muted">AGV {op.agvCount}대 중 운행 {op.agvActive} · 복귀 {op.agvCount - op.agvActive}</div>
             <div className="live-actions">
-              <button type="button" className="btn small outline" onClick={() => setDialog('orders')}>작업지시 보기</button>
+              <button type="button" className="btn small outline" onClick={() => setDialog('orders')}>작업 대상 보기</button>
               <span className="muted small">다 만들면 자동 완료</span>
               <button type="button" className="link-btn" onClick={() => setDialog('stop')}>운영 중지</button>
             </div>
@@ -95,7 +96,7 @@ export default function DashboardPage() {
         {dialog?.cell && <CellDetail cell={(op.cells ?? []).find((c) => shortCell(c.cellId) === dialog.cell)} code={dialog.cell} onClose={() => setDialog(null)} />}
       </StreamView>
 
-      {dialog === 'orders' && <WorkOrdersDialog scheduleId={pipeline.deployment.scheduleId} label={pipeline.deployment.label} onClose={() => setDialog(null)} />}
+      {dialog === 'orders' && <WorkOrdersDialog planDate={pipeline.planDate} label={strategyLabel(pipeline.deployment?.strategyId)} onClose={() => setDialog(null)} />}
       {dialog === 'stop' && <StopDialog op={op} onClose={() => setDialog(null)} onDone={() => { setDialog(null); summary.reload() }} />}
     </div>
   )
@@ -108,7 +109,7 @@ function IdleCard({ state, deployment, onStarted }) {
     setBusy(true)
     setFail(null)
     try {
-      await api('/operations', { method: 'POST', body: { scheduleId: deployment.scheduleId } })
+      await api('/operations', { method: 'POST', body: { deploymentId: deployment.deploymentId } })
       onStarted()
     } catch (e) {
       setFail(e)
@@ -120,7 +121,7 @@ function IdleCard({ state, deployment, onStarted }) {
   return (
     <div className="overlay center idle">
       <h2>{title}</h2>
-      {deployment && <p className="muted">배포된 안: {deployment.label} · {deployment.method === 'AUTO' ? '05:50 자동 배포' : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}</p>}
+      {deployment && <p className="muted">배포된 안: {strategyLabel(deployment.strategyId)} · {deployment.method === 'AUTO' ? '05:50 자동 배포' : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}</p>}
       {canStart && <p className="muted small">보통은 06:00에 자동으로 시작해요. 지금 바로 시작하려면 아래 버튼을 누르세요.</p>}
       {fail && <div className="notice error">{fail.message}</div>}
       <div className="row-gap">
