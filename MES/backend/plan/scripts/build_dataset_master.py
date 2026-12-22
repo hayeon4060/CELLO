@@ -14,7 +14,7 @@ REPO = os.path.abspath(os.path.join(PLAN, '..', '..', '..'))
 RES = os.path.join(PLAN, 'results')
 P = 'MES/backend/plan/'
 FOLDERS = ['UNREAL/TestData'] + [P + d for d in ('testdata_unseen', 'testdata_final', 'testdata_v04_unseen', 'testdata_holdout', 'testdata_holdout_v05',
-                                                'testdata_opt', 'testdata_v06/development', 'testdata_v06/validation', 'testdata_v06/stress', 'testdata_v06/holdout')]
+                                                'testdata_opt', 'testdata_capacity', 'testdata_v06/development', 'testdata_v06/validation', 'testdata_v06/stress', 'testdata_v06/holdout')]
 COMMON = 'UNREAL/TestData/common_60'
 V2 = {'v2_verify3': 101, 'v2_base8': 102, 'v2_mixed8': 103, 'v2_group5': 104, 'v2_group10': 105, 'v2_hev8': 106, 'v2_ev8': 107, 'v2_due': 102}
 COLS = ['dataset_id', 'split', 'usage_status', 'path', 'vehicle_count', 'order_count', 'batch_mean', 'batch_max', 'model_count', 'model_mix', 'hev_pct',
@@ -26,6 +26,8 @@ def seed_of(name, spec):
     if spec: return spec['seed'], P + 'scripts/make_dataset_v06.py'
     m = re.match(r'([ghk])(\d)_', name)
     if m: return {'g': 400, 'h': 500, 'k': 600}[m[1]] + int(m[2]), P + {'g': 'scripts/make_v04_unseen.py', 'h': 'scripts/make_holdout.py', 'k': 'scripts/make_holdout_v05.py'}[m[1]]
+    if name == 'cap_base8_due16h': return 102, 'UNREAL/TestData/v2_base8에 납기만 모두 시작 후 16시간으로 추가'
+    if name == 'cap_day100_due50': return '', 'UNREAL/TestData/day100에 v2_due50의 납기 규칙(add_due 0.5, 시드 102) 적용'
     if name == 'common_60': return 102, 'UNREAL/TestData/v2_due50에서 날짜만 +7일'
     for k in sorted(V2, key=len, reverse=True):
         if name.startswith(k):

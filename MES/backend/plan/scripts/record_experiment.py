@@ -20,7 +20,7 @@ from generate_report import MASTER, RES, check, load
 PLAN = os.path.dirname(RES)
 REPO = os.path.abspath(os.path.join(PLAN, '..', '..', '..'))
 SCENARIO_DIRS = ['UNREAL/TestData', 'MES/backend/plan/testdata_unseen', 'MES/backend/plan/testdata_final',
-                 'MES/backend/plan/testdata_v04_unseen', 'MES/backend/plan/testdata_holdout', 'MES/backend/plan/testdata_holdout_v05', 'MES/backend/plan/testdata_opt',
+                 'MES/backend/plan/testdata_v04_unseen', 'MES/backend/plan/testdata_holdout', 'MES/backend/plan/testdata_holdout_v05', 'MES/backend/plan/testdata_opt', 'MES/backend/plan/testdata_capacity',
                  *(f'MES/backend/plan/testdata_v06/{x}' for x in ('development', 'validation', 'stress', 'holdout'))]
 STRATEGIES = 'MAKESPAN,SLACK,SETUP,BALANCE'
 

@@ -293,6 +293,10 @@
   "E022": {
    "title": "AGV 속도 조건(0.4와 1.0 m/s) 비교(v0.3 규칙)",
    "purpose": "문서에 섞여 있던 1.0 m/s로 계산하면 결과가 얼마나 달라지는지 확인. 0.4 m/s로 정한 뒤의 사후 확인"
+  },
+  "E023": {
+   "title": "100대와 60대 주문서의 같은 조건 비교",
+   "purpose": "공장·전략·납기 규칙을 같게 두고 대수만 다른 두 주문의 완료시간, 샤시 부하, 16시간 안 완료, 납기 준수 비교"
   }
  },
  "representative": {
@@ -2681,6 +2685,24 @@
    "input_hash": "f7b4275363f2e16e",
    "order_count": 300,
    "vehicle_count": 300,
+   "seed": null,
+   "has_due": true,
+   "cells": 12
+  },
+  "cap_base8_due16h": {
+   "path": "MES/backend/plan/testdata_capacity/cap_base8_due16h",
+   "input_hash": "21f117b36e2ac885",
+   "order_count": 24,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12
+  },
+  "cap_day100_due50": {
+   "path": "MES/backend/plan/testdata_capacity/cap_day100_due50",
+   "input_hash": "94723167cd9cdf82",
+   "order_count": 36,
+   "vehicle_count": 100,
    "seed": null,
    "has_due": true,
    "cells": 12
