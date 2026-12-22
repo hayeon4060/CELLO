@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, isMock } from '../api/client.js'
 import { strategyLabel } from '../api/strategy.js'
+import CameraBar from '../components/CameraBar.jsx'
 import StreamView from '../components/StreamView.jsx'
 import SwitchLoading from '../components/SwitchLoading.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_STATE, minText, toMin } from '../format.js'
-import { SIM_SPEEDS, TOP_VIEW_SPEED, onFreeCamera, sendStreamCommand } from '../stream.js'
+import { SIM_SPEEDS, TOP_VIEW_SPEED, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
 import { useSwitchLoading } from '../useSwitchLoading.js'
@@ -18,8 +19,6 @@ const IDLE_TEXT = {
   LAST_STOPPED: '운영이 중지됐어요',
   LAST_COMPLETED: '오늘 운영이 끝났어요',
 }
-// Unreal 카메라 프리셋 이름(PR 34): overview · inbound · cells · outbound · top(지붕을 빼고 위에서)
-const CAMERA = [['overview', '공장 전체'], ['inbound', '입고'], ['cells', '셀 구역'], ['outbound', '출고'], ['top', '위에서 보기']]
 const REPORT_LOST_SEC = 10
 const CLOCK_MS = 5000
 const shortCell = (id) => id.replace('-0', '') // CM-01 → CM1
@@ -125,7 +124,7 @@ export default function DashboardPage() {
           <div className="overlay dstat"><span>셀 가동률</span><b>{Math.round(op.cellUtilAvg * 100)}%</b></div>
         </div>
         {!today && <>
-          <CameraBar locked={selectedSpeed >= TOP_VIEW_SPEED} />
+          <CameraBar fast={selectedSpeed >= TOP_VIEW_SPEED} />
           <SpeedBar speed={selectedSpeed} onChange={(speed) => setSpeedChoice({ runId: op.runId, speed })} />
         </>}
         {dialog?.cell && <CellDetail cell={(op.cells ?? []).find((c) => shortCell(c.cellId) === dialog.cell)} code={dialog.cell} onClose={() => setDialog(null)} />}
@@ -217,31 +216,6 @@ function Alerts({ alerts }) {
         </ul>
       )}
     </section>
-  )
-}
-
-function CameraBar({ locked }) {
-  const [chosen, setView] = useState('overview')
-  // 1200배속이면 위에서 보기로 고정하고, 배속을 낮춰도 그 시점에 머문다.
-  if (locked && chosen !== 'top') setView('top')
-  const view = locked ? 'top' : chosen
-  const [note, setNote] = useState('')
-  const send = (name) => {
-    if (locked) return
-    setView(name)
-    const sent = name === 'free' ? sendStreamCommand('camera.free') : sendStreamCommand('camera.preset', { name })
-    setNote(sent ? '' : '영상이 연결되면 시점이 바뀌어요')
-  }
-  // 영상 위에서 끌면 Unreal이 자유 시점으로 바뀐다. 버튼 표시도 맞춘다.
-  useEffect(() => onFreeCamera(() => { if (!locked) setView('free') }), [locked])
-  return (
-    <div className="overlay camera-bar" role="toolbar" aria-label="3D 카메라 시점">
-      <span className="muted small">3D 카메라 시점</span>
-      {CAMERA.map(([name, label]) => <button type="button" key={name} className={`btn small ${view === name ? 'primary' : ''}`} aria-pressed={view === name} onClick={() => send(name)} disabled={locked}>{label}</button>)}
-      <button type="button" className={`btn small ${view === 'free' ? 'primary' : ''}`} aria-pressed={view === 'free'} onClick={() => send('free')} disabled={locked} title="영상 위에서 끌기 = 둘러보기 · 오른쪽 끌기 = 이동 · 휠 = 확대 · WASD·QE = 이동">자유 시점</button>
-      {locked && <span className="muted small">1200×에서는 위에서 보기로 고정</span>}
-      {note && <span className="warn-text small" role="status">{note}</span>}
-    </div>
   )
 }
 

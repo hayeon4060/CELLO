@@ -133,7 +133,16 @@
 .player .mono { margin-left: 8px; }
 .play-progress { position: absolute; left: 14px; right: 14px; bottom: 12px; z-index: 1; height: 6px; border-radius: 99px; background: #e2e8f0; }
 .play-progress span { display: block; height: 100%; border-radius: 99px; background: #2563eb; }
-.sch-actions { display: flex; align-items: center; gap: 14px; }
+.sch-actions { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.sch-actions .btn { flex: none; padding: 0 11px; font-size: 14px; }
+.ctl { display: flex; flex: none; align-items: center; height: 34px; padding: 3px; border-radius: 9px; background: #e2e8f0; font-size: 12px; }
+.ctl span { padding: 0 6px 0 7px; }
+.ctl button { height: 28px; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: #475569; cursor: pointer; }
+.ctl button:hover:enabled { color: #0f172a; }
+.ctl button.on { background: #fff; color: #1d4ed8; font-weight: 700; box-shadow: 0 1px 3px rgba(15, 23, 42, .18); }
+.ctl button:disabled { cursor: default; }
+@media (max-width: 1500px) { .sch-actions { gap: 8px; } .sch-actions .btn { padding: 0 9px; font-size: 12px; } .ctl { font-size: 11px; } .ctl button { padding: 0 5px; } }
+@media (max-width: 1400px) { .sch-actions { gap: 6px; } .ctl span, .sch-actions .bad-text { display: none; } }
 .btn.big { height: 44px; padding: 0 22px; font-size: 15px; }
 .kv2 { display: grid; grid-template-columns: 110px 1fr; gap: 10px 0; margin: 0; font-size: 14px; }
 .kv2 dt { color: #64748b; }
@@ -169,7 +178,7 @@ button.f-cell:focus-visible { outline: 3px solid #0f172a; }
 .switch-steps i { width: 30px; height: 4px; border-radius: 99px; background: #e2e8f0; }
 .switch-steps i.on { background: #2563eb; }
 .cam-pad { right: 12px; bottom: 14px; padding: 8px; background: rgba(255, 255, 255, .72); backdrop-filter: blur(6px); text-align: center; user-select: none; }
-.schedule .cam-pad { bottom: 126px; }
+.schedule .cam-pad { bottom: 28px; }
 .cam-keys { display: grid; grid-template-columns: repeat(3, 38px); gap: 5px; }
 .keycap { height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 1px solid #cbd5e1; border-bottom-width: 3px; border-radius: 8px; background: #fff; color: #0f172a; cursor: pointer; touch-action: none; }
 .keycap b { font-size: 13px; line-height: 1.1; }

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { api, PLAN_DATE } from '../api/client.js'
 import { DEFAULT_RULE_VERSION, RULE_VERSIONS, failedLimits, ruleVersionText, strategyLabel, toRow } from '../api/strategy.js'
+import CameraBar from '../components/CameraBar.jsx'
 import StreamView from '../components/StreamView.jsx'
 import SwitchLoading from '../components/SwitchLoading.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
@@ -210,15 +211,16 @@ export default function SchedulePage() {
           {running ? <Preview key={running.runId} run={running} local={local} busy={launching} onStop={() => { sendLoading({ type: 'close' }); runUnreal(() => stopRun(running.runId)) }} /> : (
             <div className="overlay top-left pace"><b>{unrealText(local, launching)}</b><a className="small" href="#compare">목적별 계산·실제 비교 보기</a></div>
           )}
-          <div className="overlay bottom-right player" role="group" aria-label="배속">
-            <span className="small muted">배속</span>
-            {SIM_SPEEDS.map((s) => <button type="button" key={s} className={`pbtn ${shownSpeed === s ? 'on' : ''}`} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setPickedSpeed(s) }} aria-pressed={shownSpeed === s}>{s}×</button>)}
-          </div>
         </StreamView>
         <div className="sch-actions">
           <button type="button" className="btn" onClick={() => setDialog('orders')}>작업 대상 보기</button>
+          <CameraBar short />
+          <div className="ctl" role="group" aria-label="배속">
+            <span className="muted">배속</span>
+            {SIM_SPEEDS.map((s) => <button type="button" key={s} className={shownSpeed === s ? 'on' : ''} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setPickedSpeed(s) }} aria-pressed={shownSpeed === s}>{s}×</button>)}
+          </div>
           <span className="spacer" />
-          {row?.kpi.overLimitCount > 0 && <span className="bad-text strong">22:00 넘김 {row.kpi.overLimitCount}대</span>}
+          {row?.kpi.overLimitCount > 0 && <span className="bad-text strong" title="22:00 넘김">넘김 {row.kpi.overLimitCount}대</span>}
           <button type="button" className="btn primary big" disabled={busy || !row || row.status === 'INVALID'} onClick={() => setDialog('deploy')}>이 안을 운영에 배포</button>
         </div>
       </div>
