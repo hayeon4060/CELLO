@@ -145,6 +145,12 @@
    "delay": "FactoryRun 화면 실행의 실제 지연",
    "time_scale": 300,
    "rendering": "미기록"
+  },
+  "factoryrun300x-nullrhi": {
+   "base": "std12",
+   "delay": "FactoryRun 화면 실행의 실제 지연",
+   "time_scale": 300,
+   "rendering": "화면 없이 실행(홍인기 설명)"
   }
  },
  "environments": {
@@ -325,6 +331,10 @@
   "E027": {
    "title": "공통 60대 Unreal 실제 실행(MAKESPAN v0.5)",
    "purpose": "Java 예측 E017과 화면 실행의 완료시간 비교"
+  },
+  "E028": {
+   "title": "공통 60대 Unreal 실제 실행(FIFO·SLACK·SETUP·BALANCE v0.5)",
+   "purpose": "Java 예측 E017과 화면 실행의 완료시간 비교, E027에 이어 나머지 네 전략"
   }
  },
  "representative": {
@@ -1821,6 +1831,30 @@
    "strategy": "MAKESPAN",
    "rule_set_version": "0.5.0-draft",
    "params": {}
+  },
+  "FIFO@0.5/default/factoryrun300x-nullrhi": {
+   "condition": "factoryrun300x-nullrhi",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/factoryrun300x-nullrhi": {
+   "condition": "factoryrun300x-nullrhi",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/factoryrun300x-nullrhi": {
+   "condition": "factoryrun300x-nullrhi",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/factoryrun300x-nullrhi": {
+   "condition": "factoryrun300x-nullrhi",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
   }
  },
  "scenarios": {
@@ -2823,7 +2857,8 @@
   "common": {
    "java": "E017",
    "unreal": [
-    "E027"
+    "E027",
+    "E028"
    ]
   }
  }
