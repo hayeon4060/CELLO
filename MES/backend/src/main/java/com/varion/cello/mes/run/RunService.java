@@ -13,6 +13,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -33,6 +35,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Service
 public class RunService {
+	private static final Logger log = LoggerFactory.getLogger(RunService.class);
 	static final ZoneOffset KST = ZoneOffset.ofHours(9);
 	static final double SHIFT_SEC = 16 * 3600; // 06:00 시작, 22:00 마감
 	static final Map<String, String> LABEL = Map.of("FIFO", "FIFO 기준안", "MAKESPAN", "생산성 최대",
@@ -93,10 +96,11 @@ public class RunService {
 		OffsetDateTime now = OffsetDateTime.now(KST);
 		jdbc.update("INSERT INTO deployment(deployment_id, plan_date, calc_id, strategy_id, rule_set_version, params_json, "
 				+ "required_order_ids_json, expected_kpi_json, plan_events_json, vehicles_json, master_version, plan_revision, "
-				+ "deployed_at, deployed_by, method) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+				+ "deployed_at, deployed_by, method, calculated_at, input_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
 				id, Date.valueOf(planDate), calc.calcId(), row.strategyId(), row.ruleSetVersion(), json(row.params()),
 				json(row.requiredOrderIds()), json(row.kpi()), calcs.plannedEvents(calc.calcId(), row.strategyId()),
-				json(vehicles(planDate)), calc.basis().masterVersion(), calc.basis().planRevision(), now, actor, "MANUAL");
+				json(vehicles(planDate)), calc.basis().masterVersion(), calc.basis().planRevision(), now, actor, "MANUAL",
+				calc.calculatedAt(), calc.inputHash());
 		Deployment d = deployment(id);
 		messaging.convertAndSend("/topic/operations/current", (Object) Map.of("deploymentId", id));
 		return d;
@@ -144,7 +148,8 @@ public class RunService {
 		String opId = nextId("OP", "sim_run", "operation_id", d.planDate());
 		insertRun(runId, "OPERATION", opId, deploymentId, (String) dep.get("calc_id"), d.planDate(), d.strategyId(),
 				d.ruleSetVersion(), (String) dep.get("params_json"), (String) dep.get("required_order_ids_json"),
-				(String) dep.get("expected_kpi_json"), (String) dep.get("plan_events_json"), (String) dep.get("vehicles_json"));
+				(String) dep.get("expected_kpi_json"), (String) dep.get("plan_events_json"), (String) dep.get("vehicles_json"),
+				dep.get("calculated_at"), (String) dep.get("input_hash"));
 		messaging.convertAndSend("/topic/operations/current", (Object) Map.of("runId", runId, "status", "READY"));
 		return Map.of("operationId", opId, "runId", runId, "deploymentId", deploymentId, "status", "READY");
 	}
@@ -167,7 +172,8 @@ public class RunService {
 		String runId = nextId("R", "sim_run", "run_id", calc.planDate());
 		insertRun(runId, "PREVIEW", null, null, calc.calcId(), calc.planDate(), row.strategyId(), row.ruleSetVersion(),
 				json(row.params()), json(row.requiredOrderIds()), json(row.kpi()),
-				calcs.plannedEvents(calc.calcId(), row.strategyId()), json(vehicles(calc.planDate())));
+				calcs.plannedEvents(calc.calcId(), row.strategyId()), json(vehicles(calc.planDate())),
+				calc.calculatedAt(), calc.inputHash());
 		Run run = run(runId);
 		Map<String, Object> out = new LinkedHashMap<>();
 		out.put("previewId", runId);
@@ -178,19 +184,20 @@ public class RunService {
 	}
 
 	private void insertRun(String runId, String kind, String opId, String deploymentId, String calcId, LocalDate date,
-			String strategyId, String version, String params, String required, String kpi, String events, String vehicles) {
+			String strategyId, String version, String params, String required, String kpi, String events, String vehicles,
+			Object calculatedAt, String inputHash) {
 		jdbc.update("INSERT INTO sim_run(run_id, kind, operation_id, deployment_id, calc_id, plan_date, strategy_id, "
 				+ "rule_set_version, params_json, required_order_ids_json, expected_kpi_json, plan_events_json, vehicles_json, "
-				+ "status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'READY',?)", runId, kind, opId, deploymentId, calcId,
-				Date.valueOf(date), strategyId, version, params, required, kpi, events, vehicles, OffsetDateTime.now(KST));
+				+ "status, created_at, calculated_at, input_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'READY',?,?,?)", runId, kind, opId, deploymentId, calcId,
+				Date.valueOf(date), strategyId, version, params, required, kpi, events, vehicles, OffsetDateTime.now(KST),
+				calculatedAt, inputHash);
 	}
 
 	@Transactional
 	public synchronized Map<String, Object> stopOperation(String operationId) {
 		Run run = runByOperation(operationId);
 		if (!ACTIVE.contains(run.status())) throw ApiException.invalidState("운영 중이 아니에요");
-		jdbc.update("UPDATE sim_run SET status = 'STOPPED', stop_reason = 'USER', ended_at = ? WHERE run_id = ?",
-				OffsetDateTime.now(KST), run.runId());
+		finish(run, "STOPPED", "USER");
 		messaging.convertAndSend("/topic/operations/current", (Object) Map.of("runId", run.runId(), "status", "STOPPED"));
 		return Map.of("status", "STOPPED", "notCompleted", notCompleted(run));
 	}
@@ -329,6 +336,27 @@ public class RunService {
 	private void finish(Run run, String status, String reason) {
 		jdbc.update("UPDATE sim_run SET status = ?, stop_reason = ?, ended_at = ? WHERE run_id = ?", status, reason,
 				OffsetDateTime.now(KST), run.runId());
+		saveExecutedKpi(run);
+	}
+
+	/** 실행 KPI를 남긴다. 계산이 안 돼도 실행 종료는 막지 않는다(원본 사건은 run_batch에 있어 다시 계산할 수 있다). */
+	private void saveExecutedKpi(Run run) {
+		try {
+			// 중간에 중지하면 빠진 묶음이 있을 수 있다. 그 앞까지만 쓴다
+			List<Integer> missing = missing(run.runId());
+			List<String> batches = jdbc.queryForList("SELECT events_json FROM run_batch WHERE run_id = ? AND seq < ? ORDER BY seq",
+					String.class, run.runId(), missing.isEmpty() ? Integer.MAX_VALUE : missing.get(0));
+			if (batches.isEmpty()) return; // 실적이 없으면 KPI도 없다
+			String inputHash = jdbc.queryForObject("SELECT input_hash FROM sim_run WHERE run_id = ?", String.class, run.runId());
+			String kpi = calcs.executedKpi(run.planDate(), inputHash, json(instruction(run).get("strategy")), batches);
+			if (kpi == null) {
+				log.warn("계산 뒤에 계획이나 기준정보가 바뀌어 실행 KPI를 저장하지 않습니다: {}", run.runId());
+				return;
+			}
+			jdbc.update("UPDATE sim_run SET executed_kpi_json = ? WHERE run_id = ?", kpi, run.runId());
+		} catch (RuntimeException e) {
+			log.warn("실행 KPI를 계산하지 못했습니다: {}", run.runId(), e);
+		}
 	}
 
 	private List<Integer> missing(String runId) {

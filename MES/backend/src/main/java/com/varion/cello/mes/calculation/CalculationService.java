@@ -23,10 +23,12 @@ import com.varion.cello.mes.common.ApiException;
 import com.varion.cello.mes.master.MasterCatalog;
 import com.varion.cello.mes.plans.ProductionPlanService;
 
+import cello.plan.ActualsLedger;
 import cello.plan.Strategies;
 import cello.plan.MesBridge;
 import cello.plan.StrategySpec;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
 
 @Service
 public class CalculationService {
@@ -77,8 +79,8 @@ public class CalculationService {
             throw new IllegalStateException("계산기 지도 파일이 없습니다: " + mapDir);
         }
         List<StrategySpec> specs = specs(request, plan);
-        String workorder = mapper.writeValueAsString(workorder(plan));
-        String layout = mapper.writeValueAsString(layout());
+        String workorder = inputJson(workorder(plan));
+        String layout = inputJson(layout());
         String calcId = "CALC-" + UUID.randomUUID();
         @SuppressWarnings("unchecked")
         Map<String, Object> bridge = mapper.readValue(MesBridge.calculate(workorder, layout, mapDir,
@@ -130,6 +132,23 @@ public class CalculationService {
         String events = plannedEvents.get(calcId + "/" + strategyId);
         if (events == null) throw ApiException.notFound("CALCULATION", calcId + "/" + strategyId);
         return events;
+    }
+
+    /** 키 순서를 고정한 입력 JSON. Map.of는 서버를 켤 때마다 순서가 달라져서, 그대로 쓰면 같은 입력인데 지문이 달라진다. */
+    private String inputJson(Object value) {
+        return mapper.writer().with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsString(value);
+    }
+
+    /**
+     * 실적 묶음(seq 순서)으로 실행 KPI를 계산한다. 예상 KPI와 같은 계산기를 쓴다.
+     * 지금 계획·기준정보의 지문이 예상 KPI를 계산할 때(inputHash)와 다르면 대수와 납기가 어긋나므로 null.
+     */
+    public String executedKpi(LocalDate date, String inputHash, String strategyJson, List<String> batches) {
+        ActualsLedger ledger = MesBridge.newLedger(inputJson(workOrders(date)), inputJson(layout()), mapDir, null, strategyJson);
+        if (!ledger.inputHash.equals(inputHash)) return null;
+        int seq = 0;
+        for (String events : batches) ledger.accept(++seq, events);
+        return ledger.executedKpi().toJson();
     }
 
     /** Unreal에 줄 주문 풀(docs/06 §4 모양). releaseSeq는 계획 줄 순서일 뿐 지시가 아니다: 투입 순서는 Unreal이 전략으로 정한다. */
