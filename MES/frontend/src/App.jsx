@@ -10,7 +10,7 @@ import PlansPage from './pages/PlansPage.jsx'
 import SchedulePage from './pages/SchedulePage.jsx'
 import StatsPage from './pages/StatsPage.jsx'
 import { TopbarContext } from './topbarContext.js'
-import { useLiveStatus } from './useLive.js'
+import { useApi } from './useApi.js'
 
 const pages = [
   { id: 'dashboard', label: '대시보드', title: '대시보드 · 운영 현황', View: DashboardPage },
@@ -19,8 +19,24 @@ const pages = [
   { id: 'reports', label: '통계·리포트', title: '통계·리포트', View: StatsPage },
   { id: 'master', label: '기준정보', title: '기준정보', View: MasterPage },
 ]
-// Unreal 상태는 실시간 연결(STOMP)로 본다. 목업 모드는 늘 정상.
-const UNREAL = { mock: ['정상', '1초 전 수신', 'ok'], open: ['정상', '실시간 수신 중', 'ok'], connecting: ['연결 중', '', 'warn'], closed: ['끊김', '다시 연결 중', 'bad'] }
+// Unreal은 실행 지시를 몇 초마다 물어보거나 실적을 보낸다. 그 마지막 연락이 10초 안이면 연결된 것으로 본다.
+function unrealStatus({ data, error }) {
+  if (isMock) return ['정상', '1초 전 수신', 'ok']
+  if (error) return ['확인 불가', '서버 연결 끊김', 'bad']
+  if (!data) return ['확인 중', '', 'warn']
+  return data.unrealSilentSec != null && data.unrealSilentSec <= 10 ? ['연결됨', '', 'ok'] : ['연결 안 됨', '', 'warn']
+}
+function UnrealStatus() {
+  const current = useApi('/operations/current')
+  const { reload } = current
+  useEffect(() => {
+    if (isMock) return undefined
+    const id = setInterval(reload, 5000)
+    return () => clearInterval(id)
+  }, [reload])
+  const [state, detail, tone] = unrealStatus(current)
+  return <Status name="Unreal" state={state} detail={detail} tone={tone} />
+}
 
 function currentPage() {
   const id = window.location.hash.slice(1)
@@ -41,7 +57,6 @@ function App() {
   const [selected, setSelected] = useState(currentPage)
   const [user, setUser] = useState(currentUser)
   const [slot, setSlot] = useState(null)
-  const live = useLiveStatus()
   const page = pages.find((item) => item.id === selected)
   const View = page.View
 
@@ -52,7 +67,6 @@ function App() {
   }, [])
 
   if (!user) return <LoginPage onLogin={(u) => { setUser(u); window.location.hash = 'dashboard' }} />
-  const [uState, uDetail, uTone] = UNREAL[live]
 
   return (
     <div className="app-shell">
@@ -75,7 +89,7 @@ function App() {
           <div className="connection-list" aria-label="연결 상태">
             {/* shortcut: ERP 수신 상태 API가 없어 00:00 자동 수신으로 적는다. 수신 실패를 받게 되면 여기서 바꾼다 */}
             <Status name="가상 ERP" state="정상" detail="00:00 수신" tone="ok" />
-            <Status name="Unreal" state={uState} detail={uDetail} tone={uTone} />
+            <UnrealStatus />
           </div>
           <div className="account-box">
             <span className="account-avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>

@@ -33,6 +33,7 @@ export default function SchedulePage() {
   const latest = useApi(`/calculations/latest?planDate=${PLAN_DATE}`)
   const [objectives, setObjectives] = useState(GOALS.map((g) => g.key))
   const [limits, setLimits] = useState(DEFAULT_LIMITS)
+  const [usedLimits, setUsedLimits] = useState(DEFAULT_LIMITS) // 지금 표를 만들 때 쓴 한도
   const [calc, setCalc] = useState(null)
   const [busy, setBusy] = useState(false)
   const [calcError, setCalcError] = useState(null)
@@ -49,15 +50,15 @@ export default function SchedulePage() {
   // 아직 계산한 적이 없으면 latest가 404 → 빈 표로 시작
   const none = latest.error?.status === 404
   const result = calc ?? latest.data
-  // 계산 결과 줄 → 화면 줄. 한도는 화면에서만 검사해 "조건 미달"로 흐리게 한다.
+  // 계산 결과 줄 → 화면 줄. 한도는 계산기로 가지 않고, 계산하기를 누를 때 화면에서 검사해 "조건 미달"로 흐리게 한다.
   const rows = (result?.rows ?? []).map(toRow).map((r) => {
-    const failed = r.status === 'OK' ? failedLimits(r.key, r.kpi, limits) : []
+    const failed = r.status === 'OK' ? failedLimits(r.key, r.kpi, usedLimits) : []
     return { ...r, failed, status: r.status === 'OK' && failed.length ? 'LIMIT_FAILED' : r.status, isDefault: r.key === settings.data?.defaultObjective }
   })
   const row = rows.find((r) => r.key === selectedKey) ?? rows.find((r) => r.isDefault) ?? rows[0]
-  // 체크한 목적(+FIFO)과 계산된 전략이 다르면 다시 계산해야 한다. 한도는 바로 반영돼 계산이 필요 없다.
+  // 체크한 목적(+FIFO)이나 한도가 지금 표와 다르면 다시 계산해야 한다.
   const asked = ['FIFO', ...objectives]
-  const changed = result && JSON.stringify(asked) !== JSON.stringify(rows.map((r) => r.key))
+  const changed = result && (JSON.stringify(asked) !== JSON.stringify(rows.map((r) => r.key)) || JSON.stringify(limits) !== JSON.stringify(usedLimits))
 
   async function calculate() {
     if (!objectives.length) return
@@ -66,6 +67,7 @@ export default function SchedulePage() {
     try {
       // 파라미터는 비워 보내면 계산기 기본값(docs/11 §3). 필수 주문 지정은 아직 화면에 없다.
       setCalc(await api(`/production-plans/${PLAN_DATE}/calculations`, { method: 'POST', body: { strategies: asked.map((strategyId) => ({ strategyId, params: {} })), requiredOrderIds: [] } }))
+      setUsedLimits(limits)
       setPlansChanged(false)
     } catch (e) {
       setCalcError(e)
@@ -78,7 +80,7 @@ export default function SchedulePage() {
 
   if (!result && !none) return <Loading error={latest.error} onRetry={latest.reload} />
   const outdated = result?.outdated || plansChanged
-  const needCalc = !result || changed || outdated || !objectives.length
+  const needCalc = busy || !result || changed || outdated || !objectives.length
   const elapsed = rows.reduce((s, r) => s + (r.kpi.computeMillis ?? 0), 0)
 
   return (
@@ -106,24 +108,25 @@ export default function SchedulePage() {
                 const v = limits[g.limit]
                 return (
                   <li key={g.key} className={on ? '' : 'off'}>
-                    <label><input type="checkbox" checked={on} onChange={() => toggle(g.key)} /><span className="dot-c" style={{ background: OBJ[g.key].color }} />{g.label}</label>
+                    <label><input type="checkbox" checked={on} disabled={busy} onChange={() => toggle(g.key)} /><span className="dot-c" style={{ background: OBJ[g.key].color }} />{g.label}</label>
                     <b className="limit-v" title={g.text}>{g.sign} {v}{g.unit}</b>
-                    <button type="button" className="step" disabled={!on} onClick={() => setLimits({ ...limits, [g.limit]: bump(g.limit, v, -1, g.step) })} aria-label={`${g.text} 줄이기`}>−</button>
-                    <button type="button" className="step" disabled={!on} onClick={() => setLimits({ ...limits, [g.limit]: bump(g.limit, v, 1, g.step) })} aria-label={`${g.text} 늘리기`}>+</button>
+                    <button type="button" className="step" disabled={!on || busy} onClick={() => setLimits({ ...limits, [g.limit]: bump(g.limit, v, -1, g.step) })} aria-label={`${g.text} 줄이기`}>−</button>
+                    <button type="button" className="step" disabled={!on || busy} onClick={() => setLimits({ ...limits, [g.limit]: bump(g.limit, v, 1, g.step) })} aria-label={`${g.text} 늘리기`}>+</button>
                   </li>
                 )
               })}
             </ul>
             {needCalc
-              ? <button type="button" className="btn primary block" onClick={calculate} disabled={busy || !objectives.length}>{busy ? '계산 중…' : '계산하기'}</button>
+              ? <button type="button" className="btn primary block" onClick={calculate} disabled={busy || !objectives.length}>{busy ? <><span className="spin" aria-hidden="true" />계산 중…</> : '계산하기'}</button>
               : <div className="btn block calc-done" role="status">✓ 계산됨 · {(elapsed / 1000).toFixed(2)}초</div>}
-            {needCalc && <p className="small warn-text">{!objectives.length ? '목적을 하나 이상 골라 주세요' : !result ? '계산하기를 누르면 안 비교 표가 나와요' : changed ? '조건이 바뀌었어요. 계산하기를 눌러야 표가 바뀌어요' : '생산계획이나 기준정보가 바뀌었어요. 다시 계산해 주세요'}</p>}
+            {needCalc && !busy && <p className="small warn-text">{!objectives.length ? '목적을 하나 이상 골라 주세요' : !result ? '계산하기를 누르면 안 비교 표가 나와요' : changed ? '조건이 바뀌었어요. 계산하기를 눌러야 표가 바뀌어요' : '생산계획이나 기준정보가 바뀌었어요. 다시 계산해 주세요'}</p>}
             {calcError && <div className="notice error">계산 실패: {calcError.message}</div>}
           </div>
 
           <div className="sch-sec flush">
             <div className="sch-label pad">안 비교</div>
-            <table className="table cmp">
+            {busy && <div className="calc-loading" role="status"><span className="spin" aria-hidden="true" />전략 {asked.length}개를 계산하고 있어요</div>}
+            <table className={`table cmp ${busy ? 'stale' : ''}`} aria-busy={busy}>
               <thead><tr><th>안</th><th className="num">넘김</th><th className="num">완료</th><th className="num">여유</th><th className="num">전환</th><th className="num">편차</th></tr></thead>
               <tbody>
                 {rows.map((r) => {
@@ -154,7 +157,7 @@ export default function SchedulePage() {
           <button type="button" className="btn" onClick={() => setDialog('orders')}>작업 대상 보기</button>
           <span className="spacer" />
           {row?.kpi.overLimitCount > 0 && <span className="bad-text strong">22:00 넘김 {row.kpi.overLimitCount}대</span>}
-          <button type="button" className="btn primary big" disabled={!row || row.status === 'INVALID'} onClick={() => setDialog('deploy')}>이 안을 운영에 배포</button>
+          <button type="button" className="btn primary big" disabled={busy || !row || row.status === 'INVALID'} onClick={() => setDialog('deploy')}>이 안을 운영에 배포</button>
         </div>
       </div>
 

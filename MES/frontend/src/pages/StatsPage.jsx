@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isMock, PLAN_DATE } from '../api/client.js'
+import { PLAN_DATE } from '../api/client.js'
 import TopbarSlot from '../components/TopbarSlot.jsx'
 import { Loading, Pager, Stat } from '../components/ui.jsx'
 import { minText, toMin } from '../format.js'
@@ -161,15 +161,9 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
   )
 }
 
-// 리포트 내보내기(§11): 실행 1개의 차별 계획 vs 실적 CSV
+// 리포트 내보내기(§11): 실행 1개의 차별 계획 vs 실적 CSV. 이미 있는 plan-vs-actual로 화면에서 만든다
 function CsvButton({ runId }) {
-  if (!isMock) return <a className="btn" href={`/api/reports/runs/${runId}.csv`} download>CSV 내보내기</a>
-  return <MockCsvButton runId={runId} />
-}
-
-// shortcut: 목업에는 CSV 파일이 없어 화면에서 만든다. 백엔드가 붙으면 위 링크만 쓴다
-function MockCsvButton({ runId }) {
-  const { data } = useApi(`/runs/${runId}/plan-vs-actual?sort=diff&limit=100`)
+  const { data } = useApi(`/runs/${runId}/plan-vs-actual?sort=diff&limit=500`)
   const csv = () => {
     const rows = [['vehicleId', 'planCompleteT', 'actualCompleteT', 'diffSec', 'causes'], ...data.map((v) => [v.vehicleId, v.planCompleteT, v.actualCompleteT, v.diffSec, v.causes.map((c) => `${c.kind}:${c.sec}`).join(' ')])]
     return URL.createObjectURL(new Blob([`\uFEFF${rows.map((r) => r.join(',')).join('\n')}`], { type: 'text/csv' }))

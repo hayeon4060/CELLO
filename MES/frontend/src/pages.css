@@ -97,6 +97,11 @@
 .step { width: 24px; height: 24px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #64748b; cursor: pointer; }
 .step:disabled { cursor: not-allowed; }
 .calc-done { justify-content: center; border-color: #bbf7d0; background: #f0fdf4; color: #15803d; font-weight: 600; cursor: default; }
+.spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+.calc-loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 18px; color: #2563eb; font-size: 13px; }
+.table.cmp.stale { opacity: .4; pointer-events: none; }
 .table.cmp th { padding: 10px 8px; background: #f8fafc; }
 .table.cmp td { padding: 11px 8px; }
 .table.cmp th:first-child, .table.cmp td:first-child { padding-left: 12px; }

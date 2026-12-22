@@ -48,7 +48,7 @@ export default function DashboardPage() {
   if (!op) {
     return (
       <div className="page dashboard">
-        <StreamView empty>
+        <StreamView>
           <IdleCard state={state} deployment={pipeline.deployment} onStarted={summary.reload} />
         </StreamView>
       </div>
