@@ -59,15 +59,6 @@ def input_errors(work, layout):
     return e
 
 
-def rank(x):
-    return [sum(b < a for b in x) + sum(b == a for b in x) / 2 for a in x]
-
-
-def spearman(y):
-    a, b = rank(range(len(y))), rank(y)
-    return st.correlation(a, b)
-
-
 def expected_products(work):
     """60대를 뽑을 때 나올 제품 종류 수의 기댓값. 60대 주문서면 실제 종류 수와 같다."""
     c, n = collections.Counter(map(product, work['vehicles'])), len(work['vehicles'])
@@ -201,8 +192,9 @@ def main():
     rho = {}
     for k in fair:
         y = [seconds(work[k], next(g)) for _, g in itertools.groupby(work[k]['vehicles'], key=lambda v: v['orderId'])]
-        if len(y) >= 8 and len(set(y)) >= 2:
-            rho[k] = spearman(y)
+        r = gen.rank_corr(y)
+        if r is not None:
+            rho[k] = r
     m = st.mean(rho.values())
     check('공정성', f'무작위 순서와 납기의 순위상관 평균({len(rho)}개)', round(m, 4), '±0.1 안', abs(m) <= .1)
     diff = {k: gain(res, k) - st.mean(gain(res, f'{k}__{i}') for i in range(SHUFFLES)) for k in fair}

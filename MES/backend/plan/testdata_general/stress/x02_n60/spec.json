@@ -3,7 +3,7 @@
 	"split": "stress",
 	"synthetic": true,
 	"generator": "scripts/make_dataset_general.py",
-	"generatorVersion": "general-2",
+	"generatorVersion": "general-3",
 	"seed": "stress/2",
 	"attempt": 1,
 	"levels": {
@@ -37,6 +37,7 @@
 		"orderCount": 60,
 		"batchMin": 1,
 		"batchMax": 1,
+		"orderDueRankCorr": -0.999,
 		"dueValues": 23,
 		"duePressure": 1.2431,
 		"loadHourPerCell": {

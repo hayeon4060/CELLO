@@ -17,9 +17,10 @@ import os
 import random
 import re
 import shutil
+import statistics
 import sys
 
-VERSION = 'general-2'
+VERSION = 'general-3'
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN = os.path.dirname(HERE)
 LAYOUT = os.path.join(PLAN, '..', '..', '..', 'UNREAL', 'TestData', 'mixmap', 'layout.json')
@@ -253,8 +254,16 @@ def set_due(spec, orders, r, layout):
             o['dueSec'] = math.ceil(max(need, alone) / GRID) * GRID
 
 
+def rank_corr(due):
+    """입력 순서와 납기의 순위상관. 주문이 8건보다 적거나 납기가 한 가지면 재지 않는다."""
+    if len(due) < 8 or len(set(due)) < 2:
+        return None
+    rank = lambda x: [sum(b < a for b in x) + sum(b == a for b in x) / 2 for a in x]
+    return statistics.correlation(rank(range(len(due))), rank(due))
+
+
 def facts(orders, layout):
-    n = sum(o['qty'] for o in orders)
+    n, rho = sum(o['qty'] for o in orders), rank_corr([o['dueSec'] for o in orders])
     c = collections.Counter()
     for o in orders:
         c[o['model']] += o['qty']
@@ -270,6 +279,7 @@ def facts(orders, layout):
         'hevShare': round(sum(v for m, v in c.items() if m in HEV) / n, 4),
         'optionRate': {x: round(sum(o['qty'] for o in orders if x in o['options']) / n, 4) for x in OPTIONS},
         'orderCount': len(orders), 'batchMin': min(o['qty'] for o in orders), 'batchMax': max(o['qty'] for o in orders),
+        'orderDueRankCorr': rho if rho is None else round(rho, 4),
         'dueValues': len({o['dueSec'] for o in orders}), 'duePressure': round(press, 4),
         'loadHourPerCell': {k: round(v, 3) for k, v in load.items()}, 'bottleneck': max(load, key=load.get),
         'finalToMrg': round(load['FINAL'] / load['MRG'], 4)}
@@ -288,6 +298,8 @@ def shows_level(spec, f):
         ok = ok and f['batchMin'] <= 3 and f['batchMax'] >= (3 if spec['size'] == 10 else 8)
     if spec['relation'] == 'associated':
         ok = ok and .1 <= f['modelOptionDependence'] <= .5
+    if spec['order'] == 'random' and f['orderDueRankCorr'] is not None:   # 우연히 납기순이나 그 반대로 치우친 순서를 피한다
+        ok = ok and abs(f['orderDueRankCorr']) <= .2
     if spec['due'].startswith('over'):
         ok = ok and f['duePressure'] > 1
     return ok

@@ -3,9 +3,9 @@
 	"split": "stress",
 	"synthetic": true,
 	"generator": "scripts/make_dataset_general.py",
-	"generatorVersion": "general-2",
+	"generatorVersion": "general-3",
 	"seed": "stress/5",
-	"attempt": 1,
+	"attempt": 3,
 	"levels": {
 		"size": 30,
 		"mix": "final",
@@ -18,32 +18,33 @@
 	"stressKind": "FINAL 병목",
 	"facts": {
 		"modelCount": {
-			"A": 3,
-			"D": 14,
-			"E": 12,
-			"G": 1
+			"A": 5,
+			"D": 13,
+			"E": 8,
+			"G": 4
 		},
-		"topModelShare": 0.4667,
+		"topModelShare": 0.4333,
 		"hevShare": 1.0,
 		"optionRate": {
-			"ADAS": 0.4,
+			"ADAS": 0.5,
 			"SUNROOF": 0.2333,
 			"SEAT": 1.0
 		},
 		"orderCount": 30,
 		"batchMin": 1,
 		"batchMax": 1,
-		"dueValues": 15,
-		"duePressure": 0.9148,
+		"orderDueRankCorr": -0.006,
+		"dueValues": 16,
+		"duePressure": 0.9167,
 		"loadHourPerCell": {
-			"TRIM": 5.717,
-			"MRG": 7.292,
-			"FLEX": 3.378,
-			"FINAL": 7.608,
-			"INSP": 5.008
+			"TRIM": 5.561,
+			"MRG": 7.142,
+			"FLEX": 3.478,
+			"FINAL": 7.383,
+			"INSP": 5.075
 		},
 		"bottleneck": "FINAL",
-		"finalToMrg": 1.0434,
+		"finalToMrg": 1.0338,
 		"modelOptionDependence": 0.0
 	},
 	"provenance": {
@@ -88,5 +89,5 @@
 		"ROADEF Challenge 2005 Renault A·B (제품 쏠림, 옵션 의존 정도)",
 		"NIST e-Handbook 5.3.3 (요인 배치)"
 	],
-	"orderHash": "6124c77b37621bd1"
+	"orderHash": "21e6cb5ff8c6faa6"
 }

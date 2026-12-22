@@ -3,7 +3,7 @@
 	"split": "development",
 	"synthetic": true,
 	"generator": "scripts/make_dataset_general.py",
-	"generatorVersion": "general-2",
+	"generatorVersion": "general-3",
 	"seed": "development/31",
 	"attempt": 1,
 	"levels": {
@@ -35,6 +35,7 @@
 		"orderCount": 13,
 		"batchMin": 8,
 		"batchMax": 12,
+		"orderDueRankCorr": -1.0,
 		"dueValues": 13,
 		"duePressure": 0.9128,
 		"loadHourPerCell": {

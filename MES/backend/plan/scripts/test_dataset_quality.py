@@ -38,8 +38,8 @@ class Measures(unittest.TestCase):
         self.assertEqual(0, check.overlap(s, {('Z', ()): 1}))
 
     def test_rank_correlation(self):
-        self.assertAlmostEqual(1, check.spearman([1, 2, 3, 4]))
-        self.assertAlmostEqual(-1, check.spearman([4, 3, 2, 1]))
+        self.assertAlmostEqual(1, gen.rank_corr(list(range(8))))
+        self.assertAlmostEqual(-1, gen.rank_corr(list(range(8))[::-1]))
 
     def test_missing_pair_is_seen(self):
         rows = [s for _, split, s, _ in gen.fixed_sets() if split == 'development']
