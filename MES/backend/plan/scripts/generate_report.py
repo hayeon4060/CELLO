@@ -317,6 +317,19 @@ def report(schema, conf, rows):
         r, u = rs[0], cu.get((s, v)); mk = r.get('makespan_sec'); um = u.get('makespan_sec') if u else None
         body.append([s, v, fmt(mk, 0), fmt(100 * (mk / lbs[r.input_hash, r.cond, 'makespan_sec'] - 1), 2), fmt(r.get('tardy_vehicle_count'), 0), fmt(r.get('total_tardiness_sec'), 0), fmt(r.get('setup_time_sec'), 0), fmt(r.get('constraint_violation_count'), 0), fmt(st.median(x.get('runtime_ms') for x in rs), 0), fmt(um, 0), fmt(100 * (um / mk - 1), 1, True) if um else '–'])
     out.append(table(['전략', '버전', '예측 완료 초', '격차 상한 %', '지연 대수', '총 지연 초', '셋업 초', '위반', '계산 중앙값 ms', 'Unreal 완료 초', '오차 %'], body))
+    # 10
+    H('10. v0.6 개발 데이터 현황', '개발·스트레스 데이터의 Java 예측이며 합격 판정이 아니다. 채택 기준은 독립 holdout 24개 모두 격차 2% 이하이고 1% 미만은 도전 목표다(results/v0.6/holdout_protocol.md). 10대는 증명된 최적값, 나머지는 하한 대비 격차다. 같은 절의 후보는 모두 실행한 시나리오만 비교한다. 납기 회귀는 v0.4보다 지연 대수나 총 지연이 늘어난 시나리오 수이며, 납기가 없는 시나리오는 0으로 본다.')
+    dv = defaultdict(dict)
+    for r in R.values():
+        if r.experiment_id in RP['v06_dev'] and r.engine == 'Java' and r.strategy == 'MAKESPAN' and r.cond == 'std12': dv[r.dataset_split, r.config_id][r.scenario_id] = r
+    body = []
+    for sp in sorted({k[0] for k in dv}):
+        cs = sorted(k[1] for k in dv if k[0] == sp); common = set.intersection(*(set(dv[sp, c]) for c in cs)); base = dv[sp, 'MAKESPAN@0.4/default/std12']
+        for c in cs:
+            rs = [dv[sp, c][s] for s in common]; q = [100 * (r.get('makespan_sec') / lbs[r.input_hash, r.cond, 'makespan_sec'] - 1) for r in rs]
+            worse = sum(any((dv[sp, c][s].get(m) or 0) > (base[s].get(m) or 0) for m in ('tardy_vehicle_count', 'total_tardiness_sec')) for s in common)
+            body.append([sp, c, len(q), fmt(st.mean(q), 2), fmt(st.median(q), 2), fmt(max(q), 2), f'{sum(x < 1 for x in q)}/{len(q)}', f'{sum(x <= 2 for x in q)}/{len(q)}', '기준' if c.startswith('MAKESPAN@0.4') else worse])
+    out.append(table(['집합', '설정', '시나리오', '격차 평균 %', '중앙값', '최대', '1% 미만', '2% 이하', '납기 회귀'], body))
     ne = len({r['experiment_id'] for r in rows}); ev = defaultdict(set)
     for r in rows: ev[r['evidence_type']].add(r['run_id'])
     head = f'<h1>CELLO 실험 비교 보고서</h1><p class="n">experiment_master.csv에서 자동 생성. 실험 {ne}개, 실행 {len({r["run_id"] for r in rows}):,}회, {len(rows):,}행. 근거: ' + ', '.join(f'{k} {len(v):,}회' for k, v in ev.items()) + '. Java 결과는 예측이며 실제 공장 실행 성과가 아니다.</p>'
