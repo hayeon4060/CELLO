@@ -151,6 +151,30 @@
    "delay": "FactoryRun 화면 실행의 실제 지연",
    "time_scale": 300,
    "rendering": "화면 없이 실행(홍인기 설명)"
+  },
+  "factoryrun500x-solo": {
+   "base": "std12",
+   "delay": "FactoryRun 화면 실행의 실제 지연",
+   "time_scale": 500,
+   "rendering": "화면 있음. 서버·영상 송출 없음"
+  },
+  "factoryrun700x-solo": {
+   "base": "std12",
+   "delay": "FactoryRun 화면 실행의 실제 지연",
+   "time_scale": 700,
+   "rendering": "화면 있음. 서버·영상 송출 없음"
+  },
+  "factoryrun1000x-solo": {
+   "base": "std12",
+   "delay": "FactoryRun 화면 실행의 실제 지연",
+   "time_scale": 1000,
+   "rendering": "화면 있음. 서버·영상 송출 없음"
+  },
+  "factoryrun1200x-solo": {
+   "base": "std12",
+   "delay": "FactoryRun 화면 실행의 실제 지연",
+   "time_scale": 1200,
+   "rendering": "화면 있음. 서버·영상 송출 없음"
   }
  },
  "environments": {
@@ -196,6 +220,12 @@
    "logical_cpus": 4,
    "runtime": "OR-Tools 9.15.6755",
    "threads": 4
+  },
+  "inki-i7-13620H-rtx4050": {
+   "cpu": "i7-13620H",
+   "gpu": "RTX 4050",
+   "runtime": "Unreal 에디터(홍인기 PC)",
+   "note": "빌드의 FPS 기록 코드가 저장소에 없어 커밋을 특정할 수 없다"
   }
  },
  "experiments": {
@@ -339,6 +369,14 @@
   "E029": {
    "title": "공통 60대 Unreal 실제 실행 5전략(v0.5, 서버 실적)",
    "purpose": "Java 예측 E017과 화면 실행 비교. E027·E028의 로그 값을 서버 실적으로 대체"
+  },
+  "E030": {
+   "title": "생산 전략 전환 구간별 시간(기존 로그 1회)",
+   "purpose": "Unreal이 새 실행으로 바뀔 때 어느 구간에 시간이 드는지 확인. 개선 전 반복 측정이 아님"
+  },
+  "E031": {
+   "title": "500~1200배속 Unreal 단독 실행(MAKESPAN v0.5, 60대)",
+   "purpose": "설정 배속과 실제 배속, 프레임, 생산 결과 비교. 최대 운영 배속을 정한 근거의 일부"
   }
  },
  "representative": {
@@ -1857,6 +1895,30 @@
   "BALANCE@0.5/default/factoryrun300x-nullrhi": {
    "condition": "factoryrun300x-nullrhi",
    "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/factoryrun500x-solo": {
+   "condition": "factoryrun500x-solo",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/factoryrun700x-solo": {
+   "condition": "factoryrun700x-solo",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/factoryrun1000x-solo": {
+   "condition": "factoryrun1000x-solo",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/factoryrun1200x-solo": {
+   "condition": "factoryrun1200x-solo",
+   "strategy": "MAKESPAN",
    "rule_set_version": "0.5.0-draft",
    "params": {}
   }
