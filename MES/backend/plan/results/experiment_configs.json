@@ -31,6 +31,114 @@
    "delay": "FactoryRun 화면 실행의 실제 지연",
    "time_scale": 60,
    "rendering": "-nullrhi"
+  },
+  "agv12-buf0": {
+   "agv": 12,
+   "buffer": 0,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv12-buf1": {
+   "agv": 12,
+   "buffer": 1,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv12-buf2": {
+   "agv": 12,
+   "buffer": 2,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv12-buf3": {
+   "agv": 12,
+   "buffer": 3,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv12-buf6": {
+   "agv": 12,
+   "buffer": 6,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv6-buf3": {
+   "agv": 6,
+   "buffer": 3,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv8-buf3": {
+   "agv": 8,
+   "buffer": 3,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv10-buf3": {
+   "agv": 10,
+   "buffer": 3,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv16-buf3": {
+   "agv": 16,
+   "buffer": 3,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv20-buf3": {
+   "agv": 20,
+   "buffer": 3,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv24-buf3": {
+   "agv": 24,
+   "buffer": 3,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 40,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
+  },
+  "agv12-buf3-speed100": {
+   "agv": 12,
+   "buffer": 3,
+   "map": "UNREAL/TestData/map_hong_factoryrun",
+   "agv_speed_cm_s": 100,
+   "work_time_variation": 0,
+   "cells": "시나리오의 layout.json",
+   "delay": "없음"
   }
  },
  "environments": {
@@ -64,6 +172,12 @@
    "cpu": "클라우드 컨테이너",
    "runtime": "Unreal 코어 소스를 엔진 없이 g++로 컴파일(UE 형식은 대체 헤더)",
    "note": "Unreal 에디터·FactoryRun 실행이 아니다"
+  },
+  "Linux-x86_64-4c-jdk21.0.13.1": {
+   "cpu": "x86_64",
+   "logical_cpus": 4,
+   "runtime": "JDK 21.0.13.1",
+   "threads": 1
   }
  },
  "experiments": {
@@ -171,6 +285,14 @@
   "E020": {
    "title": "v0.6 새 개발·스트레스 데이터의 기준선(FIFO, v0.4, v0.5 MAKESPAN)",
    "purpose": "데이터를 넓혔을 때 v0.5 격차와 규모별 계산·하한·정확해 비용"
+  },
+  "E021": {
+   "title": "AGV 대수·버퍼 칸 수 민감도(v0.3 규칙)",
+   "purpose": "Confluence 사례 02의 보고 수치를 다시 실행해 확인. 자원 수를 정한 뒤의 사후 확인"
+  },
+  "E022": {
+   "title": "AGV 속도 조건(0.4와 1.0 m/s) 비교(v0.3 규칙)",
+   "purpose": "문서에 섞여 있던 1.0 m/s로 계산하면 결과가 얼마나 달라지는지 확인. 0.4 m/s로 정한 뒤의 사후 확인"
   }
  },
  "representative": {
@@ -1408,6 +1530,222 @@
     "time_limit_sec": 90
    },
    "method": "MES/backend/plan/opt/cello_cp.py (브랜치 exp/opt-v0.5)"
+  },
+  "FIFO@0.3/default/agv12-buf0": {
+   "condition": "agv12-buf0",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv12-buf0": {
+   "condition": "agv12-buf0",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv12-buf0": {
+   "condition": "agv12-buf0",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv12-buf1": {
+   "condition": "agv12-buf1",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv12-buf1": {
+   "condition": "agv12-buf1",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv12-buf1": {
+   "condition": "agv12-buf1",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv12-buf2": {
+   "condition": "agv12-buf2",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv12-buf2": {
+   "condition": "agv12-buf2",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv12-buf2": {
+   "condition": "agv12-buf2",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv12-buf3": {
+   "condition": "agv12-buf3",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv12-buf3": {
+   "condition": "agv12-buf3",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv12-buf3": {
+   "condition": "agv12-buf3",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv12-buf6": {
+   "condition": "agv12-buf6",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv12-buf6": {
+   "condition": "agv12-buf6",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv12-buf6": {
+   "condition": "agv12-buf6",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv6-buf3": {
+   "condition": "agv6-buf3",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv6-buf3": {
+   "condition": "agv6-buf3",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv6-buf3": {
+   "condition": "agv6-buf3",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv8-buf3": {
+   "condition": "agv8-buf3",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv8-buf3": {
+   "condition": "agv8-buf3",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv8-buf3": {
+   "condition": "agv8-buf3",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv10-buf3": {
+   "condition": "agv10-buf3",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv10-buf3": {
+   "condition": "agv10-buf3",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv10-buf3": {
+   "condition": "agv10-buf3",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv16-buf3": {
+   "condition": "agv16-buf3",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv16-buf3": {
+   "condition": "agv16-buf3",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv16-buf3": {
+   "condition": "agv16-buf3",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv20-buf3": {
+   "condition": "agv20-buf3",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv20-buf3": {
+   "condition": "agv20-buf3",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv20-buf3": {
+   "condition": "agv20-buf3",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv24-buf3": {
+   "condition": "agv24-buf3",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv24-buf3": {
+   "condition": "agv24-buf3",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv24-buf3": {
+   "condition": "agv24-buf3",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "FIFO@0.3/default/agv12-buf3-speed100": {
+   "condition": "agv12-buf3-speed100",
+   "strategy": "FIFO",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.3/default/agv12-buf3-speed100": {
+   "condition": "agv12-buf3-speed100",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
+  },
+  "SETUP@0.3/default/agv12-buf3-speed100": {
+   "condition": "agv12-buf3-speed100",
+   "strategy": "SETUP",
+   "rule_set_version": "0.3.0-draft",
+   "params": {}
   }
  },
  "scenarios": {
