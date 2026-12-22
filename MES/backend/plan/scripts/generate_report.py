@@ -205,7 +205,7 @@ def report(schema, conf, rows):
     grp = defaultdict(list)
     for r in main:
         if r.strategy != 'FIFO' and isrep(r): grp[r.experiment_id, r.dataset_split, r.strategy, r.algorithm_version].append(r)
-    od = {'development': 0, 'validation': 1, 'holdout': 2}
+    od = {'development': 0, 'validation': 1, 'holdout': 2, 'stress': 3}
     body = []
     for k in sorted(grp, key=lambda k: (k[0], od[k[1]], STRATS.index(k[2]), k[3])):
         a = agg(grp[k]); body.append([k[0], k[1], k[2], k[3], a['n'], UNIT[k[2]], fmt(a['mean']), fmt(a['worst']), a['ok'], fmt(a['mk']), fmt(a['su']), f"{a['late']} ({a['flate']})", fmt(a['tard'], 0)])
