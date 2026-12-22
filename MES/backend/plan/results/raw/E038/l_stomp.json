@@ -1,0 +1,51 @@
+[
+ {
+  "mode": "stomp",
+  "name": "종료된 실행 무시",
+  "ok": true,
+  "ms": null,
+  "extra": "완료 응답 200"
+ },
+ {
+  "mode": "stomp",
+  "name": "종료된 실행 무시",
+  "ok": true,
+  "ms": null,
+  "extra": "완료 응답 200"
+ },
+ {
+  "mode": "stomp",
+  "name": "서버 재시작 전 요청 복구",
+  "ok": true,
+  "ms": 558,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": true,
+  "ms": 257,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "서버 재시작 전 요청 복구",
+  "ok": true,
+  "ms": 488,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": true,
+  "ms": 204,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "중복 시작 없음(마지막 구간)",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ }
+]

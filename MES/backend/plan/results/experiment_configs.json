@@ -204,6 +204,48 @@
    "agv": 60,
    "buffer": 30,
    "note": "대조 실행. 실제 공장 조건이 아니다"
+  },
+  "mock-unreal-poll2": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "2초 조회(현재 방식)",
+   "unreal": "모의(Node). 레벨 다시 열기는 1.9초 대기로 흉내"
+  },
+  "mock-unreal-poll1": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "1초 조회",
+   "unreal": "모의(Node). 레벨 다시 열기는 1.9초 대기로 흉내"
+  },
+  "mock-unreal-poll0.5": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "0.5초 조회",
+   "unreal": "모의(Node). 레벨 다시 열기는 1.9초 대기로 흉내"
+  },
+  "mock-unreal-poll0.2": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "0.2초 조회",
+   "unreal": "모의(Node). 레벨 다시 열기는 1.9초 대기로 흉내"
+  },
+  "mock-unreal-stomp": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "STOMP 알림 뒤 상태 재조회",
+   "unreal": "모의(Node). 레벨 다시 열기는 1.9초 대기로 흉내"
+  },
+  "mock-unreal-longpoll": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "HTTP 대기 응답",
+   "unreal": "모의(Node). 레벨 다시 열기는 1.9초 대기로 흉내"
+  },
+  "mock-unreal-idle": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "조회 없음(서버만)",
+   "unreal": "모의(Node). 레벨 다시 열기는 1.9초 대기로 흉내"
   }
  },
  "environments": {
@@ -255,6 +297,12 @@
    "gpu": "RTX 4050",
    "runtime": "Unreal 에디터(홍인기 PC)",
    "note": "빌드의 FPS 기록 코드가 저장소에 없어 커밋을 특정할 수 없다"
+  },
+  "container-4vcpu-mock-unreal": {
+   "cpu": "4 vCPU (클라우드 컨테이너)",
+   "memory_gb": 15,
+   "runtime": "Java 21, PostgreSQL 16, Node(모의 Unreal)",
+   "note": "서버·DB·모의 Unreal이 같은 기계라 네트워크 지연이 거의 0. 서버는 main e61da46 사본에 이벤트·대기 응답 시제품을 더한 것(저장소에 없음)"
   }
  },
  "experiments": {
@@ -430,6 +478,10 @@
   "E037": {
    "title": "완료시간 하한 강화 시험(MRG와 FINAL만 남긴 완화)",
    "purpose": "하한만 강화하는 시험이며 스케줄 개선이 아님. 12대 부분 주문 d01_n12의 2회는 주문 파일이 저장소에 없어 행으로 넣지 않음(원시 파일에만 보존, 강화 0)"
+  },
+  "E038": {
+   "title": "실행 요청 전달 방식 비교(모의 Unreal, 실제 Unreal 아님)",
+   "purpose": "2초 조회, 간격 단축, STOMP 이벤트, HTTP 대기 응답의 감지 지연·서버 부하·예외상황을 같은 조건에서 비교. 대안을 고르기 위한 측정이며 개선 성과로 쓰지 않음"
   }
  },
  "representative": {
@@ -2089,6 +2141,228 @@
     "setup": false
    },
    "method": "MES/backend/plan/opt/v06/relax2.py (브랜치 exp/opt-v0.6)"
+  },
+  "FIFO@0.5/default/mock-unreal-poll2": {
+   "condition": "mock-unreal-poll2",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "FIFO@0.5/default/mock-unreal-poll1": {
+   "condition": "mock-unreal-poll1",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "FIFO@0.5/default/mock-unreal-poll0.5": {
+   "condition": "mock-unreal-poll0.5",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "FIFO@0.5/default/mock-unreal-poll0.2": {
+   "condition": "mock-unreal-poll0.2",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "FIFO@0.5/default/mock-unreal-stomp": {
+   "condition": "mock-unreal-stomp",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "FIFO@0.5/default/mock-unreal-longpoll": {
+   "condition": "mock-unreal-longpoll",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/mock-unreal-poll2": {
+   "condition": "mock-unreal-poll2",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/mock-unreal-poll1": {
+   "condition": "mock-unreal-poll1",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/mock-unreal-poll0.5": {
+   "condition": "mock-unreal-poll0.5",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/mock-unreal-poll0.2": {
+   "condition": "mock-unreal-poll0.2",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/mock-unreal-stomp": {
+   "condition": "mock-unreal-stomp",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/mock-unreal-longpoll": {
+   "condition": "mock-unreal-longpoll",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/mock-unreal-poll2": {
+   "condition": "mock-unreal-poll2",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/mock-unreal-poll1": {
+   "condition": "mock-unreal-poll1",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/mock-unreal-poll0.5": {
+   "condition": "mock-unreal-poll0.5",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/mock-unreal-poll0.2": {
+   "condition": "mock-unreal-poll0.2",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/mock-unreal-stomp": {
+   "condition": "mock-unreal-stomp",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/mock-unreal-longpoll": {
+   "condition": "mock-unreal-longpoll",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/mock-unreal-poll2": {
+   "condition": "mock-unreal-poll2",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/mock-unreal-poll1": {
+   "condition": "mock-unreal-poll1",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/mock-unreal-poll0.5": {
+   "condition": "mock-unreal-poll0.5",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/mock-unreal-poll0.2": {
+   "condition": "mock-unreal-poll0.2",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/mock-unreal-stomp": {
+   "condition": "mock-unreal-stomp",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/mock-unreal-longpoll": {
+   "condition": "mock-unreal-longpoll",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/mock-unreal-poll2": {
+   "condition": "mock-unreal-poll2",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/mock-unreal-poll1": {
+   "condition": "mock-unreal-poll1",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/mock-unreal-poll0.5": {
+   "condition": "mock-unreal-poll0.5",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/mock-unreal-poll0.2": {
+   "condition": "mock-unreal-poll0.2",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/mock-unreal-stomp": {
+   "condition": "mock-unreal-stomp",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/mock-unreal-longpoll": {
+   "condition": "mock-unreal-longpoll",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-poll0.5": {
+   "condition": "mock-unreal-poll0.5",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-poll2": {
+   "condition": "mock-unreal-poll2",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-poll1": {
+   "condition": "mock-unreal-poll1",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-idle": {
+   "condition": "mock-unreal-idle",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-longpoll": {
+   "condition": "mock-unreal-longpoll",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-poll0.2": {
+   "condition": "mock-unreal-poll0.2",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-stomp": {
+   "condition": "mock-unreal-stomp",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
   }
  },
  "scenarios": {

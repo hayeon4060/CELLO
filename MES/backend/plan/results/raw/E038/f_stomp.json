@@ -1,0 +1,170 @@
+[
+ {
+  "mode": "stomp",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 73,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 69,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 63,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 69,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 69,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 72,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "연속 3건",
+  "ok": true,
+  "ms": 3537,
+  "extra": "로드 2회"
+ },
+ {
+  "mode": "stomp",
+  "name": "연속 3건",
+  "ok": true,
+  "ms": 3485,
+  "extra": "로드 2회"
+ },
+ {
+  "mode": "stomp",
+  "name": "연속 3건",
+  "ok": true,
+  "ms": 3492,
+  "extra": "로드 2회"
+ },
+ {
+  "mode": "stomp",
+  "name": "단절 뒤 복구",
+  "ok": true,
+  "ms": 993,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "단절 뒤 복구",
+  "ok": true,
+  "ms": 992,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "단절 뒤 복구",
+  "ok": true,
+  "ms": 994,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "단절 뒤 복구",
+  "ok": true,
+  "ms": 997,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "알림 유실",
+  "ok": true,
+  "ms": 3197,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "알림 유실",
+  "ok": true,
+  "ms": 3098,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "알림 유실",
+  "ok": true,
+  "ms": 3092,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "알림 중복 6회",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "알림 중복 6회",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "알림 중복 6회",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "Unreal 재시작",
+  "ok": true,
+  "ms": 5,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "Unreal 재시작",
+  "ok": true,
+  "ms": 4,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "종료된 실행 무시",
+  "ok": false,
+  "ms": null,
+  "extra": "중지 응답 404"
+ },
+ {
+  "mode": "stomp",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": false,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "stomp",
+  "name": "중복 시작 없음(마지막 구간)",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ }
+]

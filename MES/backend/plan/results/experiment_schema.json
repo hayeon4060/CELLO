@@ -1,6 +1,6 @@
 {"_comment":"experiment_master.csv의 열과 지표 사전. 한 행 = 한 실행(run_id)의 지표 하나.",
 "rules":["추가 전용: 기존 행은 고치거나 지우지 않는다. 같은 실험을 다시 돌리면 새 run_id를 쓴다.","무효 처리: 무효로 할 run_id로 metric_id=run_void 행을 추가하고 note에 사유, evidence_ref에 근거를 적는다. 보고서는 그 실행을 뺀다.","측정하지 않은 값은 행을 만들지 않는다. 0으로 채우지 않는다.","파생 지표(derived)는 저장하지 않고 보고서가 계산한다. 원시값이 남아 있지 않은 기록만 예외로 저장하고 reference_run_id, objective_id, note를 채운다.","dataset_split은 시나리오가 아니라 실험 시점의 역할이다(f1~f6은 v0.3에서 holdout, v0.4에서 development).","테스트 통과 수는 여기에 넣지 않는다. PR과 Portfolio Master의 근거로만 남긴다."],
-"enums":{"engine":["Java","Exact Solver","하한 계산","Unreal 코어","Unreal FactoryRun"],"dataset_split":["development","validation","holdout","regression", "stress"],"execution_status":["완료","시간 초과","오류"],"solver_status":["해당없음","OPTIMAL","FEASIBLE","INFEASIBLE","UNKNOWN","BOUND"],"optimality_proven":["","true","false"],"validation_status":["통과","실패","미검증"],"evidence_type":["재현","코드 확인","보고","미검증"]},
+"enums":{"engine":["Java","Exact Solver","하한 계산","Unreal 코어","Unreal FactoryRun","모의 Unreal"],"dataset_split":["development","validation","holdout","regression", "stress"],"execution_status":["완료","시간 초과","오류"],"solver_status":["해당없음","OPTIMAL","FEASIBLE","INFEASIBLE","UNKNOWN","BOUND"],"optimality_proven":["","true","false"],"validation_status":["통과","실패","미검증"],"evidence_type":["재현","코드 확인","보고","미검증"]},
 "required":["experiment_id","run_id","measured_at","algorithm_version","engine","method","strategy","rule_set_version","config_id","scenario_id","dataset_split","vehicle_count","input_hash","environment_id","config_ref","metric_id","unit","execution_status","solver_status","validation_status","evidence_type","evidence_ref","value_resolution"],
 "extra_columns":{"solver_status":"Solver 종료 상태","optimality_proven":"최적성 증명 여부(Exact Solver만)","value_resolution":"값의 표시 오차(±). 0이면 원시값 그대로","note":"정정·무효 사유, 자료의 한계"},
 "metrics":{
@@ -39,4 +39,12 @@
 "effective_time_scale":{"unit":"배","goal":"max","definition":"실제 배속. 약 5초마다 남긴 부하 기록의 달성 배속을 평균한 값(마지막 기록 제외)"},
 "unreal_fps_mean":{"unit":"fps","goal":"max","definition":"Unreal 초당 프레임. 약 5초마다 남긴 부하 기록을 평균한 값(마지막 기록 제외)"},
 "run_wall_sec":{"unit":"s","goal":"min","definition":"첫 프레임부터 60번째 차 출고까지 걸린 실제 시간"},
-"frame_max_ms":{"unit":"ms","goal":"min","definition":"부하 기록에서 가장 오래 걸린 프레임(마지막 기록 제외)"}}}
+"frame_max_ms":{"unit":"ms","goal":"min","definition":"부하 기록에서 가장 오래 걸린 프레임(마지막 기록 제외)"},
+"request_detect_ms":{"unit":"ms","goal":"min","definition":"실행 요청(POST)을 보내기 시작한 때부터 Unreal 쪽이 새 실행을 알아챌 때까지. POST 처리 시간 포함, 레벨 다시 열기와 화면 표시 제외"},
+"status_request_per_min":{"unit":"회/분","goal":"min","definition":"새 요청이 없을 때 서버가 받은 실행 상태 조회 수(60초 환산)"},
+"db_query_per_min":{"unit":"회/분","goal":"min","definition":"새 요청이 없을 때 실행 상태 조회가 일으킨 DB 조회 수(60초 환산)"},
+"server_cpu_core_pct":{"unit":"%","goal":"min","definition":"새 요청이 없을 때 서버 프로세스의 CPU 사용률(코어 하나 = 100%)"},
+"server_rss_peak_mb":{"unit":"MB","goal":"min","definition":"측정 구간의 서버 프로세스 최대 상주 메모리"},
+"fault_check_count":{"unit":"건","goal":"none","definition":"전달 구조 예외상황 점검 수(시험 코드 잘못으로 실패한 점검은 제외)"},
+"fault_pass_count":{"unit":"건","goal":"max","definition":"예외상황 점검 가운데 통과한 수"},
+"burst_reload_count":{"unit":"회","goal":"min","definition":"실행을 연달아 3건 요청했을 때 레벨을 다시 연 횟수(모의)"}}}

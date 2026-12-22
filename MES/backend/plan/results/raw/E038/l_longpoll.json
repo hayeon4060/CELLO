@@ -1,0 +1,51 @@
+[
+ {
+  "mode": "longpoll",
+  "name": "종료된 실행 무시",
+  "ok": true,
+  "ms": null,
+  "extra": "완료 응답 200"
+ },
+ {
+  "mode": "longpoll",
+  "name": "종료된 실행 무시",
+  "ok": true,
+  "ms": null,
+  "extra": "완료 응답 200"
+ },
+ {
+  "mode": "longpoll",
+  "name": "서버 재시작 전 요청 복구",
+  "ok": true,
+  "ms": 668,
+  "extra": ""
+ },
+ {
+  "mode": "longpoll",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": true,
+  "ms": 262,
+  "extra": ""
+ },
+ {
+  "mode": "longpoll",
+  "name": "서버 재시작 전 요청 복구",
+  "ok": true,
+  "ms": 623,
+  "extra": ""
+ },
+ {
+  "mode": "longpoll",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": true,
+  "ms": 129,
+  "extra": ""
+ },
+ {
+  "mode": "longpoll",
+  "name": "중복 시작 없음(마지막 구간)",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ }
+]

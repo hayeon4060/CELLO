@@ -1,0 +1,51 @@
+[
+ {
+  "mode": "poll2",
+  "name": "종료된 실행 무시",
+  "ok": true,
+  "ms": null,
+  "extra": "완료 응답 200"
+ },
+ {
+  "mode": "poll2",
+  "name": "종료된 실행 무시",
+  "ok": true,
+  "ms": null,
+  "extra": "완료 응답 200"
+ },
+ {
+  "mode": "poll2",
+  "name": "서버 재시작 전 요청 복구",
+  "ok": true,
+  "ms": 137,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": true,
+  "ms": 1115,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "서버 재시작 전 요청 복구",
+  "ok": true,
+  "ms": 1749,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": true,
+  "ms": 180,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "중복 시작 없음(마지막 구간)",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ }
+]

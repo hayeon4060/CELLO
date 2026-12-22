@@ -1,0 +1,128 @@
+[
+ {
+  "mode": "poll2",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 191,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 92,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 95,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 96,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 100,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "순차 전환",
+  "ok": true,
+  "ms": 88,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "연속 3건",
+  "ok": true,
+  "ms": 3542,
+  "extra": "로드 2회"
+ },
+ {
+  "mode": "poll2",
+  "name": "연속 3건",
+  "ok": true,
+  "ms": 3443,
+  "extra": "로드 1회"
+ },
+ {
+  "mode": "poll2",
+  "name": "연속 3건",
+  "ok": true,
+  "ms": 3353,
+  "extra": "로드 1회"
+ },
+ {
+  "mode": "poll2",
+  "name": "단절 뒤 복구",
+  "ok": true,
+  "ms": 772,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "단절 뒤 복구",
+  "ok": true,
+  "ms": 1081,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "단절 뒤 복구",
+  "ok": true,
+  "ms": 1082,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "단절 뒤 복구",
+  "ok": true,
+  "ms": 1075,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "Unreal 재시작",
+  "ok": true,
+  "ms": 4,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "Unreal 재시작",
+  "ok": true,
+  "ms": 44,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "종료된 실행 무시",
+  "ok": false,
+  "ms": null,
+  "extra": "중지 응답 404"
+ },
+ {
+  "mode": "poll2",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": false,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "중복 시작 없음(마지막 구간)",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ }
+]
