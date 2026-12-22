@@ -1,11 +1,51 @@
 // Unreal에 보내는 명령. Pixel Streaming 데이터 채널(emitUIInteraction)로 간다.
 // 모양은 docs/06 §6.1: { type: 'camera.preset', payload: { name: 'overview' } }
-// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~300 })
+// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound·top), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~1200 })
 let player = null
+export const SIM_SPEEDS = [1, 10, 60, 300, 600, 1200]
+// 이 배속부터는 시점을 위에서 보기(top)로 고정한다. Unreal이 아니라 웹에서 막는다.
+export const TOP_VIEW_SPEED = 1200
+// 배속이 빠를수록 영상 프레임을 낮춰 받는다. 빠르면 장면이 어차피 건너뛰어서, 영상을 압축하고 보내는 일을 줄여 밀리지 않게 하는 편이 낫다.
+export const fpsFor = (speed) => (speed >= TOP_VIEW_SPEED ? 15 : speed >= 300 ? 30 : 60)
+
+// 마지막으로 안 배속. 새로고침해도 1200배속 잠금이 풀리지 않게 이 탭에 적어 둔다. 모르면 0
+const SPEED_KEY = 'cello.simSpeed'
+const store = globalThis.sessionStorage
+let speed = Number(store?.getItem(SPEED_KEY)) || 0
+let cameraLocked = speed >= TOP_VIEW_SPEED
+const lockListeners = new Set()
+export const isCameraLocked = () => cameraLocked
+export function onCameraLock(listener) {
+  lockListeners.add(listener)
+  return () => lockListeners.delete(listener)
+}
 
 // StreamView가 영상에 붙으면 넣고, 떨어지면 null로 비운다
 export function setStreamPlayer(p) {
   player = p
+  if (!p) return
+  sendFps()
+  if (cameraLocked) sendTopView()
+}
+
+const sendTopView = () => player?.emitUIInteraction({ type: 'camera.preset', payload: { name: 'top' } })
+
+// Unreal이 영상을 보내는 최대 프레임. 배속을 모르면 Unreal의 값을 그대로 둔다
+export function sendFps() {
+  if (speed) player?.emitCommand?.({ 'WebRTC.Fps': fpsFor(speed) })
+}
+
+// 지금 배속을 안다(여기서 바꿨거나 Unreal이 알려 줬다). 프레임과 시점 잠금을 맞춘다
+export function noteSpeed(x) {
+  if (!x || x === speed) return
+  speed = x
+  store?.setItem(SPEED_KEY, String(x))
+  sendFps()
+  const lock = x >= TOP_VIEW_SPEED
+  if (lock === cameraLocked) return
+  cameraLocked = lock
+  if (lock) sendTopView()
+  lockListeners.forEach((f) => f())
 }
 
 // 맵을 새로 열어 다음 안을 받게 한다. 이 키는 Unreal의 CELLOFactoryReset이 받는다
@@ -15,10 +55,25 @@ export function resetFactory() {
 }
 export const streamOn = () => player != null
 
+// 서버가 알려 준 Unreal의 배속. 새 탭이나 다른 창에서 바꾼 배속도 따라간다.
+// 방금 여기서 바꿨으면 서버 값이 아직 옛날 것일 수 있어 잠깐 무시한다
+const SERVER_LAG_MS = 8000
+let clickedAt = -Infinity
+export function followSpeed(x) {
+  if (Date.now() - clickedAt > SERVER_LAG_MS) noteSpeed(x)
+}
+
 // 보냈으면 true. 영상이 아직 없으면 false (화면에서 "영상이 연결되면…" 안내)
 export function sendStreamCommand(type, payload = {}) {
   if (!player) return false
-  return player.emitUIInteraction({ type, payload }) !== false
+  if (cameraLocked && type.startsWith('camera.')) return false // 어느 화면에서 보내든 1200배속에서는 시점을 바꾸지 않는다
+  if (player.emitUIInteraction({ type, payload }) === false) return false
+  if (type === 'sim.speed') {
+    clickedAt = Date.now()
+    if (cameraLocked && payload.x === speed) sendTopView() // 1200을 다시 누르면 어긋난 시점을 되돌린다
+    noteSpeed(payload.x)
+  }
+  return true
 }
 
 // 자유 시점. 영상 위에서 끌거나 휠을 돌리면 Unreal 카메라가 움직인다.

@@ -9,7 +9,7 @@
 #include "../Sim/CELLOSimTypes.h"
 #include "CELLOFactoryRun.generated.h"
 
-class ACameraActor;
+class ACELLOFactoryCamera;
 class UCELLOCellCard;
 class USceneCaptureComponent2D;
 class UTexture2D;
@@ -35,6 +35,10 @@ struct FCELLOCameraPreset
 
 	UPROPERTY(EditAnywhere, Category = "Camera")
 	FRotator Rotation = FRotator::ZeroRotator;
+
+	/** 가로 시야각(도) */
+	UPROPERTY(EditAnywhere, Category = "Camera")
+	float FieldOfView = 90.f;
 };
 
 UCLASS(Config = Game)
@@ -48,7 +52,7 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** 배속(1~300). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
+	/** 배속(1~1200). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
 	void SetSpeed(float NewTimeScale);
 	void SetPaused(bool bNewPaused);
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
@@ -123,7 +127,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	bool bShowPeople = false;
 
-	/** 시작 배속(1~300). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 절반·두 배. */
+	/** 시작 배속(1~1200). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 절반·두 배. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float TimeScale = 1.f;
 
@@ -139,7 +143,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory|Card")
 	bool bShowCards = true;
 
-	/** 키 7·8·9·0 순서. C는 자유 시점(오른쪽 버튼 끌기 회전, 가운데 버튼 끌기 이동, 휠 확대, WASD·QE 이동). */
+	/** 키 7·8·9·0·V 순서. C는 자유 시점(오른쪽 버튼 끌기 회전, 가운데 버튼 끌기 이동, 휠 확대, WASD·QE 이동). */
 	UPROPERTY(EditAnywhere, Category = "Factory|Camera")
 	TArray<FCELLOCameraPreset> CameraPresets;
 
@@ -448,7 +452,7 @@ private:
 	double LiftHeight = 0.0;
 
 	UPROPERTY(Transient)
-	TObjectPtr<ACameraActor> Camera;
+	TObjectPtr<ACELLOFactoryCamera> Camera;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UCELLOCellCard>> Cards;

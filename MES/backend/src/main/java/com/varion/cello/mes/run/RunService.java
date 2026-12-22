@@ -286,9 +286,12 @@ public class RunService {
 		double lastT = run.lastT();
 		for (RunEvents.Ev e : RunEvents.parse(batch.events())) lastT = Math.max(lastT, e.t());
 		String status = Boolean.TRUE.equals(batch.paused()) ? "PAUSED" : "RUNNING";
-		jdbc.update("UPDATE sim_run SET status = ?, started_at = COALESCE(started_at, ?), last_t = ?, "
-				+ "last_seq = GREATEST(last_seq, ?), last_report_at = ?, speed = COALESCE(?, speed) WHERE run_id = ?",
+		// 위에서 상태를 읽은 뒤에 운영 중지가 먼저 저장됐을 수 있다. 그때 다시 운영 중으로 되돌리지 않는다
+		int updatedRows = jdbc.update("UPDATE sim_run SET status = ?, started_at = COALESCE(started_at, ?), last_t = ?, "
+				+ "last_seq = GREATEST(last_seq, ?), last_report_at = ?, speed = COALESCE(?, speed) "
+				+ "WHERE run_id = ? AND status IN ('READY','RUNNING','PAUSED')",
 				status, now, lastT, batch.seq(), now, batch.speed(), runId);
+		if (updatedRows == 0) throw ApiException.invalidState("끝난 실행에는 실적을 받을 수 없어요: " + run(runId).status());
 		Run updated = run(runId);
 		RunEvents.Summary s = summary(updated);
 		if ("OPERATION".equals(run.kind())) syncPlanProgress(updated, s);
@@ -625,6 +628,7 @@ public class RunService {
 			m.put("planDate", run.planDate().toString());
 			m.put("plan", Map.of("lines", vehicles.stream().map(Vehicle::lineId).distinct().count(), "vehicles", vehicles.size()));
 			m.put("status", run.status());
+			m.put("speed", run.lastSeq() > 0 ? run.speed() : null); // 첫 실적이 오기 전에는 Unreal의 배속을 모른다
 			m.put("completed", s.completedAt.size());
 			Map<String, Object> dep = new LinkedHashMap<>();
 			dep.put("strategyId", run.strategyId());
@@ -714,6 +718,7 @@ public class RunService {
 		m.put("estLastCompleteAt", hm(f.planLast));
 		m.put("projectedLastCompleteAt", hm(f.projectedLast));
 		m.put("agvWaitSec", Math.round(agvWait));
+		m.put("inProgress", s.inProgress());
 		return m;
 	}
 

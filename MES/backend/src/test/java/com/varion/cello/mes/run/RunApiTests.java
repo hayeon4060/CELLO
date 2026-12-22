@@ -7,6 +7,8 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
@@ -32,6 +35,7 @@ class RunApiTests {
 	@Autowired RunService runs;
 	@Autowired MasterCatalog master;
 	@Autowired JdbcTemplate jdbc;
+	@Autowired TransactionTemplate tx;
 
 	/** 배포 → 운영 시작 → Unreal이 계산과 똑같이 실행해 보고 → 대시보드·통계가 계획과 같게 나온다. */
 	@Test
@@ -101,6 +105,7 @@ class RunApiTests {
 		List<?> stats = api.get().uri("/api/stats/runs?from=2026-12-01&to=2026-12-31").retrieve().body(List.class);
 		Map<?, ?> run = (Map<?, ?>) stats.get(0);
 		assertThat(run.get("status")).isEqualTo("COMPLETED");
+		assertThat(((Number) run.get("speed")).doubleValue()).isEqualTo(10);
 		assertThat(run.get("actualLastCompleteAt")).isEqualTo(run.get("planLastCompleteAt"));
 		assertThat(run.get("planOverLimitCount")).isEqualTo(run.get("overLimitCount"));
 		Map<?, ?> acc = (Map<?, ?>) api.get().uri("/api/stats/estimate-accuracy?from=2026-12-01&to=2026-12-31").retrieve().body(List.class).get(0);
@@ -118,6 +123,7 @@ class RunApiTests {
 		List<?> previews = api.get().uri("/api/stats/runs?from=2026-12-15&to=2026-12-15&type=preview").retrieve().body(List.class);
 		assertThat(previews).hasSize(1);
 		assertThat(((Map<?, ?>) previews.get(0)).get("runId")).isEqualTo(preview);
+		assertThat(((Map<?, ?>) previews.get(0)).get("speed")).isNull(); // 아직 실적이 없다
 		List<?> operations = api.get().uri("/api/stats/runs?from=2026-12-15&to=2026-12-15").retrieve().body(List.class);
 		assertThat(operations).hasSize(1);
 		assertThat(((Map<?, ?>) operations.get(0)).get("runId")).isEqualTo(runId);
@@ -147,6 +153,20 @@ class RunApiTests {
 		// 실적이 없거나, 계산 뒤에 계획이 바뀌었으면 실행 KPI를 저장하지 않는다
 		assertThat(executedKpi(runThenStop(api, dep.get("deploymentId"), List.of(), false))).isNull();
 		assertThat(executedKpi(runThenStop(api, dep.get("deploymentId"), all.subList(0, half), true))).isNull();
+
+		// 중지가 저장되는 도중에 실적이 와도 다시 운영 중으로 돌아가지 않는다
+		Map<?, ?> last = api.post().uri("/api/operations").body(Map.of("deploymentId", dep.get("deploymentId"))).retrieve().body(Map.class);
+		String lastRun = (String) last.get("runId");
+		CompletableFuture<?> late = tx.execute(status -> {
+			jdbc.update("UPDATE sim_run SET status = 'STOPPED' WHERE run_id = ?", lastRun);
+			CompletableFuture<?> sent = CompletableFuture.runAsync(() -> api.post().uri("/api/runs/" + lastRun + "/actuals")
+					.body(Map.of("seq", 1, "events", List.of())).retrieve().toBodilessEntity());
+			LockSupport.parkNanos(300_000_000L); // 실적이 상태를 읽고 이 저장을 기다리게 한다
+			return sent;
+		});
+		assertThatThrownBy(late::join).hasCauseInstanceOf(HttpClientErrorException.Conflict.class);
+		assertThat(jdbc.queryForObject("SELECT status FROM sim_run WHERE run_id = ?", String.class, lastRun)).isEqualTo("STOPPED");
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM run_batch WHERE run_id = ?", Integer.class, lastRun)).isZero();
 	}
 
 	/** 운영을 시작해 실적을 보내고 중지한다. changePlan이면 중지 직전에 그날 계획의 납기를 바꾼다. */

@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api, isMock } from '../api/client.js'
 import { strategyLabel } from '../api/strategy.js'
+import CameraBar from '../components/CameraBar.jsx'
 import StreamView from '../components/StreamView.jsx'
+import SwitchLoading from '../components/SwitchLoading.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_STATE, minText, toMin } from '../format.js'
-import { onFreeCamera, sendStreamCommand } from '../stream.js'
+import { TOP_VIEW_SPEED, followSpeed, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
+import { useSwitchLoading } from '../useSwitchLoading.js'
 
 const ALERT_KIND = { behindPlan: '계획보다 늦음', dueRisk: '납기 위험', autoDeployed: '05:50 자동 배포', cellBlock: '블로킹', releaseWait: '투입 대기', agvBlock: 'AGV 정체', erpImported: 'ERP 계획 수신', erpImportFailed: 'ERP 수신 실패' }
 const IDLE_TEXT = {
@@ -16,10 +19,9 @@ const IDLE_TEXT = {
   LAST_STOPPED: '운영이 중지됐어요',
   LAST_COMPLETED: '오늘 운영이 끝났어요',
 }
-// Unreal 카메라 프리셋 이름(PR 34): overview · inbound · cells · outbound
-const CAMERA = [['overview', '공장 전체'], ['inbound', '입고'], ['cells', '셀 구역'], ['outbound', '출고']]
 const REPORT_LOST_SEC = 10
 const CLOCK_MS = 5000
+const REAL_TIME_RUN = 'cello.realTimeRun'
 const shortCell = (id) => id.replace('-0', '') // CM-01 → CM1
 
 export default function DashboardPage() {
@@ -35,10 +37,31 @@ export default function DashboardPage() {
   const op = summary.data?.operation ?? today
   const { reload } = summary
   const reloadAlerts = alerts.reload
+  const current = useMemo(() => summary.data && [{ ...summary.data.operation }], [summary.data]) // 운영이 없으면 {}
+  const { loading, send: sendLoading, video, reconnect } = useSwitchLoading(current)
+  const started = ({ runId, status }) => {
+    setKpi(null) // 이전 운영의 숫자가 남지 않게
+    sendLoading({ type: 'begin' })
+    sendLoading({ type: 'made', runId, path: 'C' })
+    sendLoading({ type: 'status', status })
+    reload()
+  }
+  const switching = Boolean(loading)
+  const cover = <SwitchLoading loading={loading} onReconnect={reconnect} onClose={() => sendLoading({ type: 'close' })} />
 
   useTopic('/topic/operations/current', () => { summary.reload(); alerts.reload() }) // 운영 알림은 실적에서 만들어져 /topic/alerts로 따로 오지 않는다
   useTopic('/topic/alerts', () => alerts.reload())
   useTopic(op && !today && `/topic/runs/${op.runId}/kpi`, (m) => { setKpi(m); setLastReport(Date.now()) })
+
+  // 다른 창이나 Unreal 쪽에서 바꾼 배속도 따라가 1200배속이면 여기서도 시점을 막는다
+  const liveSpeed = today || !op?.t ? undefined : op.speed // 첫 실적이 오기 전에는 실제 배속이 아니다
+  useEffect(() => followSpeed(liveSpeed), [liveSpeed])
+
+  // 대시보드는 실제 공장을 보는 화면이라 배속 버튼이 없다. 미리보기에서 쓰던 배속이 운영으로 이어지면 실행마다 한 번 1배속으로 되돌린다
+  useEffect(() => {
+    if (!(liveSpeed > 1) || localStorage.getItem(REAL_TIME_RUN) === op.runId) return
+    if (sendStreamCommand('sim.speed', { x: 1 })) localStorage.setItem(REAL_TIME_RUN, op.runId)
+  }, [liveSpeed, op])
 
   // 보고 끊김(Unreal이 10초 넘게 안 보냄) 판단용 시계
   useEffect(() => {
@@ -50,10 +73,10 @@ export default function DashboardPage() {
   // 오늘 화면은 시계를 따라가고, 자정·06:00에 날이 바뀌는 것도 여기서 따라간다
   const operating = Boolean(summary.data?.operation)
   useEffect(() => {
-    if (operating || isMock) return undefined
+    if ((operating && !switching) || isMock) return undefined
     const id = setInterval(() => { reload(); reloadAlerts() }, CLOCK_MS)
     return () => clearInterval(id)
-  }, [operating, reload, reloadAlerts])
+  }, [operating, switching, reload, reloadAlerts])
 
   if (!summary.data) return <div className="page dashboard"><StreamView record="불러오는 중"><div className="overlay top-left"><Loading error={summary.error} onRetry={summary.reload} /></div></StreamView></div>
   const { pipeline, operationState: state } = summary.data
@@ -62,7 +85,7 @@ export default function DashboardPage() {
     return (
       <div className="page dashboard">
         <StreamView record="운영 중이 아니에요">
-          <IdleCard state={state} deployment={pipeline.deployment} onStarted={summary.reload} />
+          {loading ? cover : <IdleCard state={state} deployment={pipeline.deployment} onStarted={started} />}
         </StreamView>
       </div>
     )
@@ -76,21 +99,24 @@ export default function DashboardPage() {
   const t = (today ? null : kpi?.t) ?? op.t
   const simClock = `${String(6 + Math.floor(t / 3600)).padStart(2, '0')}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`
   const allDone = p.completed >= p.total
+  const cellCount = (state) => (op.cells ?? []).filter((c) => c.state === state).length
   const cells = Object.fromEntries((op.cells ?? []).map((c) => [shortCell(c.cellId), c]))
 
   return (
     <div className="page dashboard">
-      <StreamView cells={cells} agvs={op.agvs} record={today && '저장된 Unreal 기록으로 그린 공장'} onCellClick={(code) => setDialog({ cell: code })}>
+      <StreamView key={video.key} onFrame={video.onFrame} cells={cells} agvs={op.agvs} record={today && '저장된 Unreal 기록으로 그린 공장'} onCellClick={(code) => setDialog({ cell: code })}>
+        {cover}
         {live === 'closed' && <div className="band warn">실시간 연결이 끊겼어요 · 3초마다 다시 연결 중</div>}
         {silentSec > REPORT_LOST_SEC && <div className="band bad">Unreal 보고가 {silentSec}초째 없어요 · 계속되면 "연결 끊김"으로 기록돼요</div>}
         <div className="dash-left">
           <section className="overlay live-card" aria-label="운영 현황">
             <div className="live-head"><span className="live-pill">{today ? '지금' : op.status === 'PAUSED' ? '일시정지' : 'LIVE'}</span> {today ? '오늘 공장' : '운영 현황'} · {op.runId}</div>
-            <div className="small muted">배포안 {strategyLabel(pipeline.deployment?.strategyId)} · {pipeline.planDate.slice(5).replace('-', '/')} {today ? (allDone ? `${op.forecast.lastCompleteAt}에 모두 완료` : simClock) : `(D1) ${simClock} · x${op.speed}`}</div>
+            <div className="small muted">배포안 {strategyLabel(pipeline.deployment?.strategyId)} · {pipeline.planDate.slice(5).replace('-', '/')} {today ? (allDone ? `${op.forecast.lastCompleteAt}에 모두 완료` : simClock) : `· 공장 시각 ${simClock}`}</div>
+            <div className="small muted">공정 중 {p.inProgress}대 · 셀 작업 {cellCount('WORKING')} · 막힘 {cellCount('BLOCKED')}</div>
             <div className="small muted">AGV {op.agvCount}대 중 운행 {op.agvActive} · 복귀 {op.agvCount - op.agvActive}</div>
             <div className="live-actions">
               <button type="button" className="btn small outline" onClick={() => setDialog('orders')}>작업 대상 보기</button>
-              {today ? <StartButton state={state} deployment={pipeline.deployment} onStarted={summary.reload} /> : <>
+              {today ? <StartButton state={state} deployment={pipeline.deployment} onStarted={started} /> : <>
                 <span className="muted small">다 만들면 자동 완료</span>
                 <button type="button" className="link-btn" onClick={() => setDialog('stop')}>운영 중지</button>
               </>}
@@ -108,7 +134,7 @@ export default function DashboardPage() {
           <a href="#plans" className="overlay dstat"><span>22:00 넘김 예상</span><b className={op.forecast.overLimitCount ? 'bad-text' : 'good-text'}>{op.forecast.overLimitCount}대 <small>{op.forecast.overLimitCount ? `연장 ${minText(op.forecast.overtimeSec ?? 0)}` : `여유 ${22 * 60 - toMin(op.forecast.lastCompleteAt)}분`}</small></b><em>생산계획 보기 ›</em></a>
           <div className="overlay dstat"><span>셀 가동률</span><b>{Math.round(op.cellUtilAvg * 100)}%</b></div>
         </div>
-        {!today && <CameraBar />}
+        {!today && <CameraBar fast={op.speed >= TOP_VIEW_SPEED} />}
         {dialog?.cell && <CellDetail cell={(op.cells ?? []).find((c) => shortCell(c.cellId) === dialog.cell)} code={dialog.cell} onClose={() => setDialog(null)} />}
       </StreamView>
 
@@ -127,8 +153,7 @@ function StartButton({ state, deployment, onStarted }) {
     setBusy(true)
     setFail(null)
     try {
-      await api('/operations', { method: 'POST', body: { deploymentId: deployment.deploymentId } })
-      onStarted()
+      onStarted(await api('/operations', { method: 'POST', body: { deploymentId: deployment.deploymentId } }))
     } catch (e) {
       setFail(e)
       setBusy(false)
@@ -180,26 +205,6 @@ function Alerts({ alerts }) {
         </ul>
       )}
     </section>
-  )
-}
-
-function CameraBar() {
-  const [view, setView] = useState('overview')
-  const [note, setNote] = useState('')
-  const send = (name) => {
-    setView(name)
-    const sent = name === 'free' ? sendStreamCommand('camera.free') : sendStreamCommand('camera.preset', { name })
-    setNote(sent ? '' : '영상이 연결되면 시점이 바뀌어요')
-  }
-  // 영상 위에서 끌면 Unreal이 자유 시점으로 바뀐다. 버튼 표시도 맞춘다.
-  useEffect(() => onFreeCamera(() => setView('free')), [])
-  return (
-    <div className="overlay camera-bar" role="toolbar" aria-label="3D 카메라 시점">
-      <span className="muted small">3D 카메라 시점</span>
-      {CAMERA.map(([name, label]) => <button type="button" key={name} className={`btn small ${view === name ? 'primary' : ''}`} aria-pressed={view === name} onClick={() => send(name)}>{label}</button>)}
-      <button type="button" className={`btn small ${view === 'free' ? 'primary' : ''}`} aria-pressed={view === 'free'} onClick={() => send('free')} title="영상 위에서 끌기 = 둘러보기 · 오른쪽 끌기 = 이동 · 휠 = 확대 · WASD·QE = 이동">자유 시점</button>
-      {note && <span className="warn-text small" role="status">{note}</span>}
-    </div>
   )
 }
 
