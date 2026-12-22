@@ -15,3 +15,5 @@
 | raw/approach_comparison_small.jsonl | 접근 방식 비교(완전탐색·CP-SAT·v0.5), "이번에 재구성해 측정" |
 
 Gap: Exact = (값 − 증명된 최적)/최적, Certified = (값 − 하한)/하한. OPTIMAL만 최적으로 본다.
+| raw/refine_inside_dev.jsonl | 끝부분 재배치 1차(덩어리 안 순서만, RefineV06) |
+| raw/refine_ends_dev.jsonl | 끝부분 재배치 2차(마지막 차종 덩어리 선택 추가). 시간 = 같은 JVM 5회 중앙값(v0.5+재배치 2회 계산 합) |

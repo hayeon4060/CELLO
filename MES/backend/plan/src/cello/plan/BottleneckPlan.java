@@ -53,6 +53,11 @@ final class BottleneckPlan {
      * pick=k이면 나눔 선택 기준으로 k번째(0부터) 나눔을 쓴다. 둘 다 0이면 v0.5와 같다.
      */
     static BottleneckPlan make(List<Job> jobs, double[][] setup, int[] cells, int nVehicles, double margin, double slack, int top, int blockOrder, int pick) {
+        return make(jobs, setup, cells, nVehicles, margin, slack, top, blockOrder, pick, 0);
+    }
+
+    /** refine=1(v0.6 실험): 고른 순서에서 셀마다 첫 덩어리·마지막 덩어리 안 순서만 다시 정한다(refineEnds). */
+    static BottleneckPlan make(List<Job> jobs, double[][] setup, int[] cells, int nVehicles, double margin, double slack, int top, int blockOrder, int pick, int refine) {
         if (cells.length != 2 || jobs.isEmpty()) return null;
         // 차종별 묶음(납기 → 차량 번호 순)
         Map<Integer, List<Job>> grp = new HashMap<>();
@@ -215,6 +220,11 @@ final class BottleneckPlan {
             bestVal = bestKey[2];
         }
         if (bestSeq == null) return null;
+        if (refine == 1) {
+            List<List<Job>> rs = new ArrayList<>();
+            for (List<Job> sq : bestSeq) rs.add(refineEnds(sq, setup, margin));
+            bestSeq = rs;
+        }
         BottleneckPlan plan = new BottleneckPlan(nVehicles);
         plan.lowerBound = lb;
         plan.partitionValue = bestVal;
@@ -292,6 +302,89 @@ final class BottleneckPlan {
             if (less(l, lab[full][bi])) bi = i;
         }
         return new Object[] {lab[full][bi][0], seq[full][bi], lab[full][bi][1]};
+    }
+
+    /** 셀 하나의 예상 {지연 합, 예상 완료 max(병목 끝 + tail)}. 계획 시각 계산(make 끝부분)과 같은 식. */
+    static double[] estimate(List<Job> seq, double[][] setup, double margin) {
+        double t = Double.MAX_VALUE, tard = 0, cmax = 0;
+        for (Job x : seq) {
+            if (x.model != seq.get(0).model) break;
+            t = Math.min(t, x.head);
+        }
+        int prev = -1;
+        for (Job x : seq) {
+            if (prev >= 0) t += setup[prev][x.model];
+            t = Math.max(t, x.head) + x.work;
+            tard += Math.max(0, t + x.tail + margin - x.due);
+            cmax = Math.max(cmax, t + x.tail);
+            prev = x.model;
+        }
+        return new double[] {tard, cmax};
+    }
+
+    /**
+     * v0.6 실험: 병목 끝부분 직접 최적화. 차종 덩어리 순서는 그대로 두고(셋업 불변)
+     *  - 마지막 덩어리: 꼬리(tail) 긴 차 먼저(Jackson 규칙: 한 기계에서 max(끝 + tail)를 최소로 하는 순서)
+     *  - 첫 덩어리: head 짧은 차를 맨 앞
+     * 예상 지연 합이 늘지 않고 예상 완료가 줄 때만 바꾼다. 같은 차종 안 순서만 바꾸므로 셋업 시간은 같다.
+     */
+    static List<Job> refineEnds(List<Job> seq, double[][] setup, double margin) {
+        if (seq.size() < 2) return seq;
+        // 1) 덩어리 하나를 맨 끝으로 옮겨 보기(마지막 차종 선택). 예상 지연이 늘지 않고 예상 완료가 줄면 채택
+        List<List<Job>> blocks = new ArrayList<>();
+        for (Job x : seq) {
+            if (blocks.isEmpty() || blocks.get(blocks.size() - 1).get(0).model != x.model) blocks.add(new ArrayList<>());
+            blocks.get(blocks.size() - 1).add(x);
+        }
+        List<Job> cur = seq;
+        double[] ck = estimate(seq, setup, margin);
+        for (int b = 0; b + 1 < blocks.size(); b++) {
+            List<List<Job>> bs = new ArrayList<>(blocks);
+            List<Job> mv = bs.remove(b);
+            bs.add(mv);
+            List<Job> c = new ArrayList<>();
+            for (List<Job> x : bs) c.addAll(x);
+            c = refineInside(c, setup, margin);
+            double[] k = estimate(c, setup, margin);
+            if (k[0] <= ck[0] + 1e-9 && k[1] < ck[1] - 1e-9) { cur = c; ck = k; }
+        }
+        List<Job> inside = refineInside(seq, setup, margin);
+        double[] ik = estimate(inside, setup, margin);
+        if (ik[0] <= ck[0] + 1e-9 && ik[1] < ck[1] - 1e-9) { cur = inside; ck = ik; }
+        return cur;
+    }
+
+    /** 첫·마지막 덩어리 안 순서만 바꾸기(셋업 불변). */
+    static List<Job> refineInside(List<Job> seq, double[][] setup, double margin) {
+        if (seq.size() < 2) return seq;
+        double[] base = estimate(seq, setup, margin);
+        List<Job> best = seq;
+        double[] bk = base;
+        int n = seq.size();
+        int lastStart = n - 1;
+        while (lastStart > 0 && seq.get(lastStart - 1).model == seq.get(n - 1).model) lastStart--;
+        int firstEnd = 1;
+        while (firstEnd < n && seq.get(firstEnd).model == seq.get(0).model) firstEnd++;
+        for (int variant = 0; variant < 3; variant++) {
+            List<Job> c = new ArrayList<>(seq);
+            if (variant == 0 || variant == 2) {
+                List<Job> tailPart = new ArrayList<>(c.subList(lastStart, n));
+                tailPart.sort((a, b) -> a.tail != b.tail ? Double.compare(b.tail, a.tail) : a.due != b.due ? Double.compare(a.due, b.due) : Integer.compare(a.vehicle, b.vehicle));
+                for (int i = 0; i < tailPart.size(); i++) c.set(lastStart + i, tailPart.get(i));
+            }
+            if ((variant == 1 || variant == 2) && firstEnd <= lastStart) {
+                int bi = 0;
+                for (int i = 1; i < firstEnd; i++) if (c.get(i).head < c.get(bi).head) bi = i;
+                Job x = c.remove(bi);
+                c.add(0, x);
+            }
+            double[] k = estimate(c, setup, margin);
+            if (k[0] <= bk[0] + 1e-9 && k[1] < bk[1] - 1e-9) {
+                best = c;
+                bk = k;
+            }
+        }
+        return best;
     }
 
     private static boolean less(double[] a, double[] b) {

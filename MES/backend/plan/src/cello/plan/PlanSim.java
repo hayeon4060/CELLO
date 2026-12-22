@@ -145,7 +145,7 @@ final class PlanSim {
         }
         int[] bc = {bcells.get(0), bcells.get(1)};
         lastJobs = jobs;
-        return BottleneckPlan.make(jobs, S, bc, vehicles.size(), strategy.param("planMarginSec", 3600), 0.03, 300, variantOrder, variantPick);
+        return BottleneckPlan.make(jobs, S, bc, vehicles.size(), strategy.param("planMarginSec", 3600), 0.03, 300, variantOrder, variantPick, (int) strategy.param("bnRefine", 0));
     }
 
     /** 종류 to의 셀로 들어가는 최소 이동시간(prevType이 null이면 입고에서). 갈 수 없는 길은 뺀다. */
