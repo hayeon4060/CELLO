@@ -13,6 +13,8 @@ Digital twin for automotive production-plan simulation. Unreal Engine 5.8.4, C++
 | `MES/backend/` | MES API 서버(Java), 스케줄 탐색(빠른 추정), 작업지시·실적 수신, 가상 ERP |
 | `docs/` | 설계 문서 (시스템 구성, 요구사항, 페이지, DB, API, Unreal 연동) |
 
+셋업을 마친 뒤 서버, 웹, Unreal을 한 PC에서 같이 돌리려면 [docs/20](docs/20_내_PC에서_실행하기.md)을 따라 하세요.
+
 ---
 
 ## 처음 합류할 때 (셋업)
