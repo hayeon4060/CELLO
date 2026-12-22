@@ -129,6 +129,11 @@ public final class Strategies {
             plan = p;
         }
 
+        /** v0.6 실험 도구용(읽기 전용): 이번 실행이 만든 병목 계획. */
+        BottleneckPlan plan() {
+            return plan;
+        }
+
         private boolean planOn() {
             return param("bnPlan", 0) == 1 && (plan != null || spec.params.containsKey("bnPos_0"));
         }

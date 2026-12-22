@@ -82,6 +82,18 @@ final class PlanSim {
     }
 
     /** v0.5: 병목 계획 입력(차량별 head·작업·tail·납기, 병목 셀 셋업 표)을 만들어 BottleneckPlan을 부른다. opt/bounds.py head_tail과 같은 식. */
+    /** v0.6 실험 도구용(읽기 전용): MAKESPAN 전략이 만든 병목 계획(없으면 null). */
+    BottleneckPlan madePlan() {
+        return strategy instanceof Strategies.Makespan ? ((Strategies.Makespan) strategy).plan() : null;
+    }
+
+    /** v0.6 실험 도구용: 병목 계획 입력(차량별 head·작업·tail). */
+    List<BottleneckPlan.Job> planJobs() {
+        return lastJobs;
+    }
+
+    private List<BottleneckPlan.Job> lastJobs = new ArrayList<>();
+
     private BottleneckPlan buildPlan() {
         List<Integer> bcells = new ArrayList<>();
         for (int c = 0; c < cells.size(); c++) if (cells.get(c).def.type.equals(bottleneck)) bcells.add(c);
@@ -118,6 +130,7 @@ final class PlanSim {
             jobs.add(j);
         }
         int[] bc = {bcells.get(0), bcells.get(1)};
+        lastJobs = jobs;
         return BottleneckPlan.make(jobs, S, bc, vehicles.size(), strategy.param("planMarginSec", 3600), 0.03, 300);
     }
 
