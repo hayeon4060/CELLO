@@ -1,0 +1,9 @@
+{
+  "planDate": "2026-12-22",
+  "lines": [
+    { "lineId": "SO-26122201", "model": "A", "options": ["ADAS"], "qty": 2, "dueDate": "2026-12-22", "dueAt": null },
+    { "lineId": "SO-26122202", "model": "B", "options": [], "qty": 2, "dueDate": "2026-12-22", "dueAt": "2026-12-22T11:00:00+09:00" },
+    { "lineId": "SO-26122203", "model": "C", "options": ["SEAT"], "qty": 2, "dueDate": "2026-12-22", "dueAt": null },
+    { "lineId": "SO-26122204", "model": "H", "options": ["SUNROOF"], "qty": 2, "dueDate": "2026-12-23", "dueAt": null }
+  ]
+}
