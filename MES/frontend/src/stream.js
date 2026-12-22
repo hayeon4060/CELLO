@@ -8,6 +8,13 @@ export function setStreamPlayer(p) {
   player = p
 }
 
+// 맵을 새로 열어 다음 안을 받게 한다. 이 키는 Unreal의 CELLOFactoryReset이 받는다
+export function resetFactory() {
+  const key = { code: 'F10', key: 'F10', keyCode: 121 }
+  for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, key))
+}
+export const streamOn = () => player != null
+
 // 보냈으면 true. 영상이 아직 없으면 false (화면에서 "영상이 연결되면…" 안내)
 export function sendStreamCommand(type, payload = {}) {
   if (!player) return false

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { api, PLAN_DATE } from '../api/client.js'
 import { DEFAULT_RULE_VERSION, RULE_VERSIONS, failedLimits, ruleVersionText, strategyLabel, toRow } from '../api/strategy.js'
 import StreamView from '../components/StreamView.jsx'
@@ -8,6 +8,7 @@ import { CELL_TINT, OBJ, minText, shortDate, toMin } from '../format.js'
 import { useApi } from '../useApi.js'
 import { sendStreamCommand } from '../stream.js'
 import { useTopic } from '../useLive.js'
+import { pickRun, startRun, stopRun, useUnrealRuns } from '../useUnrealRuns.js'
 
 // 화면 기본 한도. 백엔드로 보내지 않고 화면에서 결과를 거른다(새 전략 계약에는 한도 필드가 없음).
 const DEFAULT_LIMITS = { latestCompleteAt: '21:30', minSlackMin: 60, maxSetupCount: 25, maxCellUtilSpreadPct: 10 }
@@ -44,6 +45,10 @@ export default function SchedulePage() {
   const deployments = useApi(`/deployments?planDate=${PLAN_DATE}`)
   const settings = useApi('/master/operation')
   const [plansChanged, setPlansChanged] = useState(false)
+  const [speed, setSpeed] = useState(MAX_SPEED)
+  const { runs, running, local, reload: reloadRuns } = useUnrealRuns(true)
+  const [launching, setLaunching] = useState(false)
+  const [runError, setRunError] = useState(null)
   // ERP가 계획을 다시 보내면(§12) 지금 결과가 오래됐다고 알린다
   useTopic(`/topic/production-plans/${PLAN_DATE}`, (m) => m?.outdated && setPlansChanged(true))
   const deployed = deployments.data?.at(-1)
@@ -77,6 +82,19 @@ export default function SchedulePage() {
       setCalcError(e)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function runUnreal(action) {
+    setLaunching(true)
+    setRunError(null)
+    try {
+      await action()
+    } catch (e) {
+      setRunError(e)
+    } finally {
+      setLaunching(false)
+      reloadRuns()
     }
   }
 
@@ -137,13 +155,14 @@ export default function SchedulePage() {
             <div className="sch-label pad">안 비교</div>
             {busy && <div className="calc-loading" role="status"><span className="spin" aria-hidden="true" />전략 {asked.length}개를 계산하고 있어요</div>}
             <table className={`table cmp ${busy ? 'stale' : ''}`} aria-busy={busy}>
-              <thead><tr><th>안</th><th className="num">넘김</th><th className="num">완료</th><th className="num">여유</th><th className="num">전환</th><th className="num">편차</th></tr></thead>
+              <thead><tr><th>실행</th><th>안</th><th className="num">넘김</th><th className="num">완료</th><th className="num">여유</th><th className="num">전환</th><th className="num">편차</th></tr></thead>
               <tbody>
                 {rows.map((r) => {
                   const fail = (k) => (r.failed?.includes(k) ? 'bad-text' : '')
                   const bold = (k) => (BOLD[r.key] === k ? 'strong' : '')
                   return (
                     <tr key={r.key} className={`${r === row ? 'selected' : ''} ${r.status !== 'OK' ? 'failed' : ''}`} style={{ boxShadow: `inset 3px 0 0 ${OBJ[r.key].color}` }} onClick={() => setSelectedKey(r.key)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelectedKey(r.key)} aria-selected={r === row} title={r.status === 'INVALID' ? `계산 규칙 위반: ${r.violations.join(', ')}` : r.status === 'LIMIT_FAILED' ? '한도를 못 맞춘 안 (참고용)' : r.label}>
+                      <td><RunButton row={r} run={pickRun(runs?.filter((x) => x.plan.vehicles === result?.basis.vehicles), running, r.key)} running={running} disabled={launching || needCalc || r.status === 'INVALID'} onStart={() => { setSelectedKey(r.key); sendStreamCommand('sim.speed', { x: speed }); runUnreal(() => startRun(result.calcId, r.strategy, speed)) }} /></td>
                       <td><b>{r.label}</b>{r.status === 'LIMIT_FAILED' && <span className="tag fail">조건 미달</span>}{r.status === 'INVALID' && <span className="tag fail">규칙 위반</span>}</td>
                       <td className={`num ${r.kpi.overLimitCount ? 'bad-text' : ''}`}>{r.kpi.overLimitCount}대</td>
                       <td className={`num ${fail('latestCompleteAt')} ${bold('done')}`}>{r.kpi.lastCompleteAt}</td>
@@ -162,7 +181,18 @@ export default function SchedulePage() {
       )}
 
       <div className="right">
-        {row ? <Preview key={`${result.calcId}-${row.key}`} calcId={result.calcId} row={row} /> : <StreamView />}
+        {runError && <div className="notice error">Unreal 실행 실패: {runError.code === 'BUSY' ? '지금 운영 중이에요. 운영을 끝낸 뒤 눌러 주세요' : runError.message}</div>}
+        {!runError && local?.error && <div className="notice error">{local.error}. ▶를 누르면 다시 켜요</div>}
+        {/* Unreal이 새로 뜨면 영상에 다시 붙는다 */}
+        <StreamView key={local?.up ? 'on' : 'off'} onReady={() => sendStreamCommand('sim.speed', { x: speed })}>
+          {running ? <Preview key={running.runId} run={running} local={local} busy={launching} onStop={() => runUnreal(() => stopRun(running.runId))} /> : (
+            <div className="overlay top-left pace"><b>{unrealText(local, launching)}</b><a className="small" href="#compare">목적별 계산·실제 비교 보기</a></div>
+          )}
+          <div className="overlay bottom-right player" role="group" aria-label="배속">
+            <span className="small muted">배속</span>
+            {SPEEDS.map((s) => <button type="button" key={s} className={`pbtn ${speed === s ? 'on' : ''}`} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setSpeed(s) }} aria-pressed={speed === s}>{s}×</button>)}
+          </div>
+        </StreamView>
         <div className="sch-actions">
           <button type="button" className="btn" onClick={() => setDialog('orders')}>작업 대상 보기</button>
           <span className="spacer" />
@@ -213,51 +243,49 @@ function Picked({ row }) {
   )
 }
 
-function Preview({ calcId, row }) {
+// 안 하나를 Unreal로 돌리는 버튼. 도는 중이면 진행, 끝까지 돌았으면 ✓를 붙인다.
+function RunButton({ row, run, running, disabled, onStart }) {
+  if (running && run === running) return <b className="run-now" title="Unreal이 이 안을 돌리는 중">{run.completed}/{run.plan.vehicles}</b>
+  const done = run?.status === 'COMPLETED'
+  const label = `${row.label} Unreal로 ${done ? '다시 ' : ''}돌리기`
+  return <button type="button" className={`run-btn ${done ? 'done' : ''}`} disabled={disabled || Boolean(running)} onClick={(e) => { e.stopPropagation(); onStart() }} onKeyDown={(e) => e.stopPropagation()} aria-label={label} title={running ? '다른 안이 도는 중이에요' : label}>▶{done && ' ✓'}</button>
+}
+
+const MAX_SPEED = 300 // Unreal의 최고 배속(ACELLOFactoryRun의 MaxTimeScale)
+const SPEEDS = [1, 10, 60, MAX_SPEED]
+const SLOW_OPEN_SEC = 40
+
+const openingText = (sec) => `Unreal을 켜는 중 · ${sec ?? 0}초째${sec > SLOW_OPEN_SEC ? ' · 평소(15초쯤)보다 늦어요. PC에서 다른 무거운 작업이 도는지 봐 주세요' : ''}`
+function unrealText(local, launching) {
+  if (launching) return 'Unreal에 안을 보내고 있어요…'
+  if (local?.other) return '따로 켠 Unreal이 있어요. ▶를 누르면 그 Unreal이 서버에서 받아 돌려요'
+  if (local?.alive && !local.up) return openingText(local.openingSec)
+  if (local?.alive && !local.ready) return '다음 안을 받을 준비 중이에요'
+  if (local && !local.alive) return 'Unreal이 꺼져 있어요. ▶를 누르면 켜고 바로 돌려요'
+  return '안 비교 표의 ▶를 누르면 그 안으로 Unreal이 돌아요'
+}
+
+// 지금 Unreal이 돌리는 안. 시각과 예상 완료는 백엔드가 실적을 받을 때마다 보낸다.
+function Preview({ run, local, busy, onStop }) {
   const [live, setLive] = useState(null)
-  const [previewId, setPreviewId] = useState(null)
-  useTopic(previewId && `/topic/previews/${previewId}`, (m) => setLive((l) => ({ ...l, ...(m.live ?? m) })))
-  const [error, setError] = useState(null)
+  useTopic(`/topic/previews/${run.runId}`, (m) => setLive(m.live))
   const [playing, setPlaying] = useState(true)
-  const [speed, setSpeed] = useState(10)
-  const [t, setT] = useState(0)
-
-  useEffect(() => {
-    let alive = true
-    api('/previews', { method: 'POST', body: { calcId, ...row.strategy } }).then((r) => { if (alive) { setLive(r.live); setPreviewId(r.previewId) } }, (e) => alive && setError(e))
-    return () => { alive = false }
-  }, [calcId, row.strategy])
-
-  // shortcut: 시뮬 시각을 화면에서 흘린다. 백엔드 STOMP(/topic/previews/{id})가 열리면 그 값을 받는다.
-  useEffect(() => {
-    if (!playing || !live) return undefined
-    const id = setInterval(() => setT((s) => Math.min(s + speed, 16 * 3600)), 1000)
-    return () => clearInterval(id)
-  }, [playing, speed, live])
-
-  const clock = hm(6 * 60 + Math.floor(t / 60))
-  const span = live ? (toMin(live.estLastCompleteAt) - 6 * 60) * 60 : 1
+  const t = live?.t ?? 0
+  const span = (toMin(run.planLastCompleteAt) - 6 * 60) * 60
+  const pct = Math.min(1, t / span) * 100
   return (
-    <StreamView>
-      {error && (
-        <div className="overlay top-left pace">
-          <b>{row.label}</b>
-          <span className="small late-text">{error.code === 'BUSY' ? '지금 운영 중이라 미리보기를 못 해요. 운영 화면은 대시보드에서 보세요' : `재생 요청 실패: ${error.message}`}</span>
-        </div>
-      )}
-      {live && (
-        <div className="overlay top-left pace">
-          <b>{row.label}</b>
-          <span className="small muted">예상 {live.estLastCompleteAt} · 실제 페이스 <b className={toMin(live.projectedLastCompleteAt) > toMin(live.estLastCompleteAt) ? 'late-text' : ''}>{live.projectedLastCompleteAt}</b> · AGV 대기 {minText(live.agvWaitSec)}</span>
-        </div>
-      )}
+    <>
+      <div className="overlay top-left pace">
+        <b>{run.deployment.label} · {run.completed}/{run.plan.vehicles}대</b>
+        <span className="small muted">{live ? <>계산 {live.estLastCompleteAt} · 지금 속도면 <b className={toMin(live.projectedLastCompleteAt) > toMin(live.estLastCompleteAt) ? 'late-text' : ''}>{live.projectedLastCompleteAt}</b></> : local?.other ? '따로 켠 Unreal이 받기를 기다려요. 안 움직이면 그만 돌리기를 누르고 그 Unreal을 닫은 뒤 다시 눌러 주세요' : local?.up ? '작업지시를 보냈어요. 곧 움직여요' : openingText(local?.openingSec)}</span>
+      </div>
       <div className="overlay top-right player">
         <button type="button" className="pbtn" onClick={() => { sendStreamCommand(playing ? 'sim.pause' : 'sim.resume'); setPlaying(!playing) }} aria-label={playing ? '일시정지' : '재생'}>{playing ? '❚❚' : '▶'}</button>
-        {[1, 10, 60, 300].map((s) => <button type="button" key={s} className={`pbtn ${speed === s ? 'on' : ''}`} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setSpeed(s) }} aria-pressed={speed === s}>{s}×</button>)}
-        <b className="mono">D1 {clock}</b>
+        <button type="button" className="pbtn" disabled={busy} onClick={onStop}>그만 돌리기</button>
+        <b className="mono">D1 {hm(6 * 60 + Math.floor(t / 60))}</b>
       </div>
-      <div className="play-progress" role="progressbar" aria-label="재생 위치" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, t / span) * 100)}><span style={{ width: `${Math.min(1, t / span) * 100}%` }} /></div>
-    </StreamView>
+      <div className="play-progress" role="progressbar" aria-label="진행" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><span style={{ width: `${pct}%` }} /></div>
+    </>
   )
 }
 
