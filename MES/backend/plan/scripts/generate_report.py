@@ -240,7 +240,7 @@ def report(schema, conf, rows):
     if xs:
         out.append(table(['차량'] + ALL, [[x] + [fmt(st.median(rt[x, s])) for s in ALL] for x in xs])); out.append(lines(xs, ALL, lambda x, s: st.median(rt[x, s]), '계산시간 중앙값(ms)', '대'))
     # 5
-    H('5. 최적해 대비 Optimality Gap', '증명된 최적해가 있으면 정확 격차, 없으면 유효한 하한을 이용한 격차의 상한을 쓴다. 하한은 v0.5의 조합 하한(병목 셀 2개에 차량을 나누는 모든 방법과 최소 셋업을 따진 완화)이다. 완료시간 기준이므로 SETUP·BALANCE·SLACK은 참고값이다. 개발·검증 시나리오 결과이며 최종 검증(k1~k8)은 아직 실행하지 않았다.')
+    H('5. 최적해 대비 Optimality Gap', '증명된 최적해가 있으면 정확 격차, 없으면 유효한 하한을 이용한 격차의 상한을 쓴다. 하한은 v0.5의 조합 하한(병목 셀 2개에 차량을 나누는 모든 방법과 최소 셋업을 따진 완화)과 CP-SAT 하한 중 큰 값이다. 완료시간 기준이므로 SETUP·BALANCE·SLACK은 참고값이다. 개발·검증 시나리오 결과이며 최종 검증(k1~k8)은 아직 실행하지 않았다.')
     opt = {}; lbs = {}
     for r in R.values():
         for (m, o), v in r.m.items():
@@ -257,6 +257,16 @@ def report(schema, conf, rows):
             if c: C[v, s] = st.mean(c); body.append(['–' if s == 'FIFO' else v, s, len(c), fmt(st.mean(c), 2), fmt(min(c), 2), fmt(max(c), 2), f'{sum(x < 3 for x in c)}/{len(c)}', f'{len(e)}개, 평균 {st.mean(e):.2f}' if e else '증명된 최적해 없음'])
     out.append(table(['버전', '전략', '시나리오', '격차 상한 평균 %', '최소', '최대', '3% 미만', '정확 격차 %'], body))
     if C: out.append(bars(list(RP['gap']), STRATS, lambda v, s: C.get((v, s)), '격차 상한 평균(%), 하한 대비'))
+    ex5 = {(r.scenario_id, r.strategy, r.algorithm_version): r for r in R.values() if r.engine == 'Java' and r.experiment_id == RP['exact']}; body = []
+    for sc in sorted({k[0] for k in ex5}, key=lambda s: (int(conf['scenarios'][s]['vehicle_count']), s)):
+        key = lambda o: opt.get((conf['scenarios'][sc]['input_hash'], 'std12', o))
+        o, u = key('makespan_sec'), key('setup_time_sec')
+        if o is None and u is None: continue
+        m4, m5, s4 = (ex5.get((sc, s, v)) for s, v in (('MAKESPAN', 'v0.4'), ('MAKESPAN', 'v0.5'), ('SETUP', 'v0.4')))
+        gap = lambda r: fmt(100 * (r.get('makespan_sec') / o - 1), 2) if r and o else '–'
+        body.append([sc, conf['scenarios'][sc]['vehicle_count'], fmt(o, 0), gap(m4), gap(m5), fmt(u, 0), fmt(s4.get('setup_time_sec'), 0) if s4 else '–'])
+    out.append('<p class="n">최적성이 증명된 소규모 시나리오(' + RP['exact'] + ', 정확 모델 CP-SAT). 최적 완료시간이 –이면 제한시간 안에 증명하지 못한 것이다. 원본 60대의 앞 N대만 남긴 문제다.</p>')
+    out.append(table(['시나리오', '차량', '최적 완료 초', 'v0.4 MAKESPAN 격차 %', 'v0.5 MAKESPAN 격차 %', '최적 셋업 초', 'v0.4 SETUP 셋업 초'], body))
     # 6
     H('6. 규칙 조합별 기여', 'v0.4 규칙을 하나만 켜거나 끈 실행(' + RP['ablation'] + ', 주입 지연 없음). 시나리오가 v2_due50, f5_ev 2개뿐이라 경향 확인용이다.')
     ab = defaultdict(dict)

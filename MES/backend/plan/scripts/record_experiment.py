@@ -114,6 +114,7 @@ def append(a, runs, schema, conf, rows):
             if unit == 'objective': unit = schema['metrics'].get(obj, {}).get('unit', 'objective')
             row = dict(solver_status='해당없음', optimality_proven='', execution_status='완료', validation_status='미검증', evidence_type='보고', value_resolution=0, note='', git_commit='')
             row.update({k: x for k, x in r.items() if k not in ('metrics', 'baseline')})
+            if isinstance(row['optimality_proven'], bool): row['optimality_proven'] = str(row['optimality_proven']).lower()
             if isinstance(v, float): v = int(v) if v == int(v) else round(v, 6)
             row.update(experiment_id=a.experiment, run_id=rid, order_count=s['order_count'], vehicle_count=s['vehicle_count'], seed=s['seed'], input_hash=s['input_hash'],
                        config_ref='MES/backend/plan/results/experiment_configs.json', metric_id=metric, objective_id=obj, metric_value=v, unit=unit, reference_run_id=ref)
