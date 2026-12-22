@@ -17,7 +17,7 @@ const IDLE_TEXT = {
   LAST_COMPLETED: '오늘 운영이 끝났어요',
 }
 // Unreal 카메라 프리셋 이름(PR 34): overview · inbound · cells · outbound
-const CAMERA = [['overview', '공장 전체'], ['inbound', '입고'], ['cells', '셀 구역'], ['outbound', '출고']]
+const CAMERA = [['overview', '공장 전체'], ['inbound', '입고'], ['cells', '셀 구역'], ['outbound', '출고'], ['free', '자유 시점']]
 const REPORT_LOST_SEC = 10
 const shortCell = (id) => id.replace('-0', '') // CM-01 → CM1
 

@@ -33,7 +33,8 @@ export default function StreamView({ children, cells, onCellClick }) {
     // 라이브러리가 커서 영상 주소가 있을 때만 불러온다
     import('@epicgames-ps/lib-pixelstreamingfrontend-ue5.8').then(({ Config, PixelStreaming }) => {
       if (!alive) return
-      const config = new Config({ useUrlParams: false, initialSettings: { ss: PS_URL, AutoConnect: true, AutoPlayVideo: true, StartVideoMuted: true, HoveringMouse: true, MatchViewportRes: true } })
+      // MatchViewportRes를 켜면 보는 창이 둘 이상일 때 서로 해상도를 바꿔 대다 Unreal이 그래픽 메모리 부족으로 꺼진다
+      const config = new Config({ useUrlParams: false, initialSettings: { ss: PS_URL, AutoConnect: true, AutoPlayVideo: true, StartVideoMuted: true, HoveringMouse: true, MatchViewportRes: false } })
       ps = new PixelStreaming(config, { videoElementParent: videoRef.current })
       ps.addEventListener('videoInitialized', () => { setVideo('on'); setStreamPlayer(ps) })
       ps.addEventListener('webRtcDisconnected', () => { setVideo('lost'); setStreamPlayer(null) })
