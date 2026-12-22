@@ -3,6 +3,7 @@ import './App.css'
 import './pages.css'
 import { currentUser, isMock, logout } from './api/client.js'
 import Icon from './components/Icon.jsx'
+import ComparePage from './pages/ComparePage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MasterPage from './pages/MasterPage.jsx'
@@ -16,6 +17,7 @@ const pages = [
   { id: 'dashboard', label: '대시보드', title: '대시보드 · 운영 현황', View: DashboardPage },
   { id: 'plans', label: '생산계획', title: '생산계획', View: PlansPage },
   { id: 'schedule', label: '스케줄 최적화', title: '스케줄 최적화', View: SchedulePage },
+  { id: 'compare', label: '계산·실제 비교', title: '목적별 백엔드 계산과 Unreal 실제', View: ComparePage },
   { id: 'reports', label: '통계·리포트', title: '통계·리포트', View: StatsPage },
   { id: 'master', label: '기준정보', title: '기준정보', View: MasterPage },
 ]

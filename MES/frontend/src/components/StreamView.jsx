@@ -8,7 +8,9 @@ const PS_URL = import.meta.env.VITE_PS_URL
 // 공장 그림: 유성님 5열 맵을 흉내 낸 자리. 위 7칸, 아래 7칸(빈 증설 자리 2개) + 수리 구역.
 const TOP = [['TR1', 17], ['TR2', 27.5], ['CM1', 38], ['FX1', 48.5], ['FX2', 59], ['FN1', 69.5], ['IN1', 80]]
 const BOTTOM = [['TR3', 16], ['EMPTY', 27], ['CM2', 38], ['FX3', 49], ['EMPTY', 60], ['FN2', 71], ['IN2', 82]]
-const AGVS = [20, 31, 42, 54, 63, 76, 88]
+const X = { IN: 7, OUT: 95, ...Object.fromEntries([...TOP, ...BOTTOM]) }
+// 움직이는 AGV의 가로 자리: 떠난 곳과 갈 곳 사이를 간 만큼
+const agvLeft = ({ from, to, progress }) => { const at = (id) => X[id?.replace('-0', '')] ?? 50; return at(from) + (at(to) - at(from)) * progress }
 const IDLE = { state: 'IDLE', queue: 0, vehicleId: null }
 
 function Cell({ code, x, y, cell, onClick }) {
@@ -103,11 +105,15 @@ function useFreeCamera(ref, on) {
 
 // Unreal 영상(Pixel Streaming 2, UE 5.8). VITE_PS_URL이 있으면 Epic 공식 라이브러리로 붙고, 영상이 뜨기 전·끊긴 동안은 공장 그림을 보여 준다.
 // cells = { TR1: { state, queue, vehicleId } } 를 주면 그림의 셀 안쪽 색으로 상태를 보여 준다. onCellClick이 있으면 셀을 누를 수 있다.
-export default function StreamView({ children, cells, onCellClick }) {
+// record = 저장된 기록을 그림으로 보여 주는 중. 영상에는 붙지 않는다(스케줄에서 돌리는 Unreal이 섞이지 않게).
+export default function StreamView({ children, cells, agvs, record, onCellClick, onReady }) {
+  const ready = useRef(null)
+  useEffect(() => { ready.current = onReady })
   const videoRef = useRef(null)
-  const [video, setVideo] = useState(PS_URL ? 'connecting' : 'off')
+  const [player, setVideo] = useState(PS_URL ? 'connecting' : 'off')
+  const video = record ? 'record' : player
   useEffect(() => {
-    if (!PS_URL) return undefined
+    if (!PS_URL || record) return undefined
     let ps = null
     let alive = true
     // 라이브러리가 커서 영상 주소가 있을 때만 불러온다
@@ -118,7 +124,7 @@ export default function StreamView({ children, cells, onCellClick }) {
         // 마우스·키보드를 Unreal에 그대로 넘기지 않는다. 시점 조작은 useFreeCamera가 명령(camera.move)으로 보낸다.
         KeyboardInput: false, MouseInput: false, TouchInput: false, GamepadInput: false } })
       ps = new PixelStreaming(config, { videoElementParent: videoRef.current })
-      ps.addEventListener('videoInitialized', () => { setVideo('on'); setStreamPlayer(ps) })
+      ps.addEventListener('videoInitialized', () => { setVideo('on'); setStreamPlayer(ps); ready.current?.() })
       ps.addEventListener('webRtcDisconnected', () => { setVideo('lost'); setStreamPlayer(null) })
       ps.addEventListener('webRtcFailed', () => setVideo('lost'))
     }, () => alive && setVideo('lost'))
@@ -126,8 +132,9 @@ export default function StreamView({ children, cells, onCellClick }) {
       alive = false
       setStreamPlayer(null)
       ps?.disconnect()
+      setVideo('connecting')
     }
-  }, [])
+  }, [record])
 
   useFreeCamera(videoRef, video === 'on')
 
@@ -135,12 +142,12 @@ export default function StreamView({ children, cells, onCellClick }) {
   const cellOf = (code) => (cells ? cells[code] : IDLE)
   return (
     <div className="stream">
-      {PS_URL && <div ref={videoRef} className={`ps-video ${video === 'on' ? 'on' : ''}`} aria-label="Unreal 가상 공장 영상" />}
+      {PS_URL && !record && <div ref={videoRef} className={`ps-video ${video === 'on' ? 'on' : ''}`} aria-label="Unreal 가상 공장 영상" />}
       {video !== 'on' && <div className="floor-wrap" aria-hidden={!onCellClick}>
         <div className="floor">
           {TOP.map(([c, x]) => <Cell key={c} code={c} x={x} y={5} cell={cellOf(c)} onClick={onCellClick} />)}
           <div className="f-lane" />
-          {cells && AGVS.map((x) => <span key={x} className="f-agv" style={{ left: `${x}%` }} />)}
+          {agvs?.map((a) => <span key={a.agvId} className={`f-agv ${a.vehicleId ? '' : 'empty'}`} style={{ left: `${agvLeft(a)}%` }} title={`${a.agvId} · ${a.vehicleId ?? '빈 차로 복귀'}`} />)}
           <div className="f-zone in">INBOUND</div>
           <div className="f-zone out">OUTBOUND</div>
           <div className="f-return" />
@@ -150,7 +157,7 @@ export default function StreamView({ children, cells, onCellClick }) {
           <div className="f-zone kitting">PARTS KITTING</div>
         </div>
       </div>}
-      {video !== 'on' && <span className="stream-badge">{{ off: 'Unreal 영상 자리 · Pixel Streaming 주소 없음', connecting: 'Unreal 영상 연결 중…', lost: 'Unreal 영상 연결 안 됨 · 시연 PC와 시그널링 서버를 확인하세요' }[video]}</span>}
+      {video !== 'on' && <span className="stream-badge">{{ record, off: 'Unreal 영상 자리 · Pixel Streaming 주소 없음', connecting: 'Unreal 영상 연결 중…', lost: 'Unreal 영상 연결 안 됨 · 시연 PC와 시그널링 서버를 확인하세요' }[video]}</span>}
       {children}
     </div>
   )

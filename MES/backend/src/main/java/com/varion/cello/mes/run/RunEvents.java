@@ -18,12 +18,16 @@ import tools.jackson.databind.JsonNode;
 final class RunEvents {
 	private RunEvents() {}
 
-	record Ev(double t, String kind, String vehicleId, String cellId, String agvId, double durationSec) {}
+	record Ev(double t, String kind, String vehicleId, String cellId, String agvId, double durationSec,
+			String from, String to, double distanceCm) {}
 
 	/** 원인 하나: queue(셀 앞 대기) / agvBlock(AGV 정체) / setup(셋업) / cellBlock(다음 셀이 꽉 차 셀을 막음). */
 	record Cause(String kind, String cellId, double sec) {}
 
 	record Block(String kind, double at, double sec, String cellId, String agvId, String vehicleId) {}
+
+	/** 지금 움직이는 AGV. 빈 차로 돌아가는 중이면 vehicleId가 null. */
+	record Move(String vehicleId, String from, String to, double startT, double distanceCm) {}
 
 	static final class Cell {
 		String state = "IDLE";
@@ -40,6 +44,7 @@ final class RunEvents {
 		final Map<String, Double> completedAt = new LinkedHashMap<>();
 		final Map<String, Cell> cells = new TreeMap<>();
 		final Set<String> carryingAgvs = new HashSet<>();
+		final Map<String, Move> moves = new TreeMap<>(); // agvId → 이동
 		final Map<String, Map<String, Double>> causes = new HashMap<>(); // vehicleId → "kind|cellId" → 초
 		final List<Block> blocks = new ArrayList<>();
 
@@ -75,9 +80,14 @@ final class RunEvents {
 		for (JsonNode e : events) {
 			if (!e.has("t") || !e.has("kind")) continue; // 모르는 모양은 건너뛴다. 원본은 run_batch에 남아 있다
 			out.add(new Ev(e.get("t").asDouble(), e.get("kind").asString(), text(e, "vehicleId"),
-					cell(text(e, "cellId")), text(e, "agvId"), e.has("durationSec") ? e.get("durationSec").asDouble() : 0));
+					cell(text(e, "cellId")), text(e, "agvId"), number(e, "durationSec"),
+					cell(text(e, "from")), cell(text(e, "to")), number(e, "distanceCm")));
 		}
 		return out;
+	}
+
+	private static double number(JsonNode e, String name) {
+		return e.has(name) ? e.get(name).asDouble() : 0;
 	}
 
 	private static String text(JsonNode e, String name) {
@@ -158,8 +168,13 @@ final class RunEvents {
 					}
 				}
 				case "vehicle.completed" -> s.completedAt.putIfAbsent(e.vehicleId(), e.t());
-				case "agv.returnStart" -> { s.carryingAgvs.remove(e.agvId()); agvVehicle.remove(e.agvId()); }
-				default -> { /* 나머지(cellSelected, depart, arrive …)는 화면에 아직 안 쓴다 */ }
+				case "agv.depart" -> s.moves.put(e.agvId(), new Move(e.vehicleId(), e.from(), e.to(), e.t(), e.distanceCm()));
+				case "agv.arrive", "agv.returnEnd" -> s.moves.remove(e.agvId());
+				case "agv.returnStart" -> {
+					s.moves.put(e.agvId(), new Move(null, e.from(), e.to(), e.t(), e.distanceCm()));
+					s.carryingAgvs.remove(e.agvId()); agvVehicle.remove(e.agvId());
+				}
+				default -> { /* 나머지(cellSelected, releaseWait …)는 화면에 아직 안 쓴다 */ }
 			}
 		}
 		return s;
