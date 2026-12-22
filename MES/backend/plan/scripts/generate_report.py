@@ -201,10 +201,10 @@ def report(schema, conf, rows):
         mean = lambda v: st.mean(v) if v else None
         return dict(n=len(rs), mean=mean(g), worst=min(g) if g else None, ok=f'{sum(ok)}/{len(ok)}' if ok else '–', mk=mean(imp('makespan_sec')), su=mean(imp('setup_time_sec')), late=int(sum(a for a, _, _ in late)), flate=int(sum(b for _, b, _ in late)), tard=sum(c for *_, c in late) / 60)
     # 1
-    H('1. FIFO 및 버전별 KPI 비교', '대표 설정(v0.2·v0.3 탐색값, v0.4 기본값), Java 예측. 실험마다 시나리오 집합이 달라 행끼리 바로 비교하지 않는다. 버전 비교는 3절을 본다. 성공 = 1차 KPI 개선이면서 지연 대수가 FIFO 이하이고 전략별 조건을 지킨 시나리오. 모든 버전에 v0.4 채택 기준을 똑같이 적용해, 당시 기준을 쓴 v0.2·v0.3 문서의 BALANCE 성공 수와 다르다.')
+    H('1. FIFO 및 버전별 KPI 비교', '대표 설정(v0.2·v0.3 탐색값, v0.4 기본값), Java 예측. 실험마다 시나리오 집합이 달라 행끼리 바로 비교하지 않는다. 같은 조건의 FIFO 실행이 없는 실험은 뺐다. 버전 비교는 3절을 본다. 성공 = 1차 KPI 개선이면서 지연 대수가 FIFO 이하이고 전략별 조건을 지킨 시나리오. 모든 버전에 v0.4 채택 기준을 똑같이 적용해, 당시 기준을 쓴 v0.2·v0.3 문서의 BALANCE 성공 수와 다르다.')
     grp = defaultdict(list)
     for r in main:
-        if r.strategy != 'FIFO' and isrep(r): grp[r.experiment_id, r.dataset_split, r.strategy, r.algorithm_version].append(r)
+        if r.strategy != 'FIFO' and isrep(r) and B(r): grp[r.experiment_id, r.dataset_split, r.strategy, r.algorithm_version].append(r)
     od = {'development': 0, 'validation': 1, 'holdout': 2, 'stress': 3}
     body = []
     for k in sorted(grp, key=lambda k: (k[0], od[k[1]], STRATS.index(k[2]), k[3])):

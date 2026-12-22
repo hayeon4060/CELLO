@@ -139,6 +139,12 @@
    "work_time_variation": 0,
    "cells": "시나리오의 layout.json",
    "delay": "없음"
+  },
+  "factoryrun300x": {
+   "base": "std12",
+   "delay": "FactoryRun 화면 실행의 실제 지연",
+   "time_scale": 300,
+   "rendering": "미기록"
   }
  },
  "environments": {
@@ -315,6 +321,10 @@
   "E026": {
    "title": "v0.6 실험 후보의 개발 데이터 결과(고정 전)",
    "purpose": "A안과 변형 계획 후보가 v0.5보다 나아지는지, 시간 목표 안인지 확인"
+  },
+  "E027": {
+   "title": "공통 60대 Unreal 실제 실행(MAKESPAN v0.5)",
+   "purpose": "Java 예측 E017과 화면 실행의 완료시간 비교"
   }
  },
  "representative": {
@@ -1805,6 +1815,12 @@
     "P": 3,
     "sims": 6
    }
+  },
+  "MAKESPAN@0.5/default/factoryrun300x": {
+   "condition": "factoryrun300x",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
   }
  },
  "scenarios": {
@@ -2806,7 +2822,9 @@
   "final": "E016",
   "common": {
    "java": "E017",
-   "unreal": []
+   "unreal": [
+    "E027"
+   ]
   }
  }
 }
