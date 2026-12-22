@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 476" width="890" height="476" role="img" aria-label="최적성 검증 체계 도입의 AS-IS와 TO-BE 비교. FIFO보다 얼마나 좋은지가 아니라 최적해에 얼마나 가까운지를 재도록 바꿨다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="890" height="476" fill="#ffffff"/>
+<text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
+<text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">FIFO 대비 상대 평가</text>
+<text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">정확해·유효 하한 기반 격차</text>
+<text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">평가할 결과</text>
+<rect x="132" y="60" width="350" height="44" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">규칙 기반 스케줄</text>
+<path d="M307 105V122" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 121h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="60" width="350" height="44" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">규칙 기반 스케줄</text>
+<path d="M687 105V122" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 121h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="154" font-size="14" font-weight="600" fill="#565b61">비교 기준</text>
+<rect x="132" y="130" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="156" font-size="15" font-weight="600" fill="#16181b">FIFO 스케줄</text>
+<text x="144" y="175" font-size="13" font-weight="400" fill="#565b61">최적해와의 거리는 알 수 없음</text>
+<text x="470" y="154" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 193V210" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 209h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="130" width="169" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="156" font-size="15" font-weight="600" fill="#16181b">정확해</text>
+<text x="524" y="175" font-size="13" font-weight="400" fill="#565b61">10대 규모, CP-SAT</text>
+<text x="669" y="154" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M596.5 193V210" stroke="#8b8f94" stroke-width="1.5"/><path d="M591.5 209h10l-5 7z" fill="#8b8f94"/>
+<rect x="693" y="130" width="169" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="705" y="156" font-size="15" font-weight="600" fill="#16181b">유효 하한</text>
+<text x="705" y="175" font-size="13" font-weight="400" fill="#565b61">30대 이상</text>
+<text x="850" y="154" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M777.5 193V210" stroke="#8b8f94" stroke-width="1.5"/><path d="M772.5 209h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="242" font-size="14" font-weight="600" fill="#565b61">계산하는 값</text>
+<rect x="132" y="218" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="244" font-size="15" font-weight="600" fill="#16181b">FIFO 대비 개선율</text>
+<path d="M307 281V298" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 297h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="218" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="244" font-size="15" font-weight="600" fill="#16181b">Optimality Gap</text>
+<text x="524" y="263" font-size="13" font-weight="400" fill="#565b61">(완료시간 - 기준) ÷ 기준. 개선율은 보조로 유지</text>
+<text x="850" y="242" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 281V298" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 297h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="330" font-size="14" font-weight="600" fill="#565b61">증명 못 한 경우</text>
+<rect x="132" y="306" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="332" font-size="15" font-weight="600" fill="#16181b">구분하지 않음</text>
+<text x="470" y="330" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 369V386" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 385h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="306" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="332" font-size="15" font-weight="600" fill="#16181b">&quot;미입증&quot;으로 따로 기록</text>
+<text x="524" y="351" font-size="13" font-weight="400" fill="#565b61">최적이라고 쓰지 않음</text>
+<text x="850" y="330" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M687 369V386" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 385h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="418" font-size="14" font-weight="600" fill="#565b61">채택 판정</text>
+<rect x="132" y="394" width="350" height="62" rx="5" fill="#f1f1f1" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="420" font-size="15" font-weight="600" fill="#16181b" text-decoration="line-through">개선율로 판단</text>
+<text x="470" y="418" font-size="12" font-weight="700" fill="#8b8f94" text-anchor="end">제거</text>
+<rect x="512" y="394" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="420" font-size="15" font-weight="600" fill="#16181b">독립 주문 24개 모두 2% 이하</text>
+<text x="524" y="439" font-size="13" font-weight="400" fill="#565b61">1% 미만은 도전 목표. 아직 실행 전</text>
+<text x="850" y="418" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+</svg>

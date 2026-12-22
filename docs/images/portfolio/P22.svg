@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 496" width="890" height="496" role="img" aria-label="시뮬레이션 전환시간 최적화의 AS-IS와 TO-BE 비교. 기다리는 화면을 만드는 데 그치지 않고, 전환 구조에서 시간이 걸리는 곳을 찾았다. 개선은 아직 하지 않았다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="890" height="496" fill="#ffffff"/>
+<text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
+<text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">레벨 전체 재로딩 (현재 구조)</text>
+<text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE 후보</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">레벨 유지, 상태만 초기화 (미구현)</text>
+<text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">전략 변경 요청</text>
+<rect x="132" y="60" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">MES에서 전략 변경</text>
+<text x="144" y="105" font-size="13" font-weight="400" fill="#565b61">Unreal이 2초 간격으로 확인</text>
+<path d="M307 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 139h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="60" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">MES에서 전략 변경</text>
+<text x="524" y="105" font-size="13" font-weight="400" fill="#565b61">그대로</text>
+<path d="M687 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 139h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="172" font-size="14" font-weight="600" fill="#565b61">공장 레벨</text>
+<rect x="132" y="148" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="174" font-size="15" font-weight="600" fill="#16181b">기존 레벨을 닫고 전체를 다시 로딩</text>
+<text x="144" y="193" font-size="13" font-weight="400" fill="#565b61">한 번에 1.53~1.59초, 내부 전환의 약 82%</text>
+<text x="470" y="172" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 227h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="148" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="174" font-size="15" font-weight="600" fill="#16181b">공장 레벨과 정적 자원을 유지</text>
+<text x="850" y="172" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M687 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 227h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="260" font-size="14" font-weight="600" fill="#565b61">상태 초기화</text>
+<rect x="132" y="236" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="262" font-size="15" font-weight="600" fill="#16181b">모든 객체가 새로 만들어짐</text>
+<text x="144" y="281" font-size="13" font-weight="400" fill="#565b61">이전 실행의 상태가 남지 않는 장점</text>
+<path d="M307 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 315h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="236" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="262" font-size="15" font-weight="600" fill="#16181b">실행별 동적 상태만 초기화</text>
+<text x="524" y="281" font-size="13" font-weight="400" fill="#565b61">차량, AGV, 셀, 코어, 실적. 잔존 여부 검증 필수</text>
+<text x="850" y="260" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M687 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 315h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="348" font-size="14" font-weight="600" fill="#565b61">새 전략 준비</text>
+<rect x="132" y="324" width="350" height="82" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="350" font-size="15" font-weight="600" fill="#16181b">전략 수신, 생산계획, 코어 준비</text>
+<text x="144" y="369" font-size="13" font-weight="400" fill="#565b61">완료시간 전략은 병목 계획을 두 번 계산</text>
+<text x="470" y="348" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 407V424" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 423h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="324" width="350" height="82" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="350" font-size="15" font-weight="600" fill="#16181b">새 전략 적용, 계획은 한 번만</text>
+<text x="524" y="370" font-size="15" font-weight="600" fill="#16181b">계산</text>
+<text x="524" y="389" font-size="13" font-weight="400" fill="#565b61">약 0.6초 단축 예상, 실측 전</text>
+<text x="850" y="348" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M687 407V424" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 423h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="456" font-size="14" font-weight="600" fill="#565b61">실행 시작</text>
+<rect x="132" y="432" width="350" height="44" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="458" font-size="15" font-weight="600" fill="#16181b">새 전략 실행</text>
+<rect x="512" y="432" width="350" height="44" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="458" font-size="15" font-weight="600" fill="#16181b">새 전략 실행</text>
+</svg>

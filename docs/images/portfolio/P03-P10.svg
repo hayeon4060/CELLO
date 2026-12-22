@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 516" width="890" height="516" role="img" aria-label="제조 운영 관점의 최적화 정책 개선의 AS-IS와 TO-BE 비교. 목적 KPI를 조금 양보하고, 늦을 위험이 있는 차량을 더 일찍 찾아 먼저 투입하도록 바꿨다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="890" height="516" fill="#ffffff"/>
+<text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
+<text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">v0.3 목적 KPI 중심</text>
+<text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">v0.4 납기 보호 추가 (구현 완료)</text>
+<text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">전략 선택</text>
+<rect x="132" y="60" width="350" height="44" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">완료시간, 셋업, 균형, 납기 중 선택</text>
+<path d="M307 105V122" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 121h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="60" width="350" height="44" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">완료시간, 셋업, 균형, 납기 중 선택</text>
+<path d="M687 105V122" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 121h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="154" font-size="14" font-weight="600" fill="#565b61">투입 순서</text>
+<rect x="132" y="130" width="350" height="82" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="156" font-size="15" font-weight="600" fill="#16181b">남은 표준 작업시간만으로도 늦을 차만</text>
+<text x="144" y="176" font-size="15" font-weight="600" fill="#16181b">먼저</text>
+<text x="144" y="195" font-size="13" font-weight="400" fill="#565b61">병목 앞의 대기를 빼고 계산해 위험을 늦게 앎</text>
+<text x="470" y="154" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 213V230" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 229h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="130" width="350" height="82" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="156" font-size="15" font-weight="600" fill="#16181b">병목 대기까지 넣은 완료 예상으로</text>
+<text x="524" y="176" font-size="15" font-weight="600" fill="#16181b">위험한 차를 먼저</text>
+<text x="524" y="195" font-size="13" font-weight="400" fill="#565b61">그다음 목적별 규칙. 납기 전략은 그대로</text>
+<text x="850" y="154" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 213V230" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 229h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="262" font-size="14" font-weight="600" fill="#565b61">셀 배정과 작업</text>
+<rect x="132" y="238" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="264" font-size="15" font-weight="600" fill="#16181b">균형 전략은 셀을 고르게 쓰는 데 집중</text>
+<text x="144" y="283" font-size="13" font-weight="400" fill="#565b61">셋업과 지연이 늘어남</text>
+<text x="470" y="262" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 301V318" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 317h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="238" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="264" font-size="15" font-weight="600" fill="#16181b">균형 전략은 셋업이 없는 셀을 먼저</text>
+<text x="524" y="283" font-size="13" font-weight="400" fill="#565b61">다른 전략의 셀 선택은 그대로</text>
+<text x="850" y="262" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 301V318" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 317h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="350" font-size="14" font-weight="600" fill="#565b61">평가</text>
+<rect x="132" y="326" width="350" height="82" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="352" font-size="15" font-weight="600" fill="#16181b">균형 전략은 지연 대수를 판정에서 보지</text>
+<text x="144" y="372" font-size="15" font-weight="600" fill="#16181b">않음</text>
+<text x="144" y="391" font-size="13" font-weight="400" fill="#565b61">지연 98대, FIFO 85대보다 많음</text>
+<text x="470" y="350" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 409V426" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 425h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="326" width="350" height="82" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="352" font-size="15" font-weight="600" fill="#16181b">세 전략 모두 FIFO보다 지연이 많으면</text>
+<text x="524" y="372" font-size="15" font-weight="600" fill="#16181b">불합격</text>
+<text x="524" y="391" font-size="13" font-weight="400" fill="#565b61">총 지연시간도 v0.3과 비교</text>
+<text x="850" y="350" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 409V426" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 425h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="458" font-size="14" font-weight="600" fill="#565b61">채택 판단</text>
+<rect x="132" y="434" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="460" font-size="15" font-weight="600" fill="#16181b">전략별 성공 조건으로 비교</text>
+<text x="144" y="479" font-size="13" font-weight="400" fill="#565b61">FIFO보다 좋아졌는지가 중심</text>
+<rect x="512" y="434" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="460" font-size="15" font-weight="600" fill="#16181b">먼저 정한 기준으로 한 번만 판정</text>
+<text x="524" y="479" font-size="13" font-weight="400" fill="#565b61">쓰지 않은 주문 8개, 재실행 금지</text>
+<text x="850" y="458" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+</svg>

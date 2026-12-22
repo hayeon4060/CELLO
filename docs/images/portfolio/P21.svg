@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 1270 494" width="1270" height="494" role="img" aria-label="스케줄링 코어와 물류 실행 로직 간 설계 충돌 발견 및 개선의 AS-IS와 TO-BE 비교. 실제로는 막힌 AGV를 코어가 도착으로 알고 있었다. 물류 측은 고쳤고, 코어 측은 아직 후보다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="1270" height="494" fill="#ffffff"/>
+<text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
+<text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">셋업 전략, AGV-05 정체 (E029)</text>
+<text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE 1</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">물류 측 개선, PR 55 (구현·병합, 홍인기)</text>
+<text x="892" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE 2</text>
+<text x="892" y="40" font-size="13" font-weight="400" fill="#565b61">코어 측 개선 후보 (미구현, 모형 계산만)</text>
+<text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">AGV 이동과 경로</text>
+<text x="0" y="102" font-size="14" font-weight="600" fill="#565b61">판정</text>
+<rect x="132" y="60" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">120cm 앞의 간격만 보고 정지</text>
+<text x="144" y="105" font-size="13" font-weight="400" fill="#565b61">꺾는 지점을 따로 보지 않음</text>
+<text x="470" y="84" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 139h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="60" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">꺾거나 서는 지점까지만 판정</text>
+<text x="524" y="105" font-size="13" font-weight="400" fill="#565b61">간격이 모자라면 60cm 앞에서 먼저 꺾음</text>
+<text x="850" y="84" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 139h10l-5 7z" fill="#8b8f94"/>
+<rect x="892" y="60" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="904" y="86" font-size="15" font-weight="600" fill="#16181b">PR 55의 판정을 유지</text>
+<path d="M1067 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M1062 139h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="172" font-size="14" font-weight="600" fill="#565b61">실제 물리적 상태</text>
+<rect x="132" y="148" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="174" font-size="15" font-weight="600" fill="#16181b">통로에서 약 1,710초 정지</text>
+<text x="144" y="193" font-size="13" font-weight="400" fill="#565b61">옆 셀의 대기 AGV와 간격이 모자람</text>
+<text x="470" y="172" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 227h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="148" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="174" font-size="15" font-weight="600" fill="#16181b">60초 넘는 통로 정지 0건</text>
+<text x="524" y="193" font-size="13" font-weight="400" fill="#565b61">첫 실행의 새 경고 기준</text>
+<text x="850" y="172" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 227h10l-5 7z" fill="#8b8f94"/>
+<rect x="892" y="148" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="904" y="174" font-size="15" font-weight="600" fill="#16181b">이동, 도착, 막힘을 구분해 관찰</text>
+<text x="1230" y="172" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M1067 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M1062 227h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="260" font-size="14" font-weight="600" fill="#565b61">코어가 아는</text>
+<text x="0" y="278" font-size="14" font-weight="600" fill="#565b61">논리적 상태</text>
+<rect x="132" y="236" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="262" font-size="15" font-weight="600" fill="#16181b">&quot;도착&quot;</text>
+<text x="144" y="281" font-size="13" font-weight="400" fill="#565b61">예정 시각 뒤 5초 넘게 서 있으면 강제 도착 처리</text>
+<text x="470" y="260" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 315h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="236" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="262" font-size="15" font-weight="600" fill="#16181b">&quot;도착&quot;</text>
+<text x="524" y="281" font-size="13" font-weight="400" fill="#565b61">5초 강제 도착 처리는 그대로</text>
+<path d="M687 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 315h10l-5 7z" fill="#8b8f94"/>
+<rect x="892" y="236" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="904" y="262" font-size="15" font-weight="600" fill="#16181b">&quot;막힘&quot;을 따로 전달</text>
+<text x="904" y="281" font-size="13" font-weight="400" fill="#565b61">실제로 닿았을 때만 &quot;도착&quot;</text>
+<text x="1230" y="260" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M1067 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M1062 315h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="348" font-size="14" font-weight="600" fill="#565b61">작업 후보 선정</text>
+<rect x="132" y="324" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="350" font-size="15" font-weight="600" fill="#16181b">도착한 차로 보고 다음 작업에 배정</text>
+<text x="144" y="369" font-size="13" font-weight="400" fill="#565b61">오지 않은 차를 기다리며 셋업 시작</text>
+<text x="470" y="348" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 387V404" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 403h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="324" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="350" font-size="15" font-weight="600" fill="#16181b">도착으로 알린 차를 배정</text>
+<text x="524" y="369" font-size="13" font-weight="400" fill="#565b61">그대로</text>
+<path d="M687 387V404" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 403h10l-5 7z" fill="#8b8f94"/>
+<rect x="892" y="324" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="904" y="350" font-size="15" font-weight="600" fill="#16181b">실제로 도착한 차만 배정</text>
+<text x="1230" y="348" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M1067 387V404" stroke="#8b8f94" stroke-width="1.5"/><path d="M1062 403h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="436" font-size="14" font-weight="600" fill="#565b61">셀 유휴와 전역</text>
+<text x="0" y="454" font-size="14" font-weight="600" fill="#565b61">대기</text>
+<rect x="132" y="412" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="438" font-size="15" font-weight="600" fill="#16181b">병목 셀이 1,124초 빔</text>
+<text x="144" y="457" font-size="13" font-weight="400" fill="#565b61">완료 확인을 기다리며 코어 전체 시간이 멈춤</text>
+<text x="470" y="436" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<rect x="512" y="412" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="438" font-size="15" font-weight="600" fill="#16181b">완료 확인까지 코어 전체 대기</text>
+<text x="524" y="457" font-size="13" font-weight="400" fill="#565b61">그대로. 셀 유휴시간은 미측정</text>
+<rect x="892" y="412" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="904" y="438" font-size="15" font-weight="600" fill="#16181b">막힌 차와 무관한 셀은 계속 진행</text>
+<text x="904" y="457" font-size="13" font-weight="400" fill="#565b61">정상 실행 결과가 바뀌는지 따로 검증</text>
+<text x="1230" y="436" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+</svg>

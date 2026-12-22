@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 552" width="890" height="552" role="img" aria-label="알고리즘 일반화 검증 강화의 AS-IS와 TO-BE 비교. 표준 주문서 중심의 평가를 역할이 나뉜 독립 데이터 평가로 바꿨다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="890" height="552" fill="#ffffff"/>
+<text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
+<text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">표준 주문서 중심</text>
+<text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">역할별 독립 데이터</text>
+<text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">주문 데이터</text>
+<rect x="132" y="60" width="350" height="82" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">60대 표준 주문서와 그 변형</text>
+<text x="144" y="105" font-size="13" font-weight="400" fill="#565b61">60대 이상 65개의 차종 구성이 9가지뿐</text>
+<text x="470" y="84" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 143V160" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 159h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="60" width="350" height="82" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">차종·옵션·묶음·납기·규모를 바꾼 새</text>
+<text x="524" y="106" font-size="15" font-weight="600" fill="#16181b">주문</text>
+<text x="524" y="125" font-size="13" font-weight="400" fill="#565b61">새 주문 50개, 10~300대</text>
+<text x="850" y="84" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 143V160" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 159h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="192" font-size="14" font-weight="600" fill="#565b61">개발에 쓰는</text>
+<text x="0" y="210" font-size="14" font-weight="600" fill="#565b61">데이터</text>
+<rect x="132" y="168" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="194" font-size="15" font-weight="600" fill="#16181b">같은 계열의 주문으로 규칙 개선</text>
+<text x="144" y="213" font-size="13" font-weight="400" fill="#565b61">특정 구성에만 맞을 위험</text>
+<text x="470" y="192" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 231V248" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 247h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="168" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="194" font-size="15" font-weight="600" fill="#16181b">개발용 26개만 사용</text>
+<text x="850" y="192" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 231V248" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 247h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="280" font-size="14" font-weight="600" fill="#565b61">중간 확인</text>
+<rect x="132" y="256" width="350" height="62" rx="5" fill="#f1f1f1" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="282" font-size="15" font-weight="600" fill="#16181b" text-decoration="line-through">개발에 본 주문으로도 평가</text>
+<text x="470" y="280" font-size="12" font-weight="700" fill="#8b8f94" text-anchor="end">제거</text>
+<path d="M307 319V336" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 335h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="256" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="282" font-size="15" font-weight="600" fill="#16181b">확인용 16개</text>
+<text x="524" y="301" font-size="13" font-weight="400" fill="#565b61">아직 실행 전</text>
+<text x="850" y="280" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M687 319V336" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 335h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="368" font-size="14" font-weight="600" fill="#565b61">최종 판정</text>
+<rect x="132" y="344" width="350" height="80" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="370" font-size="15" font-weight="600" fill="#16181b">새 시드 주문 8개, 한 번만 실행</text>
+<text x="144" y="389" font-size="13" font-weight="400" fill="#565b61">k1~k8. 구성 방식은 개발 주문과 비슷함</text>
+<path d="M307 425V442" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 441h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="344" width="350" height="80" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="370" font-size="15" font-weight="600" fill="#16181b">독립 Holdout 26개</text>
+<text x="524" y="389" font-size="13" font-weight="400" fill="#565b61">알고리즘 고정 뒤 생성, 한 번만. 판정 24개, 기록</text>
+<text x="524" y="407" font-size="13" font-weight="400" fill="#565b61">2개</text>
+<text x="850" y="368" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M687 425V442" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 441h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="474" font-size="14" font-weight="600" fill="#565b61">보는 성능</text>
+<rect x="132" y="450" width="350" height="82" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="476" font-size="15" font-weight="600" fill="#16181b">평균 격차 중심</text>
+<text x="470" y="474" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<rect x="512" y="450" width="169" height="82" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="476" font-size="15" font-weight="600" fill="#16181b">최악의 경우와</text>
+<text x="524" y="496" font-size="15" font-weight="600" fill="#16181b">규모별 확장성</text>
+<text x="669" y="474" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<rect x="693" y="450" width="169" height="82" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="705" y="476" font-size="15" font-weight="600" fill="#16181b">극단</text>
+<text x="705" y="496" font-size="15" font-weight="600" fill="#16181b">조건 8개</text>
+<text x="705" y="515" font-size="13" font-weight="400" fill="#565b61">아직 실행 전</text>
+<text x="850" y="474" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+</svg>

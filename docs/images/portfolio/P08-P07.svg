@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 476" width="890" height="476" role="img" aria-label="Java–Unreal 예측 및 실행 검증의 AS-IS와 TO-BE 비교. 확정 스케줄을 재생하는 대신, 같은 규칙으로 각자 실행한 결과를 비교하도록 바꿨다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="890" height="476" fill="#ffffff"/>
+<text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
+<text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">확정 스케줄 재생 (초기 설계 방향)</text>
+<text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">같은 규칙으로 독립 실행 (구현 완료)</text>
+<text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">서버가 하는 일</text>
+<rect x="132" y="60" width="350" height="44" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">Java가 스케줄을 확정</text>
+<path d="M307 105V122" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 121h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="60" width="350" height="44" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">Java가 전략별 예상 KPI를 계산</text>
+<text x="850" y="84" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 105V122" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 121h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="154" font-size="14" font-weight="600" fill="#565b61">Unreal에 넘기는</text>
+<text x="0" y="172" font-size="14" font-weight="600" fill="#565b61">것</text>
+<rect x="132" y="130" width="350" height="62" rx="5" fill="#f1f1f1" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="156" font-size="15" font-weight="600" fill="#16181b" text-decoration="line-through">차량별 순서와 시각이 정해진 스케줄</text>
+<text x="470" y="154" font-size="12" font-weight="700" fill="#8b8f94" text-anchor="end">제거</text>
+<path d="M307 193V210" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 209h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="130" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="156" font-size="15" font-weight="600" fill="#16181b">주문, 전략, 규칙만 전달</text>
+<text x="524" y="175" font-size="13" font-weight="400" fill="#565b61">투입 순서와 시각은 담지 않음</text>
+<text x="850" y="154" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 193V210" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 209h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="242" font-size="14" font-weight="600" fill="#565b61">규칙 일치 확인</text>
+<rect x="132" y="218" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="244" font-size="15" font-weight="600" fill="#16181b">없음</text>
+<text x="144" y="263" font-size="13" font-weight="400" fill="#565b61">두 엔진의 규칙이 같은지 알 수 없음</text>
+<text x="470" y="242" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 281V298" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 297h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="218" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="244" font-size="15" font-weight="600" fill="#16181b">코어 정합성 시험 (P07)</text>
+<text x="524" y="263" font-size="13" font-weight="400" fill="#565b61">147개 사례에서 사건 차이 0건</text>
+<text x="850" y="242" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M687 281V298" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 297h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="330" font-size="14" font-weight="600" fill="#565b61">Unreal이 하는</text>
+<text x="0" y="348" font-size="14" font-weight="600" fill="#565b61">일</text>
+<rect x="132" y="306" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="332" font-size="15" font-weight="600" fill="#16181b">받은 스케줄을 그대로 재생</text>
+<text x="144" y="351" font-size="13" font-weight="400" fill="#565b61">스스로 결정하지 않음</text>
+<text x="470" y="330" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 369V386" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 385h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="306" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="332" font-size="15" font-weight="600" fill="#16181b">공장 상태를 보고 스스로 결정하며 실행</text>
+<text x="850" y="330" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 369V386" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 385h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="418" font-size="14" font-weight="600" fill="#565b61">확인되는 것</text>
+<rect x="132" y="394" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="420" font-size="15" font-weight="600" fill="#16181b">계획을 실행할 수 있는지만 확인</text>
+<text x="144" y="439" font-size="13" font-weight="400" fill="#565b61">전략의 효과와 예측의 신뢰성은 알 수 없음</text>
+<text x="470" y="418" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<rect x="512" y="394" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="420" font-size="15" font-weight="600" fill="#16181b">예상 KPI와 실행 KPI의 차이 (P08)</text>
+<text x="524" y="439" font-size="13" font-weight="400" fill="#565b61">남은 차이의 원인은 P21에서 분석</text>
+<text x="850" y="418" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+</svg>

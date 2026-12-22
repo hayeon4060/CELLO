@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 516" width="890" height="516" role="img" aria-label="최적화 알고리즘 접근 방식 전환의 AS-IS와 TO-BE 비교. 모든 조합을 계산하려던 구상을 규칙으로 바로 계산하는 구조로 바꿨다. 최적성 보장은 포기했다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="890" height="516" fill="#ffffff"/>
+<text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
+<text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">모든 조합 계산 (12/16~17 구상, 실행 기록 없음)</text>
+<text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">규칙 기반 계산 (구현 완료)</text>
+<text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">입력</text>
+<rect x="132" y="60" width="350" height="44" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">하루 주문 확정</text>
+<path d="M307 105V122" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 121h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="60" width="350" height="44" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">하루 주문 확정</text>
+<path d="M687 105V122" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 121h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="154" font-size="14" font-weight="600" fill="#565b61">후보 만들기</text>
+<rect x="132" y="130" width="350" height="82" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="156" font-size="15" font-weight="600" fill="#16181b">모든 투입 순서와 배정 조합 생성</text>
+<text x="144" y="175" font-size="13" font-weight="400" fill="#565b61">60대는 순서만 최대 60!(약 8.3×10⁸¹)가지</text>
+<text x="470" y="154" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 213V230" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 229h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="130" width="350" height="82" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="156" font-size="15" font-weight="600" fill="#16181b">결정할 때마다 가능한 차량과 셀만</text>
+<text x="524" y="176" font-size="15" font-weight="600" fill="#16181b">후보로</text>
+<text x="524" y="195" font-size="13" font-weight="400" fill="#565b61">전체 조합을 만들지 않음</text>
+<text x="850" y="154" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 213V230" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 229h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="262" font-size="14" font-weight="600" fill="#565b61">고르는 방법</text>
+<rect x="132" y="238" width="350" height="82" rx="5" fill="#f1f1f1" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="264" font-size="15" font-weight="600" fill="#16181b" text-decoration="line-through">모든 스케줄을 평가해 목적별 최고안</text>
+<text x="144" y="284" font-size="15" font-weight="600" fill="#16181b" text-decoration="line-through">선택</text>
+<text x="470" y="262" font-size="12" font-weight="700" fill="#8b8f94" text-anchor="end">제거</text>
+<path d="M307 321V338" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 337h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="238" width="350" height="82" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="264" font-size="15" font-weight="600" fill="#16181b">목적별 규칙으로 후보에 점수를 매겨</text>
+<text x="524" y="284" font-size="15" font-weight="600" fill="#16181b">선택</text>
+<text x="524" y="303" font-size="13" font-weight="400" fill="#565b61">본인의 배정 흐름도가 바탕</text>
+<text x="850" y="262" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 321V338" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 337h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="370" font-size="14" font-weight="600" fill="#565b61">계산 시점</text>
+<rect x="132" y="346" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="372" font-size="15" font-weight="600" fill="#16181b">밤마다 미리 계산</text>
+<text x="144" y="391" font-size="13" font-weight="400" fill="#565b61">주문이 늘면 계산량이 급격히 커짐</text>
+<text x="470" y="370" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 409V426" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 425h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="346" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="372" font-size="15" font-weight="600" fill="#16181b">요청하면 바로 계산</text>
+<text x="524" y="391" font-size="13" font-weight="400" fill="#565b61">60대 약 1.1~1.5초 (v0.5 완료시간 전략)</text>
+<text x="850" y="370" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 409V426" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 425h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="458" font-size="14" font-weight="600" fill="#565b61">결과의 의미</text>
+<rect x="132" y="434" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="460" font-size="15" font-weight="600" fill="#16181b">끝까지 계산하면 최적해 보장</text>
+<rect x="512" y="434" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="460" font-size="15" font-weight="600" fill="#16181b">최적성 보장 없음</text>
+<text x="524" y="479" font-size="13" font-weight="400" fill="#565b61">격차는 P04의 방법으로 따로 측정</text>
+<text x="850" y="458" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+</svg>
