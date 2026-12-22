@@ -73,4 +73,4 @@ ERP 파일 기본 위치는 백엔드 실행 디렉터리의 `erp-sample/product
 
 배포·운영·Unreal 실적·대시보드·통계 API는 [docs/19](../../docs/19_운영_실적_대시보드_API.md)에 있다. Unreal 없이 시험하려면 `node scripts/fake-unreal.mjs http://localhost:8080 300`을 켜 둔다. 00시 ERP 자동 수신 알림은 서버 메모리에만 남아 재시작하면 사라진다.
 
-시연용 ERP 계획 `production-plan-2026-12-15.json`(10줄 60대, 프론트 목업과 같은 줄)은 `src/main/resources/erp-sample`에 들어 있어 `CELLO_ERP_SAMPLE_DIR`에 파일이 없을 때 쓰인다. 웹에서 생산계획 화면을 열기 전에 `POST /api/production-plans/import {"planDate":"2026-12-15"}`로 한 번 받아 둔다.
+팀 공통 주문서는 `production-plan-2026-12-22.json`(24줄 60대)이고 웹도 이 날짜로 열린다(docs/20 공통 기준). 샘플 화면용 ERP 계획 `production-plan-2026-12-15.json`(10줄 60대, 프론트 목업과 같은 줄)은 `src/main/resources/erp-sample`에 들어 있어 `CELLO_ERP_SAMPLE_DIR`에 파일이 없을 때 쓰인다. 웹에서 생산계획 화면을 열기 전에 `POST /api/production-plans/import {"planDate":"2026-12-22"}`로 한 번 받아 둔다.

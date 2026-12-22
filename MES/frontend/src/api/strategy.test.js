@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cellName, failedLimits, toRow } from './strategy.js'
+import { cellName, failedLimits, ruleVersionText, toRow } from './strategy.js'
 
 // 12/22 calc-integration 백엔드가 실제로 돌려준 MAKESPAN 줄(일부)
 const real = {
@@ -17,6 +17,12 @@ test('계산 결과 줄을 화면 모양으로 바꾼다', () => {
   assert.equal(r.kpi.cellUtilSpreadPct, 45.9)
   assert.deepEqual(Object.keys(r.cellUtil), ['TR1', 'CM2', 'FX3'])
   assert.deepEqual(r.strategy, { strategyId: 'MAKESPAN', ruleSetVersion: '0.3.0-draft', params: {}, requiredOrderIds: [] })
+})
+
+test('v0.5에서 바뀐 전략과 v0.4 규칙을 유지한 전략을 구분해 보여 준다', () => {
+  assert.equal(ruleVersionText('MAKESPAN', '0.5.0-draft'), '0.5.0-draft')
+  assert.equal(ruleVersionText('SETUP', '0.5.0-draft'), '0.5.0-draft (v0.4와 같은 규칙)')
+  assert.equal(ruleVersionText('SETUP', '0.4.0-draft'), '0.4.0-draft')
 })
 
 test('셀 이름과 한도 검사', () => {

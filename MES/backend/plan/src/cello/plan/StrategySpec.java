@@ -15,8 +15,10 @@ public final class StrategySpec {
     public static final String RULE_SET_VERSION = "0.3.0-draft";
     public static final String V03 = "0.3.0-draft";
     public static final String V04 = "0.4.0-draft";
-    /** v0.5 실험 규칙(exp/opt-v0.5). 채택 전까지 기본값은 v0.4와 같고, v05Defaults()에 적은 것만 다르다. */
+    /** v0.5 규칙. MAKESPAN만 병목 계획(bnPlan)을 쓰고, 나머지 전략은 v0.4와 같다(v05Defaults()에 적은 것만 다르다). */
     public static final String V05 = "0.5.0-draft";
+    /** 서버가 버전 없는 요청에 쓰는 팀 공통 기본 버전(2026-12-22 결정). v0.3 실험을 다시 돌리는 도구는 RULE_SET_VERSION을 그대로 쓴다. */
+    public static final String OPERATION_VERSION = V05;
     /** 이 계산기가 구현한 규칙 버전. 정확히 같은 문자열만 받는다(앞부분만 같아도 거부). */
     public static final List<String> SUPPORTED_VERSIONS = List.of(V03, V04, V05);
 

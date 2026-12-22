@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, PLAN_DATE } from '../api/client.js'
-import { failedLimits, strategyLabel, toRow } from '../api/strategy.js'
+import { DEFAULT_RULE_VERSION, RULE_VERSIONS, failedLimits, ruleVersionText, strategyLabel, toRow } from '../api/strategy.js'
 import StreamView from '../components/StreamView.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
@@ -34,6 +34,7 @@ export default function SchedulePage() {
   const [objectives, setObjectives] = useState(GOALS.map((g) => g.key))
   const [limits, setLimits] = useState(DEFAULT_LIMITS)
   const [usedLimits, setUsedLimits] = useState(DEFAULT_LIMITS) // 지금 표를 만들 때 쓴 한도
+  const [pickedVersion, setPickedVersion] = useState(null)
   const [calc, setCalc] = useState(null)
   const [busy, setBusy] = useState(false)
   const [calcError, setCalcError] = useState(null)
@@ -56,9 +57,12 @@ export default function SchedulePage() {
     return { ...r, failed, status: r.status === 'OK' && failed.length ? 'LIMIT_FAILED' : r.status, isDefault: r.key === settings.data?.defaultObjective }
   })
   const row = rows.find((r) => r.key === selectedKey) ?? rows.find((r) => r.isDefault) ?? rows[0]
-  // 체크한 목적(+FIFO)이나 한도가 지금 표와 다르면 다시 계산해야 한다.
+  // 고르기 전에는 지금 표를 만든 규칙 버전을 보여 준다. 결과가 없으면 기본 버전.
+  const resultVersion = result?.rows[0]?.ruleSetVersion
+  const ruleVersion = pickedVersion ?? resultVersion ?? DEFAULT_RULE_VERSION
+  // 체크한 목적(+FIFO)이나 한도, 규칙 버전이 지금 표와 다르면 다시 계산해야 한다.
   const asked = ['FIFO', ...objectives]
-  const changed = result && (JSON.stringify(asked) !== JSON.stringify(rows.map((r) => r.key)) || JSON.stringify(limits) !== JSON.stringify(usedLimits))
+  const changed = result && (JSON.stringify(asked) !== JSON.stringify(rows.map((r) => r.key)) || JSON.stringify(limits) !== JSON.stringify(usedLimits) || ruleVersion !== resultVersion)
 
   async function calculate() {
     if (!objectives.length) return
@@ -66,7 +70,7 @@ export default function SchedulePage() {
     setCalcError(null)
     try {
       // 파라미터는 비워 보내면 계산기 기본값(docs/11 §3). 필수 주문 지정은 아직 화면에 없다.
-      setCalc(await api(`/production-plans/${PLAN_DATE}/calculations`, { method: 'POST', body: { strategies: asked.map((strategyId) => ({ strategyId, params: {} })), requiredOrderIds: [] } }))
+      setCalc(await api(`/production-plans/${PLAN_DATE}/calculations`, { method: 'POST', body: { strategies: asked.map((strategyId) => ({ strategyId, ruleSetVersion: ruleVersion, params: {} })), requiredOrderIds: [] } }))
       setUsedLimits(limits)
       setPlansChanged(false)
     } catch (e) {
@@ -116,6 +120,12 @@ export default function SchedulePage() {
                 )
               })}
             </ul>
+            <label className="rule-version">규칙 버전
+              <select value={ruleVersion} disabled={busy} onChange={(e) => setPickedVersion(e.target.value)}>
+                {RULE_VERSIONS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
+              </select>
+            </label>
+            {RULE_VERSIONS.find((v) => v.value === ruleVersion)?.note && <p className="small muted">{RULE_VERSIONS.find((v) => v.value === ruleVersion).note}</p>}
             {needCalc
               ? <button type="button" className="btn primary block" onClick={calculate} disabled={busy || !objectives.length}>{busy ? <><span className="spin" aria-hidden="true" />계산 중…</> : '계산하기'}</button>
               : <div className="btn block calc-done" role="status">✓ 계산됨 · {(elapsed / 1000).toFixed(2)}초</div>}
@@ -185,7 +195,7 @@ function Picked({ row }) {
       <div className="sch-picked">선택안 <span className="dot-c" style={{ background: OBJ[row.key].color }} /><b>{row.label}</b></div>
       <div className="sch-label">전략 · 파라미터</div>
       <ol className="seq">
-        <li title="규칙 버전"><b>{row.strategy.strategyId}</b> {row.strategy.ruleSetVersion}</li>
+        <li title="규칙 버전"><b>{row.strategy.strategyId}</b> {ruleVersionText(row.key, row.strategy.ruleSetVersion)}</li>
         {params.length ? params.map(([k, v]) => <li key={k}><b>{k}</b> {String(v)}</li>) : <li>기본값</li>}
       </ol>
       <p className="small muted">투입 순서·시각은 Unreal이 이 전략으로 정해요</p>
@@ -275,7 +285,7 @@ function DeployDialog({ row, result, outdated, current, onClose, onDone }) {
       </>
     }>
       <dl className="kv2">
-        <dt>선택안</dt><dd><b>{row.label} · 규칙 {row.strategy.ruleSetVersion}</b></dd>
+        <dt>선택안</dt><dd><b>{row.label} · 규칙 {ruleVersionText(row.key, row.strategy.ruleSetVersion)}</b></dd>
         <dt>작업 대상</dt><dd>{k.vehicles}대 ({shortDate(PLAN_DATE)} 생산분)</dd>
         <dt>22:00 넘김 예상</dt><dd>{k.overLimitCount ? <b className="bad-text">{k.overLimitCount}대</b> : <b className="good-text">없음</b>}</dd>
         <dt>연장 필요</dt><dd>{k.overtimeSec > 0 ? minText(k.overtimeSec) : '없음 (22:00 안에 끝나요)'}</dd>

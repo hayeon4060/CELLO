@@ -3,6 +3,7 @@ import {
   CELLS, CELL_TYPE_INFO, CELL_TYPES, CELL_UTIL, KPI, LABELS, LEAD_MIN, LINES, LINE_FORECAST, LINE_ORDER, MODELS,
   OPERATION, OPTION_ADD, PLAN_DATE, RUNS, RUN_CELL_UTIL,
 } from './mockData.js'
+import { DEFAULT_RULE_VERSION, RULE_VERSIONS } from './strategy.js'
 
 
 const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
@@ -19,7 +20,6 @@ let lastCalc = null
 let masterVersion = 3
 let master = freshMaster()
 const STRATEGIES = ['FIFO', 'MAKESPAN', 'SLACK', 'SETUP', 'BALANCE']
-const RULE_SET_VERSION = '0.3.0-draft'
 const firstDeployment = () => ({ deploymentId: 'DP-20261215-001', calcId: 'CALC-20261215-003', ...strategyOf('MAKESPAN'), planDate: PLAN_DATE, deployedAt: '2026-12-15T05:41:00+09:00', deployedBy: '김관리', method: 'MANUAL' })
 let deployment = firstDeployment()
 let operation = { operationId: 'OP-20261215-001', runId: 'R-20261215-010', deploymentId: deployment.deploymentId, status: 'RUNNING' }
@@ -48,8 +48,8 @@ function freshMaster() {
 }
 
 const CALC_CELL = { TR: 'TRIM', CM: 'MRG', FX: 'FLEX', FN: 'FINAL', IN: 'INSP' }
-function strategyOf(strategyId, params = {}) {
-  return { strategyId, ruleSetVersion: RULE_SET_VERSION, params, requiredOrderIds: [] }
+function strategyOf(strategyId, params = {}, ruleSetVersion = DEFAULT_RULE_VERSION) {
+  return { strategyId, ruleSetVersion, params, requiredOrderIds: [] }
 }
 
 // 계산기 KPI 이름(docs/11 §5)으로 만든 예상 KPI. 값은 화면 견본(KPI 표)에서 거꾸로 만든다.
@@ -68,7 +68,10 @@ export function calculate(body = {}) {
   const asked = body.strategies?.length ? body.strategies : STRATEGIES.map((id) => ({ strategyId: id }))
   const ids = asked.map((x) => x.strategyId)
   if (ids.some((id) => !STRATEGIES.includes(id)) || new Set(ids).size !== ids.length) throw apiError(400, 'VALIDATION_FAILED', '전략 ID가 없거나 중복되었습니다')
-  const rows = asked.map((x) => ({ ...strategyOf(x.strategyId, x.params ?? {}), requiredOrderIds: body.requiredOrderIds ?? [], status: 'OK', kpi: calcKpi(x.strategyId), violations: [] }))
+  const badVersion = asked.find((x) => x.ruleSetVersion && !RULE_VERSIONS.some((v) => v.value === x.ruleSetVersion))
+  if (badVersion) throw apiError(400, 'VALIDATION_FAILED', `규칙 버전이 다릅니다: ${badVersion.ruleSetVersion}`)
+  // 가짜 KPI는 규칙 버전에 따라 달라지지 않는다. 버전별 차이는 실제 계산기에서만 볼 수 있다.
+  const rows = asked.map((x) => ({ ...strategyOf(x.strategyId, x.params ?? {}, x.ruleSetVersion), requiredOrderIds: body.requiredOrderIds ?? [], status: 'OK', kpi: calcKpi(x.strategyId), violations: [] }))
   lastCalc = {
     calcId: `CALC-20261215-${String(calcSeq++).padStart(3, '0')}`, planDate: PLAN_DATE, calculatedAt: '2026-12-15T04:30:00+09:00', outdated: false,
     basis: { masterVersion, planRevision: 1, vehicles: 60 }, rows,
@@ -197,7 +200,7 @@ const routes = [
     if (!lastCalc || body.calcId !== lastCalc.calcId) throw apiError(409, 'INVALID_STATE', '최신 계산 결과에서만 배포할 수 있어요')
     if (lastCalc.outdated) throw apiError(409, 'OUTDATED', '계산 뒤에 계획이나 기준정보가 바뀌었어요')
     if (!lastCalc.rows.some((r) => r.strategyId === body.strategyId)) throw apiError(400, 'VALIDATION_FAILED', '계산에 없는 전략이에요')
-    deployment = { deploymentId: `DP-20261215-00${deployment ? 2 : 1}`, calcId: body.calcId, ...strategyOf(body.strategyId, body.params ?? {}), requiredOrderIds: body.requiredOrderIds ?? [], planDate, deployedAt: new Date().toISOString(), deployedBy: '김관리', method: 'MANUAL' }
+    deployment = { deploymentId: `DP-20261215-00${deployment ? 2 : 1}`, calcId: body.calcId, ...strategyOf(body.strategyId, body.params ?? {}, body.ruleSetVersion), requiredOrderIds: body.requiredOrderIds ?? [], planDate, deployedAt: new Date().toISOString(), deployedBy: '김관리', method: 'MANUAL' }
     return deployment
   }],
   ['GET', /^\/deployments$/, () => (deployment ? [deployment] : [])],

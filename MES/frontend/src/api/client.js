@@ -32,8 +32,8 @@ export async function api(path, { method = 'GET', body } = {}) {
 
 export const isMock = USE_MOCK
 
-// shortcut: 시연은 D1 = 12/15 고정. 실제 날짜로 돌릴 때 VITE_PLAN_DATE를 빼고 오늘 날짜를 쓴다
-export const PLAN_DATE = import.meta.env.VITE_PLAN_DATE ?? '2026-12-15'
+// shortcut: 생산일 고정. 실제 서버는 팀 공통 60대 주문서(12/22), 샘플 데이터는 12/15. 실제 날짜로 돌릴 때 오늘 날짜로 바꾼다
+export const PLAN_DATE = import.meta.env.VITE_PLAN_DATE ?? (USE_MOCK ? '2026-12-15' : '2026-12-22')
 
 // 로그인 사용자. 배포한 사람 기록(X-User)에 쓴다.
 // shortcut: 로그인 API가 아직 없어 아이디·비밀번호를 확인하지 않는다. 백엔드에 로그인이 생기면 여기서 호출한다

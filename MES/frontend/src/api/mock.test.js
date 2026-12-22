@@ -14,6 +14,13 @@ test('고른 전략만 계산하고, 모르는 전략은 400', () => {
   assert.throws(() => calculate({ strategies: [{ strategyId: 'NOPE' }] }), { status: 400 })
 })
 
+test('규칙 버전은 안 보내면 0.5, 고르면 그 버전으로 돌려주고, 모르는 버전은 400', () => {
+  assert.equal(calculate({ strategies: [{ strategyId: 'FIFO' }] }).rows[0].ruleSetVersion, '0.5.0-draft')
+  const c = calculate({ strategies: [{ strategyId: 'MAKESPAN', ruleSetVersion: '0.3.0-draft' }] })
+  assert.equal(c.rows[0].ruleSetVersion, '0.3.0-draft')
+  assert.throws(() => calculate({ strategies: [{ strategyId: 'FIFO', ruleSetVersion: '0.6.0-draft' }] }), { status: 400 })
+})
+
 test('운영 중에는 배포를 바꿀 수 없고, 중지 → 배포 → 시작 순서로 돈다', () => {
   resetMock()
   const c = calculate({ strategies: [], requiredOrderIds: [] })

@@ -40,7 +40,7 @@ class RunApiTests {
 				.body(Map.of("calcId", calcId, "strategyId", "NOPE")).retrieve().body(Map.class))
 				.isInstanceOf(HttpClientErrorException.BadRequest.class);
 		Map<?, ?> dep = api.post().uri("/api/production-plans/2026-12-15/deployments").header("X-User", "%EA%B9%80%EA%B4%80%EB%A6%AC")
-				.body(Map.of("calcId", calcId, "strategyId", "SLACK", "ruleSetVersion", "0.3.0-draft", "params", Map.of(), "requiredOrderIds", List.of()))
+				.body(Map.of("calcId", calcId, "strategyId", "SLACK", "ruleSetVersion", "0.5.0-draft", "params", Map.of(), "requiredOrderIds", List.of()))
 				.retrieve().body(Map.class);
 		assertThat(dep.get("deploymentId")).isEqualTo("DP-20261215-001");
 		assertThat(dep.get("deployedBy")).isEqualTo("김관리");
