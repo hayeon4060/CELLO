@@ -7,6 +7,7 @@
 v0.6 생성기(make_dataset_v06.py)는 protocol이 해시로 잠갔으므로 건드리지 않고 따로 둔다.
 시각은 가동 시각이다(하루 16시간을 이어 붙인다)."""
 import collections
+import csv
 import datetime
 import hashlib
 import itertools
@@ -18,10 +19,11 @@ import re
 import shutil
 import sys
 
-VERSION = 'general-1'
+VERSION = 'general-2'
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN = os.path.dirname(HERE)
 LAYOUT = os.path.join(PLAN, '..', '..', '..', 'UNREAL', 'TestData', 'mixmap', 'layout.json')
+DESIGN = os.path.join(PLAN, 'results', 'dataset-quality', 'development_design.tsv')   # 승인된 개발용 조건표
 OUT = os.path.join(PLAN, 'testdata_general')
 START = datetime.datetime.fromisoformat('2026-12-22T06:00:00+09:00')
 MODELS, OPTIONS = 'ABCDEFGH', ('ADAS', 'SUNROOF', 'SEAT')
@@ -278,7 +280,7 @@ def shows_level(spec, f):
     top, de = f['topModelShare'], sum(f['modelCount'].get(m, 0) for m in 'DE') / spec['size']
     ok = {'factory': top < .4, 'concentrated': .4 <= top <= .6, 'powertrain': .7 <= max(f['hevShare'], 1 - f['hevShare']) <= .9}.get(spec['mix'], True)
     if spec['mix'] == 'final':
-        ok = .7 <= de <= .9 and (f['finalToMrg'] > 1 if spec['option'] == 'seat' else .9 <= f['finalToMrg'] <= 1)
+        ok = .7 <= de <= .9 and (f['finalToMrg'] > 1 if spec['option'] == 'seat' else .92 <= f['finalToMrg'] <= 1)
     if spec['option'] in RATE_RANGE:
         lo, hi = RATE_RANGE[spec['option']]
         ok = ok and lo <= sum(f['optionRate'].values()) / 3 <= hi
@@ -319,7 +321,8 @@ def files(name, split, spec, seed, layout):
 
 
 def fixed_sets():
-    rows = sorted(design((6, 6, 14, 6), 'development'), key=lambda r: r['size'])
+    with open(DESIGN, encoding='utf-8', newline='') as f:
+        rows = [{k: int(r[k]) if k == 'size' else r[k] for k in FACTORS} for r in csv.DictReader(f, delimiter='\t')]
     out = [(f'g{i:02d}_n{r["size"]}', 'development', r, f'development/{i}') for i, r in enumerate(rows, 1)]
     return out + [(f'x{i:02d}_n{r["size"]}', 'stress', r, f'stress/{i}') for i, r in enumerate(STRESS, 1)]
 

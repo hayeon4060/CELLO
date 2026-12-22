@@ -3,7 +3,7 @@
 	"split": "stress",
 	"synthetic": true,
 	"generator": "scripts/make_dataset_general.py",
-	"generatorVersion": "general-1",
+	"generatorVersion": "general-2",
 	"seed": "stress/8",
 	"attempt": 4,
 	"levels": {

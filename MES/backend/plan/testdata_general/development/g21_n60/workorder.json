@@ -8,112 +8,120 @@
 		{
 			"vehicleId": "V-0001",
 			"orderId": "O-0001",
-			"model": "H",
+			"model": "B",
 			"options": [
 				"SEAT"
 			],
 			"releaseSeq": 1,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T00:30:00+09:00"
+			"dueAt": "2026-12-22T21:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0002",
 			"orderId": "O-0001",
-			"model": "H",
+			"model": "B",
 			"options": [
 				"SEAT"
 			],
 			"releaseSeq": 2,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T00:30:00+09:00"
+			"dueAt": "2026-12-22T21:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0003",
 			"orderId": "O-0001",
-			"model": "H",
+			"model": "B",
 			"options": [
 				"SEAT"
 			],
 			"releaseSeq": 3,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T00:30:00+09:00"
+			"dueAt": "2026-12-22T21:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0004",
 			"orderId": "O-0002",
-			"model": "A",
-			"options": [],
+			"model": "E",
+			"options": [
+				"SUNROOF"
+			],
 			"releaseSeq": 4,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T15:30:00+09:00"
+			"dueAt": "2026-12-22T14:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0005",
 			"orderId": "O-0002",
-			"model": "A",
-			"options": [],
+			"model": "E",
+			"options": [
+				"SUNROOF"
+			],
 			"releaseSeq": 5,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T15:30:00+09:00"
+			"dueAt": "2026-12-22T14:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0006",
 			"orderId": "O-0002",
-			"model": "A",
-			"options": [],
+			"model": "E",
+			"options": [
+				"SUNROOF"
+			],
 			"releaseSeq": 6,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T15:30:00+09:00"
+			"dueAt": "2026-12-22T14:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0007",
 			"orderId": "O-0002",
-			"model": "A",
-			"options": [],
+			"model": "E",
+			"options": [
+				"SUNROOF"
+			],
 			"releaseSeq": 7,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T15:30:00+09:00"
+			"dueAt": "2026-12-22T14:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0008",
 			"orderId": "O-0003",
-			"model": "H",
+			"model": "D",
 			"options": [],
 			"releaseSeq": 8,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T19:00:00+09:00"
+			"dueAt": "2026-12-22T16:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0009",
 			"orderId": "O-0003",
-			"model": "H",
+			"model": "D",
 			"options": [],
 			"releaseSeq": 9,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T19:00:00+09:00"
+			"dueAt": "2026-12-22T16:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0010",
 			"orderId": "O-0003",
-			"model": "H",
+			"model": "D",
 			"options": [],
 			"releaseSeq": 10,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T19:00:00+09:00"
+			"dueAt": "2026-12-22T16:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0011",
 			"orderId": "O-0003",
-			"model": "H",
+			"model": "D",
 			"options": [],
 			"releaseSeq": 11,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T19:00:00+09:00"
+			"dueAt": "2026-12-22T16:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0012",
 			"orderId": "O-0004",
-			"model": "B",
+			"model": "F",
 			"options": [
 				"ADAS",
 				"SEAT"
@@ -125,7 +133,7 @@
 		{
 			"vehicleId": "V-0013",
 			"orderId": "O-0004",
-			"model": "B",
+			"model": "F",
 			"options": [
 				"ADAS",
 				"SEAT"
@@ -137,7 +145,7 @@
 		{
 			"vehicleId": "V-0014",
 			"orderId": "O-0004",
-			"model": "B",
+			"model": "F",
 			"options": [
 				"ADAS",
 				"SEAT"
@@ -149,7 +157,7 @@
 		{
 			"vehicleId": "V-0015",
 			"orderId": "O-0004",
-			"model": "B",
+			"model": "F",
 			"options": [
 				"ADAS",
 				"SEAT"
@@ -161,70 +169,70 @@
 		{
 			"vehicleId": "V-0016",
 			"orderId": "O-0005",
-			"model": "E",
+			"model": "G",
 			"options": [],
 			"releaseSeq": 16,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T16:30:00+09:00"
+			"dueAt": "2026-12-22T15:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0017",
 			"orderId": "O-0005",
-			"model": "E",
+			"model": "G",
 			"options": [],
 			"releaseSeq": 17,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T16:30:00+09:00"
+			"dueAt": "2026-12-22T15:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0018",
 			"orderId": "O-0005",
-			"model": "E",
+			"model": "G",
 			"options": [],
 			"releaseSeq": 18,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T16:30:00+09:00"
+			"dueAt": "2026-12-22T15:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0019",
 			"orderId": "O-0006",
-			"model": "H",
+			"model": "F",
 			"options": [],
 			"releaseSeq": 19,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T02:00:00+09:00"
+			"dueAt": "2026-12-22T22:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0020",
 			"orderId": "O-0006",
-			"model": "H",
+			"model": "F",
 			"options": [],
 			"releaseSeq": 20,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T02:00:00+09:00"
+			"dueAt": "2026-12-22T22:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0021",
 			"orderId": "O-0006",
-			"model": "H",
+			"model": "F",
 			"options": [],
 			"releaseSeq": 21,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T02:00:00+09:00"
+			"dueAt": "2026-12-22T22:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0022",
 			"orderId": "O-0006",
-			"model": "H",
+			"model": "F",
 			"options": [],
 			"releaseSeq": 22,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T02:00:00+09:00"
+			"dueAt": "2026-12-22T22:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0023",
 			"orderId": "O-0007",
-			"model": "H",
+			"model": "B",
 			"options": [
 				"ADAS",
 				"SUNROOF"
@@ -236,7 +244,7 @@
 		{
 			"vehicleId": "V-0024",
 			"orderId": "O-0007",
-			"model": "H",
+			"model": "B",
 			"options": [
 				"ADAS",
 				"SUNROOF"
@@ -248,7 +256,7 @@
 		{
 			"vehicleId": "V-0025",
 			"orderId": "O-0007",
-			"model": "H",
+			"model": "B",
 			"options": [
 				"ADAS",
 				"SUNROOF"
@@ -260,202 +268,208 @@
 		{
 			"vehicleId": "V-0026",
 			"orderId": "O-0008",
-			"model": "E",
+			"model": "C",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 26,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T11:30:00+09:00"
+			"dueAt": "2026-12-22T11:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0027",
 			"orderId": "O-0008",
-			"model": "E",
+			"model": "C",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 27,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T11:30:00+09:00"
+			"dueAt": "2026-12-22T11:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0028",
 			"orderId": "O-0008",
-			"model": "E",
+			"model": "C",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 28,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T11:30:00+09:00"
+			"dueAt": "2026-12-22T11:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0029",
 			"orderId": "O-0009",
-			"model": "B",
+			"model": "H",
 			"options": [
 				"ADAS",
 				"SEAT"
 			],
 			"releaseSeq": 29,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T20:00:00+09:00"
+			"dueAt": "2026-12-22T17:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0030",
 			"orderId": "O-0009",
-			"model": "B",
+			"model": "H",
 			"options": [
 				"ADAS",
 				"SEAT"
 			],
 			"releaseSeq": 30,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T20:00:00+09:00"
+			"dueAt": "2026-12-22T17:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0031",
 			"orderId": "O-0010",
-			"model": "H",
+			"model": "E",
 			"options": [
-				"ADAS"
+				"ADAS",
+				"SUNROOF",
+				"SEAT"
 			],
 			"releaseSeq": 31,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T17:30:00+09:00"
+			"dueAt": "2026-12-22T15:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0032",
 			"orderId": "O-0010",
-			"model": "H",
+			"model": "E",
 			"options": [
-				"ADAS"
+				"ADAS",
+				"SUNROOF",
+				"SEAT"
 			],
 			"releaseSeq": 32,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T17:30:00+09:00"
+			"dueAt": "2026-12-22T15:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0033",
 			"orderId": "O-0010",
-			"model": "H",
+			"model": "E",
 			"options": [
-				"ADAS"
+				"ADAS",
+				"SUNROOF",
+				"SEAT"
 			],
 			"releaseSeq": 33,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T17:30:00+09:00"
+			"dueAt": "2026-12-22T15:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0034",
 			"orderId": "O-0011",
-			"model": "A",
+			"model": "E",
 			"options": [
 				"ADAS"
 			],
 			"releaseSeq": 34,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T02:30:00+09:00"
+			"dueAt": "2026-12-22T23:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0035",
 			"orderId": "O-0011",
-			"model": "A",
+			"model": "E",
 			"options": [
 				"ADAS"
 			],
 			"releaseSeq": 35,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T02:30:00+09:00"
+			"dueAt": "2026-12-22T23:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0036",
 			"orderId": "O-0012",
-			"model": "H",
+			"model": "C",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 36,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T13:30:00+09:00"
+			"dueAt": "2026-12-22T13:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0037",
 			"orderId": "O-0012",
-			"model": "H",
+			"model": "C",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 37,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T13:30:00+09:00"
+			"dueAt": "2026-12-22T13:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0038",
 			"orderId": "O-0012",
-			"model": "H",
+			"model": "C",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 38,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T13:30:00+09:00"
+			"dueAt": "2026-12-22T13:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0039",
 			"orderId": "O-0012",
-			"model": "H",
+			"model": "C",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 39,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T13:30:00+09:00"
+			"dueAt": "2026-12-22T13:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0040",
 			"orderId": "O-0013",
-			"model": "B",
+			"model": "A",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 40,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T04:00:00+09:00"
+			"dueAt": "2026-12-23T00:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0041",
 			"orderId": "O-0013",
-			"model": "B",
+			"model": "A",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 41,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T04:00:00+09:00"
+			"dueAt": "2026-12-23T00:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0042",
 			"orderId": "O-0013",
-			"model": "B",
+			"model": "A",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 42,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T04:00:00+09:00"
+			"dueAt": "2026-12-23T00:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0043",
 			"orderId": "O-0013",
-			"model": "B",
+			"model": "A",
 			"options": [
 				"SUNROOF"
 			],
 			"releaseSeq": 43,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T04:00:00+09:00"
+			"dueAt": "2026-12-23T00:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0044",
@@ -464,7 +478,7 @@
 			"options": [],
 			"releaseSeq": 44,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T23:30:00+09:00"
+			"dueAt": "2026-12-22T20:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0045",
@@ -473,7 +487,7 @@
 			"options": [],
 			"releaseSeq": 45,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T23:30:00+09:00"
+			"dueAt": "2026-12-22T20:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0046",
@@ -482,7 +496,7 @@
 			"options": [],
 			"releaseSeq": 46,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T23:30:00+09:00"
+			"dueAt": "2026-12-22T20:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0047",
@@ -491,98 +505,101 @@
 			"options": [],
 			"releaseSeq": 47,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T23:30:00+09:00"
+			"dueAt": "2026-12-22T20:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0048",
 			"orderId": "O-0015",
-			"model": "A",
+			"model": "B",
 			"options": [],
 			"releaseSeq": 48,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T21:00:00+09:00"
+			"dueAt": "2026-12-22T18:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0049",
 			"orderId": "O-0015",
-			"model": "A",
+			"model": "B",
 			"options": [],
 			"releaseSeq": 49,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T21:00:00+09:00"
+			"dueAt": "2026-12-22T18:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0050",
 			"orderId": "O-0015",
-			"model": "A",
+			"model": "B",
 			"options": [],
 			"releaseSeq": 50,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T21:00:00+09:00"
+			"dueAt": "2026-12-22T18:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0051",
 			"orderId": "O-0015",
-			"model": "A",
+			"model": "B",
 			"options": [],
 			"releaseSeq": 51,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T21:00:00+09:00"
+			"dueAt": "2026-12-22T18:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0052",
 			"orderId": "O-0016",
-			"model": "H",
+			"model": "G",
 			"options": [
 				"ADAS"
 			],
 			"releaseSeq": 52,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T09:00:00+09:00"
+			"dueAt": "2026-12-22T08:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0053",
 			"orderId": "O-0016",
-			"model": "H",
+			"model": "G",
 			"options": [
 				"ADAS"
 			],
 			"releaseSeq": 53,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T09:00:00+09:00"
+			"dueAt": "2026-12-22T08:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0054",
 			"orderId": "O-0017",
-			"model": "B",
+			"model": "C",
 			"options": [
-				"ADAS"
+				"ADAS",
+				"SUNROOF"
 			],
 			"releaseSeq": 54,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T22:00:00+09:00"
+			"dueAt": "2026-12-22T19:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0055",
 			"orderId": "O-0017",
-			"model": "B",
+			"model": "C",
 			"options": [
-				"ADAS"
+				"ADAS",
+				"SUNROOF"
 			],
 			"releaseSeq": 55,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T22:00:00+09:00"
+			"dueAt": "2026-12-22T19:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0056",
 			"orderId": "O-0017",
-			"model": "B",
+			"model": "C",
 			"options": [
-				"ADAS"
+				"ADAS",
+				"SUNROOF"
 			],
 			"releaseSeq": 56,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T22:00:00+09:00"
+			"dueAt": "2026-12-22T19:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0057",
@@ -591,7 +608,7 @@
 			"options": [],
 			"releaseSeq": 57,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T09:30:00+09:00"
+			"dueAt": "2026-12-22T09:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0058",
@@ -600,25 +617,25 @@
 			"options": [],
 			"releaseSeq": 58,
 			"releaseAt": 0,
-			"dueAt": "2026-12-22T09:30:00+09:00"
+			"dueAt": "2026-12-22T09:00:00+09:00"
 		},
 		{
 			"vehicleId": "V-0059",
 			"orderId": "O-0019",
-			"model": "H",
+			"model": "D",
 			"options": [],
 			"releaseSeq": 59,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T04:30:00+09:00"
+			"dueAt": "2026-12-23T00:30:00+09:00"
 		},
 		{
 			"vehicleId": "V-0060",
 			"orderId": "O-0019",
-			"model": "H",
+			"model": "D",
 			"options": [],
 			"releaseSeq": 60,
 			"releaseAt": 0,
-			"dueAt": "2026-12-23T04:30:00+09:00"
+			"dueAt": "2026-12-23T00:30:00+09:00"
 		}
 	],
 	"cellRules": [

@@ -1,5 +1,5 @@
 {
-	"generatorVersion": "general-1",
+	"generatorVersion": "general-2",
 	"note": "데이터 점검 결과. 알고리즘 성능 결과가 아님",
 	"checks": [
 		{
@@ -25,8 +25,8 @@
 		},
 		{
 			"criterion": "현실성",
-			"item": "Renault 범위 안(24/26)",
-			"value": 0.9231,
+			"item": "Renault 범위 안(22/26)",
+			"value": 0.8462,
 			"limit": "0.8 이상",
 			"pass": true
 		},
@@ -103,21 +103,21 @@
 		{
 			"criterion": "공정성",
 			"item": "입력 순서 3종의 수",
-			"value": "{'clustered': 11, 'urgent_last': 10, 'random': 11}",
+			"value": "{'random': 11, 'clustered': 11, 'urgent_last': 10}",
 			"limit": "차이 1.5배 이하",
 			"pass": true
 		},
 		{
 			"criterion": "공정성",
-			"item": "무작위 순서와 납기의 순위상관 평균(6개)",
-			"value": 0.0048,
+			"item": "무작위 순서와 납기의 순위상관 평균(7개)",
+			"value": 0.1085,
 			"limit": "±0.1 안",
-			"pass": true
+			"pass": false
 		},
 		{
 			"criterion": "공정성",
 			"item": "다시 섞었을 때 개선율 차이의 평균(11개, %포인트)",
-			"value": 0.605,
+			"value": -0.14,
 			"limit": "±1 안",
 			"pass": true
 		},
@@ -146,15 +146,15 @@
 				0
 			],
 			"products60": null,
-			"topProductShare": 0.5,
+			"topProductShare": 0.3,
 			"insideRenault": null,
-			"nearest": "g07_n30",
-			"nearestOverlap": 0.5667,
+			"nearest": "x12_n120",
+			"nearestOverlap": 0.5333,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.5,
+			"dueNeverLateShare": 0.2,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": null,
-			"sha256": "edabe8073b99f77d973b1cbcf9116276619906b08c167ab403961a97e556356e"
+			"reshuffleGainDiff": 1.929,
+			"sha256": "3aad5071858a728581df3ff23ad5bff054edb237df9c0b32304eae11f9c937b8"
 		},
 		{
 			"scenario": "g02_n10",
@@ -167,13 +167,13 @@
 			"products60": null,
 			"topProductShare": 0.4,
 			"insideRenault": null,
-			"nearest": "testdata_v06/validation/v01_n10_skew_large_mixed",
+			"nearest": "testdata_v06/validation/v06_n30_skew_large_tight",
 			"nearestOverlap": 0.4,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.3,
-			"tardinessUsable": true,
+			"dueNeverLateShare": 0.6,
+			"tardinessUsable": false,
 			"reshuffleGainDiff": null,
-			"sha256": "6652f7a50901aa7d04018cb5017992c1b99cf04bd4316d729bc63ff2bc52357b"
+			"sha256": "32df1e5d801bf2668ca798dcb4623790282ff45867e83c6e8ddcb21fbcbe8aef"
 		},
 		{
 			"scenario": "g03_n10",
@@ -184,15 +184,15 @@
 				0
 			],
 			"products60": null,
-			"topProductShare": 0.3,
+			"topProductShare": 0.1,
 			"insideRenault": null,
-			"nearest": "testdata_v06/stress/s03_options_all",
-			"nearestOverlap": 0.35,
-			"orderDueRankCorr": -0.0864,
-			"dueNeverLateShare": 0.3,
+			"nearest": "testdata_v04_unseen/g6_vol80",
+			"nearestOverlap": 0.45,
+			"orderDueRankCorr": 0.2963,
+			"dueNeverLateShare": 0.1,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": -0.924,
-			"sha256": "0c98d02fbb8819dff2209d90ab105a0f1d9883bd1af09f5cd948162880601975"
+			"reshuffleGainDiff": -4.083,
+			"sha256": "765fc9dba0daadc9299daa0d508e5647a8ca856944b7a9f4066079c11833eeec"
 		},
 		{
 			"scenario": "g04_n10",
@@ -203,15 +203,15 @@
 				0
 			],
 			"products60": null,
-			"topProductShare": 0.1,
+			"topProductShare": 0.2,
 			"insideRenault": null,
-			"nearest": "testdata_v04_unseen/g6_vol80",
-			"nearestOverlap": 0.4625,
+			"nearest": "x11_n60",
+			"nearestOverlap": 0.3333,
 			"orderDueRankCorr": null,
 			"dueNeverLateShare": 0.1,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "0937279fcaaa889be42d34f3f99a3618ec4db5f78e0aa167f52d387756883e55"
+			"sha256": "44b19e9919a423b4280175965ce8b9ceab1d52c783f192d39ed6f466af9cbf92"
 		},
 		{
 			"scenario": "g05_n10",
@@ -224,13 +224,13 @@
 			"products60": null,
 			"topProductShare": 0.4,
 			"insideRenault": null,
-			"nearest": "testdata_v06/validation/v07_n30_skew_single_mixed",
+			"nearest": "testdata_v06/development/d06_opt_none",
 			"nearestOverlap": 0.4,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.6,
-			"tardinessUsable": false,
+			"dueNeverLateShare": 0.4,
+			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "29fa632e86f90b2017bf38172ee92f4fa7000a44541de147b3c3dc8dd412d10e"
+			"sha256": "1ec0dbaa4704d3bb8cfc354be4dc221f7edb22bf8a16de83dbe79e10fb90a891"
 		},
 		{
 			"scenario": "g06_n10",
@@ -243,13 +243,13 @@
 			"products60": null,
 			"topProductShare": 0.4,
 			"insideRenault": null,
-			"nearest": "testdata_v06/development/d13_size_10",
-			"nearestOverlap": 0.4,
+			"nearest": "testdata_v06/validation/v02_n10_base_small_loose",
+			"nearestOverlap": 0.6,
 			"orderDueRankCorr": null,
 			"dueNeverLateShare": 0.4,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": 0.926,
-			"sha256": "ae9302231ef6f756c59e80d494792d52dd0c9bbc28da67b84df35b1da1007a4d"
+			"reshuffleGainDiff": null,
+			"sha256": "ba3f7d59b1dacabf34a5ad0d7e5ba6a4eef2859c40fa8ad2bb2846f23db7b555"
 		},
 		{
 			"scenario": "g07_n30",
@@ -260,15 +260,15 @@
 				0
 			],
 			"products60": null,
-			"topProductShare": 0.3667,
+			"topProductShare": 0.2,
 			"insideRenault": true,
-			"nearest": "g01_n10",
-			"nearestOverlap": 0.5667,
+			"nearest": "g25_n60",
+			"nearestOverlap": 0.4833,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.2667,
+			"dueNeverLateShare": 0.1,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": 2.945,
-			"sha256": "698ce5d7d94dbbf585b010774111846e3ff6b41a4f9e7a2d4401d3b06726fe0e"
+			"reshuffleGainDiff": null,
+			"sha256": "99b4fae3eccc94ae5dbbf4d6aee69b42c03802aa6f3489753234f5879dfa3f0a"
 		},
 		{
 			"scenario": "g08_n30",
@@ -279,15 +279,15 @@
 				0
 			],
 			"products60": null,
-			"topProductShare": 0.2667,
+			"topProductShare": 0.4333,
 			"insideRenault": true,
-			"nearest": "testdata_v06/validation/v10_n60_hev_single_mixed",
-			"nearestOverlap": 0.6,
+			"nearest": "x03_n60",
+			"nearestOverlap": 0.5833,
 			"orderDueRankCorr": null,
 			"dueNeverLateShare": 0.3333,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": null,
-			"sha256": "219885a48e2bca6709a7fe9b4f257383a763494089f2b140afb2086add82cadb"
+			"reshuffleGainDiff": 3.344,
+			"sha256": "6063bfe5bc2a3d0e3e9ebee2b41047d68e66285ed5dc5d369792186cec1a23c4"
 		},
 		{
 			"scenario": "g09_n30",
@@ -298,15 +298,15 @@
 				0
 			],
 			"products60": null,
-			"topProductShare": 0.4,
+			"topProductShare": 0.2,
 			"insideRenault": true,
-			"nearest": "g06_n10",
-			"nearestOverlap": 0.4,
-			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.3,
+			"nearest": "x06_n60",
+			"nearestOverlap": 0.3667,
+			"orderDueRankCorr": -0.0424,
+			"dueNeverLateShare": 0.2667,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": null,
-			"sha256": "3659093d92e95aebee33f9e84af20991e1f55aa1984f6c0aa9e59e79223b77fd"
+			"reshuffleGainDiff": -1.645,
+			"sha256": "20b56a1d9018ac8274f855aed446a6231ac4db7c4b95b2a6e8b632ce489a9da8"
 		},
 		{
 			"scenario": "g10_n30",
@@ -317,15 +317,15 @@
 				0
 			],
 			"products60": null,
-			"topProductShare": 0.3667,
+			"topProductShare": 0.4,
 			"insideRenault": true,
-			"nearest": "testdata_v06/validation/v16_n120_skew_wide_tight",
-			"nearestOverlap": 0.65,
+			"nearest": "g19_n60",
+			"nearestOverlap": 0.4667,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.3667,
+			"dueNeverLateShare": 0.4,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": 5.231,
-			"sha256": "8992a0dad5960f2899d23e777749686604dc8fd201df5e84c3ecbae5f3cbe647"
+			"reshuffleGainDiff": null,
+			"sha256": "dad2741152d61fb5c2580cca08a08d5b6769218e1d12bc2259b2ced9e2221832"
 		},
 		{
 			"scenario": "g11_n30",
@@ -336,15 +336,15 @@
 				0
 			],
 			"products60": null,
-			"topProductShare": 0.3,
+			"topProductShare": 0.1,
 			"insideRenault": true,
-			"nearest": "g01_n10",
-			"nearestOverlap": 0.4,
+			"nearest": "testdata_v06/development/d503_n30_base_single_mixed",
+			"nearestOverlap": 0.5333,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0,
+			"dueNeverLateShare": 0.1333,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "9e664157e6cc3f96a0dc0d3e4d5699a2503137344249078913af32034b13ab79"
+			"sha256": "4e7901fe525b7f3be955669dff39b138285ed3beb1e6dcf75a9d81b989b04deb"
 		},
 		{
 			"scenario": "g12_n30",
@@ -355,15 +355,15 @@
 				0
 			],
 			"products60": null,
-			"topProductShare": 0.1333,
+			"topProductShare": 0.1667,
 			"insideRenault": true,
-			"nearest": "testdata_holdout/h5_hev",
-			"nearestOverlap": 0.3833,
+			"nearest": "testdata_v06/validation/v10_n60_hev_single_mixed",
+			"nearestOverlap": 0.5,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.1667,
+			"dueNeverLateShare": 0.1333,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "07784d497b131f0e4f74c3103f6654987898ca2e5dcdb2d4ada3814c8df04513"
+			"sha256": "04e14da76be67645a7d06337036962f0d5b8a6d599d0f479f9d3082fc4739120"
 		},
 		{
 			"scenario": "g13_n60",
@@ -373,16 +373,16 @@
 				0,
 				0
 			],
-			"products60": 9.0,
-			"topProductShare": 0.3333,
+			"products60": 24.0,
+			"topProductShare": 0.0833,
 			"insideRenault": true,
-			"nearest": "x02_n60",
-			"nearestOverlap": 0.55,
-			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.05,
+			"nearest": "testdata_v06/validation/v15_n120_hev_single_over",
+			"nearestOverlap": 0.5667,
+			"orderDueRankCorr": -0.0846,
+			"dueNeverLateShare": 0.1833,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": null,
-			"sha256": "4c4f6f588e8a061cda21b0bbb2723959f41848fb1522c73a03d3739c9ddf3ab9"
+			"reshuffleGainDiff": -0.036,
+			"sha256": "5bce54e71507fca076caf086118aa6d6f359bdfc7e69e6db4857e0f7450ec138"
 		},
 		{
 			"scenario": "g14_n60",
@@ -392,16 +392,16 @@
 				0,
 				0
 			],
-			"products60": 30.0,
-			"topProductShare": 0.1,
-			"insideRenault": true,
-			"nearest": "g15_n60",
-			"nearestOverlap": 0.7,
+			"products60": 5.0,
+			"topProductShare": 0.3167,
+			"insideRenault": false,
+			"nearest": "x02_n60",
+			"nearestOverlap": 0.3333,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.1333,
+			"dueNeverLateShare": 0.2,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": null,
-			"sha256": "c85823831fe34e9f446494986587955b5401516a234e2964d64b3f7e5cb6cbf1"
+			"reshuffleGainDiff": -0.989,
+			"sha256": "486487c9343b53f4aefa2213e10784ce3e41b1fb3891a2f8303451926ecee697"
 		},
 		{
 			"scenario": "g15_n60",
@@ -411,16 +411,16 @@
 				0,
 				0
 			],
-			"products60": 18.0,
-			"topProductShare": 0.1333,
+			"products60": 6.0,
+			"topProductShare": 0.1833,
 			"insideRenault": true,
-			"nearest": "g14_n60",
-			"nearestOverlap": 0.7,
+			"nearest": "g20_n60",
+			"nearestOverlap": 0.2833,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.05,
+			"dueNeverLateShare": 0.3667,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "8fdc4700e1f7669bde591144d5e1e64c904602ef45781ee55a2241910769b0f7"
+			"sha256": "e8cd467e92ed9f63a6606aac48de07a89401fb2234fe2a7c2986ade97a3c77f8"
 		},
 		{
 			"scenario": "g16_n60",
@@ -430,16 +430,16 @@
 				0,
 				0
 			],
-			"products60": 7.0,
-			"topProductShare": 0.25,
+			"products60": 24.0,
+			"topProductShare": 0.1,
 			"insideRenault": true,
-			"nearest": "testdata_v06/validation/v13_n120_base_large_loose",
-			"nearestOverlap": 0.6083,
-			"orderDueRankCorr": 0.0745,
-			"dueNeverLateShare": 0.1833,
+			"nearest": "g22_n60",
+			"nearestOverlap": 0.5833,
+			"orderDueRankCorr": null,
+			"dueNeverLateShare": 0.1333,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": -1.163,
-			"sha256": "a30c416cb4add32ab8ec362b10a9150a8edb69c485b2f81d53dd3216e7e273ed"
+			"reshuffleGainDiff": null,
+			"sha256": "1fc42d369129fb040fd7e61117ece0f9296c5b6df0342969e41fe641ad78ffc3"
 		},
 		{
 			"scenario": "g17_n60",
@@ -452,13 +452,13 @@
 			"products60": 6.0,
 			"topProductShare": 0.2,
 			"insideRenault": true,
-			"nearest": "testdata_v06/validation/v03_n10_hev_wide_tight",
-			"nearestOverlap": 0.35,
+			"nearest": "x06_n60",
+			"nearestOverlap": 0.3833,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.2833,
+			"dueNeverLateShare": 0.1333,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "1998f6241798e3fd783e67a7be611633f81b32601c51a9f6dbb13976fdafece6"
+			"sha256": "484f3d51c2d8fff949c726d348d40f6d3159df645411c61cf939fdb5f8bfbbd2"
 		},
 		{
 			"scenario": "g18_n60",
@@ -468,16 +468,16 @@
 				0,
 				0
 			],
-			"products60": 6.0,
-			"topProductShare": 0.2,
+			"products60": 9.0,
+			"topProductShare": 0.2667,
 			"insideRenault": true,
-			"nearest": "testdata_v06/stress/s03_options_all",
+			"nearest": "testdata_v06/validation/v10_n60_hev_single_mixed",
 			"nearestOverlap": 0.4333,
-			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.1333,
+			"orderDueRankCorr": 0.3926,
+			"dueNeverLateShare": 0.2333,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": -0.681,
-			"sha256": "804d9bf4f51e4ec27fd9053a94e7342562604dedc70f4498c4ffff3b64278bc4"
+			"reshuffleGainDiff": -0.504,
+			"sha256": "1ad14396470bb3e6ebd8329935c4e93fa3c9346295c5634ab36e54e2002b447a"
 		},
 		{
 			"scenario": "g19_n60",
@@ -487,16 +487,16 @@
 				0,
 				0
 			],
-			"products60": 29.0,
-			"topProductShare": 0.1833,
-			"insideRenault": true,
-			"nearest": "testdata_v06/development/d503_n30_base_single_mixed",
+			"products60": 4.0,
+			"topProductShare": 0.4833,
+			"insideRenault": false,
+			"nearest": "g10_n30",
 			"nearestOverlap": 0.4667,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.2333,
+			"dueNeverLateShare": 0.1667,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "75975410aef3342cc8af2311f435aeea88723ac3dd8e7f27bfc29faa66f492a7"
+			"sha256": "22d33a8f7ab31bd1b742746f22e982127daac5b34131af5ca555c01757c274b9"
 		},
 		{
 			"scenario": "g20_n60",
@@ -506,16 +506,16 @@
 				0,
 				0
 			],
-			"products60": 9.0,
-			"topProductShare": 0.2333,
+			"products60": 15.0,
+			"topProductShare": 0.1667,
 			"insideRenault": true,
-			"nearest": "testdata_holdout_v05/k7_group5_tight",
-			"nearestOverlap": 0.4667,
+			"nearest": "x11_n60",
+			"nearestOverlap": 0.5333,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.2333,
+			"dueNeverLateShare": 0.2,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "d0d165effaea4d1b8250488c03313e07859bdf888444e1a3fcd355b547d753a0"
+			"sha256": "83f5953fd5acc620cc07f655759dad8c15ce987644e585b3fd1643df263135d7"
 		},
 		{
 			"scenario": "g21_n60",
@@ -525,16 +525,16 @@
 				0,
 				0
 			],
-			"products60": 12.0,
-			"topProductShare": 0.2333,
+			"products60": 17.0,
+			"topProductShare": 0.1167,
 			"insideRenault": true,
-			"nearest": "testdata_v06/validation/v09_n60_ev_small_loose",
-			"nearestOverlap": 0.4,
+			"nearest": "testdata_holdout/h4_mixed",
+			"nearestOverlap": 0.4667,
 			"orderDueRankCorr": 0.1158,
-			"dueNeverLateShare": 0.2,
+			"dueNeverLateShare": 0,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": 3.073,
-			"sha256": "e9e0026b4c748a59b26fb3eca0e135729e6c916d6b3a956391521655453a480d"
+			"reshuffleGainDiff": 1.433,
+			"sha256": "7cd4a6248a32c66c177c1d799153406a85fdbc431d0859f42e598d82f8c7b3c7"
 		},
 		{
 			"scenario": "g22_n60",
@@ -544,16 +544,16 @@
 				0,
 				0
 			],
-			"products60": 5.0,
-			"topProductShare": 0.4,
-			"insideRenault": false,
-			"nearest": "g09_n30",
-			"nearestOverlap": 0.3,
+			"products60": 27.0,
+			"topProductShare": 0.1167,
+			"insideRenault": true,
+			"nearest": "g16_n60",
+			"nearestOverlap": 0.5833,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.15,
+			"dueNeverLateShare": 0.2333,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "d8b45fc25b64eb65b75ead6f7d163578f40c9e29bb03e728d5818e2264609892"
+			"sha256": "a167936800cc54399e0478a93a33b1c660dc7d53daf894b06086ab2c24a636b2"
 		},
 		{
 			"scenario": "g23_n60",
@@ -563,16 +563,16 @@
 				0,
 				0
 			],
-			"products60": 16.0,
-			"topProductShare": 0.1,
-			"insideRenault": true,
-			"nearest": "testdata_v06/development/d503_n30_base_single_mixed",
-			"nearestOverlap": 0.4833,
+			"products60": 5.0,
+			"topProductShare": 0.3667,
+			"insideRenault": false,
+			"nearest": "testdata_v06/validation/v10_n60_hev_single_mixed",
+			"nearestOverlap": 0.4167,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.2,
+			"dueNeverLateShare": 0.4,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": null,
-			"sha256": "0e9451365266b66eefbe7b6c7c32fd4ba8e4404445af2efabe59769df2f2ed07"
+			"reshuffleGainDiff": -2.206,
+			"sha256": "f1acc43042704ba292acf760bff5f6ecf3ef047c3b8385169a445bf24f68a227"
 		},
 		{
 			"scenario": "g24_n60",
@@ -582,16 +582,16 @@
 				0,
 				0
 			],
-			"products60": 5.0,
-			"topProductShare": 0.3167,
-			"insideRenault": false,
-			"nearest": "testdata_v06/validation/v13_n120_base_large_loose",
-			"nearestOverlap": 0.5583,
+			"products60": 8.0,
+			"topProductShare": 0.1667,
+			"insideRenault": true,
+			"nearest": "g03_n10",
+			"nearestOverlap": 0.4167,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.1333,
+			"dueNeverLateShare": 0.25,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": -0.785,
-			"sha256": "d700e253c50ef72430f4bc10a06052f794299ac6ab87a0775b963a698b44ec91"
+			"reshuffleGainDiff": null,
+			"sha256": "30128c4a8aae672b8648dcbc6a5a5f99c3e94339eb0145df854560cab207437b"
 		},
 		{
 			"scenario": "g25_n60",
@@ -601,16 +601,16 @@
 				0,
 				0
 			],
-			"products60": 7.0,
+			"products60": 8.0,
 			"topProductShare": 0.25,
 			"insideRenault": true,
-			"nearest": "x09_n60",
-			"nearestOverlap": 0.45,
+			"nearest": "g07_n30",
+			"nearestOverlap": 0.4833,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.2667,
+			"dueNeverLateShare": 0.2333,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "3492bc7e768a9c36cd4b56f0fa771ea35afecf5c93ed45ae43baff9e57d2975b"
+			"sha256": "06ee065eff659227ab110053d8f9582a912cd112deff00ea96cc1c5436f42f9c"
 		},
 		{
 			"scenario": "g26_n60",
@@ -620,16 +620,16 @@
 				0,
 				0
 			],
-			"products60": 26.0,
-			"topProductShare": 0.1167,
-			"insideRenault": true,
-			"nearest": "testdata_holdout/h4_mixed",
-			"nearestOverlap": 0.5833,
-			"orderDueRankCorr": -0.2855,
-			"dueNeverLateShare": 0.1,
+			"products60": 5.0,
+			"topProductShare": 0.4833,
+			"insideRenault": false,
+			"nearest": "x10_n120",
+			"nearestOverlap": 0.675,
+			"orderDueRankCorr": null,
+			"dueNeverLateShare": 0.3333,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": 0.62,
-			"sha256": "77f08dcb8c8aadc843ae0dcb82d4ecd0ac7f46aacd4af836ffd4b58562d1d861"
+			"reshuffleGainDiff": null,
+			"sha256": "b3949b5891c28384597a6ad0999cbaab356dbcaa1be0cd538b2871af35d2f6a4"
 		},
 		{
 			"scenario": "g27_n120",
@@ -639,16 +639,16 @@
 				0,
 				0
 			],
-			"products60": 9.99,
-			"topProductShare": 0.175,
+			"products60": 9.23,
+			"topProductShare": 0.25,
 			"insideRenault": true,
-			"nearest": "x06_n60",
-			"nearestOverlap": 0.3167,
-			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.2833,
-			"tardinessUsable": true,
-			"reshuffleGainDiff": null,
-			"sha256": "a181cc06290ddeaae5445615389a18f5f3cc075bd6fa58b98504bd895b391365"
+			"nearest": "g13_n60",
+			"nearestOverlap": 0.4417,
+			"orderDueRankCorr": 0.1444,
+			"dueNeverLateShare": 0.5583,
+			"tardinessUsable": false,
+			"reshuffleGainDiff": 0.725,
+			"sha256": "7762a6993b9b2608bb7153c28aecaed855b45b8c1c79f16001395ab547f46504"
 		},
 		{
 			"scenario": "g28_n120",
@@ -658,16 +658,16 @@
 				0,
 				0
 			],
-			"products60": 10.99,
-			"topProductShare": 0.1667,
+			"products60": 18.96,
+			"topProductShare": 0.225,
 			"insideRenault": true,
-			"nearest": "g15_n60",
-			"nearestOverlap": 0.6,
+			"nearest": "g22_n60",
+			"nearestOverlap": 0.4917,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.325,
+			"dueNeverLateShare": 0.1167,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "7cb5bdc346cef8ef88ce33ff76d9ec3d0f655c07c3bd231b594431822d808a83"
+			"sha256": "712a0445cf1a12fb7c224bdcda45e31be21111f70da9d04205452c4369647b90"
 		},
 		{
 			"scenario": "g29_n120",
@@ -677,16 +677,16 @@
 				0,
 				0
 			],
-			"products60": 18.43,
-			"topProductShare": 0.1,
+			"products60": 24.12,
+			"topProductShare": 0.2167,
 			"insideRenault": true,
-			"nearest": "testdata_v06/stress/s05_no_due",
-			"nearestOverlap": 0.4083,
-			"orderDueRankCorr": 0.2032,
-			"dueNeverLateShare": 0,
+			"nearest": "testdata_v06/development/d508_n120_hev_single_tight",
+			"nearestOverlap": 0.5083,
+			"orderDueRankCorr": -0.0625,
+			"dueNeverLateShare": 0.0417,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": -0.998,
-			"sha256": "a11f62b0d18602321385177c19793c07c5bcc0e4363ae5ca66576b11fed7adca"
+			"reshuffleGainDiff": 0.487,
+			"sha256": "73aaa43dce8cd637fcccf848ca225b973fc7007370931ec4daed6973d86c89c6"
 		},
 		{
 			"scenario": "g30_n120",
@@ -696,16 +696,16 @@
 				0,
 				0
 			],
-			"products60": 26.33,
-			"topProductShare": 0.1917,
+			"products60": 10.99,
+			"topProductShare": 0.1583,
 			"insideRenault": true,
-			"nearest": "g19_n60",
-			"nearestOverlap": 0.4333,
-			"orderDueRankCorr": 0.0075,
-			"dueNeverLateShare": 0,
+			"nearest": "x11_n60",
+			"nearestOverlap": 0.375,
+			"orderDueRankCorr": null,
+			"dueNeverLateShare": 0.0917,
 			"tardinessUsable": true,
-			"reshuffleGainDiff": -1.595,
-			"sha256": "2c2286a6884a5713cf363d2863ac9c9ff1635020214a4f55dffbae80c826ba2d"
+			"reshuffleGainDiff": null,
+			"sha256": "3fc736aa70e53c28208f437765ef7458073ce8773c8a50ae6e8651b3d9c371a4"
 		},
 		{
 			"scenario": "g31_n120",
@@ -715,16 +715,16 @@
 				0,
 				0
 			],
-			"products60": 10.0,
-			"topProductShare": 0.3417,
+			"products60": 7.99,
+			"topProductShare": 0.2833,
 			"insideRenault": true,
-			"nearest": "testdata_v06/validation/v10_n60_hev_single_mixed",
-			"nearestOverlap": 0.6,
+			"nearest": "x03_n60",
+			"nearestOverlap": 0.6833,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.1,
+			"dueNeverLateShare": 0.3167,
 			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "34a7e298a4ab684b5e5e83a4278e6657ba7d57143050f1672b7f3db8ddb5b466"
+			"sha256": "c30f83437bb0b01e9a03ae1d47a66de146931cfe8f6e534f3255bccab3feee56"
 		},
 		{
 			"scenario": "g32_n120",
@@ -734,16 +734,16 @@
 				0,
 				0
 			],
-			"products60": 18.89,
-			"topProductShare": 0.1333,
+			"products60": 12.39,
+			"topProductShare": 0.1667,
 			"insideRenault": true,
-			"nearest": "testdata_v06/validation/v15_n120_hev_single_over",
-			"nearestOverlap": 0.5083,
+			"nearest": "g20_n60",
+			"nearestOverlap": 0.4417,
 			"orderDueRankCorr": null,
-			"dueNeverLateShare": 0.575,
-			"tardinessUsable": false,
+			"dueNeverLateShare": 0.2667,
+			"tardinessUsable": true,
 			"reshuffleGainDiff": null,
-			"sha256": "bde98fd637fe21b9c78f4ad6b3719b9866da905dfacd9cca47f3a7a456931bab"
+			"sha256": "13fa9ffc6349ec3e91194cb7c2d15e50008ed956fabd6f54549536110445e9b0"
 		},
 		{
 			"scenario": "x01_n60",
@@ -775,8 +775,8 @@
 			"products60": 24.0,
 			"topProductShare": 0.3333,
 			"insideRenault": null,
-			"nearest": "g13_n60",
-			"nearestOverlap": 0.55,
+			"nearest": "x10_n120",
+			"nearestOverlap": 0.45,
 			"orderDueRankCorr": null,
 			"dueNeverLateShare": 0,
 			"tardinessUsable": true,
@@ -795,7 +795,7 @@
 			"topProductShare": 0.4167,
 			"insideRenault": null,
 			"nearest": "g31_n120",
-			"nearestOverlap": 0.575,
+			"nearestOverlap": 0.6833,
 			"orderDueRankCorr": null,
 			"dueNeverLateShare": 0,
 			"tardinessUsable": true,
@@ -813,8 +813,8 @@
 			"products60": 10.99,
 			"topProductShare": 0.1833,
 			"insideRenault": null,
-			"nearest": "testdata_final/f1_group3",
-			"nearestOverlap": 0.375,
+			"nearest": "g12_n30",
+			"nearestOverlap": 0.3917,
 			"orderDueRankCorr": null,
 			"dueNeverLateShare": 0,
 			"tardinessUsable": true,
@@ -927,8 +927,8 @@
 			"products60": 5.0,
 			"topProductShare": 0.6083,
 			"insideRenault": null,
-			"nearest": "g13_n60",
-			"nearestOverlap": 0.4833,
+			"nearest": "g26_n60",
+			"nearestOverlap": 0.675,
 			"orderDueRankCorr": null,
 			"dueNeverLateShare": 0.325,
 			"tardinessUsable": true,

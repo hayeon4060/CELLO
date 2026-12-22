@@ -3,47 +3,52 @@
 	"split": "development",
 	"synthetic": true,
 	"generator": "scripts/make_dataset_general.py",
-	"generatorVersion": "general-1",
+	"generatorVersion": "general-2",
 	"seed": "development/22",
 	"attempt": 1,
 	"levels": {
 		"size": 60,
-		"mix": "final",
-		"option": "base",
-		"relation": "associated",
-		"batch": "8-12",
-		"due": "daily",
+		"mix": "powertrain",
+		"option": "low",
+		"relation": "independent",
+		"batch": "1",
+		"due": "urgent",
 		"order": "clustered"
 	},
 	"stressKind": null,
 	"facts": {
 		"modelCount": {
-			"A": 9,
-			"D": 33,
-			"E": 18
+			"A": 5,
+			"B": 14,
+			"C": 14,
+			"D": 4,
+			"E": 3,
+			"F": 7,
+			"G": 3,
+			"H": 10
 		},
-		"topModelShare": 0.55,
-		"hevShare": 1.0,
+		"topModelShare": 0.2333,
+		"hevShare": 0.25,
 		"optionRate": {
-			"ADAS": 0.55,
-			"SUNROOF": 0.45,
-			"SEAT": 0.1667
+			"ADAS": 0.2667,
+			"SUNROOF": 0.1833,
+			"SEAT": 0.2167
 		},
-		"orderCount": 6,
-		"batchMin": 8,
-		"batchMax": 12,
-		"dueValues": 2,
-		"duePressure": 0.8857,
+		"orderCount": 60,
+		"batchMin": 1,
+		"batchMax": 1,
+		"dueValues": 38,
+		"duePressure": 0.9,
 		"loadHourPerCell": {
-			"TRIM": 11.85,
-			"MRG": 14.575,
-			"FLEX": 7.3,
-			"FINAL": 13.483,
-			"INSP": 10.375
+			"TRIM": 10.728,
+			"MRG": 14.958,
+			"FLEX": 6.311,
+			"FINAL": 11.908,
+			"INSP": 9.592
 		},
 		"bottleneck": "MRG",
-		"finalToMrg": 0.9251,
-		"modelOptionDependence": 0.2253
+		"finalToMrg": 0.7961,
+		"modelOptionDependence": 0.0
 	},
 	"provenance": {
 		"size": [
@@ -87,5 +92,5 @@
 		"ROADEF Challenge 2005 Renault A·B (제품 쏠림, 옵션 의존 정도)",
 		"NIST e-Handbook 5.3.3 (요인 배치)"
 	],
-	"orderHash": "8519e6e0f3fea2d5"
+	"orderHash": "f8c8c2320c4805e5"
 }
