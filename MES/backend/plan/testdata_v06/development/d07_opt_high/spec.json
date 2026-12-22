@@ -1,0 +1,9 @@
+{
+	"n": 60,
+	"mix": "base",
+	"opt": "high",
+	"batch": "small",
+	"due": "loose",
+	"seed": 9001,
+	"split": "development"
+}

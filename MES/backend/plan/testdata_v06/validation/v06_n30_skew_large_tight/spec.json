@@ -1,0 +1,9 @@
+{
+	"n": 30,
+	"mix": "skew",
+	"opt": "none",
+	"batch": "large",
+	"due": "tight",
+	"seed": "validation/6",
+	"split": "validation"
+}

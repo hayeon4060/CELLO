@@ -1,0 +1,9 @@
+{
+	"n": 60,
+	"mix": "uniform",
+	"opt": "none",
+	"batch": "large",
+	"due": "over",
+	"seed": "dev-compound/5",
+	"split": "development"
+}

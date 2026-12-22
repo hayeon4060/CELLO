@@ -1,0 +1,9 @@
+{
+	"n": 60,
+	"mix": "final",
+	"opt": "seat",
+	"batch": "single",
+	"due": "tight",
+	"seed": 9302,
+	"split": "stress"
+}

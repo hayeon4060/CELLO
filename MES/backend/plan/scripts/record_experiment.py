@@ -20,7 +20,8 @@ from generate_report import MASTER, RES, check, load
 PLAN = os.path.dirname(RES)
 REPO = os.path.abspath(os.path.join(PLAN, '..', '..', '..'))
 SCENARIO_DIRS = ['UNREAL/TestData', 'MES/backend/plan/testdata_unseen', 'MES/backend/plan/testdata_final',
-                 'MES/backend/plan/testdata_v04_unseen', 'MES/backend/plan/testdata_holdout', 'MES/backend/plan/testdata_holdout_v05', 'MES/backend/plan/testdata_opt']
+                 'MES/backend/plan/testdata_v04_unseen', 'MES/backend/plan/testdata_holdout', 'MES/backend/plan/testdata_holdout_v05', 'MES/backend/plan/testdata_opt',
+                 *(f'MES/backend/plan/testdata_v06/{x}' for x in ('development', 'validation', 'stress', 'holdout'))]
 STRATEGIES = 'MAKESPAN,SLACK,SETUP,BALANCE'
 
 
@@ -128,7 +129,7 @@ def main():
     for q in (j, i):
         q.add_argument('--experiment', required=True); q.add_argument('--title', required=True); q.add_argument('--purpose', required=True)
     for o in ('--version', '--rule', '--scenarios'): j.add_argument(o, required=True)
-    j.add_argument('--split', required=True, choices=['development', 'validation', 'holdout', 'regression'])
+    j.add_argument('--split', required=True, choices=['development', 'validation', 'holdout', 'regression', 'stress'])
     j.add_argument('--strategies', default=STRATEGIES); j.add_argument('--label', default='default'); j.add_argument('--params', default='{}')
     j.add_argument('--condition', default='std12'); j.add_argument('--environment'); j.add_argument('--representative', action='store_true', help='이 설정을 버전 대표로 삼아 추이·격차 표에 넣는다')
     i.add_argument('--raw', required=True); a = p.parse_args()

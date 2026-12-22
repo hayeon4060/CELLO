@@ -1,0 +1,23 @@
+{
+ "_comment": "dataset_master.csv의 열 사전. scripts/build_dataset_master.py가 파일과 experiment_master.csv에서 계산한다. 직접 고치지 않는다.",
+ "rules": [
+  "모든 주문은 합성이다. 실제 공장 주문이나 수요를 나타내지 않는다.",
+  "차량 대수와 독립 시나리오 수는 다르다. 독립 여부는 order_group(같은 주문)과 mix_group(같은 차종 구성)으로 판단한다.",
+  "split은 지금 역할이다. 실험 당시 역할은 used_in에 남는다. 한 번 결과를 본 holdout은 development로 내린다.",
+  "holdout 행은 알고리즘을 고정하고 데이터를 만든 뒤에 생긴다."
+ ],
+ "columns": {
+  "split": "development / validation / stress / holdout",
+  "usage_status": "미사용, 사용함, 최종 검증에 사용해 소진, 단위 시험용, 실험 표에 없음",
+  "batch_mean, batch_max": "주문 1건의 대수 평균과 최대",
+  "distinct_specs": "차종과 옵션 조합의 가짓수",
+  "due_first_h, due_last_h": "시작부터 첫·마지막 납기까지 시간",
+  "due_pressure": "납기 d마다 (d까지 끝내야 하는 병목 작업 ÷ 병목 셀 수) ÷ (d − 2시간)의 최댓값. 1을 넘으면 모두 제때 끝낼 수 없다고 본다. 2시간은 앞뒤 공정의 어림값이고 셋업은 넣지 않았다",
+  "mrg_work_h_per_cell": "샤시 셀 1개가 맡는 순수 작업시간",
+  "bottleneck, second_load_ratio": "셀당 작업시간이 가장 큰 공정, 두 번째 공정의 부하 비율",
+  "generator, generation_seed": "생성 스크립트와 시드. 시드가 비어 있으면 기록이 없다",
+  "order_group": "차종·옵션·납기의 묶음이 같은 시나리오(줄 순서만 다름)",
+  "mix_group": "차종별 대수가 같은 시나리오. 병목 문제가 거의 같다",
+  "used_in": "실험 ID:당시 역할"
+ }
+}

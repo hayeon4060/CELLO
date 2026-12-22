@@ -1,0 +1,9 @@
+{
+	"n": 300,
+	"mix": "uniform",
+	"opt": "base",
+	"batch": "single",
+	"due": "tight",
+	"seed": 9308,
+	"split": "stress"
+}

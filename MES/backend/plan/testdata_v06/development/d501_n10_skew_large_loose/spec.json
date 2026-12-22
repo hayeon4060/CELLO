@@ -1,0 +1,9 @@
+{
+	"n": 10,
+	"mix": "skew",
+	"opt": "none",
+	"batch": "large",
+	"due": "loose",
+	"seed": "dev-compound/1",
+	"split": "development"
+}

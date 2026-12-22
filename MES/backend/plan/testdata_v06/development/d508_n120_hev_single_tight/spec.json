@@ -1,0 +1,9 @@
+{
+	"n": 120,
+	"mix": "hev",
+	"opt": "base",
+	"batch": "single",
+	"due": "tight",
+	"seed": "dev-compound/8",
+	"split": "development"
+}

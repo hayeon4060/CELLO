@@ -1,0 +1,9 @@
+{
+	"n": 120,
+	"mix": "ev",
+	"opt": "high",
+	"batch": "small",
+	"due": "mixed",
+	"seed": "dev-compound/7",
+	"split": "development"
+}

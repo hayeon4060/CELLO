@@ -1,0 +1,9 @@
+{
+	"n": 120,
+	"mix": "skew",
+	"opt": "base",
+	"batch": "wide",
+	"due": "over",
+	"seed": 9307,
+	"split": "stress"
+}

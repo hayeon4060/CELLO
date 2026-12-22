@@ -1,0 +1,9 @@
+{
+	"n": 30,
+	"mix": "uniform",
+	"opt": "base",
+	"batch": "small",
+	"due": "over",
+	"seed": "validation/5",
+	"split": "validation"
+}
