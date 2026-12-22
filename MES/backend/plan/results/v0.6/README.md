@@ -18,3 +18,4 @@ Gap: Exact = (값 − 증명된 최적)/최적, Certified = (값 − 하한)/하
 | raw/refine_inside_dev.jsonl | 끝부분 재배치 1차(덩어리 안 순서만, RefineV06) |
 | raw/refine_ends_dev.jsonl | 끝부분 재배치 2차(마지막 차종 덩어리 선택 추가). 시간 = 같은 JVM 5회 중앙값(v0.5+재배치 2회 계산 합) |
 | raw/refine_joint_dev.jsonl | 끝부분 재배치 3차(bnRefine=2, 두 셀+하류 공정 목록 일정 예상). 2차보다 개선 1개 적음 |
+| raw/counterfactual_agv_buffer_dev.jsonl | AGV 60대·버퍼 30칸 대조 실행. 25개 모두 완료시간 변화 0 |
