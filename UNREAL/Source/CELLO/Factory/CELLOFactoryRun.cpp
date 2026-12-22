@@ -56,6 +56,7 @@ namespace
 	constexpr double DefaultAgvSpeed = 40.0;  // 계획에 AGV 속도가 없을 때(cm/s, 문서값 0.4 m/s)
 	constexpr double QueueGap = 600.0;        // 빈 AGV 줄 간격
 	constexpr double SidestepMax = 700.0;     // 이보다 짧은 직선은 돌지 않고 옆으로 간다
+	constexpr double TurnShort = 60.0;        // 맞은편 대기 칸에 차가 있을 때 꺾는 지점을 이만큼 앞당긴다
 	constexpr double LookAhead = 120.0;       // 이만큼 앞에서 다른 AGV와 닿는지 본다
 
 	// AGV 바닥 면적: 양 끝이 둥근 막대(길이 4.9 m, 폭 2.6 m)로 본다.
@@ -81,8 +82,8 @@ namespace
 	 * 1배속 60프레임에서 한 프레임이 한 걸음이라 움직임도 매끄럽다.
 	 */
 	constexpr double FixedStep = 1.0 / 60.0;
-	constexpr int32 MaxStepsPerFrame = 1200;  // 한 프레임에 따라잡는 한도(20초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
-	constexpr float MaxTimeScale = 300.f;
+	constexpr int32 MaxStepsPerFrame = 2400;  // 한 프레임에 따라잡는 한도(40초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
+	constexpr float MaxTimeScale = 1200.f;
 	constexpr double ActivePollSeconds = 2.0;
 
 	// 자유 시점이 움직일 수 있는 범위(cm). 건물 안, 바닥 위, 천장 아래
@@ -1721,8 +1722,28 @@ void ACELLOFactoryRun::MoveAgv(int32 AgvIndex, double Dt)
 			continue;
 		}
 		const FVector2D Dir = (To.Pos - Agv.Pose.Pos) / Length;
-		if (IsBlocked(AgvIndex, Dir, Agv.Path.Num() == 1 ? Length : LookAhead, &Agv.BlockedBy))
+		// 이 지점에서 서거나 꺾으면 그 너머는 보지 않는다. (꺾을 지점이 코앞인데 직진 방향 너머 대기 칸에 선 차를
+		// 앞차로 보고, 그 차가 셀에 들어갈 때까지 통로에 서 있던 일이 있었다.)
+		const bool bStopsHere = Agv.Path.Num() == 1 || FMath::Abs(FMath::FindDeltaAngleDegrees(To.Yaw, Agv.Path[1].Yaw)) >= 0.1
+			|| FVector2D::DotProduct((Agv.Path[1].Pos - To.Pos).GetSafeNormal(), Dir) < 0.99;
+		if (IsBlocked(AgvIndex, Dir, bStopsHere ? Length : LookAhead, &Agv.BlockedBy))
 		{
+			// 꺾을 지점 맞은편 대기 칸에 차가 서 있으면, 끝까지 가서 돌 때 차 간격이 몇십 cm 모자라 통로에 들어서지 못하고
+			// 그 차가 셀에 들어갈 때까지 서 있게 된다. 이때는 꺾는 지점을 조금 앞당겨 거기서 돌아 나간다.
+			const double Short = Length - TurnShort;
+			int32 Still = INDEX_NONE;
+			if (bStopsHere && Short > 0.0 && Short <= LookAhead && AgvStates.IsValidIndex(Agv.BlockedBy)
+				&& AgvStates[Agv.BlockedBy].Job == EJob::Slot && !AgvStates[Agv.BlockedBy].bMoving && !IsBlocked(AgvIndex, Dir, Short, &Still))
+			{
+				// 같은 자리에서 방향만 바꾸는 다음 지점도 함께 옮긴다.
+				if (Agv.Path.Num() > 1 && Agv.Path[1].Pos.Equals(To.Pos, 0.01))
+				{
+					Agv.Path[1].Pos = To.Pos - Dir * TurnShort;
+				}
+				Agv.Path[0].Pos = To.Pos - Dir * TurnShort;
+				Agv.BlockedBy = INDEX_NONE;
+				continue;
+			}
 			Agv.Speed = 0.0;
 			break;
 		}
@@ -1744,6 +1765,34 @@ void ACELLOFactoryRun::MoveAgv(int32 AgvIndex, double Dt)
 	if (Agv.Path.IsEmpty())
 	{
 		Agv.Speed = 0.0;
+	}
+	// AGV는 대기 칸·입고 줄·셀 안에서만 기다려야 한다. 통로에서 오래 서면 한 번 남긴다.
+	{
+		static double AisleSince[64];
+		static bool bAisleLogged[64];
+		const bool bInAisle = (Agv.Job == EJob::Drive || Agv.Job == EJob::Exit) && !Agv.bMoving && !Agv.Path.IsEmpty();
+		if (!bInAisle || AgvIndex >= 64)
+		{
+			if (AgvIndex < 64)
+			{
+				if (bAisleLogged[AgvIndex])
+				{
+					UE_LOG(LogCELLOFactory, Warning, TEXT("통로 정지 끝: AGV %d, %.0f초 동안 서 있었음"), AgvIndex + 1, Now - AisleSince[AgvIndex]);
+				}
+				AisleSince[AgvIndex] = Now;
+				bAisleLogged[AgvIndex] = false;
+			}
+		}
+		else if (Now < AisleSince[AgvIndex])
+		{
+			AisleSince[AgvIndex] = Now;
+		}
+		else if (!bAisleLogged[AgvIndex] && Now - AisleSince[AgvIndex] > 60.0)
+		{
+			bAisleLogged[AgvIndex] = true;
+			UE_LOG(LogCELLOFactory, Warning, TEXT("통로 정지: AGV %d(%s)가 (%.0f, %.0f)에서 60초째 서 있음. 가는 셀 %d, 다음 길 (%.0f, %.0f), 막는 AGV %d"),
+				AgvIndex + 1, *Agv.Car.Id, Agv.Pose.Pos.X, Agv.Pose.Pos.Y, Agv.Cell, Agv.Path[0].Pos.X, Agv.Path[0].Pos.Y, Agv.BlockedBy + 1);
+		}
 	}
 
 	// 서로 막고 오래 서 있으면 번호가 큰 쪽이 온 길로 조금 물러나 길을 터 준다.
@@ -2027,6 +2076,8 @@ void ACELLOFactoryRun::UpdateDrop(double Dt)
 void ACELLOFactoryRun::UpdateHangers(double Dt)
 {
 	UpdateDrop(Dt);
+	// 계획의 차를 다 내보냈으면 빈 행거는 레일 끝에 줄지어 서고, 다시 들어오지 않는다.
+	const bool bNoMoreCars = NextCar >= Plan.Num() && !bLoopPlan;
 	for (int32 Index = 0; Index < Hangers.Num(); ++Index)
 	{
 		FHanger& Hanger = Hangers[Index];
@@ -2050,7 +2101,7 @@ void ACELLOFactoryRun::UpdateHangers(double Dt)
 		{
 			Hanger.Open = FMath::Max(0.0, Hanger.Open - 0.5 * Dt);
 		}
-		if (Hanger.Dist >= RailLength - 1.0)
+		if (Hanger.Dist >= RailLength - 1.0 && !bNoMoreCars)
 		{
 			// 나간 행거는 줄 맨 뒤에서 새 차체를 달고 다시 들어온다.
 			Hanger.Order = LastOrder + 1;
@@ -2250,6 +2301,24 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const double RealSeconds = GetWorld()->DeltaRealTimeSeconds;
+	// 부하 재기(-CELLOFpsLog): 5초마다 초당 장수와 실제로 나온 배속을 기록한다.
+	static const bool bFpsLog = FParse::Param(FCommandLine::Get(), TEXT("CELLOFpsLog"));
+	if (bFpsLog && bStarted)
+	{
+		static int32 LogFrames = 0;
+		static double LogSeconds = 0.0, LogWorst = 0.0, LogSimStart = 0.0;
+		++LogFrames;
+		LogSeconds += RealSeconds;
+		LogWorst = FMath::Max(LogWorst, RealSeconds);
+		if (LogSeconds >= 5.0)
+		{
+			UE_LOG(LogCELLOFactory, Log, TEXT("부하: %.0f배속, 초당 %.1f장, 가장 느린 장 %.0f ms, 달성 %.0f배속, 시각 %.0f초"),
+				TimeScale, LogFrames / LogSeconds, LogWorst * 1000.0, (Now - LogSimStart) / LogSeconds, Now);
+			LogFrames = 0;
+			LogSeconds = LogWorst = 0.0;
+			LogSimStart = Now;
+		}
+	}
 	UpdateKeys();
 	UpdateCamera(RealSeconds);
 	UpdateCards(RealSeconds);
