@@ -19,7 +19,7 @@
 <text x="0" y="192" font-size="14" font-weight="600" fill="#565b61">시나리오 구성</text>
 <rect x="132" y="168" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
 <text x="144" y="194" font-size="15" font-weight="600" fill="#16181b">제한된 주문 조건 중심</text>
-<text x="144" y="213" font-size="13" font-weight="400" fill="#565b61">개발 26개가 조건 조합 265개 중 142개</text>
+<text x="144" y="213" font-size="13" font-weight="400" fill="#565b61">개발 26개가 조건 조합 262개 중 128개</text>
 <text x="470" y="192" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
 <path d="M307 231V248" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 247h10l-5 7z" fill="#8b8f94"/>
 <rect x="512" y="168" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
