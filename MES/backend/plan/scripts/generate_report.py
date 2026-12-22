@@ -221,10 +221,16 @@ def report(schema, conf, rows):
     for r in main:
         if r.strategy == 'FIFO' or not isrep(r): continue
         if RP['trend'].get(r.algorithm_version) == r.experiment_id: ver.setdefault((r.algorithm_version, r.strategy), {})[r.scenario_id] = r
-    vs = sorted({v for v, _ in ver}); common = set.intersection(*(set(ver[v, s]) for v in vs for s in STRATS)) if ver else set()
-    A = {(v, s): agg([ver[v, s][c] for c in common]) for v in vs for s in STRATS}
-    out.append(f'<p class="n">공통 시나리오 {len(common)}개</p>' + table(['전략', '1차 KPI'] + [f'{v} 평균' for v in vs] + [f'{v} 지연 대수' for v in vs] + ['FIFO 지연'], [[s, UNIT[s]] + [fmt(A[v, s]['mean']) for v in vs] + [A[v, s]['late'] for v in vs] + [A[vs[0], s]['flate']] for s in STRATS]))
-    out.append(bars(vs, STRATS, lambda v, s: A[v, s]['late'], '납기 지연 대수 합(대)', 0))
+    vs = sorted({v for v, _ in ver}); body, A = [], {}
+    for s in STRATS:
+        has = [v for v in vs if (v, s) in ver]
+        if not has: continue
+        common = set.intersection(*(set(ver[v, s]) for v in has))
+        for v in has: A[v, s] = agg([ver[v, s][c] for c in common])
+        col = lambda k, f: [f(A[v, s][k]) if v in has else '–' for v in vs]
+        body.append([s, UNIT[s], len(common)] + col('mean', fmt) + col('late', str) + [A[has[0], s]['flate']])
+    out.append(table(['전략', '1차 KPI', '공통 시나리오'] + [f'{v} 평균' for v in vs] + [f'{v} 지연 대수' for v in vs] + ['FIFO 지연'], body))
+    out.append(bars(vs, STRATS, lambda v, s: A[v, s]['late'] if (v, s) in A else None, '납기 지연 대수 합(대)', 0))
     # 4
     H('4. 규모별 계산시간', '같은 환경에서 5회 반복한 중앙값(ms). 병렬 탐색 중에 잰 옛 기록은 섞지 않았다. 규모마다 시나리오가 하나뿐이라 차종 구성의 영향이 함께 들어 있다.')
     rt = defaultdict(list)
@@ -234,7 +240,7 @@ def report(schema, conf, rows):
     if xs:
         out.append(table(['차량'] + ALL, [[x] + [fmt(st.median(rt[x, s])) for s in ALL] for x in xs])); out.append(lines(xs, ALL, lambda x, s: st.median(rt[x, s]), '계산시간 중앙값(ms)', '대'))
     # 5
-    H('5. 최적해 대비 Optimality Gap', '증명된 최적해가 있으면 정확 격차, 없으면 유효한 하한을 이용한 격차의 상한을 쓴다. 현재 하한은 병목 공정의 총 표준작업 ÷ 셀 수로, 셋업·이동·대기를 뺀 느슨한 값이다. 표의 값이 크다고 해의 품질이 그만큼 나쁘다는 뜻은 아니다.')
+    H('5. 최적해 대비 Optimality Gap', '증명된 최적해가 있으면 정확 격차, 없으면 유효한 하한을 이용한 격차의 상한을 쓴다. 하한은 v0.5의 조합 하한(병목 셀 2개에 차량을 나누는 모든 방법과 최소 셋업을 따진 완화)이다. 완료시간 기준이므로 SETUP·BALANCE·SLACK은 참고값이다. 개발·검증 시나리오 결과이며 최종 검증(k1~k8)은 아직 실행하지 않았다.')
     opt = {}; lbs = {}
     for r in R.values():
         for (m, o), v in r.m.items():
@@ -248,8 +254,8 @@ def report(schema, conf, rows):
             if s == 'FIFO' and v != list(RP['gap'])[-1]: continue
             c = [100 * (r.get('makespan_sec') / lbs[k] - 1) for r in rs if (k := (r.input_hash, r.cond, 'makespan_sec')) in lbs]
             e = [100 * (r.get('makespan_sec') / opt[k] - 1) for r in rs if (k := (r.input_hash, r.cond, 'makespan_sec')) in opt]
-            if c: C[v, s] = st.mean(c); body.append(['–' if s == 'FIFO' else v, s, len(c), fmt(st.mean(c)), fmt(min(c)), fmt(max(c)), f'{len(e)}개, 평균 {st.mean(e):.2f}' if e else '증명된 최적해 없음'])
-    out.append(table(['버전', '전략', '시나리오', '격차 상한 평균 %', '최소', '최대', '정확 격차 %'], body))
+            if c: C[v, s] = st.mean(c); body.append(['–' if s == 'FIFO' else v, s, len(c), fmt(st.mean(c), 2), fmt(min(c), 2), fmt(max(c), 2), f'{sum(x < 3 for x in c)}/{len(c)}', f'{len(e)}개, 평균 {st.mean(e):.2f}' if e else '증명된 최적해 없음'])
+    out.append(table(['버전', '전략', '시나리오', '격차 상한 평균 %', '최소', '최대', '3% 미만', '정확 격차 %'], body))
     if C: out.append(bars(list(RP['gap']), STRATS, lambda v, s: C.get((v, s)), '격차 상한 평균(%), 하한 대비'))
     # 6
     H('6. 규칙 조합별 기여', 'v0.4 규칙을 하나만 켜거나 끈 실행(' + RP['ablation'] + ', 주입 지연 없음). 시나리오가 v2_due50, f5_ev 2개뿐이라 경향 확인용이다.')

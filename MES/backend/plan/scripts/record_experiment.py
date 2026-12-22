@@ -10,7 +10,8 @@ Solver·Unreal 등 다른 원시 결과:
   python3 scripts/record_experiment.py import --experiment E012 --title ... --purpose ... --raw results/raw/E012-solver.jsonl
   한 줄이 실행 하나다. 필수: measured_at, algorithm_version, engine, method, strategy, rule_set_version, config_id, scenario_id,
   dataset_split, environment_id, metrics{지표 또는 "지표@목적함수": 값}. 선택: git_commit, reference_run_id, execution_status,
-  solver_status, optimality_proven, validation_status(기본 미검증), evidence_type(기본 보고), note.
+  solver_status, optimality_proven, validation_status(기본 미검증), evidence_type(기본 보고), evidence_ref(기본 이 파일의 줄),
+  baseline(true면 뒤에 나오는 같은 시나리오 실행의 기준), note.
   config_id와 environment_id는 experiment_configs.json에 먼저 적는다.
 """
 import argparse, csv, hashlib, json, os, platform, subprocess, sys, tempfile
@@ -19,7 +20,7 @@ from generate_report import MASTER, RES, check, load
 PLAN = os.path.dirname(RES)
 REPO = os.path.abspath(os.path.join(PLAN, '..', '..', '..'))
 SCENARIO_DIRS = ['UNREAL/TestData', 'MES/backend/plan/testdata_unseen', 'MES/backend/plan/testdata_final',
-                 'MES/backend/plan/testdata_v04_unseen', 'MES/backend/plan/testdata_holdout']
+                 'MES/backend/plan/testdata_v04_unseen', 'MES/backend/plan/testdata_holdout', 'MES/backend/plan/testdata_holdout_v05', 'MES/backend/plan/testdata_opt']
 STRATEGIES = 'MAKESPAN,SLACK,SETUP,BALANCE'
 
 
@@ -29,7 +30,6 @@ def git(*a):
 
 def scenario(name, conf):
     """시나리오 정보. 이미 등록돼 있으면 입력이 그대로인지 확인한다."""
-    if name in conf.get('locked_scenarios', []): sys.exit(f'{name}은 소진한 최종 검증 시나리오라 다시 실행하지 않는다')
     known = conf['scenarios'].get(name)
     path = known['path'] if known else next((f'{d}/{name}' for d in SCENARIO_DIRS if os.path.exists(os.path.join(REPO, d, name, 'workorder.json'))), None)
     if not path: sys.exit(f'시나리오를 찾을 수 없음: {name}')
@@ -51,6 +51,8 @@ def scenario(name, conf):
 def run_java(a, conf):
     if git('status', '--porcelain', '--', 'MES/backend/plan/src'): sys.exit('plan/src에 커밋하지 않은 변경이 있다. 먼저 커밋해야 실행 커밋을 남길 수 있다')
     cond = conf['conditions'][a.condition]; params = json.loads(a.params); names = [s for s in a.scenarios.split(',') if s]
+    locked = [n for n in names if n in conf.get('locked_scenarios', [])]
+    if locked: sys.exit(f'최종 검증용으로 잠근 시나리오라 실행하지 않는다: {", ".join(locked)}')
     if cond.get('base'): sys.exit('Java 실행은 지연 없는 조건만 지원한다')
     specs = [('FIFO', {})] + [(s, params.get(s, {})) for s in a.strategies.split(',')]
     jobs = []
@@ -91,10 +93,11 @@ def run_java(a, conf):
 
 def read_import(a, conf):
     path = os.path.abspath(a.raw); rel = os.path.relpath(path, REPO).replace(os.sep, '/')
-    if rel.startswith('..'): sys.exit('원시 파일을 저장소의 results/raw/에 먼저 넣는다')
     out = []
     for i, line in enumerate(open(path, encoding='utf-8'), 1):
-        r = json.loads(line); r.setdefault('evidence_ref', f'{rel}#{i}'); scenario(r['scenario_id'], conf); out.append(r)
+        r = json.loads(line)
+        if rel.startswith('..') and 'evidence_ref' not in r: sys.exit('원시 파일을 저장소에 먼저 넣거나 evidence_ref를 적는다')
+        r.setdefault('evidence_ref', f'{rel}#{i}'); scenario(r['scenario_id'], conf); out.append(r)
     return out, None
 
 

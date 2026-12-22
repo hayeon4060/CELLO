@@ -42,6 +42,11 @@
   },
   "미기록": {
    "note": "원 기록에 실행 환경이 없음. 계산시간 비교에 쓰지 않는다."
+  },
+  "container-4vcpu-py3.13.18": {
+   "cpu": "4 vCPU (클라우드 컨테이너)",
+   "runtime": "JDK 버전 미기록",
+   "note": "v0.5 평가 도구(ExportPlans). 예열 없이 잰 계산시간이라 E010과 비교하지 않는다"
   }
  },
  "experiments": {
@@ -97,12 +102,21 @@
   "E010": {
    "title": "규모별 계산시간",
    "purpose": "8~100대 확장성"
+  },
+  "E011": {
+   "title": "v0.5 MAKESPAN bnPlan 1차(8139acb)",
+   "purpose": "병목 분할 계획 규칙의 첫 평가. 꼬리 시간 미반영"
+  },
+  "E012": {
+   "title": "v0.5 MAKESPAN bnPlan 2차(1f63f61)",
+   "purpose": "계획 선택에 차량 꼬리 시간을 반영한 평가. v0.4·FIFO·하한 대비"
   }
  },
  "representative": {
   "v0.2": "tuned",
   "v0.3": "tuned",
-  "v0.4": "default"
+  "v0.4": "default",
+  "v0.5": "default"
  },
  "configs": {
   "FIFO@0.1/default/std12": {
@@ -1112,6 +1126,19 @@
    "strategy": "BALANCE",
    "rule_set_version": "0.4.0-draft",
    "params": {}
+  },
+  "bounds-makespan/std12": {
+   "condition": "std12",
+   "strategy": "LB-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {},
+   "method": "MES/backend/plan/opt/bounds.py makespan_lb (브랜치 exp/opt-v0.5)"
+  },
+  "MAKESPAN@0.5/default/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
   }
  },
  "scenarios": {
@@ -1475,18 +1502,27 @@
   "h5_hev",
   "h6_vol80",
   "h7_group5_tight",
-  "h8_ev_vol70"
+  "h8_ev_vol70",
+  "k1_group3",
+  "k2_verify3",
+  "k3_group2_tight",
+  "k4_mixed",
+  "k5_hev",
+  "k6_vol80",
+  "k7_group5_tight",
+  "k8_ev_vol70"
  ],
  "report": {
   "_comment": "보고서가 절마다 쓰는 실험",
   "trend": {
    "v0.2": "E002",
    "v0.3": "E003",
-   "v0.4": "E004"
+   "v0.4": "E004",
+   "v0.5": "E012"
   },
   "gap": {
-   "v0.3": "E004",
-   "v0.4": "E004"
+   "v0.4": "E012",
+   "v0.5": "E012"
   },
   "strategy_comparison": {
    "experiment": "E005",
