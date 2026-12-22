@@ -81,7 +81,11 @@ void UCELLOWebBridge::OnWebMessage(const FString& Descriptor)
 
 	if (Code.IsEmpty())
 	{
-		UE_LOG(LogCELLOWeb, Log, TEXT("웹 명령 %s 처리"), *Type);
+		// 시점 끌기는 한 번 끌 때 수십 개가 온다. 로그는 다른 명령만 남긴다.
+		if (Type != TEXT("camera.move"))
+		{
+			UE_LOG(LogCELLOWeb, Log, TEXT("웹 명령 %s 처리"), *Type);
+		}
 	}
 	else
 	{
@@ -119,6 +123,38 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 		}
 		return true;
 	}
+	if (Type == TEXT("camera.free"))
+	{
+		// 지금 보는 자리에서 자유 시점으로 바꾼다.
+		Factory->SetCameraPreset(NAME_None);
+		return true;
+	}
+	if (Type == TEXT("camera.move"))
+	{
+		// 자유 시점 옮기기. forward·right·up은 카메라 높이의 배수, yaw·pitch는 도. 없는 값은 0이다.
+		auto Number = [&Payload](const TCHAR* Name)
+		{
+			double Value = 0.0;
+			Payload.TryGetNumberField(Name, Value);
+			return FMath::IsFinite(Value) ? Value : 0.0;
+		};
+		const FVector Move = FVector(Number(TEXT("forward")), Number(TEXT("right")), Number(TEXT("up"))).GetClampedToMaxSize(2.0);
+		Factory->MoveFreeCamera(Move, FMath::Clamp(Number(TEXT("yaw")), -90.0, 90.0), FMath::Clamp(Number(TEXT("pitch")), -90.0, 90.0));
+		return true;
+	}
+	if (Type == TEXT("camera.set"))
+	{
+		// 자유 시점을 정한 자리로. x·y·z는 cm, yaw·pitch는 도(pitch -90이 바로 아래).
+		double X = 0.0, Y = 0.0, Z = 0.0, Yaw = 0.0, Pitch = 0.0;
+		if (!Payload.TryGetNumberField(TEXT("x"), X) || !Payload.TryGetNumberField(TEXT("y"), Y) || !Payload.TryGetNumberField(TEXT("z"), Z))
+		{
+			return Fail(TEXT("BAD_MESSAGE"), TEXT("x, y, z(cm)가 필요합니다"));
+		}
+		Payload.TryGetNumberField(TEXT("yaw"), Yaw);
+		Payload.TryGetNumberField(TEXT("pitch"), Pitch);
+		Factory->SetFreeCamera(FVector(X, Y, Z), Yaw, Pitch);
+		return true;
+	}
 	if (Type == TEXT("sim.pause") || Type == TEXT("sim.resume"))
 	{
 		Factory->SetPaused(Type == TEXT("sim.pause"));
@@ -130,11 +166,11 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 		FString Text;
 		if (Payload.TryGetStringField(TEXT("x"), Text) && Text == TEXT("max"))
 		{
-			Speed = 60.0;
+			Speed = 300.0;
 		}
 		else if (!Payload.TryGetNumberField(TEXT("x"), Speed) || Speed < 1.0)
 		{
-			return Fail(TEXT("BAD_MESSAGE"), TEXT("x는 1~60 또는 \"max\""));
+			return Fail(TEXT("BAD_MESSAGE"), TEXT("x는 1~300 또는 \"max\""));
 		}
 		Factory->SetSpeed(static_cast<float>(Speed));
 		return true;

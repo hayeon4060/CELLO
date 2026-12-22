@@ -330,5 +330,6 @@ a.dstat:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, .25); }
 .table td.wrap { white-space: normal; }
 /* Pixel Streaming 영상: 뜨기 전에는 숨기고 공장 그림을 보여 준다 */
 .ps-video { position: absolute; inset: 0; visibility: hidden; }
-.ps-video.on { visibility: visible; }
+.ps-video.on { visibility: visible; cursor: grab; touch-action: none; }
+.ps-video.on:active { cursor: grabbing; }
 .ps-video video { width: 100%; height: 100%; object-fit: contain; }

@@ -5,7 +5,7 @@ import StreamView from '../components/StreamView.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_STATE, minText, toMin } from '../format.js'
-import { sendStreamCommand } from '../stream.js'
+import { onFreeCamera, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
 
@@ -161,12 +161,16 @@ function CameraBar() {
   const [note, setNote] = useState('')
   const send = (name) => {
     setView(name)
-    setNote(sendStreamCommand('camera.preset', { name }) ? '' : '영상이 연결되면 시점이 바뀌어요')
+    const sent = name === 'free' ? sendStreamCommand('camera.free') : sendStreamCommand('camera.preset', { name })
+    setNote(sent ? '' : '영상이 연결되면 시점이 바뀌어요')
   }
+  // 영상 위에서 끌면 Unreal이 자유 시점으로 바뀐다. 버튼 표시도 맞춘다.
+  useEffect(() => onFreeCamera(() => setView('free')), [])
   return (
     <div className="overlay camera-bar" role="toolbar" aria-label="3D 카메라 시점">
       <span className="muted small">3D 카메라 시점</span>
       {CAMERA.map(([name, label]) => <button type="button" key={name} className={`btn small ${view === name ? 'primary' : ''}`} aria-pressed={view === name} onClick={() => send(name)}>{label}</button>)}
+      <button type="button" className={`btn small ${view === 'free' ? 'primary' : ''}`} aria-pressed={view === 'free'} onClick={() => send('free')} title="영상 위에서 끌기 = 둘러보기 · 오른쪽 끌기 = 이동 · 휠 = 확대 · WASD·QE = 이동">자유 시점</button>
       {note && <span className="warn-text small" role="status">{note}</span>}
     </div>
   )

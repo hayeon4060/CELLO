@@ -10,6 +10,10 @@
 #include "CELLOFactoryRun.generated.h"
 
 class ACameraActor;
+class UCELLOCellCard;
+class USceneCaptureComponent2D;
+class UTexture2D;
+class UTextureRenderTarget2D;
 class FCELLOMesClient;
 class FCELLORunReporter;
 class FCELLOSimCore;
@@ -44,17 +48,27 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** 배속(1~60). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
+	/** 배속(1~300). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
 	void SetSpeed(float NewTimeScale);
 	void SetPaused(bool bNewPaused);
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
 	bool SetCameraPreset(FName Name);
+	/**
+	 * 자유 시점을 옮긴다(웹 명령 camera.move). 정해진 시점을 보고 있었으면 그 자리에서 자유 시점으로 바뀐다.
+	 * @param Move 앞·오른쪽·위. 1이면 카메라 높이만큼 간다(높이 볼수록 크게 움직인다).
+	 * @param YawDeg, PitchDeg 돌리는 각도(도)
+	 */
+	void MoveFreeCamera(const FVector& Move, double YawDeg, double PitchDeg);
+
+	/** 자유 시점을 정한 자리와 방향으로 옮긴다(공장 안으로 제한). */
+	void SetFreeCamera(const FVector& Location, double YawDeg, double PitchDeg);
 
 	/** 서버 주소. DefaultGame.ini에서 정하고, 실행 인자 -CELLOMesUrl=로 바꿀 수 있다. */
 	UPROPERTY(Config, EditAnywhere, Category = "Factory|MES")
 	FString MesBaseUrl = TEXT("http://localhost:8080/api");
 
-	/** 서버에서 받을 실행 id. 비어 있으면 PlanDirectory의 연습용 계획을 쓴다. 실행 인자 -CELLORunId=가 먼저다. */
+	/** 서버에서 받을 실행 id. 비어 있으면 PlanDirectory의 연습용 계획을 쓴다. 실행 인자 -CELLORunId=가 먼저다.
+	 *  실행 인자로 -CELLOMesUrl=만 주면 서버의 /runs/active를 따라가며 실행이 바뀔 때마다 레벨을 다시 연다. */
 	UPROPERTY(EditAnywhere, Category = "Factory|MES")
 	FString RunId;
 
@@ -105,7 +119,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	bool bAnimateSpots = false;
 
-	/** 시작 배속(1~60). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배. */
+	/** 시작 배속(1~300). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 절반·두 배. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float TimeScale = 1.f;
 
@@ -117,7 +131,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float ArmSpeedRatio = 0.33f;
 
-	/** 키 7·8·9·0 순서. C는 자유 시점. */
+	/** 셀 위에 차 id·진행도·차 사진을 띄운다. */
+	UPROPERTY(EditAnywhere, Category = "Factory|Card")
+	bool bShowCards = true;
+
+	/** 키 7·8·9·0 순서. C는 자유 시점(오른쪽 버튼 끌기 회전, 가운데 버튼 끌기 이동, 휠 확대, WASD·QE 이동). */
 	UPROPERTY(EditAnywhere, Category = "Factory|Camera")
 	TArray<FCELLOCameraPreset> CameraPresets;
 
@@ -254,6 +272,9 @@ private:
 	};
 
 	void RequestRun();
+	void PollActive();
+	void OnActiveRun(const FString& ActiveId);
+	void ReopenLevel(const FString& NextRunId);
 	void OnLoadFailed(const FString& Reason);
 	bool SetServerStrategy(const FString& Orders, FCELLOSimInput& Input, FString& OutError);
 	bool LoadPracticePlan();
@@ -279,6 +300,7 @@ private:
 	bool StartDrop(int32 AgvIndex, const FString& VehicleId);
 	void UpdateQueue();
 	void UpdateSlots();
+	void PlaceAgv(int32 AgvIndex);
 	void OnArrive(int32 AgvIndex);
 	void MoveAgv(int32 AgvIndex, double Dt);
 	bool IsBlocked(int32 AgvIndex, const FVector2D& Dir, double Ahead, int32* Blocker = nullptr) const;
@@ -295,11 +317,22 @@ private:
 
 	void UpdateCells();
 	void UpdateHangers(double Dt);
+	void PlaceHangers();
 	void UpdateDrop(double Dt);
 	void UpdateLift(double Dt);
 	void UpdateLeavingCars(double Dt);
 	void UpdateKeys();
 	void UpdateCamera(double RealSeconds);
+	void EnterFreeCamera();
+	void OnWheelUp();
+	void OnWheelDown();
+
+	// 셀 카드
+	void SetupCards();
+	void MeasureRoofs();
+	void UpdateCards(double RealSeconds);
+	UTexture2D* CarPicture(const FPlanCar& Car, int32 Stage);
+	void UpdateCarShot();
 	void ApplyTimeScale();
 	double ArmRate() const;
 	bool bSpotsStopped = false;
@@ -324,9 +357,32 @@ private:
 	/** 화면에 계속 보여 줄 오류 */
 	FString LoadError;
 
+	/** 서버의 /runs/active를 따라간다 */
+	bool bFollowActive = false;
+	bool bActiveRequesting = false;
+	bool bActiveFailed = false;
+	double ActivePollDelay = 0.0;
+
 	bool bPaused = false;
 	TSet<FKey> HeldKeys;
 	int32 CameraIndex = INDEX_NONE;
+	/** 자유 시점이 가려는 자리. Camera가 부드럽게 따라간다. */
+	FVector FreeLoc = FVector::ZeroVector;
+	FRotator FreeRot = FRotator::ZeroRotator;
+	bool bFreeReady = false;
+	/** 레벨을 다시 열기 전에 보던 시점으로 시작한다 */
+	bool bRestoreCamera = false;
+
+	/** 찍으려고 기다리는 차 사진. 한 번에 하나씩 찍는다. */
+	struct FCarShot
+	{
+		int32 Key = 0;
+		FPlanCar Car;
+		int32 Stage = 0;
+	};
+	TArray<FCarShot> ShotQueue;
+	int32 ShotFrames = 0;
+	TArray<double> CardRoofZ;
 
 	TArray<FPlanCar> Plan;
 	TMap<FString, int32> CarIndexById;
@@ -371,6 +427,8 @@ private:
 	int32 NextCar = 0;
 	int32 Completed = 0;
 	double Now = 0.0;
+	/** 고정 간격에 못 미쳐 다음 프레임으로 넘긴 시간(가상 초) */
+	double StepCarry = 0.0;
 
 	int32 DropOwner = INDEX_NONE;
 	int32 DropHanger = INDEX_NONE;
@@ -386,6 +444,25 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Camera;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UCELLOCellCard>> Cards;
+
+	/** 차종·공정·옵션별 옆모습 사진. 처음 필요할 때 찍어 둔다. */
+	UPROPERTY(Transient)
+	TMap<int32, TObjectPtr<UTexture2D>> CarPictures;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USceneCaptureComponent2D> ShotColor;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USceneCaptureComponent2D> ShotAlpha;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USceneCaptureComponent2D> ShotNormal;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AActor> ShotCar;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<AActor>> HangerCars;

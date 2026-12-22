@@ -1,6 +1,6 @@
 // Unreal에 보내는 명령. Pixel Streaming 데이터 채널(emitUIInteraction)로 간다.
 // 모양은 docs/06 §6.1: { type: 'camera.preset', payload: { name: 'overview' } }
-// Unreal이 받는 것(PR 34): camera.preset(overview·inbound·cells·outbound), sim.pause, sim.resume, sim.speed({ x })
+// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~300 })
 let player = null
 
 // StreamView가 영상에 붙으면 넣고, 떨어지면 null로 비운다
@@ -12,4 +12,20 @@ export function setStreamPlayer(p) {
 export function sendStreamCommand(type, payload = {}) {
   if (!player) return false
   return player.emitUIInteraction({ type, payload }) !== false
+}
+
+// 자유 시점. 영상 위에서 끌거나 휠을 돌리면 Unreal 카메라가 움직인다.
+// camera.move: forward·right·up은 카메라 높이의 배수, yaw·pitch는 도. 정해진 시점을 보던 중이면 Unreal이 그 자리에서 자유 시점으로 바꾼다.
+const freeListeners = new Set()
+
+// 자유 시점으로 바뀌면 불린다(카메라 버튼 줄의 표시를 맞추는 데 쓴다). 돌려주는 함수를 부르면 그만 듣는다.
+export function onFreeCamera(listener) {
+  freeListeners.add(listener)
+  return () => freeListeners.delete(listener)
+}
+
+export function moveStreamCamera(delta) {
+  if (!sendStreamCommand('camera.move', delta)) return false
+  freeListeners.forEach((f) => f())
+  return true
 }

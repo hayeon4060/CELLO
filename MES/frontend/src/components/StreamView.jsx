@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CELL_COLOR, CELL_STATE, cellLook } from '../format.js'
-import { setStreamPlayer } from '../stream.js'
+import { moveStreamCamera, setStreamPlayer } from '../stream.js'
 
 // 시그널링 서버의 플레이어 주소(예: ws://시연PC:80). 없으면 영상 없이 공장 그림만 보여 준다.
 const PS_URL = import.meta.env.VITE_PS_URL
@@ -21,6 +21,86 @@ function Cell({ code, x, y, cell, onClick }) {
     : <div className="f-cell" style={style}>{body}</div>
 }
 
+// 영상 위에서 자유 시점을 움직인다: 왼쪽 끌기 = 둘러보기, 오른쪽·가운데 끌기(또는 Shift+끌기) = 이동, 휠 = 확대·축소,
+// 마우스를 영상에 올린 채 WASD = 앞뒤좌우, Q·E = 아래·위. 움직임은 모아서 30 ms마다 한 번 보낸다.
+function useFreeCamera(ref, on) {
+  useEffect(() => {
+    const el = ref.current
+    if (!on || !el) return undefined
+    const sum = { forward: 0, right: 0, up: 0, yaw: 0, pitch: 0 }
+    const keys = new Set()
+    let drag = null
+    let hover = false
+    const flush = () => {
+      const step = 0.03
+      if (hover) {
+        const axis = (plus, minus) => (keys.has(plus) ? step : 0) - (keys.has(minus) ? step : 0)
+        sum.forward += axis('w', 's')
+        sum.right += axis('d', 'a')
+        sum.up += axis('e', 'q')
+      }
+      if (!Object.values(sum).some((v) => v !== 0)) return
+      moveStreamCamera({ ...sum })
+      Object.keys(sum).forEach((k) => { sum[k] = 0 })
+    }
+    const timer = setInterval(flush, 30)
+    const down = (e) => {
+      drag = { x: e.clientX, y: e.clientY, pan: e.button !== 0 || e.shiftKey }
+      el.setPointerCapture(e.pointerId)
+      e.preventDefault()
+    }
+    const move = (e) => {
+      if (!drag) return
+      const dx = e.clientX - drag.x
+      const dy = e.clientY - drag.y
+      drag.x = e.clientX
+      drag.y = e.clientY
+      if (drag.pan) {
+        // 잡고 끄는 느낌: 오른쪽으로 끌면 장면이 오른쪽으로 온다
+        sum.right -= (dx / el.clientWidth) * 1.4
+        sum.up += (dy / el.clientHeight) * 0.8
+      } else {
+        sum.yaw += dx * 0.18
+        sum.pitch -= dy * 0.18
+      }
+    }
+    const up = () => { drag = null }
+    const wheel = (e) => {
+      e.preventDefault()
+      sum.forward += e.deltaY < 0 ? 0.12 : -0.12
+    }
+    const menu = (e) => e.preventDefault()
+    const enter = () => { hover = true }
+    const leave = () => { hover = false; keys.clear() }
+    const typing = (e) => ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)
+    const keyDown = (e) => { if (hover && !typing(e) && 'wasdqe'.includes(e.key.toLowerCase())) keys.add(e.key.toLowerCase()) }
+    const keyUp = (e) => keys.delete(e.key.toLowerCase())
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+    el.addEventListener('wheel', wheel, { passive: false })
+    el.addEventListener('contextmenu', menu)
+    el.addEventListener('pointerenter', enter)
+    el.addEventListener('pointerleave', leave)
+    window.addEventListener('keydown', keyDown)
+    window.addEventListener('keyup', keyUp)
+    return () => {
+      clearInterval(timer)
+      el.removeEventListener('pointerdown', down)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', up)
+      el.removeEventListener('wheel', wheel)
+      el.removeEventListener('contextmenu', menu)
+      el.removeEventListener('pointerenter', enter)
+      el.removeEventListener('pointerleave', leave)
+      window.removeEventListener('keydown', keyDown)
+      window.removeEventListener('keyup', keyUp)
+    }
+  }, [ref, on])
+}
+
 // Unreal 영상(Pixel Streaming 2, UE 5.8). VITE_PS_URL이 있으면 Epic 공식 라이브러리로 붙고, 영상이 뜨기 전·끊긴 동안은 공장 그림을 보여 준다.
 // cells = { TR1: { state, queue, vehicleId } } 를 주면 그림의 셀 안쪽 색으로 상태를 보여 준다. onCellClick이 있으면 셀을 누를 수 있다.
 export default function StreamView({ children, cells, onCellClick }) {
@@ -34,7 +114,9 @@ export default function StreamView({ children, cells, onCellClick }) {
     import('@epicgames-ps/lib-pixelstreamingfrontend-ue5.8').then(({ Config, PixelStreaming }) => {
       if (!alive) return
       // MatchViewportRes를 켜면 보는 창이 둘 이상일 때 서로 해상도를 바꿔 대다 Unreal이 그래픽 메모리 부족으로 꺼진다
-      const config = new Config({ useUrlParams: false, initialSettings: { ss: PS_URL, AutoConnect: true, AutoPlayVideo: true, StartVideoMuted: true, HoveringMouse: true, MatchViewportRes: false } })
+      const config = new Config({ useUrlParams: false, initialSettings: { ss: PS_URL, AutoConnect: true, AutoPlayVideo: true, StartVideoMuted: true, HoveringMouse: true, MatchViewportRes: false,
+        // 마우스·키보드를 Unreal에 그대로 넘기지 않는다. 시점 조작은 useFreeCamera가 명령(camera.move)으로 보낸다.
+        KeyboardInput: false, MouseInput: false, TouchInput: false, GamepadInput: false } })
       ps = new PixelStreaming(config, { videoElementParent: videoRef.current })
       ps.addEventListener('videoInitialized', () => { setVideo('on'); setStreamPlayer(ps) })
       ps.addEventListener('webRtcDisconnected', () => { setVideo('lost'); setStreamPlayer(null) })
@@ -46,6 +128,8 @@ export default function StreamView({ children, cells, onCellClick }) {
       ps?.disconnect()
     }
   }, [])
+
+  useFreeCamera(videoRef, video === 'on')
 
   // 셀 정보가 없으면(스케줄 미리보기, 운영 전) 빈 공장을 보여 준다
   const cellOf = (code) => (cells ? cells[code] : IDLE)
