@@ -28,17 +28,19 @@
 | `GET /api/operations/current` | | `{state, reason, operation, unrealSilentSec}` — Unreal의 마지막 요청 뒤 지난 초, 한 번도 없으면 `null` | |
 | `GET /api/operations/{id}/stop-preview` | | `{notCompleted, lines}` | |
 | `POST /api/operations/{id}/stop` | | `{status:"STOPPED", notCompleted}` | 409 INVALID_STATE |
-| `GET /api/dashboard/summary` | | `{pipeline:{planDate, deployment}, operationState, operation}` | |
+| `GET /api/dashboard/summary` | | `{pipeline:{planDate, deployment}, operationState, operation, today}` | |
 | `GET /api/dashboard/alerts?limit=20` | | `[{id, kind, at, text}]` 최근 것이 위 | |
 | `GET /api/runs/{runId}/plan-vs-actual?limit=` | | `[{vehicleId, model, planCompleteT, actualCompleteT, diffSec, causes:[{kind, cellId?, sec}], unexplainedSec}]` 늦은 순 | |
-| `GET /api/stats/runs?from=&to=` | | 운영 실행 목록 | |
+| `GET /api/stats/runs?from=&to=&type=` | | 실행 목록. `type` = `operation`(기본, 운영) / `preview`(안별 시뮬레이션) | |
 | `GET /api/stats/estimate-accuracy?from=&to=` | | `[{runId, planDate, status, completeDiffMin, lateCountDiff, vehicleCompleteDiffAvgMin}]` | |
 | `GET /api/stats/cell-util?from=&to=` | | `{cells:[{cellId, planUtil, actualUtil}]}` | |
 | `GET /api/stats/lead-time?from=&to=` | | `[{model, count, planMin, actualMin}]` | |
 
 `operationState.state` / `reason`: `READY·RUNNING·PAUSED`(운영 중) / `IDLE` + `READY`(배포됨, 시작 전)·`NO_DEPLOYED_PLAN`·`LAST_STOPPED`·`LAST_COMPLETED` / `START_FAILED` + `LAST_FAILED`.
 
-`operation`(대시보드): `operationId, runId, status, t, startAt, speed, agvActive, agvCount, lastReportAt, progress{completed,inProgress,waiting,total}, forecast{lastCompleteAt, planLastCompleteAt, overLimitCount, overtimeSec}, dueRisk[], cells[{cellId, state(WORKING/BLOCKED/IDLE), queue, util, vehicleId, remainingSec}], cellUtilAvg, bottleneckCell`.
+`operation`(대시보드): `operationId, runId, status, t, startAt, speed, agvActive, agvCount, lastReportAt, progress{completed,inProgress,waiting,total}, forecast{lastCompleteAt, planLastCompleteAt, overLimitCount, overtimeSec}, dueRisk[], cells[{cellId, state(WORKING/BLOCKED/IDLE), queue, util, vehicleId, remainingSec}], cellUtilAvg, bottleneckCell, agvs[{agvId, vehicleId, from, to, progress}]`. `agvs`는 지금 움직이는 AGV만 준다.
+
+`today`(대시보드): 운영 중이 아닐 때, **오늘 배포안을 끝까지 돌린 기록을 실제 시계의 지금 시각까지만** 본 것. 모양은 `operation`과 같다. 배포안으로 돌린 운영이 먼저고, 없으면 같은 안의 미리보기 중 먼저 끝난 것을 쓴다. 배포안이나 끝난 기록이 없으면 null. 공장의 하루는 06:00에 바뀐다. 이때 알림도 같은 시각까지만 준다.
 
 - 예상 마지막 완료: 지금까지 k대가 나왔으면 계획의 k번째 완료 시각과의 차이(지연)를 남은 차에 그대로 더한다(간이 추정).
 - 알림: 2분 이상 블로킹·AGV 정체, 계획보다 10분 이상 늦음. 뒤이어 00시 ERP 자동 수신 결과(`erpImported`·`erpImportFailed`).

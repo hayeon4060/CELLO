@@ -3,6 +3,7 @@ package com.varion.cello.mes.run;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import com.varion.cello.mes.calculation.CalculationService;
+import com.varion.cello.mes.master.MasterCatalog;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -27,6 +29,8 @@ class RunApiTests {
 	@LocalServerPort int port;
 	@Autowired CalculationService calcs;
 	@Autowired ObjectMapper mapper;
+	@Autowired RunService runs;
+	@Autowired MasterCatalog master;
 	@Autowired JdbcTemplate jdbc;
 
 	/** 배포 → 운영 시작 → Unreal이 계산과 똑같이 실행해 보고 → 대시보드·통계가 계획과 같게 나온다. */
@@ -107,6 +111,30 @@ class RunApiTests {
 		assertThat(api.get().uri("/api/stats/lead-time?from=2026-12-15&to=2026-12-15").retrieve().body(List.class)).isNotEmpty();
 		assertThat(api.get().uri("/api/dashboard/summary").retrieve().body(Map.class).get("operationState")).isNotNull();
 
+		// 안별 시뮬레이션(미리보기)은 따로 조회되고 운영 목록과 섞이지 않는다. 안 켜 보고 바뀐 미리보기는 목록에서 뺀다
+		Map<String, Object> pick = Map.of("calcId", calcId, "strategyId", "MAKESPAN");
+		api.post().uri("/api/previews").body(pick).retrieve().toBodilessEntity();
+		Object preview = api.post().uri("/api/previews").body(pick).retrieve().body(Map.class).get("runId");
+		List<?> previews = api.get().uri("/api/stats/runs?from=2026-12-15&to=2026-12-15&type=preview").retrieve().body(List.class);
+		assertThat(previews).hasSize(1);
+		assertThat(((Map<?, ?>) previews.get(0)).get("runId")).isEqualTo(preview);
+		List<?> operations = api.get().uri("/api/stats/runs?from=2026-12-15&to=2026-12-15").retrieve().body(List.class);
+		assertThat(operations).hasSize(1);
+		assertThat(((Map<?, ?>) operations.get(0)).get("runId")).isEqualTo(runId);
+
+		// 대시보드 "오늘": 끝난 운영 기록을 08:30까지만 본다. 시험 실행을 새로 열어도 그대로다
+		Map<?, ?> mid = today("2026-12-15T08:30:00+09:00");
+		assertThat(mid.get("runId")).isEqualTo(runId);
+		assertThat(mid.get("t")).isEqualTo(2.5 * 3600);
+		long done = all.stream().filter(e -> e.get("kind").asString().equals("vehicle.completed") && e.get("t").asDouble() <= 2.5 * 3600).count();
+		assertThat(done).isBetween(1L, vehicles - 1L);
+		assertThat(((Map<?, ?>) mid.get("progress")).get("completed")).isEqualTo((int) done);
+		assertThat(((Map<?, ?>) mid.get("forecast")).get("lastCompleteAt")).isEqualTo(run.get("planLastCompleteAt"));
+		assertThat((List<?>) mid.get("agvs")).allSatisfy(a -> assertThat((double) ((Map<?, ?>) a).get("progress")).isBetween(0.0, 1.0));
+		// 공장의 하루는 06:00부터: 자정을 넘겨도 전날 계획이고, 다음 날 06:00에 바뀐다
+		assertThat(((Map<?, ?>) today("2026-12-16T05:59:00+09:00").get("progress")).get("completed")).isEqualTo(vehicles);
+		assertThat(today("2026-12-16T06:00:00+09:00")).isNull();
+
 		// 중간에 중지해도 그때까지의 실행 KPI가 남는다(finished=false)
 		String stopped = runThenStop(api, dep.get("deploymentId"), all.subList(0, half), false);
 		Map<String, Object> row = jdbc.queryForMap("SELECT * FROM sim_run WHERE run_id = ?", stopped);
@@ -138,6 +166,10 @@ class RunApiTests {
 
 	private String executedKpi(String runId) {
 		return jdbc.queryForObject("SELECT executed_kpi_json FROM sim_run WHERE run_id = ?", String.class, runId);
+	}
+
+	private Map<?, ?> today(String now) {
+		return (Map<?, ?>) runs.dashboard(master.operation(), OffsetDateTime.parse(now)).get("today");
 	}
 
 	@Test

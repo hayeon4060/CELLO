@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.varion.cello.mes.calculation.CalculationService;
 import com.varion.cello.mes.common.ApiException;
 import com.varion.cello.mes.common.KstTime;
+import com.varion.cello.mes.master.MasterCatalog;
 import com.varion.cello.mes.plans.ProductionPlanService;
 
 import tools.jackson.databind.JsonNode;
@@ -428,9 +429,10 @@ public class RunService {
 		return out;
 	}
 
-	public Map<String, Object> dashboard(int agvCount) {
+	public Map<String, Object> dashboard(MasterCatalog.Operation config, OffsetDateTime now) {
 		Run op = activeRun("OPERATION");
-		Deployment d = latestDeploymentAny();
+		Run today = op != null ? null : todayRecord(now);
+		Deployment d = today != null ? latestDeployment(today.planDate()) : latestDeploymentAny();
 		LocalDate planDate = op != null ? op.planDate() : d != null ? d.planDate() : LocalDate.now(KST);
 		Map<String, Object> pipeline = new LinkedHashMap<>();
 		pipeline.put("planDate", planDate.toString());
@@ -438,12 +440,43 @@ public class RunService {
 		Map<String, Object> out = new LinkedHashMap<>();
 		out.put("pipeline", pipeline);
 		out.put("operationState", operationState());
-		out.put("operation", op == null ? null : live(op, agvCount));
+		out.put("operation", op == null ? null : live(op, summary(op), config));
+		out.put("today", today == null ? null : live(today, summaryAt(today, now), config));
 		return out;
 	}
 
-	private Map<String, Object> live(Run run, int agvCount) {
-		RunEvents.Summary s = summary(run);
+	// ── 오늘 지금 시각의 공장 (끝난 실행 기록을 실제 시계에 맞춰 본다) ──
+
+	/** 공장의 하루는 06:00에 시작한다. 자정을 넘긴 연장 생산은 전날 계획이다. */
+	private static LocalDate productionDay(OffsetDateTime now) {
+		return now.withOffsetSameInstant(KST).minusHours(6).toLocalDate();
+	}
+
+	/**
+	 * 오늘 배포안을 끝까지 돌린 기록. 배포안으로 돌린 운영이 먼저고, 없으면 같은 안을 시험한 미리보기를 쓴다.
+	 * 가장 먼저 끝난 것을 써서, 스케줄 화면에서 또 돌려도 대시보드가 바뀌지 않는다. 배포안이 없으면 null.
+	 */
+	private Run todayRecord(OffsetDateTime now) {
+		Deployment d = latestDeployment(productionDay(now));
+		if (d == null) return null;
+		Object vehicles = read(jdbc.queryForObject("SELECT vehicles_json FROM deployment WHERE deployment_id = ?", String.class, d.deploymentId()));
+		return jdbc.query("SELECT * FROM sim_run WHERE plan_date = ? AND strategy_id = ? AND rule_set_version = ? AND status = 'COMPLETED' "
+				+ "AND (kind = 'PREVIEW' OR deployment_id = ?) ORDER BY kind, ended_at", this::runRow,
+				Date.valueOf(d.planDate()), d.strategyId(), d.ruleSetVersion(), d.deploymentId()).stream()
+				.filter(r -> read(r.paramsJson()).equals(d.params()) && read(r.requiredJson()).equals(d.requiredOrderIds())
+						&& read(r.vehiclesJson()).equals(vehicles))
+				.findFirst().orElse(null);
+	}
+
+	private RunEvents.Summary summaryAt(Run run, OffsetDateTime now) {
+		double t = java.time.Duration.between(run.planDate().atTime(6, 0).atOffset(KST), now).getSeconds();
+		RunEvents.Summary s = RunEvents.summarize(events(run).stream().filter(e -> e.t() <= t).toList());
+		s.lastT = Math.min(t, run.lastT()); // 다 끝난 뒤에는 끝난 시각에 멈춘다
+		if (t >= run.lastT()) s.moves.clear(); // 빈 차 복귀 보고는 완료 뒤에 끊긴다
+		return s;
+	}
+
+	private Map<String, Object> live(Run run, RunEvents.Summary s, MasterCatalog.Operation config) {
 		List<Vehicle> vehicles = vehicles(run);
 		Forecast f = forecast(run, s);
 		Map<String, Double> util = s.cellUtil();
@@ -462,6 +495,17 @@ public class RunService {
 			cells.add(m);
 			if (util.get(e.getKey()) > top) { top = util.get(e.getKey()); bottleneck = e.getKey(); }
 		}
+		List<Map<String, Object>> agvs = new ArrayList<>();
+		s.moves.forEach((id, move) -> {
+			Map<String, Object> m = new LinkedHashMap<>();
+			m.put("agvId", id);
+			m.put("vehicleId", move.vehicleId());
+			m.put("from", move.from());
+			m.put("to", move.to());
+			// shortcut: 정체로 늦어지는 건 빼고 거리·속도로만 본 진행률이다. 화면의 점 위치에만 쓴다
+			m.put("progress", round2(Math.min(1, (s.lastT - move.startT()) * config.agvSpeedMps() * 100 / Math.max(1, move.distanceCm()))));
+			agvs.add(m);
+		});
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("operationId", run.operationId());
 		m.put("runId", run.runId());
@@ -470,7 +514,8 @@ public class RunService {
 		m.put("startAt", run.planDate() + "T06:00:00+09:00");
 		m.put("speed", run.speed());
 		m.put("agvActive", s.carryingAgvs.size());
-		m.put("agvCount", agvCount);
+		m.put("agvCount", config.agvCount());
+		m.put("agvs", agvs);
 		m.put("lastReportAt", run.lastReportAt());
 		int total = vehicles.size();
 		m.put("progress", Map.of("completed", s.completedAt.size(), "inProgress", s.inProgress(), "waiting",
@@ -484,11 +529,13 @@ public class RunService {
 		return m;
 	}
 
-	public List<Map<String, Object>> alerts(int limit) {
+	public List<Map<String, Object>> alerts(int limit, OffsetDateTime now) {
 		Run op = activeRun("OPERATION");
+		Run today = op != null ? null : todayRecord(now);
+		if (today != null) op = today;
 		if (op == null) op = lastRun("OPERATION", null);
 		if (op == null) return List.of();
-		RunEvents.Summary s = summary(op);
+		RunEvents.Summary s = today != null ? summaryAt(today, now) : summary(op);
 		List<Map<String, Object>> out = new ArrayList<>();
 		int n = 0;
 		for (RunEvents.Block b : s.blocks) {
@@ -559,16 +606,22 @@ public class RunService {
 		return out.subList(0, Math.min(limit, out.size()));
 	}
 
-	public List<Map<String, Object>> statsRuns(LocalDate from, LocalDate to) {
+	/** type = operation(운영) / preview(안별 시뮬레이션). 미리보기는 Unreal이 받아 간 것과 기다리는 것만 준다. */
+	public List<Map<String, Object>> statsRuns(LocalDate from, LocalDate to, String type) {
+		List<Run> runs = switch (type) {
+			case "operation" -> operationRuns(from, to);
+			case "preview" -> previewRuns(from, to);
+			default -> throw new IllegalArgumentException("type은 operation/preview 중 하나예요");
+		};
 		List<Map<String, Object>> out = new ArrayList<>();
-		for (Run run : operationRuns(from, to)) {
+		for (Run run : runs) {
 			RunEvents.Summary s = summary(run);
 			Forecast f = forecast(run, s);
 			Deployment d = run.deploymentId() == null ? null : deployment(run.deploymentId());
 			List<Vehicle> vehicles = vehicles(run);
 			Map<String, Object> m = new LinkedHashMap<>();
 			m.put("runId", run.runId());
-			m.put("type", "operation");
+			m.put("type", type);
 			m.put("planDate", run.planDate().toString());
 			m.put("plan", Map.of("lines", vehicles.stream().map(Vehicle::lineId).distinct().count(), "vehicles", vehicles.size()));
 			m.put("status", run.status());
@@ -686,7 +739,8 @@ public class RunService {
 			lag = act.lastT - planTimes.getFirst(); // 아직 한 대도 안 나왔는데 계획 첫 완료 시각이 지났다
 		}
 		lag = Math.max(0, lag);
-		boolean done = "COMPLETED".equals(run.status());
+		// 끝난 기록을 중간 시각까지만 볼 때는 아직 안 끝난 것으로 계산한다
+		boolean done = "COMPLETED".equals(run.status()) && (act.lastT >= run.lastT() || act.completedAt.size() >= plan.completedAt.size());
 		double projected = done ? lastDone(act) : Math.max(act.lastT, planLast + lag);
 		int over = 0;
 		List<Map<String, Object>> risk = new ArrayList<>();
@@ -730,13 +784,17 @@ public class RunService {
 
 	// ── 읽기 도우미 ──────────────────────────────────────
 
-	RunEvents.Summary summary(Run run) {
+	private List<RunEvents.Ev> events(Run run) {
 		List<RunEvents.Ev> events = new ArrayList<>();
 		for (String batch : jdbc.queryForList("SELECT events_json FROM run_batch WHERE run_id = ? ORDER BY seq", String.class, run.runId())) {
 			events.addAll(RunEvents.parse(mapper.readTree(batch)));
 		}
 		events.sort((a, b) -> Double.compare(a.t(), b.t()));
-		RunEvents.Summary s = RunEvents.summarize(events);
+		return events;
+	}
+
+	RunEvents.Summary summary(Run run) {
+		RunEvents.Summary s = RunEvents.summarize(events(run));
 		s.lastT = Math.max(s.lastT, run.lastT());
 		return s;
 	}
@@ -777,6 +835,11 @@ public class RunService {
 				+ "ORDER BY plan_date DESC, created_at DESC", this::runRow, Date.valueOf(from), Date.valueOf(to));
 	}
 
+	private List<Run> previewRuns(LocalDate from, LocalDate to) {
+		return jdbc.query("SELECT * FROM sim_run WHERE kind = 'PREVIEW' AND plan_date BETWEEN ? AND ? "
+				+ "AND (started_at IS NOT NULL OR status = 'READY') ORDER BY created_at DESC", this::runRow, Date.valueOf(from), Date.valueOf(to));
+	}
+
 	private Deployment latestDeploymentAny() {
 		List<Deployment> rows = jdbc.query("SELECT * FROM deployment ORDER BY deployed_at DESC", this::deploymentRow);
 		return rows.isEmpty() ? null : rows.getFirst();
@@ -785,7 +848,7 @@ public class RunService {
 	/** DP-20261215-001 꼴. 생산일마다 1부터. */
 	private String nextId(String prefix, String table, String column, LocalDate date) {
 		String head = prefix + "-" + date.format(DateTimeFormatter.BASIC_ISO_DATE) + "-";
-		Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE " + column + " LIKE ?", Integer.class, head + "%");
+		Integer n = jdbc.queryForObject("SELECT MAX(CAST(SUBSTRING(" + column + " FROM " + (head.length() + 1) + ") AS INTEGER)) FROM " + table + " WHERE " + column + " LIKE ?", Integer.class, head + "%");
 		return head + "%03d".formatted((n == null ? 0 : n) + 1);
 	}
 

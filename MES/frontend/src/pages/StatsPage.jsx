@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PLAN_DATE } from '../api/client.js'
+import PlanCompare from '../components/PlanCompare.jsx'
 import TopbarSlot from '../components/TopbarSlot.jsx'
 import { Loading, Pager, Stat } from '../components/ui.jsx'
 import { minText, toMin } from '../format.js'
@@ -25,6 +26,7 @@ export default function StatsPage() {
   const accuracy = useApi(`/stats/estimate-accuracy?from=${from}&to=${PLAN_DATE}`)
   const [picked, setPicked] = useState(null)
   const [page, setPage] = useState(0)
+  const [view, setView] = useState('compare')
 
   const run = runs.data?.find((r) => r.runId === picked) ?? runs.data?.[0]
   const top = (
@@ -68,7 +70,14 @@ export default function StatsPage() {
         </div>
       </section>
 
-      {run && <RunDetail key={run.runId} run={run} runs={runs.data} accuracy={accuracy.data} avgDiff={avgDiff} avgN={recent3.length} />}
+      {run && (
+        <div className="sec-row">
+          <h2 className="sec-title">계획 vs 실적 · {run.runId} · {run.deployment.label} <small className="muted">{run.planDate.slice(5)}{run.planDate === PLAN_DATE && ' (D1)'} · {run.plan.lines}건 · {run.plan.vehicles}대 · {statusText(run)}</small></h2>
+          <div>{[['compare', '어디서 달라졌나'], ['summary', '가동률·정확도']].map(([k, label]) => <button type="button" key={k} className={`btn small ${view === k ? 'primary' : ''}`} aria-pressed={view === k} onClick={() => setView(k)}>{label}</button>)}</div>
+        </div>
+      )}
+      {run && view === 'compare' && <PlanCompare key={run.runId} run={run} />}
+      {run && view === 'summary' && <RunDetail key={run.runId} run={run} runs={runs.data} accuracy={accuracy.data} avgDiff={avgDiff} avgN={recent3.length} />}
     </div>
   )
 }
@@ -93,7 +102,6 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
 
   return (
     <>
-      <h2 className="sec-title">계획 vs 실적 · {run.runId} · {run.deployment.label} <small className="muted">{run.planDate.slice(5)}{run.planDate === PLAN_DATE && ' (D1)'} · {run.plan.lines}건 · {run.plan.vehicles}대 · {statusText(run)}</small></h2>
       <div className="stat-row five">
         <Stat label="22:00 넘김 (계획 → 실적)" value={`${run.planOverLimitCount ?? 0}대 → ${run.overLimitCount}대${run.status === 'RUNNING' ? ' (예상)' : ''}`} sub={run.status === 'RUNNING' ? `실행 중 · 계획 마지막 완료 ${run.planLastCompleteAt}` : run.overtimeSec ? `연장 ${minText(run.overtimeSec)}` : '연장 없음'} />
         <Stat label="계산 정확도 (완료 시각 차이)" value={diff == null ? '-' : signed(diff)} tone={diff >= CAUSE_LIMIT ? 'warn' : ''} sub={avgDiff == null ? '완료된 실행이 없어요' : `최근 3회 평균 ${signed(avgDiff)} ${avgDiff > 0 ? '늦음' : ''}`} />

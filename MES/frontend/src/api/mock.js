@@ -157,6 +157,26 @@ function planVsActual(runId, limit) {
   }).sort((a, b) => b.diffSec - a.diffSec).slice(0, limit)
 }
 
+// 비교 화면 견본: 차 8대가 공정마다 셀 두 개를 번갈아 쓴다. inout = 셀에 드나드는 시간(실제에만 있음)
+function sampleEvents(runId, inout) {
+  const run = RUNS.find((r) => r[0] === runId)
+  if (!run) throw apiError(404, 'RUN_NOT_FOUND', '실행을 찾을 수 없어요')
+  const events = []
+  const free = {}
+  sampleVehicles(run[2]).slice(0, 8).forEach(({ vehicleId }, i) => {
+    let t = 0
+    events.push({ t, kind: 'vehicle.released', vehicleId })
+    for (const [type, work] of [['TRIM', 1800], ['MRG', 1680], ['FLEX', 1200], ['FINAL', 1440], ['INSP', 1080]]) {
+      const cellId = `${type}-0${(i % 2) + 1}`
+      const arrive = t + 60
+      const start = Math.max(arrive, free[cellId] ?? 0)
+      t = free[cellId] = start + work + (type === 'MRG' ? inout * 3 : inout)
+      events.push({ t: arrive, kind: 'agv.arrive', vehicleId, cellId, rule: run[2] }, { t: start, kind: 'vehicle.cellIn', vehicleId, cellId, durationSec: work }, { t, kind: 'vehicle.cellOut', vehicleId, cellId })
+    }
+  })
+  return inout && run[6] !== 'COMPLETED' ? events.filter((e) => e.t <= 2 * 3600) : events
+}
+
 function statsRun([runId, planDate, key, method, by, at, status, completed, actualLast, planLast, overCount, overSec]) {
   return {
     runId, type: 'operation', planDate, plan: { lines: 10, vehicles: 60 }, status, completed,
@@ -250,7 +270,9 @@ const routes = [
   ['PUT', /^\/master\/operation$/, (_, body, path) => masterPut('operation', body, path)],
   ['GET', /^\/master\/version$/, () => ({ masterVersion, savedAt: '2026-12-14T17:20:00+09:00', savedBy: '하연' })],
   // 통계 (§11)
-  ['GET', /^\/stats\/runs$/, () => RUNS.map(statsRun)],
+  ['GET', /^\/runs\/([\w-]+)\/plan-events$/, ([id]) => ({ runId: id, events: sampleEvents(id, 0) })],
+  ['GET', /^\/runs\/([\w-]+)\/actuals$/, ([id]) => [{ seq: 1, events: sampleEvents(id, 30) }]],
+  ['GET', /^\/stats\/runs$/, (_, __, path) => (query(path).type === 'preview' ? RUNS.filter((r) => r[6] === 'COMPLETED').map((r) => ({ ...statsRun(r), type: 'preview' })) : RUNS.map(statsRun))],
   ['GET', /^\/stats\/estimate-accuracy$/, () => RUNS.filter((r) => r[6] === 'COMPLETED' || r[6] === 'STOPPED').map((r) => ({
     runId: r[0], planDate: r[1], status: r[6], completeDiffMin: r[8] ? toMin(r[8]) - toMin(r[9]) : null, lateCountDiff: r[10], vehicleCompleteDiffAvgMin: r[8] ? Math.round((toMin(r[8]) - toMin(r[9])) * 0.6) : null,
   }))],
