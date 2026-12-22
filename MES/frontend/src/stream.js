@@ -1,6 +1,6 @@
 // Unreal에 보내는 명령. Pixel Streaming 데이터 채널(emitUIInteraction)로 간다.
 // 모양은 docs/06 §6.1: { type: 'camera.preset', payload: { name: 'overview' } }
-// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~300 })
+// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~1200 })
 let player = null
 
 // StreamView가 영상에 붙으면 넣고, 떨어지면 null로 비운다

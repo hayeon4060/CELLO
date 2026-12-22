@@ -81,8 +81,8 @@ namespace
 	 * 1배속 60프레임에서 한 프레임이 한 걸음이라 움직임도 매끄럽다.
 	 */
 	constexpr double FixedStep = 1.0 / 60.0;
-	constexpr int32 MaxStepsPerFrame = 1200;  // 한 프레임에 따라잡는 한도(20초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
-	constexpr float MaxTimeScale = 300.f;
+	constexpr int32 MaxStepsPerFrame = 2400;  // 한 프레임에 따라잡는 한도(40초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
+	constexpr float MaxTimeScale = 1200.f;
 	constexpr double ActivePollSeconds = 2.0;
 
 	// 자유 시점이 움직일 수 있는 범위(cm). 건물 안, 바닥 위, 천장 아래
@@ -2286,7 +2286,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	}
 
 	// 프레임 길이만큼 모아 두었다가 고정 간격으로만 돌린다. 남은 자투리는 다음 프레임으로 넘긴다.
-	// 300배속처럼 한 프레임이 길 때는 한도까지만 따라잡는다(느려질 뿐 걸음 수와 순서는 같다).
+	// 1200배속처럼 한 프레임이 길 때는 한도까지만 따라잡는다(느려질 뿐 걸음 수와 순서는 같다).
 	StepCarry = FMath::Min(StepCarry + (bPaused ? 0.0 : static_cast<double>(DeltaSeconds)), FixedStep * MaxStepsPerFrame);
 	while (StepCarry >= FixedStep && IsActorTickEnabled())
 	{

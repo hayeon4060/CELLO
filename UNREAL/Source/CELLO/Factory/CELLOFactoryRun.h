@@ -48,7 +48,7 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** 배속(1~300). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
+	/** 배속(1~1200). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
 	void SetSpeed(float NewTimeScale);
 	void SetPaused(bool bNewPaused);
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
@@ -119,7 +119,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	bool bAnimateSpots = false;
 
-	/** 시작 배속(1~300). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 절반·두 배. */
+	/** 시작 배속(1~1200). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 절반·두 배. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float TimeScale = 1.f;
 
