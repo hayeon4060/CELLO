@@ -1,0 +1,96 @@
+{
+	"scenarioId": "x01_n60",
+	"split": "stress",
+	"synthetic": true,
+	"generator": "scripts/make_dataset_general.py",
+	"generatorVersion": "general-1",
+	"seed": "stress/1",
+	"attempt": 1,
+	"levels": {
+		"size": 60,
+		"mix": "factory",
+		"option": "base",
+		"relation": "independent",
+		"batch": "2-4",
+		"due": "over110",
+		"order": "random"
+	},
+	"stressKind": "납기 초과",
+	"facts": {
+		"modelCount": {
+			"A": 11,
+			"B": 6,
+			"C": 8,
+			"D": 7,
+			"E": 8,
+			"F": 6,
+			"G": 10,
+			"H": 4
+		},
+		"topModelShare": 0.1833,
+		"hevShare": 0.6,
+		"optionRate": {
+			"ADAS": 0.4833,
+			"SUNROOF": 0.3,
+			"SEAT": 0.3667
+		},
+		"orderCount": 19,
+		"batchMin": 2,
+		"batchMax": 4,
+		"dueValues": 19,
+		"duePressure": 1.1,
+		"loadHourPerCell": {
+			"TRIM": 10.861,
+			"MRG": 14.508,
+			"FLEX": 6.822,
+			"FINAL": 12.533,
+			"INSP": 9.975
+		},
+		"bottleneck": "MRG",
+		"finalToMrg": 0.8639,
+		"modelOptionDependence": 0.0
+	},
+	"provenance": {
+		"size": [
+			"CELLO 가정",
+			"표준 60대와 기존 규모 체계"
+		],
+		"mix": [
+			"CELLO 가정",
+			"한 차종 집중의 정도만 Renault A·B의 최다 제품 비중(8~57%)을 참고"
+		],
+		"option": [
+			"CELLO 가정",
+			"기본 비율은 공장 설계 문서, 낮음과 높음은 임의"
+		],
+		"relation": [
+			"추출한 분포",
+			"Renault 옵션 간 의존 정도 중앙값 25%. 차종과 옵션 관계에 옮긴 것은 CELLO 가정"
+		],
+		"batch": [
+			"CELLO 가정",
+			"공개 자료에 주문 단위가 없음"
+		],
+		"due": [
+			"CELLO 가정",
+			"날짜 단위는 API 명세의 기본 납기(근무 종료). 압력 값은 임의"
+		],
+		"order": [
+			"CELLO 가정",
+			"접수 순서의 실제 자료 없음"
+		],
+		"workMin": [
+			"CELLO 가정",
+			"공장 설계값. 실측 출처 없음"
+		],
+		"setup": [
+			"CELLO 가정",
+			"공장 설계값. 실측 출처 없음"
+		]
+	},
+	"references": [
+		"ROADEF Challenge 2005 Renault A·B (제품 쏠림, 옵션 의존 정도)",
+		"NIST e-Handbook 5.3.3 (요인 배치)"
+	],
+	"orderHash": "6a09112873237d71"
+}
