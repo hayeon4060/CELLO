@@ -1,0 +1,22 @@
+{"t": 3.8, "best": 60447, "step": "기존 하한", "lb_old": 59167, "lb_cell": 59177}
+{"t": 100.9, "best": 60447, "step": "창 완화 하한", "lb": 59297, "partitions": 648, "solved": 20}
+{"t": 103.0, "best": 60447, "step": "병목 순서 후보", "orders": 60, "usable": 42, "smallest": 59297.0}
+{"t": 153.3, "best": 60447, "step": "병목 순서 고정", "blocks": ["AEHFC", "DGBC"], "window": 59297.0, "status": "UNKNOWN", "found": null}
+{"t": 153.3, "best": 60447, "step": "병목 순서 고정", "blocks": ["AEHFC", "GDBC"], "window": 59297.0, "status": "UNKNOWN", "found": null}
+{"t": 203.6, "best": 60447, "step": "병목 순서 고정", "blocks": ["AEFHC", "DGBC"], "window": 59297.0, "status": "UNKNOWN", "found": null}
+{"t": 203.6, "best": 60447, "step": "병목 순서 고정", "blocks": ["AEFHC", "GDBC"], "window": 59297.0, "status": "UNKNOWN", "found": null}
+{"t": 253.9, "best": 60447, "step": "병목 순서 고정", "blocks": ["AHBC", "ADEGFC"], "window": 59357.0, "status": "UNKNOWN", "found": null}
+{"t": 253.9, "best": 60447, "step": "병목 순서 고정", "blocks": ["AHBC", "AGEDFC"], "window": 59357.0, "status": "UNKNOWN", "found": null}
+{"t": 315.6, "best": 59967, "step": "다듬기", "order": -1, "before": 60447.0, "after": 59967, "near": [[0, 8, 0], [8, 6, 0], [14, 0, 0], [20, 0, 0]], "status": ["FEASIBLE", "FEASIBLE", "INFEASIBLE", "INFEASIBLE"]}
+{"t": 432.9, "best": 59967, "step": "병목 순서 고정", "blocks": ["AEHFC", "DGBC"], "window": 59297.0, "status": "UNKNOWN", "found": null}
+{"t": 432.9, "best": 59967, "step": "병목 순서 고정", "blocks": ["AEHFC", "GDBC"], "window": 59297.0, "status": "UNKNOWN", "found": null}
+{"t": 493.8, "best": 59966, "step": "다듬기", "order": -1, "before": 59967, "after": 59966, "near": [[14, 6, 0], [0, 14, 0], [0, 6, 1], [4, 4, 1]], "status": ["FEASIBLE", "FEASIBLE", "UNKNOWN", "UNKNOWN"]}
+{"t": 611.0, "best": 59858, "step": "다듬기", "order": -1, "before": 59966, "after": 59858, "near": [[0, 8, 0], [8, 6, 0], [14, 0, 0], [20, 0, 0]], "status": ["FEASIBLE", "FEASIBLE", "FEASIBLE", "FEASIBLE"]}
+{"t": 712.9, "best": 59858, "step": "병목 순서 고정", "blocks": ["AEHFC", "DGBC"], "window": 59297.0, "status": "UNKNOWN", "found": null}
+{"t": 712.9, "best": 59858, "step": "병목 순서 고정", "blocks": ["AEHFC", "GDBC"], "window": 59297.0, "status": "UNKNOWN", "found": null}
+{"t": 773.9, "best": 59857, "step": "다듬기", "order": -1, "before": 59858, "after": 59857, "near": [[14, 6, 0], [0, 14, 0], [0, 6, 1], [4, 4, 1]], "status": ["FEASIBLE", "FEASIBLE", "UNKNOWN", "UNKNOWN"]}
+{"t": 882.8, "best": 59714, "step": "다듬기", "order": -1, "before": 59857, "after": 59714, "near": [[0, 8, 0], [8, 6, 0], [14, 0, 0], [20, 0, 0]], "status": ["FEASIBLE", "FEASIBLE", "FEASIBLE", "FEASIBLE"]}
+{"t": 972.1, "best": 59714, "step": "병목 순서 고정", "blocks": ["AEHFC", "DGBC"], "window": 59297.0, "status": "UNKNOWN", "found": null}
+{"t": 972.1, "best": 59307, "step": "병목 순서 고정", "blocks": ["AEHFC", "GDBC"], "window": 59297.0, "status": "FEASIBLE", "found": 59307}
+{"t": 1020.1, "best": 59297, "step": "다듬기", "order": 1, "before": 59307, "after": 59297, "near": [[0, 8, 0], [8, 6, 0], [14, 0, 0], [20, 0, 0]], "status": ["OPTIMAL", "OPTIMAL", "INFEASIBLE", "INFEASIBLE"]}
+{"case": "common_60.instance", "problem": "D", "start": 60447, "best": 59297, "after_fixed_order": 60447, "lb_old": 59167, "proven_bound": 59297, "global_optimal": true, "gap_pct": 0.0, "wall_s": 1020.1, "workers": 4, "limit_s": 1200.0}

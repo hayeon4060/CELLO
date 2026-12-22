@@ -1,100 +1,80 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 1270 552" width="1270" height="552" role="img" aria-label="정확 최적화 엔진과 운영용 고속 엔진의 분리 설계의 AS-IS와 TO-BE 비교. 모든 조합을 계산하려던 구상을 규칙 기반으로 바꾼 뒤, 품질의 기준을 찾는 정확 엔진과 운영에 쓰는 고속 엔진으로 역할을 나눴다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
-<rect x="-12" y="-8" width="1270" height="552" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 1270 514" width="1270" height="514" role="img" aria-label="정확 최적화 방식의 한계 분석을 통한 제조 운영용 고속 스케줄링 알고리즘 설계의 AS-IS와 TO-BE 비교. 해 품질과 계산 효율성, 제조 운영의 목적을 함께 따져 운영은 고속 엔진이, 최적성 검증은 정확 엔진이 맡도록 설계했다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="1270" height="514" fill="#ffffff"/>
 <text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
-<text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">모든 조합 계산 (12/16~17 구상, 실행 기록 없음)</text>
-<text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE 1</text>
-<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">규칙 기반 계산 (12/17 결정, 구현 완료)</text>
-<text x="892" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE 2</text>
-<text x="892" y="40" font-size="13" font-weight="400" fill="#565b61">두 엔진으로 분리 (12/22 결정)</text>
+<text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">완전탐색 (12/16~17 구상, 실행한 적 없음)</text>
+<text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE: 오프라인 검증</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">정확 엔진, CP-SAT (12/22 구현)</text>
+<text x="892" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE: 운영</text>
+<text x="892" y="40" font-size="13" font-weight="400" fill="#565b61">고속 엔진, 규칙 기반 (12/17 결정, 구현 완료)</text>
 <text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">입력</text>
 <rect x="132" y="60" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
 <text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">하루 주문 확정</text>
 <path d="M307 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 139h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="60" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">하루 주문 확정</text>
+<rect x="512" y="60" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">같은 주문과 같은 제약</text>
+<text x="524" y="105" font-size="13" font-weight="400" fill="#565b61">비교는 납기 보호 조건이 같은 문제로</text>
+<text x="850" y="84" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
 <path d="M687 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 139h10l-5 7z" fill="#8b8f94"/>
-<rect x="892" y="60" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="904" y="86" font-size="15" font-weight="600" fill="#16181b">두 엔진이 같은 주문과 제약을 사용</text>
-<text x="904" y="105" font-size="13" font-weight="400" fill="#565b61">비교는 납기 보호 조건이 같은 문제로</text>
-<text x="1230" y="84" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<rect x="892" y="60" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="904" y="86" font-size="15" font-weight="600" fill="#16181b">같은 주문과 같은 제약</text>
 <path d="M1067 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M1062 139h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="172" font-size="14" font-weight="600" fill="#565b61">후보 만들기</text>
+<text x="0" y="172" font-size="14" font-weight="600" fill="#565b61">탐색하는 범위</text>
 <rect x="132" y="148" width="350" height="82" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
-<text x="144" y="174" font-size="15" font-weight="600" fill="#16181b">모든 투입 순서와 배정 조합 생성</text>
-<text x="144" y="193" font-size="13" font-weight="400" fill="#565b61">60대는 순서만 최대 60!(약 8.3×10⁸¹)가지</text>
+<text x="144" y="174" font-size="15" font-weight="600" fill="#16181b">투입 순서, 셀 배정, 작업 순서의 모든</text>
+<text x="144" y="194" font-size="15" font-weight="600" fill="#16181b">조합</text>
+<text x="144" y="213" font-size="13" font-weight="400" fill="#565b61">60대는 순서만 최대 60!(약 8.3×10⁸¹)가지</text>
 <text x="470" y="172" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
 <path d="M307 231V248" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 247h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="148" width="350" height="82" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="524" y="174" font-size="15" font-weight="600" fill="#16181b">결정할 때마다 가능한 차량과 셀만</text>
-<text x="524" y="194" font-size="15" font-weight="600" fill="#16181b">후보로</text>
-<text x="524" y="213" font-size="13" font-weight="400" fill="#565b61">전체 조합을 만들지 않음</text>
-<text x="850" y="172" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<rect x="512" y="148" width="350" height="82" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="174" font-size="15" font-weight="600" fill="#16181b">제약과 하한으로 줄인 탐색 공간</text>
+<text x="524" y="193" font-size="13" font-weight="400" fill="#565b61">순서와 배정을 모두 변수로 둠</text>
+<text x="850" y="172" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
 <path d="M687 231V248" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 247h10l-5 7z" fill="#8b8f94"/>
-<rect x="892" y="148" width="169" height="82" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
-<text x="904" y="174" font-size="15" font-weight="600" fill="#16181b">정확 엔진</text>
-<text x="904" y="193" font-size="13" font-weight="400" fill="#565b61">순서와 배정을 모두</text>
-<text x="904" y="211" font-size="13" font-weight="400" fill="#565b61">변수로</text>
-<text x="1049" y="172" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
-<path d="M976.5 231V248" stroke="#8b8f94" stroke-width="1.5"/><path d="M971.5 247h10l-5 7z" fill="#8b8f94"/>
-<rect x="1073" y="148" width="169" height="82" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="1085" y="174" font-size="15" font-weight="600" fill="#16181b">고속 엔진</text>
-<text x="1085" y="193" font-size="13" font-weight="400" fill="#565b61">가능한 후보만 규칙으로</text>
-<path d="M1157.5 231V248" stroke="#8b8f94" stroke-width="1.5"/><path d="M1152.5 247h10l-5 7z" fill="#8b8f94"/>
+<rect x="892" y="148" width="350" height="82" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="904" y="174" font-size="15" font-weight="600" fill="#16181b">결정할 때마다 가능한 후보만</text>
+<text x="904" y="193" font-size="13" font-weight="400" fill="#565b61">전체 조합을 만들지 않음</text>
+<text x="1230" y="172" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M1067 231V248" stroke="#8b8f94" stroke-width="1.5"/><path d="M1062 247h10l-5 7z" fill="#8b8f94"/>
 <text x="0" y="280" font-size="14" font-weight="600" fill="#565b61">고르는 방법</text>
-<rect x="132" y="256" width="350" height="82" rx="5" fill="#f1f1f1" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="144" y="282" font-size="15" font-weight="600" fill="#16181b" text-decoration="line-through">모든 스케줄을 평가해 목적별 최고안</text>
-<text x="144" y="302" font-size="15" font-weight="600" fill="#16181b" text-decoration="line-through">선택</text>
+<rect x="132" y="256" width="350" height="62" rx="5" fill="#f1f1f1" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="282" font-size="15" font-weight="600" fill="#16181b" text-decoration="line-through">모두 평가해 목적별 최고안 선택</text>
 <text x="470" y="280" font-size="12" font-weight="700" fill="#8b8f94" text-anchor="end">제거</text>
-<path d="M307 339V356" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 355h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="256" width="350" height="82" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="524" y="282" font-size="15" font-weight="600" fill="#16181b">목적별 규칙으로 후보에 점수를 매겨</text>
-<text x="524" y="302" font-size="15" font-weight="600" fill="#16181b">선택</text>
-<text x="524" y="321" font-size="13" font-weight="400" fill="#565b61">본인의 배정 흐름도가 바탕</text>
-<text x="850" y="280" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
-<path d="M687 339V356" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 355h10l-5 7z" fill="#8b8f94"/>
-<rect x="892" y="256" width="169" height="82" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
-<text x="904" y="282" font-size="15" font-weight="600" fill="#16181b">CP-SAT 탐색</text>
-<text x="904" y="301" font-size="13" font-weight="400" fill="#565b61">해와 증명 하한을 함께</text>
-<text x="1049" y="280" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
-<path d="M976.5 339V356" stroke="#8b8f94" stroke-width="1.5"/><path d="M971.5 355h10l-5 7z" fill="#8b8f94"/>
-<rect x="1073" y="256" width="169" height="82" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="1085" y="282" font-size="15" font-weight="600" fill="#16181b">목적별 규칙</text>
-<text x="1085" y="301" font-size="13" font-weight="400" fill="#565b61">병목 순서를 먼저 계획</text>
-<path d="M1157.5 339V356" stroke="#8b8f94" stroke-width="1.5"/><path d="M1152.5 355h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="388" font-size="14" font-weight="600" fill="#565b61">계산 시점</text>
-<rect x="132" y="364" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
-<text x="144" y="390" font-size="15" font-weight="600" fill="#16181b">밤마다 미리 계산</text>
-<text x="144" y="409" font-size="13" font-weight="400" fill="#565b61">주문이 늘면 계산량이 급격히 커짐</text>
-<text x="470" y="388" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
-<path d="M307 427V444" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 443h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="364" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="524" y="390" font-size="15" font-weight="600" fill="#16181b">요청하면 바로 계산</text>
-<text x="524" y="409" font-size="13" font-weight="400" fill="#565b61">60대 약 1.1~1.5초 (v0.5 완료시간 전략)</text>
-<text x="850" y="388" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
-<path d="M687 427V444" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 443h10l-5 7z" fill="#8b8f94"/>
-<rect x="892" y="364" width="169" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
-<text x="904" y="390" font-size="15" font-weight="600" fill="#16181b">오프라인</text>
-<text x="904" y="409" font-size="13" font-weight="400" fill="#565b61">60대 주문당 1,800초</text>
-<text x="1049" y="388" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
-<path d="M976.5 427V444" stroke="#8b8f94" stroke-width="1.5"/><path d="M971.5 443h10l-5 7z" fill="#8b8f94"/>
-<rect x="1073" y="364" width="169" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="1085" y="390" font-size="15" font-weight="600" fill="#16181b">MES 운영</text>
-<text x="1085" y="409" font-size="13" font-weight="400" fill="#565b61">60대 전략별 2초 이내</text>
-<text x="1230" y="388" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
-<path d="M1157.5 427V444" stroke="#8b8f94" stroke-width="1.5"/><path d="M1152.5 443h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="476" font-size="14" font-weight="600" fill="#565b61">결과의 의미</text>
-<rect x="132" y="452" width="350" height="80" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="144" y="478" font-size="15" font-weight="600" fill="#16181b">끝까지 계산하면 최적해 보장</text>
-<rect x="512" y="452" width="350" height="80" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="524" y="478" font-size="15" font-weight="600" fill="#16181b">최적성 보장 없음</text>
-<text x="524" y="497" font-size="13" font-weight="400" fill="#565b61">격차는 P04의 방법으로 따로 측정</text>
-<text x="850" y="476" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
-<rect x="892" y="452" width="169" height="80" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
-<text x="904" y="478" font-size="15" font-weight="600" fill="#16181b">품질의 기준</text>
-<text x="904" y="497" font-size="13" font-weight="400" fill="#565b61">60대는 최적 증명 못</text>
-<text x="904" y="515" font-size="13" font-weight="400" fill="#565b61">함</text>
-<text x="1049" y="476" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
-<rect x="1073" y="452" width="169" height="80" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="1085" y="478" font-size="15" font-weight="600" fill="#16181b">실행할 스케줄</text>
-<text x="1085" y="497" font-size="13" font-weight="400" fill="#565b61">최적성 보장 없음</text>
+<path d="M307 319V336" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 335h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="256" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="282" font-size="15" font-weight="600" fill="#16181b">해와 증명 하한을 함께 구함</text>
+<text x="524" y="301" font-size="13" font-weight="400" fill="#565b61">둘이 같아지면 최적</text>
+<text x="850" y="280" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M687 319V336" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 335h10l-5 7z" fill="#8b8f94"/>
+<rect x="892" y="256" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="904" y="282" font-size="15" font-weight="600" fill="#16181b">본인의 배정 흐름도를 바탕으로 한 규칙</text>
+<text x="904" y="301" font-size="13" font-weight="400" fill="#565b61">투입, 셀 배정, 작업 순서, 병목, 셋업, 납기</text>
+<text x="1230" y="280" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M1067 319V336" stroke="#8b8f94" stroke-width="1.5"/><path d="M1062 335h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="368" font-size="14" font-weight="600" fill="#565b61">계산 시점</text>
+<rect x="132" y="344" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="370" font-size="15" font-weight="600" fill="#16181b">밤마다 미리 계산</text>
+<text x="144" y="389" font-size="13" font-weight="400" fill="#565b61">운영에 필요한 시간 안에 끝내기 어려움</text>
+<text x="470" y="368" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 407V424" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 423h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="344" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="370" font-size="15" font-weight="600" fill="#16181b">운영과 떨어져 계산</text>
+<text x="524" y="389" font-size="13" font-weight="400" fill="#565b61">60대는 주문당 10~30분</text>
+<text x="850" y="368" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M687 407V424" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 423h10l-5 7z" fill="#8b8f94"/>
+<rect x="892" y="344" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="904" y="370" font-size="15" font-weight="600" fill="#16181b">주문이나 조건이 바뀌면 바로 계산</text>
+<text x="904" y="389" font-size="13" font-weight="400" fill="#565b61">60대 전략별 2초 이내</text>
+<text x="1230" y="368" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M1067 407V424" stroke="#8b8f94" stroke-width="1.5"/><path d="M1062 423h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="456" font-size="14" font-weight="600" fill="#565b61">결과의 의미</text>
+<rect x="132" y="432" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="458" font-size="15" font-weight="600" fill="#16181b">끝까지 계산하면 최적해 보장</text>
+<rect x="512" y="432" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="458" font-size="15" font-weight="600" fill="#16181b">비교 기준과 손실 분석</text>
+<text x="524" y="477" font-size="13" font-weight="400" fill="#565b61">60대 증명은 5건 중 1건</text>
+<text x="850" y="456" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<rect x="892" y="432" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="904" y="458" font-size="15" font-weight="600" fill="#16181b">실행할 스케줄</text>
+<text x="904" y="477" font-size="13" font-weight="400" fill="#565b61">최적성 보장 없음. 격차는 정확 엔진으로 잼</text>
+<text x="1230" y="456" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
 </svg>

@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 616" width="1200" height="616" role="img" aria-label="P14. 같은 문제를 푸는 세 방식의 탐색 구조" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="616" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">P14. 같은 문제를 푸는 세 방식의 탐색 구조</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">투입 순서, 셀 배정, 작업 순서를 차례로 정하는 과정을 나뭇가지로 단순화한 개념도. 가지 수는 실제 탐색량이 아님</text>
+<text x="0" y="90" font-size="17" fill="#16181b" text-anchor="start" font-weight="700">완전탐색</text>
+<text x="0" y="112" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">구상만 함(12/16~17), 실행한 적 없음</text>
+<path d="M209 150L137.5 198" stroke="#257de0" fill="none"/>
+<circle cx="137.5" cy="198" r="5" fill="#257de0" stroke="none"/>
+<path d="M209 150L280.5 198" stroke="#257de0" fill="none"/>
+<circle cx="280.5" cy="198" r="5" fill="#257de0" stroke="none"/>
+<path d="M137.5 198L101.75 246" stroke="#257de0" fill="none"/>
+<circle cx="101.75" cy="246" r="5" fill="#257de0" stroke="none"/>
+<path d="M137.5 198L173.25 246" stroke="#257de0" fill="none"/>
+<circle cx="173.25" cy="246" r="5" fill="#257de0" stroke="none"/>
+<path d="M280.5 198L244.75 246" stroke="#257de0" fill="none"/>
+<circle cx="244.75" cy="246" r="5" fill="#257de0" stroke="none"/>
+<path d="M280.5 198L316.25 246" stroke="#257de0" fill="none"/>
+<circle cx="316.25" cy="246" r="5" fill="#257de0" stroke="none"/>
+<path d="M101.75 246L83.875 294" stroke="#257de0" fill="none"/>
+<circle cx="83.875" cy="294" r="5" fill="#257de0" stroke="none"/>
+<path d="M101.75 246L119.625 294" stroke="#257de0" fill="none"/>
+<circle cx="119.625" cy="294" r="5" fill="#257de0" stroke="none"/>
+<path d="M173.25 246L155.375 294" stroke="#257de0" fill="none"/>
+<circle cx="155.375" cy="294" r="5" fill="#257de0" stroke="none"/>
+<path d="M173.25 246L191.125 294" stroke="#257de0" fill="none"/>
+<circle cx="191.125" cy="294" r="5" fill="#257de0" stroke="none"/>
+<path d="M244.75 246L226.875 294" stroke="#257de0" fill="none"/>
+<circle cx="226.875" cy="294" r="5" fill="#257de0" stroke="none"/>
+<path d="M244.75 246L262.625 294" stroke="#257de0" fill="none"/>
+<circle cx="262.625" cy="294" r="5" fill="#257de0" stroke="none"/>
+<path d="M316.25 246L298.375 294" stroke="#257de0" fill="none"/>
+<circle cx="298.375" cy="294" r="5" fill="#257de0" stroke="none"/>
+<path d="M316.25 246L334.125 294" stroke="#257de0" fill="none"/>
+<circle cx="334.125" cy="294" r="5" fill="#257de0" stroke="none"/>
+<circle cx="209" cy="150" r="5" fill="#16181b" stroke="none"/>
+<text x="0" y="203" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">투입 순서</text>
+<text x="0" y="251" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">셀 배정</text>
+<text x="0" y="299" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">작업 순서</text>
+<path d="M0 324L366 324" stroke="#d9dcdf" fill="none"/>
+<text x="0" y="344" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">탐색 범위</text>
+<text x="0" y="363" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">가능한 모든 조합</text>
+<path d="M0 370L366 370" stroke="#d9dcdf" fill="none"/>
+<text x="0" y="390" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">결과의 의미</text>
+<text x="0" y="409" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">끝까지 계산하면 최적해</text>
+<path d="M0 416L366 416" stroke="#d9dcdf" fill="none"/>
+<text x="0" y="436" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">60대에서</text>
+<text x="0" y="455" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">투입 순서만 최대 60!(약 8.3×10⁸¹)가지</text>
+<path d="M0 462L366 462" stroke="#d9dcdf" fill="none"/>
+<text x="0" y="482" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">역할</text>
+<text x="0" y="501" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">운영 시간 안에 끝낼 수 없다고 보고 폐기</text>
+<text x="397" y="90" font-size="17" fill="#16181b" text-anchor="start" font-weight="700">정확 최적화(CP-SAT)</text>
+<text x="397" y="112" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">12/22 구현</text>
+<path d="M606 150L534.5 198" stroke="#257de0" fill="none"/>
+<circle cx="534.5" cy="198" r="5" fill="#257de0" stroke="none"/>
+<path d="M606 150L677.5 198" stroke="#257de0" fill="none"/>
+<circle cx="677.5" cy="198" r="5" fill="#257de0" stroke="none"/>
+<path d="M534.5 198L498.75 246" stroke="#b9bec4" fill="none"/>
+<text x="498.75" y="251" font-size="18" fill="#d9480f" text-anchor="middle" font-weight="700">×</text>
+<path d="M534.5 198L570.25 246" stroke="#257de0" fill="none"/>
+<circle cx="570.25" cy="246" r="5" fill="#257de0" stroke="none"/>
+<path d="M677.5 198L641.75 246" stroke="#257de0" fill="none"/>
+<circle cx="641.75" cy="246" r="5" fill="#257de0" stroke="none"/>
+<path d="M677.5 198L713.25 246" stroke="#b9bec4" fill="none"/>
+<text x="713.25" y="251" font-size="18" fill="#d9480f" text-anchor="middle" font-weight="700">×</text>
+<path d="M570.25 246L552.375 294" stroke="#257de0" fill="none"/>
+<circle cx="552.375" cy="294" r="5" fill="#257de0" stroke="none"/>
+<path d="M570.25 246L588.125 294" stroke="#257de0" fill="none"/>
+<circle cx="588.125" cy="294" r="5" fill="#257de0" stroke="none"/>
+<path d="M641.75 246L623.875 294" stroke="#b9bec4" fill="none"/>
+<text x="623.875" y="299" font-size="18" fill="#d9480f" text-anchor="middle" font-weight="700">×</text>
+<path d="M641.75 246L659.625 294" stroke="#257de0" fill="none"/>
+<circle cx="659.625" cy="294" r="5" fill="#257de0" stroke="none"/>
+<circle cx="606" cy="150" r="5" fill="#16181b" stroke="none"/>
+<text x="397" y="203" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">투입 순서</text>
+<text x="397" y="251" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">셀 배정</text>
+<text x="397" y="299" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">작업 순서</text>
+<path d="M397 324L763 324" stroke="#d9dcdf" fill="none"/>
+<text x="397" y="344" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">탐색 범위</text>
+<text x="397" y="363" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">제약과 하한으로 가지를 잘라 냄</text>
+<path d="M397 370L763 370" stroke="#d9dcdf" fill="none"/>
+<text x="397" y="390" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">결과의 의미</text>
+<text x="397" y="409" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">해와 하한이 같아지면 최적</text>
+<path d="M397 416L763 416" stroke="#d9dcdf" fill="none"/>
+<text x="397" y="436" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">60대에서</text>
+<text x="397" y="455" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">30분씩 4건 증명 실패, 별도 1건은 606초에 확인</text>
+<path d="M397 462L763 462" stroke="#d9dcdf" fill="none"/>
+<text x="397" y="482" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">역할</text>
+<text x="397" y="501" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">오프라인 최적성 비교와 손실 분석</text>
+<text x="794" y="90" font-size="17" fill="#16181b" text-anchor="start" font-weight="700">규칙 기반 고속 스케줄링</text>
+<text x="794" y="112" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">12/17 결정, 구현 완료</text>
+<path d="M1003 150L931.5 198" stroke="#257de0" fill="none"/>
+<circle cx="931.5" cy="198" r="5" fill="#257de0" stroke="none"/>
+<path d="M1003 150L1074.5 198" stroke="#b9bec4" fill="none"/>
+<circle cx="1074.5" cy="198" r="5" fill="#ffffff" stroke="#9aa0a6"/>
+<path d="M931.5 198L895.75 246" stroke="#b9bec4" fill="none"/>
+<circle cx="895.75" cy="246" r="5" fill="#ffffff" stroke="#9aa0a6"/>
+<path d="M931.5 198L967.25 246" stroke="#257de0" fill="none"/>
+<circle cx="967.25" cy="246" r="5" fill="#257de0" stroke="none"/>
+<path d="M967.25 246L949.375 294" stroke="#b9bec4" fill="none"/>
+<circle cx="949.375" cy="294" r="5" fill="#ffffff" stroke="#9aa0a6"/>
+<path d="M967.25 246L985.125 294" stroke="#257de0" fill="none"/>
+<circle cx="985.125" cy="294" r="5" fill="#257de0" stroke="none"/>
+<circle cx="1003" cy="150" r="5" fill="#16181b" stroke="none"/>
+<text x="794" y="203" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">투입 순서</text>
+<text x="794" y="251" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">셀 배정</text>
+<text x="794" y="299" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">작업 순서</text>
+<path d="M794 324L1160 324" stroke="#d9dcdf" fill="none"/>
+<text x="794" y="344" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">탐색 범위</text>
+<text x="794" y="363" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">결정할 때마다 가능한 후보만 비교</text>
+<path d="M794 370L1160 370" stroke="#d9dcdf" fill="none"/>
+<text x="794" y="390" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">결과의 의미</text>
+<text x="794" y="409" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">좋은 해. 최적성은 보장하지 않음</text>
+<path d="M794 416L1160 416" stroke="#d9dcdf" fill="none"/>
+<text x="794" y="436" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">60대에서</text>
+<text x="794" y="455" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">v0.5의 5개 전략 모두 2초 이내</text>
+<path d="M794 462L1160 462" stroke="#d9dcdf" fill="none"/>
+<text x="794" y="482" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">역할</text>
+<text x="794" y="501" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">제조 운영용 스케줄 계산</text>
+<circle cx="6" cy="541" r="5" fill="#257de0" stroke="none"/>
+<text x="18" y="546" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">계산하는 가지</text>
+<text x="126" y="547" font-size="18" fill="#d9480f" text-anchor="middle" font-weight="700">×</text>
+<text x="138" y="546" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">더 볼 필요가 없다고 증명해 잘라 낸 가지</text>
+<circle cx="404" cy="541" r="5" fill="#ffffff" stroke="#9aa0a6"/>
+<text x="416" y="546" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">비교만 하고 고르지 않은 후보</text>
+<text x="0" y="572" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">기술 대안을 검토한 논리의 순서이며 개발한 시간의 순서가 아님. CP-SAT(12/22)는 규칙 기반 전환(12/17) 뒤에 만들었고, 두 엔진의 역할을 나눈 근거로 썼다.</text>
+<text x="0" y="593" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">60대 1건은 공통 60대에서 납기를 v0.5보다 악화시키지 않는 문제(E047). 4건은 다른 개발 주문(E041). 두 엔진의 시간은 속도 배수로 비교하지 않는다.</text>
+</svg>

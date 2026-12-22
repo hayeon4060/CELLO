@@ -2,7 +2,7 @@
 """발표용 KPI 그래프와 P21 원인 도식을 만든다. 값은 Experiment Master에서 읽고, P21의 공정별 차이만 results/raw/E029/process_diff.csv에서 읽는다.
 
 사용: python3 scripts/build_portfolio_charts.py [--check]
-만드는 파일: docs/images/portfolio/{P14,P21,P24,P25}-kpi.svg, P21-cause.svg, P21-process.svg, P21-diagnosis.svg
+만드는 파일: docs/images/portfolio/{P14,P21,P24,P25}-kpi.svg, P14-search.svg, P21-cause.svg, P21-process.svg, P21-diagnosis.svg
 --check는 파일을 쓰지 않고, 만든 결과와 다르면 1로 끝난다.
 """
 import csv
@@ -35,6 +35,9 @@ class Drawing:
 
     def line(self, x1, y1, x2, y2, color=GRID, arrow=False):
         self.out.append(f'<path d="M{x1:g} {y1:g}L{x2:g} {y2:g}" stroke="{color}" fill="none"{" marker-end=" + chr(34) + "url(#a)" + chr(34) if arrow else ""}/>')
+
+    def dot(self, x, y, fill, stroke="none"):
+        self.out.append(f'<circle cx="{x:g}" cy="{y:g}" r="5" fill="{fill}" stroke="{stroke}"/>')
 
     def legend(self, x, y, items):
         for color, label in items:
@@ -146,10 +149,13 @@ def p14(runs):
     bars(d, 610, 122, 550, "공통 60대 전략별 계산시간(새 JVM 5회의 중앙값)", speed, 2.2, [BLUE], lambda v: f"{v:.2f}초", 90, (2, "운영 목표 2초"))
     pairs = [(runs[run["reference_run_id"]]["values"]["makespan_sec"], run["values"]["makespan_sec"]) for run in pick(runs, "E041")]
     seconds, rate = statistics.mean(a - b for a, b in pairs), statistics.mean((a - b) / a * 100 for a, b in pairs)
+    candidate = {run["scenario_id"]: run["values"]["makespan_sec"] for run in pick(runs, "E035", "bnRefine1-ends")}
+    distance = statistics.mean((candidate[run["scenario_id"]] / run["values"]["makespan_sec"] - 1) * 100 for run in pick(runs, "E041"))
     d.notes(392, [f"정확 모델은 v0.5보다 평균 {seconds:.0f}초({rate:.2f}%) 짧은 해를 찾았고 납기는 나빠지지 않음. 4개 모두 전역 최적은 증명하지 못함.",
-                  "격차는 하한 대비라 실제 최적해와의 격차보다 크거나 같음. 전역 최적해 대비 격차는 60대에서 알 수 없음.",
-                  "v0.6 후보는 완료시간 전략이며 고정 전, 예열 뒤 JVM 3개의 중앙값. 이 주문의 결과는 v0.5와 같음."])
-    return d.svg(441)
+                  "왼쪽 격차는 하한 대비라 실제 최적해와의 격차보다 크거나 같음. 이 4개에서는 전역 최적해 대비 격차를 알 수 없음.",
+                  "v0.6 후보는 완료시간 전략이며 고정 전, 예열 뒤 JVM 3개의 중앙값. 이 주문의 결과는 v0.5와 같음.",
+                  f"왼쪽 4개 주문에서 v0.6 후보는 CP-SAT 최선 해보다 평균 {distance:.2f}% 긺. 최적이 증명되지 않은 해와의 차이라 최적해와의 격차가 아님."])
+    return d.svg(462)
 
 
 def p24(runs):
@@ -164,6 +170,55 @@ def p24(runs):
     d.notes(334, [f"이벤트 방식은 장애 복구 점검 {checks[0]:.0f}/{checks[1]:.0f}건 통과(23개 항목을 두 번). 연결 확인 신호가 분당 20건 있음.",
                   "0.15초 간격으로 3건을 연달아 요청하면 이벤트 방식이 레벨을 한 번 더 엶(1회와 2회). 서버, DB, 모의 Unreal은 한 기계에서 실행."])
     return d.svg(362)
+
+
+def search():
+    d = Drawing("P14. 같은 문제를 푸는 세 방식의 탐색 구조", "투입 순서, 셀 배정, 작업 순서를 차례로 정하는 과정을 나뭇가지로 단순화한 개념도. 가지 수는 실제 탐색량이 아님")
+    methods = [
+        ("완전탐색", "구상만 함(12/16~17), 실행한 적 없음", range(8), True,
+         [("탐색 범위", "가능한 모든 조합"), ("결과의 의미", "끝까지 계산하면 최적해"), ("60대에서", "투입 순서만 최대 60!(약 8.3×10⁸¹)가지"), ("역할", "운영 시간 안에 끝낼 수 없다고 보고 폐기")]),
+        ("정확 최적화(CP-SAT)", "12/22 구현", (2, 3, 5), True,
+         [("탐색 범위", "제약과 하한으로 가지를 잘라 냄"), ("결과의 의미", "해와 하한이 같아지면 최적"), ("60대에서", "30분씩 4건 증명 실패, 별도 1건은 606초에 확인"), ("역할", "오프라인 최적성 비교와 손실 분석")]),
+        ("규칙 기반 고속 스케줄링", "12/17 결정, 구현 완료", (3,), False,
+         [("탐색 범위", "결정할 때마다 가능한 후보만 비교"), ("결과의 의미", "좋은 해. 최적성은 보장하지 않음"), ("60대에서", "v0.5의 5개 전략 모두 2초 이내"), ("역할", "제조 운영용 스케줄 계산")]),
+    ]
+    levels, tops = ["투입 순서", "셀 배정", "작업 순서"], [150, 198, 246, 294]
+    width, gap = 366, 31
+    for i, (name, state, leaves, cut, facts) in enumerate(methods):
+        x = i * (width + gap)
+        d.text(x, 90, name, 17, INK, weight=700)
+        d.text(x, 112, state, 13)
+        point = lambda depth, k: (x + 66 + (width - 80) * (k + 0.5) / 2 ** depth, tops[depth])
+        for depth in range(1, 4):
+            for k in range(2 ** depth):
+                reached = any(leaf >> (3 - depth) == k for leaf in leaves)
+                (x1, y1), (x2, y2) = point(depth - 1, k // 2), point(depth, k)
+                parent = any(leaf >> (4 - depth) == k // 2 for leaf in leaves)
+                if reached or parent:
+                    d.line(x1, y1, x2, y2, BLUE if reached else "#b9bec4")
+                if reached:
+                    d.dot(x2, y2, BLUE)
+                elif parent and not cut:
+                    d.dot(x2, y2, "#ffffff", GRAY)
+                elif parent:
+                    d.text(x2, y2 + 5, "×", 18, ORANGE, "middle", 700)
+        d.dot(*point(0, 0), INK)
+        for depth, label in enumerate(levels, 1):
+            d.text(x, tops[depth] + 5, label, 13)
+        for j, (label, value) in enumerate(facts):
+            y = 344 + j * 46
+            d.line(x, y - 20, x + width, y - 20)
+            d.text(x, y, label, 13)
+            d.text(x, y + 19, value, 14, INK, weight=700 if label == "역할" else 400)
+    d.dot(6, 541, BLUE)
+    d.text(18, 546, "계산하는 가지", 13)
+    d.text(126, 547, "×", 18, ORANGE, "middle", 700)
+    d.text(138, 546, "더 볼 필요가 없다고 증명해 잘라 낸 가지", 13)
+    d.dot(404, 541, "#ffffff", GRAY)
+    d.text(416, 546, "비교만 하고 고르지 않은 후보", 13)
+    d.notes(572, ["기술 대안을 검토한 논리의 순서이며 개발한 시간의 순서가 아님. CP-SAT(12/22)는 규칙 기반 전환(12/17) 뒤에 만들었고, 두 엔진의 역할을 나눈 근거로 썼다.",
+                  "60대 1건은 공통 60대에서 납기를 v0.5보다 악화시키지 않는 문제(E047). 4건은 다른 개발 주문(E041). 두 엔진의 시간은 속도 배수로 비교하지 않는다."])
+    return d.svg(600)
 
 
 def cause():
@@ -276,7 +331,7 @@ def diagnosis():
 
 if __name__ == "__main__":
     data = load()[0]
-    files = {"P21-kpi": p21(data), "P25-kpi": p25(data), "P14-kpi": p14(data), "P24-kpi": p24(data), "P21-cause": cause(),
+    files = {"P21-kpi": p21(data), "P25-kpi": p25(data), "P14-kpi": p14(data), "P24-kpi": p24(data), "P14-search": search(), "P21-cause": cause(),
              "P21-process": process(), "P21-diagnosis": diagnosis()}
     paths = {IMAGES / f"{name}.svg": text for name, text in files.items()}
     if "--check" in sys.argv[1:]:

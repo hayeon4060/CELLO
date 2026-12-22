@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 457" width="1200" height="457" role="img" aria-label="P14. 정확 최적화 엔진과 고속 엔진의 역할" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 478" width="1200" height="478" role="img" aria-label="P14. 정확 최적화 엔진과 고속 엔진의 역할" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
 <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
-<rect x="-20" y="-8" width="1200" height="457" fill="#ffffff"/>
+<rect x="-20" y="-8" width="1200" height="478" fill="#ffffff"/>
 <text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">P14. 정확 최적화 엔진과 고속 엔진의 역할</text>
 <text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">왼쪽은 오프라인 정확 모델(E041), 오른쪽은 운영용 고속 엔진의 Java 계산시간(E039). 서로 다른 시험이며 속도 배수를 비교하지 않음</text>
 <rect x="0" y="69" width="13" height="13" rx="2" fill="#9aa0a6" stroke="none"/>
@@ -52,6 +52,7 @@
 <path d="M1058.18 140L1058.18 350" stroke="#d9480f" fill="none"/>
 <text x="1058.18" y="366" font-size="13" fill="#d9480f" text-anchor="middle" font-weight="400">운영 목표 2초</text>
 <text x="0" y="392" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">정확 모델은 v0.5보다 평균 410초(0.64%) 짧은 해를 찾았고 납기는 나빠지지 않음. 4개 모두 전역 최적은 증명하지 못함.</text>
-<text x="0" y="413" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">격차는 하한 대비라 실제 최적해와의 격차보다 크거나 같음. 전역 최적해 대비 격차는 60대에서 알 수 없음.</text>
+<text x="0" y="413" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">왼쪽 격차는 하한 대비라 실제 최적해와의 격차보다 크거나 같음. 이 4개에서는 전역 최적해 대비 격차를 알 수 없음.</text>
 <text x="0" y="434" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">v0.6 후보는 완료시간 전략이며 고정 전, 예열 뒤 JVM 3개의 중앙값. 이 주문의 결과는 v0.5와 같음.</text>
+<text x="0" y="455" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">왼쪽 4개 주문에서 v0.6 후보는 CP-SAT 최선 해보다 평균 0.53% 긺. 최적이 증명되지 않은 해와의 차이라 최적해와의 격차가 아님.</text>
 </svg>

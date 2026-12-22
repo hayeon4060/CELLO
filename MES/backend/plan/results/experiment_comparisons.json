@@ -547,6 +547,98 @@
    "docs": [
     "docs/portfolio_core.md"
    ]
+  },
+  {
+   "id": "C12",
+   "case": "P14, P04",
+   "kind": "정확 모델의 해",
+   "status": "부분 검증",
+   "title": "병목 중심 탐색으로 확인한 최적값과 v0.5: 공통 60대",
+   "before": {
+    "label": "v0.5 규칙",
+    "experiment": "E017",
+    "where": {
+     "strategy": "MAKESPAN",
+     "algorithm_version": "v0.5"
+    }
+   },
+   "after": {
+    "label": "CP-SAT 병목 중심 탐색",
+    "experiment": "E047",
+    "where": {
+     "config_id": "guided-1200s"
+    }
+   },
+   "pair_by": [
+    "scenario_id"
+   ],
+   "metrics": [
+    {
+     "metric": "makespan_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "tardy_vehicle_count",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "constraint_violation_count",
+     "agg": "mean",
+     "better": "min"
+    }
+   ],
+   "scope": "공통 60대 1개, 납기를 v0.5보다 악화시키지 않는 조건. 같은 방법으로 2회 실행",
+   "limits": "찾은 해와 증명 하한이 59,297초로 같아 이 문제의 전역 최적으로 본다. 해와 하한을 따로 구해 맞춘 것이라 솔버 상태는 FEASIBLE로 남김. 주문 하나의 결과이고, 납기 제약이 없는 문제의 최적값은 아직 모름. 오프라인에서 606초가 걸려 운영 성과가 아님",
+   "docs": [
+    "docs/portfolio_p14.md",
+    "results/raw/E047"
+   ]
+  },
+  {
+   "id": "C13",
+   "case": "P14",
+   "kind": "Java 예측",
+   "status": "부분 검증",
+   "title": "정확 모델이 찾은 해와 v0.6 후보: 개발 주문 4개",
+   "before": {
+    "label": "v0.6 후보(고정 전)",
+    "experiment": "E035",
+    "where": {
+     "config_id": "bnRefine1-ends"
+    }
+   },
+   "after": {
+    "label": "CP-SAT 1,800초",
+    "experiment": "E041",
+    "where": {}
+   },
+   "pair_by": [
+    "scenario_id"
+   ],
+   "metrics": [
+    {
+     "metric": "makespan_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "tardy_vehicle_count",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "total_tardiness_sec",
+     "agg": "mean",
+     "better": "min"
+    }
+   ],
+   "scope": "60대 개발 주문 4개. 납기를 v0.5보다 악화시키지 않는 조건",
+   "limits": "CP-SAT의 해는 최적이 증명되지 않은 최선 해라 최적해와의 격차가 아님. v0.5 근처에서 찾은 해여서 실제 최적값은 더 작을 수 있음",
+   "docs": [
+    "docs/portfolio_p14.md"
+   ]
   }
  ]
 }
