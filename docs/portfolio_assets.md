@@ -9,6 +9,10 @@
 
 아래에서 "원시"는 `MES/backend/plan/results/raw/` 아래의 폴더다. 그림 제목에 적힌 시험 범위(코어 독립, 모의 서버, 오프라인)는 슬라이드에서도 지우지 않는다.
 
+## Unreal 활용의 당위성 (P07, P08, P21)
+
+발표 슬라이드 5장: https://claude.ai/artifact/A3jzNDnW9BEdwYcHaR51kM . 원본은 `slides/unreal-role/`, 그림은 `images/portfolio/unreal-{why,approaches,findings,loop,engines}.png`, 근거는 `portfolio_unreal_role.md`에 있다.
+
 ## P21. 설계 충돌 발견과 개선
 
 ![P21 원인과 해결 원리](images/portfolio/P21-cause.svg)
