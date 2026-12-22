@@ -108,6 +108,12 @@ final class PlanSim {
         }
     }
 
+    private final java.util.Map<String, Integer> stageIdx = new java.util.HashMap<>();
+
+    private int stageIndex(String type) {
+        return stageIdx.computeIfAbsent(type, x -> stageIdx.size());
+    }
+
     private BottleneckPlan buildPlan() {
         List<Integer> bcells = new ArrayList<>();
         for (int c = 0; c < cells.size(); c++) if (cells.get(c).def.type.equals(bottleneck)) bcells.add(c);
@@ -134,12 +140,19 @@ final class PlanSim {
                 if (s < bi) head += w;
                 if (s > bi) tail += w + inm;
             }
+            java.util.List<double[]> down = new ArrayList<>();
+            for (int s = bi + 1; s < flow.size(); s++) {
+                int cap = 0;
+                for (Cell c : cells) if (c.def.type.equals(flow.get(s))) cap++;
+                down.add(new double[] {stageIndex(flow.get(s)), minMoveInto(flow.get(s), flow.get(s - 1)), workTime(v, flow.get(s)), cap});
+            }
             BottleneckPlan.Job j = new BottleneckPlan.Job();
             j.vehicle = k;
             j.model = mi.get(v.order.model);
             j.head = head;
             j.work = workTime(v, bottleneck);
             j.tail = tail;
+            j.down = down;
             j.due = v.order.dueSec >= 0 ? v.order.dueSec : 1e12;
             jobs.add(j);
         }

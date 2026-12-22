@@ -36,6 +36,8 @@ final class BottleneckPlan {
         int vehicle;
         int model;
         double head, work, tail, due;
+        /** v0.6 실험: 병목 뒤 공정 {공정 번호, 들어가는 최소 이동, 작업, 셀 수}. */
+        List<double[]> down;
     }
 
     private static final double INF = Double.MAX_VALUE / 4;
@@ -224,6 +226,8 @@ final class BottleneckPlan {
             List<List<Job>> rs = new ArrayList<>();
             for (List<Job> sq : bestSeq) rs.add(refineEnds(sq, setup, margin));
             bestSeq = rs;
+        } else if (refine == 2) {
+            bestSeq = refineJoint(bestSeq, setup, margin);
         }
         BottleneckPlan plan = new BottleneckPlan(nVehicles);
         plan.lowerBound = lb;
@@ -352,6 +356,110 @@ final class BottleneckPlan {
         double[] ik = estimate(inside, setup, margin);
         if (ik[0] <= ck[0] + 1e-9 && ik[1] < ck[1] - 1e-9) { cur = inside; ck = ik; }
         return cur;
+    }
+
+    /**
+     * v0.6 실험(refine=2): 두 셀을 함께 보는 예상. 셀마다 병목 끝 시각을 계산한 뒤, 병목 뒤 공정을 병목 끝 순서대로
+     * 공정별 셀 수만큼의 병렬 기계에 바로 넣는 목록 일정으로 흘려 본다(셋업·블로킹·AGV·셀 자격은 뺌). {지연 합, 예상 완료}.
+     */
+    static double[] jointEstimate(List<List<Job>> seqs, double[][] setup, double margin) {
+        List<double[]> ends = new ArrayList<>(); // {병목 끝, job 번호}
+        List<Job> all = new ArrayList<>();
+        for (List<Job> seq : seqs) {
+            if (seq.isEmpty()) continue;
+            double t = Double.MAX_VALUE;
+            for (Job x : seq) {
+                if (x.model != seq.get(0).model) break;
+                t = Math.min(t, x.head);
+            }
+            int prev = -1;
+            for (Job x : seq) {
+                if (prev >= 0) t += setup[prev][x.model];
+                t = Math.max(t, x.head) + x.work;
+                ends.add(new double[] {t, all.size()});
+                all.add(x);
+                prev = x.model;
+            }
+        }
+        ends.sort((a, b) -> Double.compare(a[0], b[0]));
+        java.util.Map<Integer, double[]> free = new java.util.HashMap<>();
+        double tard = 0, cmax = 0;
+        for (double[] e : ends) {
+            Job x = all.get((int) e[1]);
+            double t = e[0];
+            if (x.down == null) { t += x.tail; } else {
+                for (double[] d : x.down) {
+                    int st = (int) d[0], cap = Math.max(1, (int) d[3]);
+                    double[] f = free.computeIfAbsent(st, k -> new double[cap]);
+                    int bi = 0;
+                    for (int i = 1; i < f.length; i++) if (f[i] < f[bi]) bi = i;
+                    t = Math.max(t + d[1], f[bi]) + d[2];
+                    f[bi] = t;
+                }
+            }
+            tard += Math.max(0, t + margin - x.due);
+            cmax = Math.max(cmax, t);
+        }
+        return new double[] {tard, cmax};
+    }
+
+    /** refine=2: 셀마다 refineEnds와 같은 후보(마지막 덩어리 바꾸기, 덩어리 안 순서, 첫 차)를 jointEstimate로 평가해 좋아질 때만 채택. 두 바퀴. */
+    static List<List<Job>> refineJoint(List<List<Job>> seqs, double[][] setup, double margin) {
+        List<List<Job>> cur = new ArrayList<>(seqs);
+        double[] ck = jointEstimate(cur, setup, margin);
+        for (int round = 0; round < 2; round++) {
+            for (int cell = 0; cell < cur.size(); cell++) {
+                List<Job> seq = cur.get(cell);
+                if (seq.size() < 2) continue;
+                List<List<Job>> blocks = new ArrayList<>();
+                for (Job x : seq) {
+                    if (blocks.isEmpty() || blocks.get(blocks.size() - 1).get(0).model != x.model) blocks.add(new ArrayList<>());
+                    blocks.get(blocks.size() - 1).add(x);
+                }
+                List<List<Job>> cands = new ArrayList<>();
+                for (int b = 0; b + 1 < blocks.size(); b++) {
+                    List<List<Job>> bs = new ArrayList<>(blocks);
+                    bs.add(bs.remove(b));
+                    List<Job> c = new ArrayList<>();
+                    for (List<Job> x : bs) c.addAll(x);
+                    cands.add(c);
+                    cands.addAll(insideVariants(c));
+                }
+                cands.addAll(insideVariants(seq));
+                for (List<Job> c : cands) {
+                    List<List<Job>> t = new ArrayList<>(cur);
+                    t.set(cell, c);
+                    double[] k = jointEstimate(t, setup, margin);
+                    if (k[0] <= ck[0] + 1e-9 && k[1] < ck[1] - 1e-9) { cur = t; ck = k; }
+                }
+            }
+        }
+        return cur;
+    }
+
+    /** 마지막 덩어리 안 꼬리 긴 차 먼저 / 첫 덩어리 head 최소 차 맨 앞 / 둘 다. */
+    static List<List<Job>> insideVariants(List<Job> seq) {
+        List<List<Job>> out = new ArrayList<>();
+        int n = seq.size();
+        int lastStart = n - 1;
+        while (lastStart > 0 && seq.get(lastStart - 1).model == seq.get(n - 1).model) lastStart--;
+        int firstEnd = 1;
+        while (firstEnd < n && seq.get(firstEnd).model == seq.get(0).model) firstEnd++;
+        for (int variant = 0; variant < 3; variant++) {
+            List<Job> c = new ArrayList<>(seq);
+            if (variant != 1) {
+                List<Job> tp = new ArrayList<>(c.subList(lastStart, n));
+                tp.sort((a, b) -> a.tail != b.tail ? Double.compare(b.tail, a.tail) : a.due != b.due ? Double.compare(a.due, b.due) : Integer.compare(a.vehicle, b.vehicle));
+                for (int i = 0; i < tp.size(); i++) c.set(lastStart + i, tp.get(i));
+            }
+            if (variant != 0 && firstEnd <= lastStart) {
+                int bi = 0;
+                for (int i = 1; i < firstEnd; i++) if (c.get(i).head < c.get(bi).head) bi = i;
+                c.add(0, c.remove(bi));
+            }
+            out.add(c);
+        }
+        return out;
     }
 
     /** 첫·마지막 덩어리 안 순서만 바꾸기(셋업 불변). */

@@ -27,7 +27,7 @@ public final class RefineV06 {
         for (int rep = 0; rep < 6; rep++) {
             long t0 = System.nanoTime();
             k05 = run(sc, new StrategySpec("MAKESPAN", StrategySpec.V05));
-            kr = run(sc, new StrategySpec("MAKESPAN", StrategySpec.V05).with("bnRefine", 1));
+            kr = run(sc, new StrategySpec("MAKESPAN", StrategySpec.V05).with("bnRefine", Integer.getInteger("refine", 1)));
             pick = EndgameV06.ok(kr, k05) && kr.makespanSec < k05.makespanSec ? kr : k05;
             ts[rep] = (System.nanoTime() - t0) / 1e6;
         }
