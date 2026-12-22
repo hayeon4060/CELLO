@@ -296,15 +296,14 @@ void ACELLOFactoryRun::RequestRun()
 			bRequesting = false;
 			FCELLOSimInput Input;
 			FString Error;
-			if (CELLOSimLoader::LoadJson(Orders, Layout, RunId, Input, Error) && BuildPlan(Input, true, Error))
+			if (CELLOSimLoader::LoadJson(Orders, Layout, RunId, Input, Error) && SetServerStrategy(Orders, Input, Error) && BuildPlan(Input, true, Error))
 			{
 				StartFactory();
 				return;
 			}
-			// 내용이 잘못된 것은 다시 받아도 같다.
+			// 내용이 잘못된 것은 다시 받아도 같다. 실행 ID를 받았으면 연습용 계획으로 넘어가지 않고 멈춘다.
 			LoadError = FString::Printf(TEXT("%s 작업지시를 쓸 수 없습니다: %s"), *RunId, *Error);
 			UE_LOG(LogCELLOFactory, Error, TEXT("%s"), *LoadError);
-			LoadPracticePlan();
 		}));
 	}));
 }
@@ -317,9 +316,32 @@ void ACELLOFactoryRun::OnLoadFailed(const FString& Reason)
 	UE_LOG(LogCELLOFactory, Warning, TEXT("%s %s (%d/%d번째, %s)"), *RunId, *Reason, LoadFailures, MesLoadAttempts, *MesBaseUrl);
 	if (LoadFailures >= MesLoadAttempts)
 	{
-		LoadError = FString::Printf(TEXT("서버 연결 실패(%s)"), *MesBaseUrl);
-		LoadPracticePlan();
+		// 실행 ID를 받았으면 서버의 계획만 돌린다. 연습용 계획으로 넘어가면 다른 계획을 서버 실행으로 착각하게 된다.
+		LoadError = FString::Printf(TEXT("%s 서버 연결 실패(%s): %s"), *RunId, *MesBaseUrl, *Reason);
+		UE_LOG(LogCELLOFactory, Error, TEXT("%s. 실행을 멈춥니다"), *LoadError);
 	}
+}
+
+bool ACELLOFactoryRun::SetServerStrategy(const FString& Orders, FCELLOSimInput& Input, FString& OutError)
+{
+	// 작업지시의 strategy(docs/19 §실행)를 그대로 코어에 넘긴다. 전략 ID와 규칙 버전은 서버가 정한 값이다.
+	TSharedPtr<FJsonObject> Root;
+	const TSharedPtr<FJsonObject>* Strategy = nullptr;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Orders), Root) || !Root.IsValid()
+		|| !Root->TryGetObjectField(TEXT("strategy"), Strategy))
+	{
+		OutError = TEXT("작업지시에 strategy가 없습니다");
+		return false;
+	}
+	FString StrategyJson;
+	FJsonSerializer::Serialize(Strategy->ToSharedRef(), TJsonWriterFactory<>::Create(&StrategyJson));
+	if (!CELLOSimLoader::SetStrategy(Input, StrategyJson, OutError))
+	{
+		OutError = TEXT("strategy를 쓸 수 없습니다: ") + OutError;
+		return false;
+	}
+	UE_LOG(LogCELLOFactory, Log, TEXT("%s 서버 전략 %s(%s)로 돌립니다"), *RunId, *Input.Strategy.StrategyId, *Input.Strategy.RuleSetVersion);
+	return true;
 }
 
 bool ACELLOFactoryRun::LoadPracticePlan()
@@ -591,6 +613,15 @@ bool ACELLOFactoryRun::LoadLevelMap(FCELLOSimInput& Input, FString& OutError)
 		OutError = TEXT("길 표에 OUTBOUND 지점이 없습니다");
 		return false;
 	}
+	// 셀 이름이 길 표에 없으면 코어가 길을 못 찾아 멈춘다. 서버 데이터가 다를 때 여기서 알린다.
+	for (const FCELLOSimCellDef& Cell : Input.Cells)
+	{
+		if (!Points.Contains(Cell.CellId))
+		{
+			OutError = FString::Printf(TEXT("길 표 %s에 셀 %s 지점이 없습니다"), *MapDirectory, *Cell.CellId);
+			return false;
+		}
+	}
 
 	if (!Input.Points.IsEmpty() && Input.Points.Num() != MapPoints.Num())
 	{
@@ -636,6 +667,11 @@ void ACELLOFactoryRun::PlaceAgvs()
 void ACELLOFactoryRun::RestartCore()
 {
 	Core = MakeShared<FCELLOSimCore>(CoreInput);
+	// 다시 시작할 때마다 실행 코어가 어떤 전략으로 도는지 남긴다(웹에서 고른 값과 맞는지 확인용).
+	UE_LOG(LogCELLOFactory, Log, TEXT("실행 코어: 전략 %s, 규칙 %s, 계획 %s"),
+		CoreInput.bHasStrategy ? *CoreInput.Strategy.StrategyId : TEXT("없음(고정 순서)"),
+		CoreInput.bHasStrategy ? *CoreInput.Strategy.RuleSetVersion : TEXT("-"),
+		RunId.IsEmpty() ? *PlanDirectory : *RunId);
 	CoreOffset = Now;
 	NextEvent = 0;
 	CoreQueues.Reset();
@@ -2032,7 +2068,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	if (!bStarted)
 	{
 		LoadRetryDelay -= RealSeconds;
-		if (!bRequesting && LoadRetryDelay <= 0.0)
+		if (!bRequesting && LoadError.IsEmpty() && LoadRetryDelay <= 0.0)
 		{
 			RequestRun();
 		}
@@ -2225,6 +2261,11 @@ void ACELLOFactoryRun::ShowStatus() const
 		GEngine->AddOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()) * 8 + Line, 1.f, Color, Text);
 	};
 
+	if (!bStarted && !LoadError.IsEmpty())
+	{
+		Show(0, FColor::Red, LoadError + TEXT("   실행을 멈췄습니다"));
+		return;
+	}
 	if (!bStarted)
 	{
 		Show(0, FColor::Yellow, FString::Printf(TEXT("서버에서 %s 작업지시를 받는 중 (실패 %d/%d번)"), *RunId, LoadFailures, MesLoadAttempts));
@@ -2262,9 +2303,5 @@ void ACELLOFactoryRun::ShowStatus() const
 			: Reporter->GetFailures() > 0 ? FString::Printf(TEXT("서버 전송 실패 %d번째, 다시 보내는 중"), Reporter->GetFailures())
 			: State == FCELLORunReporter::EState::Done ? FString(TEXT("완료 보고 끝")) : FString(TEXT("서버 연결됨"));
 		Show(3, bBad ? FColor::Red : FColor::Green, FString::Printf(TEXT("%s   %s"), *RunId, *Text));
-	}
-	else if (!LoadError.IsEmpty())
-	{
-		Show(3, FColor::Red, LoadError + TEXT("   연습용 계획으로 돌립니다"));
 	}
 }

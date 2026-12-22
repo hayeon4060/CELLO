@@ -255,6 +255,7 @@ private:
 
 	void RequestRun();
 	void OnLoadFailed(const FString& Reason);
+	bool SetServerStrategy(const FString& Orders, FCELLOSimInput& Input, FString& OutError);
 	bool LoadPracticePlan();
 	bool BuildPlan(FCELLOSimInput& Input, bool bFromServer, FString& OutError);
 	bool LoadLevelMap(FCELLOSimInput& Input, FString& OutError);

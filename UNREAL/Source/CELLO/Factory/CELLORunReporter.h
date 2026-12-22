@@ -36,6 +36,8 @@ private:
 
 	EState State = EState::Starting;
 	bool bSending = false;
+	/** 서버가 실적을 거절했다(이미 닫힌 실행). 완료를 물어 정상 종료인지 확인하는 중이다. */
+	bool bClosedByServer = false;
 	int32 Failures = 0;
 	double RetryDelay = 0.0;
 	double SinceBatch = 0.0;
