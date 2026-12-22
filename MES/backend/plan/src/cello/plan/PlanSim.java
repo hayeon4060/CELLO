@@ -604,6 +604,12 @@ final class PlanSim {
         return x;
     }
 
+    // ---- v0.5 최적화 실험용 읽기 전용 접근자(동작 변경 없음) ----
+    double workOf(int vehicle, String type) { return workTime(vehicles.get(vehicle), type); }
+    double setupOf(int cell, String from, String to) { return setupTime(cells.get(cell), from, to); }
+    /** from·to는 셀 번호, -1이면 입고(IN). */
+    double moveOf(int from, int to) { return moveTime(from, to); }
+
     private double setupTime(Cell cell, String from, String to) {
         if (from.isEmpty() || from.equals(to)) return 0;
         if (sc.setupRules.isEmpty()) return sc.setupTime.getOrDefault(cell.def.type, 0.0);
