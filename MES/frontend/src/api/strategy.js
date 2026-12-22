@@ -3,6 +3,16 @@
 export const STRATEGY_LABEL = { FIFO: 'FIFO 기준안', MAKESPAN: '생산성 최대', SLACK: '납기 여유 최대', SETUP: '공정 전환 최소', BALANCE: '자원 부하 균형' }
 export const strategyLabel = (id) => STRATEGY_LABEL[id] ?? id
 
+// 계산기와 Unreal이 받는 규칙 버전(docs/09 §5). 기본은 서버의 공통 기본 버전(StrategySpec.OPERATION_VERSION)과 같다.
+export const DEFAULT_RULE_VERSION = '0.5.0-draft'
+export const RULE_VERSIONS = [
+  { value: '0.5.0-draft', label: 'v0.5 (기본)', note: '생산성 최대만 v0.5 병목 계획을 쓰고, 나머지 안은 v0.4 규칙과 같아요' },
+  { value: '0.4.0-draft', label: 'v0.4', note: '납기 위험 차량을 먼저 투입하는 규칙이에요' },
+  { value: '0.3.0-draft', label: 'v0.3', note: '납기 보호가 없는 이전 규칙이에요' },
+]
+// v0.5에서 규칙이 바뀐 전략은 MAKESPAN뿐이다. 나머지는 v0.4와 결과가 같다.
+export const ruleVersionText = (strategyId, version) => (version === '0.5.0-draft' && strategyId !== 'MAKESPAN' ? `${version} (v0.4와 같은 규칙)` : version)
+
 const SHIFT_START_MIN = 6 * 60 // D1 06:00 시작
 const SHIFT_END_MIN = 22 * 60
 // 계산기 셀 id(TRIM-01) → 화면 셀 이름(TR1)

@@ -46,6 +46,13 @@ public class CalculationService {
             "SLACK", Set.of("maxWip", "urgentFirst", "priority", "accept"),
             "SETUP", Set.of("maxWip", "urgentFirst", "campaignMax", "switchBy", "acceptSame", "guardSlackSec", "cellTolSec"),
             "BALANCE", Set.of("maxWip", "urgentFirst"));
+    // 규칙 버전마다 더 받는 이름. Unreal(CELLOSimStrategy::Validate)과 같아야 한다. 버전을 안 보내면 공통 기본 버전(StrategySpec.OPERATION_VERSION)을 쓴다.
+    private static final Map<String, Set<String>> EXTRA_PARAMS_V04 = Map.of(
+            "MAKESPAN", Set.of("dueGuard", "guardMarginSec", "bnStreams", "bnCellTolSec"),
+            "SETUP", Set.of("dueGuard", "guardMarginSec", "guardSameModel"),
+            "BALANCE", Set.of("dueGuard", "guardMarginSec", "balanceBy", "loadTolSec", "cellSetupFirst"));
+    private static final Map<String, Set<String>> EXTRA_PARAMS_V05 = Map.of(
+            "MAKESPAN", Set.of("bnPlan", "planMarginSec", "planAccept"));
 
     private final ProductionPlanService plans;
     private final MasterCatalog master;
@@ -152,7 +159,7 @@ public class CalculationService {
         }
         if (inputs == null || inputs.isEmpty()) {
             inputs = Strategies.IDS.stream().map(id -> new CalculationController.StrategyInput(
-                    id, StrategySpec.RULE_SET_VERSION, Map.of())).toList();
+                    id, StrategySpec.OPERATION_VERSION, Map.of())).toList();
         }
         List<StrategySpec> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
@@ -160,13 +167,13 @@ public class CalculationService {
             if (input == null || !Strategies.IDS.contains(input.strategyId()) || !seen.add(input.strategyId())) {
                 throw new IllegalArgumentException("전략 ID가 없거나 중복되었습니다");
             }
-            String version = input.ruleSetVersion() == null ? StrategySpec.RULE_SET_VERSION : input.ruleSetVersion();
-            if (!StrategySpec.RULE_SET_VERSION.equals(version)) throw new IllegalArgumentException("규칙 버전이 다릅니다: " + version);
+            String version = input.ruleSetVersion() == null ? StrategySpec.OPERATION_VERSION : input.ruleSetVersion();
+            if (!StrategySpec.SUPPORTED_VERSIONS.contains(version)) throw new IllegalArgumentException("규칙 버전이 다릅니다: " + version);
             StrategySpec spec = new StrategySpec(input.strategyId(), version);
             if (input.params() != null) {
                 input.params().forEach((key, value) -> {
                     if (key == null || value == null || !Double.isFinite(value)) throw new IllegalArgumentException("전략 파라미터가 잘못되었습니다");
-                    if (!PARAMS.get(input.strategyId()).contains(key)) throw new IllegalArgumentException("알 수 없는 전략 파라미터: " + key);
+                    if (!knownParam(input.strategyId(), version, key)) throw new IllegalArgumentException("알 수 없는 전략 파라미터: " + key);
                     spec.with(key, value);
                 });
             }
@@ -174,6 +181,13 @@ public class CalculationService {
             out.add(spec);
         }
         return out;
+    }
+
+    private static boolean knownParam(String strategyId, String version, String name) {
+        if (PARAMS.get(strategyId).contains(name)) return true;
+        if (StrategySpec.V03.equals(version)) return false;
+        return EXTRA_PARAMS_V04.getOrDefault(strategyId, Set.of()).contains(name)
+                || StrategySpec.V05.equals(version) && EXTRA_PARAMS_V05.getOrDefault(strategyId, Set.of()).contains(name);
     }
 
     private Map<String, Object> workorder(ProductionPlanService.PlanView plan) {

@@ -58,6 +58,7 @@ public final class StrategyTests {
         specJsonAndUnknownStrategy();
         regressionVectors();
         v04ParamsByVersion();
+        v05ChangesMakespanOnly();
         v04RespectsConstraints();
         unsupportedRuleSetVersionRejected();
         System.out.println("통과 " + passed + ", 실패 " + failed);
@@ -249,6 +250,19 @@ public final class StrategyTests {
         Strategy c = Strategies.create(new StrategySpec("SETUP", V04).with("dueGuard", 0).with("campaignMax", 4));
         check(!c.dueGuard() && c.param("campaignMax", 12) == 4 && c.param("guardSameModel", 0) == 1, "0.4 지시서: 적은 값이 우선, 안 적은 값은 v0.4 기본값");
         check(!Strategies.create(new StrategySpec("FIFO", V04)).dueGuard(), "FIFO는 v0.4에서도 납기 보호 없음");
+    }
+
+    /** 0.5는 MAKESPAN만 병목 계획을 쓰고 나머지는 v0.4와 같은 결과를 낸다. 서버의 공통 기본 버전은 0.5다. */
+    static void v05ChangesMakespanOnly() throws IOException {
+        check(StrategySpec.OPERATION_VERSION.equals(StrategySpec.V05), "공통 기본 규칙 버전은 0.5");
+        Strategy m = Strategies.create(new StrategySpec("MAKESPAN", StrategySpec.V05));
+        check(m.wantsPlan() && !m.dueGuard() && m.param("planMarginSec", 0) == 3600 && m.param("bnStreams", 0) == 1, "0.5 MAKESPAN: v0.5 기본값, 없는 값은 v0.4 기본값");
+        for (String id : Strategies.IDS) {
+            StrategyRunner.Result v04 = StrategyRunner.run(DATA.resolve("v2_due50"), standard(), new StrategySpec(id, V04));
+            StrategyRunner.Result v05 = StrategyRunner.run(DATA.resolve("v2_due50"), standard(), new StrategySpec(id, StrategySpec.V05));
+            check(v05.violations.isEmpty() && v05.kpi.completed == v05.kpi.vehicles, id + " v0.5 제약 만족·전 차량 완료");
+            check(v04.eventsJson.equals(v05.eventsJson) != id.equals("MAKESPAN"), id + (id.equals("MAKESPAN") ? " v0.5는 v0.4와 다른 사건" : " v0.5는 v0.4와 같은 사건"));
+        }
     }
 
     static void v04RespectsConstraints() throws IOException {
