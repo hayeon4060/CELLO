@@ -2,13 +2,13 @@
 <h2>CELLO의 통합 검증 구조</h2>
 <p class="lead">세 엔진은 같은 주문과 공장 조건을 쓰면서 서로 다른 질문에 답한다.</p>
 <div class="node" style="margin-top:26px;text-align:center"><p class="t">같은 주문서, 공장 조건, 생산 제약</p></div>
-<div class="row" style="margin-top:20px;align-items:stretch;height:500px">
+<div class="row" style="margin-top:20px;align-items:stretch;height:474px">
 <div class="card" style="width:552px;border-color:#0F6B4F;gap:14px"><h3>CP-SAT 정확 최적화 엔진</h3><p class="t" style="color:#0F6B4F"><b>최적성: 얼마나 더 좋아질 수 있나?</b></p><p class="t">전역 최적해를 찾고 증명한다.</p><p class="t">Java 엔진의 해가 최적에서 얼마나 먼지 잰다.</p><div class="grow"></div><p class="tag blue">부분 검증</p><p class="s">60대 주문 1건에서 최적 59,297초를 증명. 개발용 60대 4건은 증명하지 못함</p></div>
 <div class="card" style="width:552px;border-color:#1F5FBF;gap:14px"><h3>Java 고속 스케줄링 엔진</h3><p class="t" style="color:#1F5FBF"><b>실용성: 제때 쓸 수 있나?</b></p><p class="t">규칙으로 스케줄을 만들고 전략별 KPI를 예측한다.</p><p class="t">Unreal과 같은 규칙을 쓴다.</p><div class="grow"></div><p class="tag blue">부분 검증</p><p class="s">공통 60대에서 5개 전략 모두 2초 안에 계산. 최적값과의 차이는 1건에서 1.94%</p></div>
 <div class="card" style="width:552px;border-color:#B93815;gap:14px"><h3>Unreal 상세 실행 검증 엔진</h3><p class="t" style="color:#B93815"><b>실행 타당성: 상세 환경에서도 통하나?</b></p><p class="t">같은 규칙으로 독립 실행한다.</p><p class="t">편차, 물리적 제약, 로직 충돌을 찾아 개선에 되돌린다.</p><div class="grow"></div><p class="tag blue">부분 검증</p><p class="s">공통 60대, 5개 전략을 1회씩 실행. 같은 조건의 재검증이 남음</p></div>
 </div>
 <div class="grow"></div>
-<div class="verdict"><p class="t"><b>결과를 쓰는 법.</b> CP-SAT는 규칙의 품질을, Unreal은 모델에 빠진 것과 실행 로직의 문제를 알려 준다.</p></div>
+<div class="verdict"><p class="t"><b>알고리즘 개발자</b>는 최적성과 계산 효율을, <b>시스템 개발자</b>는 상세 실행의 타당성을 확인해 실행 로직을 고친다. <b>최종 사용자</b>는 예측과 실행 결과를 함께 보고 생산 전략을 평가하고 고른다.</p></div>
 <p class="foot">E017, E029, E039, E047. 실제 설비와 연동하지 않은 가상 공장의 결과이며 제조 현장의 실증이 아니다.</p>
 <aside>CP-SAT는 납기를 v0.5보다 악화시키지 않는 조건의 문제에서 증명했습니다. Java의 계산시간은 v0.5 기준이고 측정한 두 환경에서 2초 안이었습니다. 모든 환경에서 충족한다고 말하지 않습니다.</aside>
 </section>

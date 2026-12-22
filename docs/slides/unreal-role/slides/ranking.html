@@ -1,0 +1,19 @@
+<section id="ranking" lang="ko">
+<h2>예측에서 고른 전략이 실행에서도 좋은가?</h2>
+<p class="lead">완료시간 1위는 그대로였지만 2위와 3위는 바뀌었다. 표의 값은 Java 예측 → Unreal 실행이다.</p>
+<table class="rank">
+<tr><th style="width:200px">전략</th><th style="width:352px">완료시간(초)</th><th style="width:240px">완료 순위</th><th style="width:240px">셋업 횟수</th><th style="width:370px">최소 납기 여유(초)</th><th style="width:310px">가동률 편차(%p)</th></tr>
+<tr><td><b>완료시간</b></td><td>60,447 → 60,725</td><td>1위 → 1위</td><td>14 → 15</td><td>4,543 → 3,590</td><td>61.4 → 56.2</td></tr>
+<tr><td style="background:#FDF3D6"><b>균형</b></td><td style="background:#FDF3D6">65,647 → 65,650</td><td style="background:#FDF3D6"><b>3위 → 2위</b></td><td style="background:#FDF3D6">53 → 50</td><td style="background:#FDF3D6">11,503 → 10,553</td><td style="background:#FDF3D6">7.6 → 5.8</td></tr>
+<tr><td style="background:#FDF3D6"><b>셋업</b></td><td style="background:#FDF3D6">63,639 → 68,134</td><td style="background:#FDF3D6"><b>2위 → 3위</b></td><td style="background:#FDF3D6">27 → 33</td><td style="background:#FDF3D6">4,123 → 310</td><td style="background:#FDF3D6">19.6 → 35.4</td></tr>
+<tr><td><b>납기</b></td><td>67,157 → 68,461</td><td>4위 → 4위</td><td>63 → 64</td><td>20,673 → 19,824</td><td>37.1 → 41.4</td></tr>
+<tr><td><b>FIFO</b></td><td>70,147 → 71,357</td><td>5위 → 5위</td><td>85 → 84</td><td>-24,017 → -25,263</td><td>19.5 → 19.0</td></tr>
+</table>
+<div class="row" style="margin-top:36px;align-items:stretch;height:236px">
+<div class="card" style="width:552px"><h3>순위가 바뀐 것</h3><p class="t">완료시간의 2위와 3위. 셋업 전략은 예측보다 4,495초 늦고, 균형 전략은 3초 차이였다.</p></div>
+<div class="card" style="width:552px"><h3>순위가 그대로인 것</h3><p class="t">셋업 시간, 최소 납기 여유, 가동률 편차는 5개 전략의 순위가 모두 같았다.</p></div>
+<div class="card" style="width:552px"><h3>고를 때 볼 손실</h3><p class="t">완료시간 전략은 가동률 편차가 가장 크다. 셋업 전략은 실행의 납기 여유가 310초뿐이다.</p></div>
+</div>
+<p class="foot">공통 60대, v0.5, 전략마다 1회(E017, E029). 순위 변화의 원인을 물리 제약과 실행 로직 문제로 나누지는 못했다.</p>
+<aside>셋업 시간이 가장 짧은 전략은 예측과 실행 모두 셋업 전략이 아니라 완료시간 전략입니다. 경로 판정을 고친 뒤의 재실행(E032)에서도 균형 65,054초, 셋업 65,966초로 균형이 앞섰지만, 배속과 서버 연결 조건이 달라 원인을 확정하는 근거로 쓰지 않습니다. 가동률 편차는 같은 종류 셀끼리의 최대와 최소 차이입니다.</aside>
+</section>

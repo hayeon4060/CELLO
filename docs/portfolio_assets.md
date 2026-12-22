@@ -11,7 +11,7 @@
 
 ## Unreal 활용의 당위성 (P07, P08, P21)
 
-발표 슬라이드 5장: https://claude.ai/artifact/A3jzNDnW9BEdwYcHaR51kM . 원본은 `slides/unreal-role/`, 그림은 `images/portfolio/unreal-{why,approaches,findings,loop,engines}.png`, 근거는 `portfolio_unreal_role.md`에 있다.
+발표 슬라이드 8장: https://claude.ai/artifact/A3jzNDnW9BEdwYcHaR51kM . 원본은 `slides/unreal-role/`, 그림은 `images/portfolio/unreal-{why,approaches,evidence,findings,ranking,user,loop,engines}.png`, 근거는 `portfolio_unreal_role.md`에 있다.
 
 ## P21. 설계 충돌 발견과 개선
 

@@ -30,3 +30,4 @@ table { border-collapse:collapse; width:1712px; margin-top:30px; background:var(
 th { font-size:26px; text-align:left; padding:14px 22px; background:#E5E9EF; border:2px solid var(--line); }
 td { font-size:26px; line-height:1.42; padding:18px 22px; border:2px solid var(--line); vertical-align:top; }
 .big td { padding:28px 22px; }
+.rank td { padding:17px 22px; }

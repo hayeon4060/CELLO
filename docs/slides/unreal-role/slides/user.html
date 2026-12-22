@@ -1,0 +1,12 @@
+<section id="user" lang="ko">
+<h2>최종 사용자의 생산 전략 평가를 돕는다</h2>
+<p class="lead">사용자는 웹 MES에서 Java의 예상과 Unreal의 실행 결과를 비교하고 전략을 고를 수 있다.</p>
+<div class="row" style="margin-top:26px;gap:6px"><div class="node b" style="width:401px;text-align:center"><p class="t">전략별 예상 KPI 확인</p></div><svg class="arrow" width="30" height="28" viewBox="0 0 30 28" data-alt="decorative"><path d="M1 14H26M18 6L27 14L18 22" fill="none" stroke="#4A5668" stroke-width="3"/></svg><div class="node b" style="width:401px;text-align:center"><p class="t">안을 골라 Unreal 실행</p></div><svg class="arrow" width="30" height="28" viewBox="0 0 30 28" data-alt="decorative"><path d="M1 14H26M18 6L27 14L18 22" fill="none" stroke="#4A5668" stroke-width="3"/></svg><div class="node b" style="width:401px;text-align:center"><p class="t">계산과 실제 비교</p></div><svg class="arrow" width="30" height="28" viewBox="0 0 30 28" data-alt="decorative"><path d="M1 14H26M18 6L27 14L18 22" fill="none" stroke="#4A5668" stroke-width="3"/></svg><div class="node b" style="width:401px;text-align:center"><p class="t">적용할 전략 결정</p></div></div>
+<div class="row" style="margin-top:24px;align-items:stretch;height:590px">
+<div class="card" style="gap:20px;padding:26px 28px;width:552px;border-color:#0F6B4F"><p class="tag green">구현된 사용자 기능</p><h3>웹 MES에서 직접 비교</h3><p class="t">전략별 완료시간의 예상과 실제</p><p class="t">셀 배정, 셀별 작업 순서, 차량별 공정 진입·완료 시각</p><p class="t">병목 셀의 위치</p><p class="t">22:00을 넘기는 차량 수</p><p class="t">투입 순서는 처음 달라진 곳, 셋업과 이동·대기는 완료를 늦춘 경로만</p></div>
+<div class="card" style="gap:20px;padding:26px 28px;width:552px;border-color:#1F5FBF"><p class="tag blue">내부 분석 기능</p><h3>실행 로그로 확인</h3><p class="t">투입 순서 전체와 AGV 배차</p><p class="t">셋업 전체 횟수와 시간</p><p class="t">안별 실행의 셀 가동·유휴시간</p><p class="t">납기 지연과 여유, UPH</p><p class="t">KPI별 전략 순위</p></div>
+<div class="card" style="gap:20px;padding:26px 28px;width:552px"><p class="tag gray">향후 확장</p><h3>추가 구현 필요</h3><p class="t">여러 KPI와 전략 순위를 한 화면에서 비교</p><p class="t">AGV 배차, 납기 지연, UPH의 예상·실제 화면</p><p class="t">AGV가 막힌 시간의 전송과 표시</p><p class="t">정상적인 상태 변화와 규칙 불일치를 가르는 자동 판정</p></div>
+</div>
+<p class="foot">웹 화면은 팀원 이하연이 구현했다(PR 53, 59). 코드로 확인한 기능이며, 실제 생산 관리자를 대상으로 한 사용성 평가는 하지 않았다.</p>
+<aside>두 결과가 다르다고 바로 설계 오류로 보지 않습니다. 같은 입력과 같은 상태에서 판단이 다르면 규칙 구현을 의심하고, 상태가 달라져 다른 결정을 했다면 원인과 KPI 영향을 분석합니다. 전체 KPI가 비슷하다고 정상이라고 결론 내리지도 않습니다. 비교하려면 고른 안을 Unreal에서 먼저 끝까지 실행해야 합니다.</aside>
+</section>
