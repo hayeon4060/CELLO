@@ -1,0 +1,12 @@
+{"status": "FEASIBLE", "obj": 19087.0, "bound": 18067.0, "wall": 300.06412863731384, "H": 200070, "case": "d01_n15", "branches": 1142500, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 15677.0, "bound": 15008.0, "wall": 300.05242466926575, "H": 154296, "case": "d01_n12", "branches": 782091, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 24427.0, "bound": 22927.0, "wall": 300.07347321510315, "H": 272160, "case": "d01_n20", "branches": 633109, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 16467.0, "bound": 15247.0, "wall": 300.041743516922, "H": 164136, "case": "d07_n12", "branches": 907272, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 19687.0, "bound": 18307.0, "wall": 300.04823637008667, "H": 209910, "case": "d07_n15", "branches": 468945, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 25157.0, "bound": 23167.0, "wall": 300.12181329727173, "H": 284160, "case": "d07_n20", "branches": 1435164, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 15677.0, "bound": 15008.0, "wall": 300.0558433532715, "H": 154296, "case": "d14_n12", "branches": 1154235, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 19217.0, "bound": 18067.0, "wall": 300.09259557724, "H": 200070, "case": "d14_n15", "branches": 1173014, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 24677.0, "bound": 22927.0, "wall": 300.0993072986603, "H": 272160, "case": "d14_n20", "branches": 1232761, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 17347.0, "bound": 15427.0, "wall": 300.03419375419617, "H": 168996, "case": "d50_n12", "branches": 934465, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 20047.0, "bound": 18187.0, "wall": 300.07684230804443, "H": 211650, "case": "d50_n15", "branches": 1104609, "workers": 2, "hint": "v0.5"}
+{"status": "FEASIBLE", "obj": 24307.0, "bound": 21967.0, "wall": 300.0998215675354, "H": 279540, "case": "d50_n20", "branches": 1319188, "workers": 2, "hint": "v0.5"}

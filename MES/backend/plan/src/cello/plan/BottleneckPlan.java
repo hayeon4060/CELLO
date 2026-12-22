@@ -45,6 +45,14 @@ final class BottleneckPlan {
      * nVehicles: 전체 차량 수(결과 배열 크기).
      */
     static BottleneckPlan make(List<Job> jobs, double[][] setup, int[] cells, int nVehicles, double margin, double slack, int top) {
+        return make(jobs, setup, cells, nVehicles, margin, slack, top, 0, 0);
+    }
+
+    /**
+     * v0.6 실험: blockOrder=1이면 덩어리 안 순서를 꼬리(tail) 긴 차 먼저(같으면 납기 순)로 둔다(한 셀에서 max(끝+tail)를 줄이는 Jackson 규칙).
+     * pick=k이면 나눔 선택 기준으로 k번째(0부터) 나눔을 쓴다. 둘 다 0이면 v0.5와 같다.
+     */
+    static BottleneckPlan make(List<Job> jobs, double[][] setup, int[] cells, int nVehicles, double margin, double slack, int top, int blockOrder, int pick) {
         if (cells.length != 2 || jobs.isEmpty()) return null;
         // 차종별 묶음(납기 → 차량 번호 순)
         Map<Integer, List<Job>> grp = new HashMap<>();
@@ -159,6 +167,7 @@ final class BottleneckPlan {
         cands.sort((a, b) -> a[0] != b[0] ? Double.compare(a[0], b[0]) : Double.compare(a[1], b[1]) != 0 ? Double.compare(a[1], b[1]) : Double.compare(a[2], b[2]));
 
         double[] bestKey = null;
+        List<Object[]> ranked = new ArrayList<>();
         List<List<Job>> bestSeq = null;
         double bestVal = 0;
         for (int ci = 0; ci < Math.min(top, cands.size()); ci++) {
@@ -176,6 +185,10 @@ final class BottleneckPlan {
                     if (st[i] == 2) mine = cell == 0 ? xs.subList(0, r[i]) : xs.subList(r[i], xs.size());
                     else if (st[i] == cell) mine = xs;
                     else continue;
+                    if (blockOrder == 1) {
+                        mine = new ArrayList<>(mine);
+                        mine.sort((a, b) -> a.tail != b.tail ? Double.compare(b.tail, a.tail) : a.due != b.due ? Double.compare(a.due, b.due) : Integer.compare(a.vehicle, b.vehicle));
+                    }
                     bm.add(i);
                     blocks.add(mine);
                 }
@@ -186,11 +199,20 @@ final class BottleneckPlan {
             }
             // 나눔 선택: 예상 지연 합 → 예상 완료 → 분할 하한 값
             double[] key = {tard, est, c[0]};
+            if (pick > 0) ranked.add(new Object[] {key, seqs});
             if (bestKey == null || less(key, bestKey)) {
                 bestKey = key;
                 bestSeq = seqs;
                 bestVal = c[0];
             }
+        }
+        if (pick > 0) {
+            ranked.sort((x, y) -> less((double[]) x[0], (double[]) y[0]) ? -1 : less((double[]) y[0], (double[]) x[0]) ? 1 : 0);
+            if (pick >= ranked.size()) return null;
+            bestKey = (double[]) ranked.get(pick)[0];
+            @SuppressWarnings("unchecked") List<List<Job>> sq = (List<List<Job>>) ranked.get(pick)[1];
+            bestSeq = sq;
+            bestVal = bestKey[2];
         }
         if (bestSeq == null) return null;
         BottleneckPlan plan = new BottleneckPlan(nVehicles);

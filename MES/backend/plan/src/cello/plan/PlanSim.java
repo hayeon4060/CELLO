@@ -94,6 +94,20 @@ final class PlanSim {
 
     private List<BottleneckPlan.Job> lastJobs = new ArrayList<>();
 
+    private int variantOrder, variantPick;
+
+    /** v0.6 실험 도구용: 같은 입력으로 변형 계획(덩어리 안 순서·나눔 순위)을 만든다. */
+    BottleneckPlan buildPlanVariant(int blockOrder, int pick) {
+        variantOrder = blockOrder;
+        variantPick = pick;
+        try {
+            return buildPlan();
+        } finally {
+            variantOrder = 0;
+            variantPick = 0;
+        }
+    }
+
     private BottleneckPlan buildPlan() {
         List<Integer> bcells = new ArrayList<>();
         for (int c = 0; c < cells.size(); c++) if (cells.get(c).def.type.equals(bottleneck)) bcells.add(c);
@@ -131,7 +145,7 @@ final class PlanSim {
         }
         int[] bc = {bcells.get(0), bcells.get(1)};
         lastJobs = jobs;
-        return BottleneckPlan.make(jobs, S, bc, vehicles.size(), strategy.param("planMarginSec", 3600), 0.03, 300);
+        return BottleneckPlan.make(jobs, S, bc, vehicles.size(), strategy.param("planMarginSec", 3600), 0.03, 300, variantOrder, variantPick);
     }
 
     /** 종류 to의 셀로 들어가는 최소 이동시간(prevType이 null이면 입고에서). 갈 수 없는 길은 뺀다. */
