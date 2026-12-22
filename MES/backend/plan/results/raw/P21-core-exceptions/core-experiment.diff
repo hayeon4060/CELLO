@@ -1,0 +1,105 @@
+diff -ru UNREAL/Source/CELLO/Sim/CELLOSimCore.cpp A/Sim/CELLOSimCore.cpp
+--- UNREAL/Source/CELLO/Sim/CELLOSimCore.cpp	2026-12-22 09:08:02.000000000 +0000
++++ A/Sim/CELLOSimCore.cpp	2026-12-22 09:30:01.504191540 +0000
+@@ -71,13 +71,13 @@
+ 
+ bool FCELLOSimCore::IsHolding() const
+ {
+-	if (!Input.bExternalCompletion)
++	if (!Input.bExternalCompletion || Input.bLocalWait)
+ 	{
+ 		return false;
+ 	}
+ 	for (const FVehicle& Vehicle : Vehicles)
+ 	{
+-		if ((Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
++		if ((Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed && !Vehicle.bBlockedReported)
+ 			|| (Vehicle.State == EState::Working && !Vehicle.bWorkConfirmed))
+ 		{
+ 			if (Vehicle.Time <= Now)
+@@ -120,6 +120,19 @@
+ 	return Out;
+ }
+ 
++bool FCELLOSimCore::ReportBlocked(const FString& VehicleId)
++{
++	for (FVehicle& Vehicle : Vehicles)
++	{
++		if (Vehicle.Order.VehicleId == VehicleId && Vehicle.State == EState::Moving && !Vehicle.bArrivalConfirmed)
++		{
++			Vehicle.bBlockedReported = true;
++			return true;
++		}
++	}
++	return false;
++}
++
+ bool FCELLOSimCore::ConfirmArrival(const FString& VehicleId, double ActualTime)
+ {
+ 	for (FVehicle& Vehicle : Vehicles)
+@@ -510,7 +523,7 @@
+ 		}
+ 		else if (Current.State == EState::Working)
+ 		{
+-			Wait += Current.Time - Now;
++			Wait += FMath::Max(0.0, Current.Time - Now);
+ 		}
+ 		else if (Current.State == EState::WaitingMove || Current.State == EState::Done)
+ 		{
+@@ -673,6 +686,7 @@
+ 	else
+ 	{
+ 		Vehicle.State = EState::Moving;
++		Vehicle.bBlockedReported = false;
+ 		Vehicle.bArrivalConfirmed = false;
+ 		Vehicle.Time = Now + Trip.Duration;
+ 	}
+@@ -693,7 +707,7 @@
+ 	}
+ 	Vehicle.State = EState::Working;
+ 	Vehicle.bWorkConfirmed = false;
+-	Vehicle.Time = Now + Duration;
++	Vehicle.Time = Now + Duration + Input.EntrySec;
+ 	// 화면이 팔 동작 길이를 정할 수 있게 작업 시간(초)을 싣는다. 셋업 시간은 vehicle.setup 사건에 있다.
+ 	AddEvent(TEXT("vehicle.cellIn"), &Vehicle, Vehicle.Cell, Vehicle.Agv).DurationSec = Duration;
+ }
+@@ -986,7 +1000,7 @@
+ 		}
+ 		else if (Current.State == EState::Working)
+ 		{
+-			Wait += Current.Time - Now;
++			Wait += FMath::Max(0.0, Current.Time - Now);
+ 		}
+ 	}
+ 	for (const int32 Index : Cell.Reserved)
+diff -ru UNREAL/Source/CELLO/Sim/CELLOSimCore.h A/Sim/CELLOSimCore.h
+--- UNREAL/Source/CELLO/Sim/CELLOSimCore.h	2026-12-22 09:08:02.000000000 +0000
++++ A/Sim/CELLOSimCore.h	2026-12-22 09:30:01.503319035 +0000
+@@ -38,6 +38,7 @@
+ 	/** 확인을 기다리느라 코어가 멈춰 있다. Step을 불러도 시간이 가지 않는다. */
+ 	bool IsHolding() const;
+ 	/** 차량 VehicleId의 이동이 ActualTime에 끝났다. 예상보다 이르면 예상 시각으로 본다. 해당 이동이 없으면 false. */
++	bool ReportBlocked(const FString& VehicleId); // 실험
+ 	bool ConfirmArrival(const FString& VehicleId, double ActualTime);
+ 	/** 빈 AGV(AGV-01 …)의 복귀가 ActualTime에 끝났다. */
+ 	bool ConfirmReturn(const FString& AgvId, double ActualTime);
+@@ -68,6 +69,7 @@
+ 		bool bReportedReleaseWait = false;
+ 		/** 바깥이 이동 완료를 확인했다(bExternalCompletion). */
+ 		bool bArrivalConfirmed = false;
++		bool bBlockedReported = false;
+ 		/** 바깥이 작업 완료를 확인했다(bExternalCompletion). */
+ 		bool bWorkConfirmed = false;
+ 	};
+diff -ru UNREAL/Source/CELLO/Sim/CELLOSimTypes.h A/Sim/CELLOSimTypes.h
+--- UNREAL/Source/CELLO/Sim/CELLOSimTypes.h	2026-12-22 09:08:02.000000000 +0000
++++ A/Sim/CELLOSimTypes.h	2026-12-22 09:30:01.502867280 +0000
+@@ -124,6 +124,8 @@
+ 	 * false면 지금까지처럼 계산한 시각에 도착한 것으로 본다(기본, 기존 결과와 같다).
+ 	 */
+ 	bool bExternalCompletion = false;
++	double EntrySec = 0.0; // 실험: 셀 진입 시간을 코어가 미리 안다
++	bool bLocalWait = false; // 실험: 확인이 없는 차만 기다리고 시계는 계속 간다
+ 	double AgvClearanceCm = 486.0;
+ };
+ 
