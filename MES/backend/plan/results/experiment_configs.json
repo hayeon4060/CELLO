@@ -178,6 +178,12 @@
    "logical_cpus": 4,
    "runtime": "JDK 21.0.13.1",
    "threads": 1
+  },
+  "container-4vcpu-ortools9.15.6755": {
+   "cpu": "미기록",
+   "logical_cpus": 4,
+   "runtime": "OR-Tools 9.15.6755",
+   "threads": 4
   }
  },
  "experiments": {
@@ -301,6 +307,14 @@
   "E024": {
    "title": "100대와 60대의 16시간·18시간 안 완료 대수",
    "purpose": "목표 가동 16시간과 마지노선 18시간을 나눠 기한 안에 끝난 대수 확인"
+  },
+  "E025": {
+   "title": "소형 주문에서 접근 방식 비교(완전탐색, CP-SAT, v0.5)",
+   "purpose": "방식 전환의 사후 확인: 대수가 늘 때 계산시간과 최적해 대비 품질"
+  },
+  "E026": {
+   "title": "v0.6 실험 후보의 개발 데이터 결과(고정 전)",
+   "purpose": "A안과 변형 계획 후보가 v0.5보다 나아지는지, 시간 목표 안인지 확인"
   }
  },
  "representative": {
@@ -1754,6 +1768,43 @@
    "strategy": "SETUP",
    "rule_set_version": "0.3.0-draft",
    "params": {}
+  },
+  "exhaustive-release/300s/std12": {
+   "condition": "std12",
+   "strategy": "EXHAUSTIVE-RELEASE",
+   "rule_set_version": "0.4.0-draft",
+   "params": {
+    "searchSpace": "투입 순서 n!",
+    "cellRules": "FIFO v0.4",
+    "timeLimitSec": 300
+   }
+  },
+  "cp-makespan-180s-w4/default/std12": {
+   "condition": "std12",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 180,
+    "workers": 4
+   }
+  },
+  "MAKESPAN@0.6/endgameA-K10-200/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.6-실험(미고정)",
+   "params": {
+    "K": 10,
+    "budget": 200
+   }
+  },
+  "MAKESPAN@0.6/portfolio-P3/std12": {
+   "condition": "std12",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.6-실험(미고정)",
+   "params": {
+    "P": 3,
+    "sims": 6
+   }
   }
  },
  "scenarios": {
