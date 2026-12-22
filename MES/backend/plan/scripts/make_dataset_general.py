@@ -2,7 +2,8 @@
 
   python -I scripts/make_dataset_general.py make                      # 개발용 32개와 극단 12개를 만든다
   python -I scripts/make_dataset_general.py check                     # 저장된 파일이 생성 결과와 같은지 본다
-  python -I scripts/make_dataset_general.py holdout <커밋 SHA> <폴더> # 요인 설계 Holdout 42개. 알고리즘을 고정한 뒤에만 쓴다
+  python -I scripts/make_dataset_general.py holdout <커밋 SHA> <Renault X 세트 zip> <폴더>
+                                                                      # 요인 설계 42개와 외부 구조 18개. 알고리즘을 고정한 뒤 한 번만 쓴다
 
 v0.6 생성기(make_dataset_v06.py)는 protocol이 해시로 잠갔으므로 건드리지 않고 따로 둔다.
 시각은 가동 시각이다(하루 16시간을 이어 붙인다)."""
@@ -19,6 +20,7 @@ import re
 import shutil
 import statistics
 import sys
+import zipfile
 
 VERSION = 'general-3'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -76,6 +78,10 @@ STRESS = [
     dict(size=60, mix='uniform', option='all', relation='independent', batch='1', due='tight', order='random', kind='옵션 전부'),
     dict(size=120, mix='factory', option='all', relation='independent', batch='2-4', due='urgent', order='clustered', kind='옵션 전부'),
 ]
+
+EXTERNAL_SHA = 'd0f3ff26d0d446188d12eef65369233996a6e114be30d06e36ab9b5d3f3c5e30'   # roadef.org Instances_set_X.zip
+EXTERNAL_PLAN = [(10, 'loose'), (10, 'tight'), (10, 'urgent'), (30, 'loose'), (30, 'tight'), (30, 'urgent'),
+                 *[(60, d) for d in ('loose', 'tight', 'urgent') for _ in range(3)], (120, 'loose'), (120, 'tight'), (120, 'urgent')]
 
 
 def rng(*key):
@@ -189,8 +195,47 @@ def split_batches(n, lo, hi, r):
             return out
 
 
+def external_days(path):
+    """생산일마다 특성 조합별 대수를 읽는다. 도장색과 원본의 순서는 쓰지 않는다."""
+    days = {}
+    with zipfile.ZipFile(path) as z:
+        for name in sorted(n for n in z.namelist() if n.endswith('/vehicles.txt')):
+            rows = [x.strip().rstrip(';').split(';') for x in z.read(name).decode('latin-1').splitlines() if x.strip()][1:]
+            today = rows[-1][0]   # 앞부분은 전날 생산분이다
+            days[name.split('/')[-2]] = collections.Counter(tuple(r[4:]) for r in rows if r[0] == today)
+    return days
+
+
+def external_specs(days, seed):
+    """하루를 한 번만 쓴다. 큰 주문서부터 그만큼 생산한 날을 고른다."""
+    r, left, out = rng(seed, 'external'), sorted(days), {}
+    for i in sorted(range(len(EXTERNAL_PLAN)), key=lambda i: -EXTERNAL_PLAN[i][0]):
+        size, due = EXTERNAL_PLAN[i]
+        day = r.choice([d for d in left if sum(days[d].values()) >= size])
+        left.remove(day)
+        out[i] = dict(size=size, mix='external', option='external', relation='external', batch='1', due=due, order='random', day=day, classes=days[day])
+    return [out[i] for i in range(len(EXTERNAL_PLAN))]
+
+
+def draw_external(spec, r):
+    """하루에서 차를 뽑고, 특성 조합을 CELLO의 64개 사양에 임의로 짝짓는다. 짝에는 뜻이 없다."""
+    picked = collections.Counter(r['mix'].sample([k for k, c in sorted(spec['classes'].items()) for _ in range(c)], spec['size']))
+    products = [(m, [o for o, on in zip(OPTIONS, bits) if on]) for m in MODELS for bits in itertools.product((0, 1), repeat=3)]
+    r['option'].shuffle(products)
+    orders = []
+    for i, (_, c) in enumerate(sorted(picked.items(), key=lambda x: (-x[1], x[0]))):
+        m, opts = products[min(i, len(products) - 1)]   # 64개를 넘으면 드문 조합을 합친다
+        orders += [{'model': m, 'qty': 1, 'options': opts} for _ in range(c)]
+    return orders
+
+
 def draw(spec, seed, attempt, layout):
     r = {k: rng(seed, attempt, k) for k in ('batch', 'mix', 'option', 'due', 'order')}
+    if 'classes' in spec:
+        orders = draw_external(spec, r)
+        set_due(spec, orders, r['due'], layout)
+        r['order'].shuffle(orders)
+        return orders, None
     qty = split_batches(spec['size'], *BATCH[spec['batch']], r['batch'])
     main = r['mix'].choice(MODELS)
     if spec['mix'] == 'uniform':
@@ -308,7 +353,7 @@ def shows_level(spec, f):
 def build(spec, seed, layout):
     for attempt in range(1, 5001):
         orders, dep = draw(spec, seed, attempt, layout)
-        f = {**facts(orders, layout), 'modelOptionDependence': round(abs(dep), 4)}
+        f = {**facts(orders, layout), 'modelOptionDependence': dep if dep is None else round(abs(dep), 4)}
         if shows_level(spec, f):
             return orders, f, attempt
     raise SystemExit(f'{seed}: 수준에 맞는 주문서를 만들지 못함 {spec}')
@@ -328,6 +373,10 @@ def files(name, split, spec, seed, layout):
             'seed': seed, 'attempt': attempt, 'levels': {k: spec[k] for k in FACTORS}, 'stressKind': spec.get('kind'), 'facts': f,
             'provenance': PROVENANCE, 'references': REFERENCES,
             'orderHash': hashlib.sha256(json.dumps([[v['model'], v['options'], v['dueAt'], v['orderId']] for v in vs]).encode()).hexdigest()[:16]}
+    if 'classes' in spec:
+        given = ['추출한 분포', 'Renault 하루의 특성 조합별 대수에서 무작위로 뽑음. CELLO 사양과의 짝은 임의']
+        meta['provenance'] = {**PROVENANCE, 'mix': given, 'option': given, 'relation': given}
+        meta['external'] = {'source': 'ROADEF Challenge 2005 Instances_set_X.zip', 'sha256': EXTERNAL_SHA, 'day': spec['day'], 'dayVehicles': sum(spec['classes'].values())}
     dump = lambda x: json.dumps(x, ensure_ascii=False, indent='\t') + '\n'
     return {'workorder.json': dump(work), 'spec.json': dump(meta)}
 
@@ -337,6 +386,11 @@ def fixed_sets():
         rows = [{k: int(r[k]) if k == 'size' else r[k] for k in FACTORS} for r in csv.DictReader(f, delimiter='\t')]
     out = [(f'g{i:02d}_n{r["size"]}', 'development', r, f'development/{i}') for i, r in enumerate(rows, 1)]
     return out + [(f'x{i:02d}_n{r["size"]}', 'stress', r, f'stress/{i}') for i, r in enumerate(STRESS, 1)]
+
+
+def holdout_sets(sha, days):
+    rows = design((9, 9, 15, 9), f'holdout/{sha}') + external_specs(days, f'holdout/{sha}')
+    return [(f'h{i:02d}_n{r["size"]}', 'holdout', r, f'holdout/{sha}/{i}') for i, r in enumerate(rows, 1)]
 
 
 def save(root, items, layout):
@@ -363,9 +417,11 @@ def main():
                     bad.append(f'{name}/{f}')
         print(f'{len(items)}개 가운데 다른 파일 {len(bad)}개', *bad)
         sys.exit(bool(bad))
-    elif len(a) == 3 and a[0] == 'holdout' and re.fullmatch('[0-9a-f]{40}', a[1]):
-        rows = design((9, 9, 15, 9), f'holdout/{a[1]}')
-        save(a[2], [(f'h{i:02d}_n{r["size"]}', 'holdout', r, f'holdout/{a[1]}/{i}') for i, r in enumerate(rows, 1)], layout)
+    elif len(a) == 4 and a[0] == 'holdout' and re.fullmatch('[0-9a-f]{40}', a[1]):
+        with open(a[2], 'rb') as f:
+            if hashlib.sha256(f.read()).hexdigest() != EXTERNAL_SHA:
+                sys.exit('Renault X 세트 원본이 다르다')
+        save(a[3], holdout_sets(a[1], external_days(a[2])), layout)
     else:
         sys.exit(__doc__)
 
