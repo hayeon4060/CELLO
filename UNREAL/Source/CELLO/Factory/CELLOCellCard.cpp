@@ -32,6 +32,14 @@ namespace
 	constexpr double FlipSpeed = 3.5;         // 눕고 서는 빠르기(1/초)
 }
 
+/** 반투명한 판 뒤로 밝은 공장이 비쳐도 읽히게 글자에 검은 테두리를 두른다. */
+static FSlateFontInfo CardFont(int32 Size)
+{
+	FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", Size);
+	Font.OutlineSettings = FFontOutlineSettings(3, FLinearColor(0.f, 0.f, 0.f, 1.f));
+	return Font;
+}
+
 /** 가운데가 뚫린 원형 진행도. 12시에서 시작해 시계 방향으로 찬다. */
 class SCELLOCardRing : public SLeafWidget
 {
@@ -87,8 +95,7 @@ void UCELLOCellCard::Build()
 	SetWidgetSpace(EWidgetSpace::World);
 	SetDrawSize(CardSize);
 	SetPivot(FVector2D(0.5, 0.5));
-	// 비치지 않는 회색 판(바탕 알파 1). 반투명한 어두운 판에서는 차 사진이 묻혀 보이지 않았다.
-	// 불투명 재질은 아래 밝기 올림이 먹지 않아 글자가 회색으로 죽는다. 그래서 반투명 재질에 알파 1을 쓴다.
+	// 반투명한 회색 판. 어두운 판에서는 차 사진이 묻혀 보이지 않았고, 비치지 않는 판은 위에서 볼 때 셀 안을 가렸다.
 	SetBlendMode(EWidgetBlendMode::Transparent);
 	SetTwoSided(true);
 	SetBackgroundColor(FLinearColor::Transparent);
@@ -101,7 +108,7 @@ void UCELLOCellCard::Build()
 	// 내용이 바뀔 때만 다시 그린다(카드 12장을 매 프레임 그리지 않는다).
 	SetManuallyRedraw(true);
 
-	Background = FSlateColorBrush(FLinearColor(0.42f, 0.43f, 0.45f, 1.f));
+	Background = FSlateColorBrush(FLinearColor(0.2f, 0.21f, 0.23f, 0.8f));
 	PictureBrush = FSlateNoResource();
 	PictureBrush.ImageSize = PictureSize;
 
@@ -115,19 +122,19 @@ void UCELLOCellCard::Build()
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SAssignNew(ProcessText, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 32)).ColorAndOpacity(Soft)
+					SAssignNew(ProcessText, STextBlock).Font(CardFont(32)).ColorAndOpacity(Soft)
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 16.f, 0.f, 0.f)
 				[
-					SAssignNew(IdText, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 38)).ColorAndOpacity(FLinearColor::White)
+					SAssignNew(IdText, STextBlock).Font(CardFont(38)).ColorAndOpacity(FLinearColor::White)
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 16.f, 0.f, 0.f)
 				[
-					SAssignNew(CarText, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 32)).ColorAndOpacity(FLinearColor::White)
+					SAssignNew(CarText, STextBlock).Font(CardFont(32)).ColorAndOpacity(FLinearColor::White)
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 22.f, 0.f, 0.f)
 				[
-					SAssignNew(PhaseText, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 32)).ColorAndOpacity(FLinearColor::White)
+					SAssignNew(PhaseText, STextBlock).Font(CardFont(32)).ColorAndOpacity(FLinearColor::White)
 				]
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)

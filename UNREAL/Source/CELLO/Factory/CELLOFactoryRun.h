@@ -123,6 +123,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	bool bAnimateSpots = false;
 
+	/** 셀의 작업자와 스팟(강아지 로봇)을 보일지. 끄면 재생할 때 숨긴다(레벨에는 그대로 있다). */
+	UPROPERTY(EditAnywhere, Category = "Factory")
+	bool bShowPeople = false;
+
 	/** 시작 배속(1~1200). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 절반·두 배. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float TimeScale = 1.f;
@@ -340,6 +344,7 @@ private:
 	void ApplyTimeScale();
 	double ArmRate() const;
 	bool bSpotsStopped = false;
+	bool bPeopleHidden = false;
 	void ShowStatus() const;
 
 	void StartHangerCar(int32 HangerIndex);
