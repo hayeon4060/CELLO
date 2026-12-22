@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 
 /**
  * MES(Spring)가 부르는 계산기 입구. 파일 없이 MES가 주는 work-orders / layout JSON 문자열로 일한다.
@@ -43,6 +44,11 @@ public final class MesBridge {
      * @return {"runId","inputHash","results":[{"strategy","kpi","violations","required"?}]}
      */
     public static String calculate(String workOrdersJson, String layoutJson, Path mapRoot, StrategyRunner.Options opt, List<String> strategyJsons) {
+        return calculate(workOrdersJson, layoutJson, mapRoot, opt, strategyJsons, null);
+    }
+
+    /** 위와 같고, 전략마다 예상 사건 JSON(EventsJson)을 eventsSink(strategyId, json)로도 넘긴다. */
+    public static String calculate(String workOrdersJson, String layoutJson, Path mapRoot, StrategyRunner.Options opt, List<String> strategyJsons, BiConsumer<String, String> eventsSink) {
         Scenario first = scenario(workOrdersJson, layoutJson, mapRoot, opt);
         StringBuilder b = new StringBuilder("{\"runId\": ").append(Json.quote(first.runId == null ? "" : first.runId));
         b.append(", \"inputHash\": ").append(Json.quote(inputHash(workOrdersJson, layoutJson, opt)));
@@ -55,6 +61,7 @@ public final class MesBridge {
             PlanSim sim = new PlanSim(sc, spec);
             boolean ok = sim.runToEnd(opt == null ? 7.0 * 24 * 3600 : opt.maxSimSec);
             double ms = (System.nanoTime() - t0) / 1e6;
+            if (eventsSink != null) eventsSink.accept(spec.strategyId, EventsJson.write(sc.runId, sim.events));
             List<String> violations = Validator.check(sc, sim.events);
             Kpi kpi = KpiCalculator.compute(sc, sim.events, ok, ms);
             b.append(firstItem ? "" : ", ").append("{\"strategy\": ").append(spec.toJson());

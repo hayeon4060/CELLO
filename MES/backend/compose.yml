@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: cello-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${CELLO_DB_NAME:-cello}
+      POSTGRES_USER: ${CELLO_DB_USERNAME:-cello}
+      POSTGRES_PASSWORD: ${CELLO_DB_PASSWORD:-cello_local}
+    ports:
+      - "${CELLO_DB_PORT:-15432}:5432"
+    volumes:
+      - cello-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${CELLO_DB_USERNAME:-cello} -d ${CELLO_DB_NAME:-cello}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  cello-postgres-data:

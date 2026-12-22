@@ -514,8 +514,10 @@
 
 | 요청 | 설명 |
 |---|---|
-| `GET /api/dashboard/summary` | 화면 한 장에 필요한 값 묶음 |
-| `GET /api/dashboard/alerts?limit=20` | 최근 알림 |
+| `GET /api/dashboard/summary?planDate=` | 화면 한 장에 필요한 값 묶음. `planDate`(선택)를 빼면 오늘 계획, 없으면 가장 최근에 받은 계획의 날짜 |
+| `GET /api/dashboard/alerts?limit=20` | 최근 알림, 최근 것부터. `limit` 1~100 (벗어나면 `400`) |
+
+> **구현 상태 (2026-12-22, `feat/mes-dashboard-api`):** 배포·운영·실적·대시보드·통계를 백엔드에 구현했다. 실제 요청·응답 모양은 [docs/19](19_운영_실적_대시보드_API.md)가 기준이며 아래 예시와 다르다(`summary`는 `planDate`를 받지 않고, `planVehicles`·`lastCalc`·`lastResult`·`nearestDue`는 주지 않는다). `limit`이 1~100을 벗어나면 가까운 값으로 맞춘다. 00시 ERP 자동 수신 알림은 서버 메모리에 최근 100개만 두고 `/topic/alerts`로도 보낸다.
 
 ```json
 {
@@ -543,7 +545,8 @@
 
 - 운영 중이 아니면 `operation`은 `null`이고, `operationState`에 §9의 `state`·`reason`을 준다.
 - 셀 상태 `state`: `IDLE` / `WORKING` / `SETUP` / `BLOCKED`.
-- 알림 종류: `dueRisk`(납기 위험) / `behindPlan`(계획보다 늦음) / `autoDeployed`(05:50 자동 배포) / `cellBlock`(블로킹) / `releaseWait`(투입 대기) / `agvBlock`(긴 정체).
+- 알림 종류: `dueRisk`(납기 위험) / `behindPlan`(계획보다 늦음) / `autoDeployed`(05:50 자동 배포) / `cellBlock`(블로킹) / `releaseWait`(투입 대기) / `agvBlock`(긴 정체) / `erpImported`(00시 ERP 자동 수신 성공) / `erpImportFailed`(자동 수신 실패). 지금 실제로 나오는 것은 뒤의 두 가지뿐이다.
+- 알림 항목: `{ "id": "AL-1", "kind": "erpImportFailed", "at": "00:00", "text": "...", "lineId": null }` (`at`은 한국 시간 HH:mm, `lineId`는 관련 계획 줄이 있을 때만).
 - 납기 위험 판단(1차): 남은 공정의 표준시간 합으로 예상 완료를 다시 계산해 납기를 넘으면 위험.
 
 ## 11. 통계·리포트

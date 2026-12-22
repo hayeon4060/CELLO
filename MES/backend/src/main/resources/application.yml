@@ -4,6 +4,16 @@ server:
 spring:
   application:
     name: cello-mes-backend
+  datasource:
+    url: ${CELLO_DB_URL:jdbc:postgresql://localhost:15432/cello}
+    username: ${CELLO_DB_USERNAME:cello}
+    password: ${CELLO_DB_PASSWORD:cello_local}
+    hikari:
+      connection-timeout: 5000
+      validation-timeout: 3000
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
 
 cello:
   cors:
@@ -15,6 +25,9 @@ cello:
     map-dir: ${CELLO_PLAN_MAP_DIR:../../UNREAL/TestData/map_hong_factoryrun}
 
 management:
+  endpoint:
+    health:
+      show-details: always
   endpoints:
     web:
       exposure:

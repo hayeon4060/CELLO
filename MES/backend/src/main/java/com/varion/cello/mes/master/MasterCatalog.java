@@ -4,14 +4,12 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.varion.cello.mes.common.ApiException;
 
@@ -41,54 +39,18 @@ public class MasterCatalog {
 	public record Preview(Impact affected, Object before, Object after) {}
 	public record SaveResult(long masterVersion, OffsetDateTime savedAt, Impact affected) {}
 
-	private final Map<String, Model> models = new LinkedHashMap<>();
-	private StdTimes stdTimes;
-	private List<CellType> cellTypes;
-	private Operation operation;
-	private long masterVersion = 1;
-	private OffsetDateTime savedAt = OffsetDateTime.now(KST);
-	private String savedBy = "SYSTEM";
+	private final MasterRepository repository;
 
-	public MasterCatalog() {
-		String[] codes = {"A", "B", "C", "D", "E", "F", "G", "H"};
-		String[] names = {"중형 SUV", "중형 전기 SUV", "소형 EV", "준중형 세단",
-				"중형 SUV 7인승", "고성능 전기 SUV", "소형 하이브리드 SUV", "준중형 전기 세단"};
-		String[] powertrains = {"HEV", "EV", "EV", "HEV", "HEV", "EV", "HEV", "EV"};
-		int[][] minutes = {
-				{30, 28, 15, 24, 18}, {32, 32, 16, 22, 18},
-				{26, 26, 14, 20, 16}, {33, 29, 17, 26, 19},
-				{34, 30, 16, 28, 18}, {34, 36, 18, 24, 20},
-				{27, 25, 13, 21, 17}, {35, 31, 20, 25, 20}
-		};
-		List<BaseTime> base = new ArrayList<>();
-		for (int i = 0; i < codes.length; i++) {
-			models.put(codes[i], new Model(codes[i], names[i], powertrains[i], FLOW, OPTIONS));
-			for (int j = 0; j < FLOW.size(); j++) {
-				base.add(new BaseTime(codes[i], FLOW.get(j), minutes[i][j] * 60));
-			}
-		}
-		stdTimes = new StdTimes(List.copyOf(base), List.of(
-				new OptionAdd("ADAS", "FX", null, 600),
-				new OptionAdd("ADAS", "IN", null, 240),
-				new OptionAdd("SUNROOF", "TR", null, 360),
-				new OptionAdd("SEAT", "FN", null, 240)));
-		cellTypes = List.of(
-				new CellType("TR", "트림", 3, 1, 3, new Setup(0, 0)),
-				new CellType("CM", "샤시 메리지", 2, 2, 3, new Setup(300, 600)),
-				new CellType("FX", "유연", 3, 3, 3, new Setup(360, 360)),
-				new CellType("FN", "파이널", 2, 4, 3, new Setup(0, 0)),
-				new CellType("IN", "검차", 2, 5, 3, new Setup(0, 0)));
-		operation = new Operation(12, 0.4, List.of(new Shift("06:00", "14:00"),
-				new Shift("14:00", "22:00")), 0, 42, 3, "05:50", "MAKESPAN",
-				new ScoreWeights(1.0, 1000));
+	public MasterCatalog(MasterRepository repository) {
+		this.repository = repository;
 	}
 
-	public synchronized List<Model> models() {
-		return List.copyOf(models.values());
+	public List<Model> models() {
+		return repository.models();
 	}
 
-	public synchronized Model model(String code) {
-		Model found = models.get(code);
+	public Model model(String code) {
+		Model found = repository.model(code);
 		if (found == null) throw ApiException.notFound("MODEL", code);
 		return found;
 	}
@@ -97,63 +59,69 @@ public class MasterCatalog {
 		return OPTIONS;
 	}
 
-	public synchronized StdTimes stdTimes() {
-		return stdTimes;
+	public StdTimes stdTimes() {
+		return repository.stdTimes();
 	}
 
-	public synchronized List<CellType> cellTypes() {
-		return cellTypes;
+	public List<CellType> cellTypes() {
+		return repository.cellTypes();
 	}
 
-	public synchronized Operation operation() {
-		return operation;
+	public Operation operation() {
+		return repository.operation();
 	}
 
-	public synchronized Version version() {
-		return new Version(masterVersion, savedAt, savedBy);
+	public Version version() {
+		return repository.version();
 	}
 
-	public synchronized Object createModel(Model value, boolean dryRun, String user) {
+	@Transactional
+	public Object createModel(Model value, boolean dryRun, String user) {
 		validateModel(value);
-		if (models.containsKey(value.model())) throw ApiException.invalidState("이미 있는 차종: " + value.model());
+		if (repository.model(value.model()) != null) throw ApiException.invalidState("이미 있는 차종: " + value.model());
 		if (dryRun) return preview(null, value);
-		models.put(value.model(), copy(value));
+		repository.insertModel(copy(value));
 		return save(user);
 	}
 
-	public synchronized Object updateModel(String code, Model value, boolean dryRun, String user) {
+	@Transactional
+	public Object updateModel(String code, Model value, boolean dryRun, String user) {
 		Model before = model(code);
 		validateModel(value);
 		if (!code.equals(value.model())) throw new IllegalArgumentException("경로와 차종 코드가 다릅니다");
 		if (dryRun) return preview(before, value);
-		models.put(code, copy(value));
+		repository.updateModel(copy(value));
 		return save(user);
 	}
 
-	public synchronized Object updateStdTimes(StdTimes value, boolean dryRun, String user) {
+	@Transactional
+	public Object updateStdTimes(StdTimes value, boolean dryRun, String user) {
 		validateStdTimes(value);
-		if (dryRun) return preview(stdTimes, value);
-		stdTimes = new StdTimes(List.copyOf(value.base()), List.copyOf(value.optionAdd()));
+		if (dryRun) return preview(stdTimes(), value);
+		repository.replaceStdTimes(new StdTimes(List.copyOf(value.base()), List.copyOf(value.optionAdd())));
 		return save(user);
 	}
 
-	public synchronized Object updateCellTypes(List<CellType> value, boolean dryRun, String user) {
+	@Transactional
+	public Object updateCellTypes(List<CellType> value, boolean dryRun, String user) {
 		validateCellTypes(value);
-		if (dryRun) return preview(cellTypes, value);
-		cellTypes = List.copyOf(value);
+		if (dryRun) return preview(cellTypes(), value);
+		repository.replaceCellTypes(List.copyOf(value));
 		return save(user);
 	}
 
-	public synchronized Object updateOperation(Operation value, boolean dryRun, String user) {
+	@Transactional
+	public Object updateOperation(Operation value, boolean dryRun, String user) {
 		validateOperation(value);
-		if (dryRun) return preview(operation, value);
-		operation = value;
+		if (dryRun) return preview(operation(), value);
+		repository.updateOperation(value);
 		return save(user);
 	}
 
-	public synchronized int standardSeconds(String model, List<String> options, String cellType) {
+	public int standardSeconds(String model, List<String> options, String cellType) {
 		this.model(model);
 		if (options == null) throw new IllegalArgumentException("options는 필수입니다");
+		StdTimes stdTimes = stdTimes();
 		BaseTime base = stdTimes.base().stream()
 				.filter(x -> x.model().equals(model) && x.cellType().equals(cellType))
 				.findFirst().orElseThrow(() -> new IllegalArgumentException("표준시간 없음: " + model + "/" + cellType));
@@ -185,10 +153,8 @@ public class MasterCatalog {
 		}
 		actor = actor.replaceAll("[\\p{Cntrl}]", "").trim();
 		if (actor.isEmpty()) actor = "UNKNOWN";
-		masterVersion++;
-		savedAt = OffsetDateTime.now(KST);
-		savedBy = actor;
-		return new SaveResult(masterVersion, savedAt, new Impact(0, 0));
+		Version version = repository.bumpVersion(actor, OffsetDateTime.now(KST));
+		return new SaveResult(version.masterVersion(), version.savedAt(), new Impact(0, 0));
 	}
 
 	private Model copy(Model value) {
@@ -217,12 +183,12 @@ public class MasterCatalog {
 		}
 		Set<String> baseKeys = new HashSet<>();
 		for (BaseTime row : value.base()) {
-			if (row == null || !models.containsKey(row.model()) || !FLOW.contains(row.cellType()) || row.sec() <= 0) {
+			if (row == null || repository.model(row.model()) == null || !FLOW.contains(row.cellType()) || row.sec() <= 0) {
 				throw new IllegalArgumentException("유효하지 않은 기본 표준시간입니다");
 			}
 			if (!baseKeys.add(row.model() + "/" + row.cellType())) throw new IllegalArgumentException("기본 표준시간 중복");
 		}
-		for (String model : models.keySet()) {
+		for (String model : repository.models().stream().map(Model::model).toList()) {
 			for (String type : FLOW) {
 				if (!baseKeys.contains(model + "/" + type)) throw new IllegalArgumentException("표준시간 누락: " + model + "/" + type);
 			}
@@ -230,13 +196,13 @@ public class MasterCatalog {
 		Set<String> optionKeys = new HashSet<>();
 		for (OptionAdd row : value.optionAdd()) {
 			if (row == null || !OPTIONS.contains(row.option()) || !FLOW.contains(row.cellType())
-					|| row.model() != null && !models.containsKey(row.model())) {
+					|| row.model() != null && repository.model(row.model()) == null) {
 				throw new IllegalArgumentException("유효하지 않은 옵션 가산시간입니다");
 			}
 			String key = row.option() + "/" + row.cellType() + "/" + row.model();
 			if (!optionKeys.add(key)) throw new IllegalArgumentException("옵션 가산시간 중복");
 		}
-		for (String model : models.keySet()) {
+		for (String model : repository.models().stream().map(Model::model).toList()) {
 			for (String type : FLOW) {
 				int base = value.base().stream().filter(x -> x.model().equals(model) && x.cellType().equals(type))
 						.findFirst().orElseThrow().sec();
@@ -261,7 +227,7 @@ public class MasterCatalog {
 					|| row.defaultBuffer() != 3) {
 				throw new IllegalArgumentException("유효하지 않은 셀 종류입니다");
 			}
-			CellType current = cellTypes.stream().filter(x -> x.cellType().equals(row.cellType())).findFirst().orElseThrow();
+			CellType current = cellTypes().stream().filter(x -> x.cellType().equals(row.cellType())).findFirst().orElseThrow();
 			if (row.count() != current.count() || row.column() != current.column()) {
 				throw new IllegalArgumentException("셀 개수·열은 레이아웃과 함께 변경해야 합니다");
 			}

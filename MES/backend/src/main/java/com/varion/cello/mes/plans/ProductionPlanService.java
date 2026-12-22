@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +11,7 @@ import java.util.Set;
 
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.varion.cello.mes.common.ApiException;
 import com.varion.cello.mes.master.MasterCatalog;
@@ -33,29 +33,37 @@ public class ProductionPlanService {
 	private final ErpPlanSource source;
 	private final MasterCatalog master;
 	private final SimpMessagingTemplate messaging;
-	private final Map<LocalDate, PlanView> imported = new HashMap<>();
+	private final ProductionPlanRepository repository;
 
-	public ProductionPlanService(ErpPlanSource source, MasterCatalog master, SimpMessagingTemplate messaging) {
+	public ProductionPlanService(ErpPlanSource source, MasterCatalog master, SimpMessagingTemplate messaging,
+			ProductionPlanRepository repository) {
 		this.source = source;
 		this.master = master;
 		this.messaging = messaging;
+		this.repository = repository;
 	}
 
 	public ErpPlanSource.SourcePlan erpPlan(LocalDate date) {
 		return source.load(date);
 	}
 
-	public synchronized PlanView plan(LocalDate date) {
-		PlanView found = imported.get(date);
+	public PlanView plan(LocalDate date) {
+		PlanView found = repository.find(date);
 		if (found == null) throw ApiException.notFound("PLAN", date.toString());
 		return found;
 	}
 
-	public synchronized PlanLine line(LocalDate date, String lineId) {
+	/** 가장 최근에 받은 계획의 생산일. 받은 계획이 없으면 null. */
+	public LocalDate latestPlanDate() {
+		return repository.latestPlanDate();
+	}
+
+	public PlanLine line(LocalDate date, String lineId) {
 		return plan(date).items().stream().filter(x -> x.lineId().equals(lineId))
 				.findFirst().orElseThrow(() -> ApiException.notFound("PLAN_LINE", lineId));
 	}
 
+	@Transactional
 	public ImportResult importPlan(LocalDate date) {
 		ErpPlanSource.SourcePlan external = source.load(date);
 		if (external == null || !date.equals(external.planDate()) || external.lines() == null) {
@@ -80,13 +88,8 @@ public class ProductionPlanService {
 		}
 		if (valid.isEmpty()) throw new IllegalArgumentException("유효한 생산계획 줄이 없습니다");
 		int vehicleCount = valid.stream().mapToInt(PlanLine::qty).sum();
-		int revision;
-		synchronized (this) {
-			PlanView previous = imported.get(date);
-			revision = previous == null ? 1 : previous.revision() + 1;
-			imported.put(date, new PlanView(date, revision, OffsetDateTime.now(ZoneOffset.ofHours(9)),
-					List.copyOf(valid), new Total(valid.size(), vehicleCount, 0), null));
-		}
+		int revision = repository.nextRevision(date);
+		repository.replace(date, revision, OffsetDateTime.now(ZoneOffset.ofHours(9)), List.copyOf(valid));
 		messaging.convertAndSend("/topic/production-plans/" + date,
 				(Object) Map.of("planDate", date.toString(), "revision", revision, "outdated", revision > 1));
 		return new ImportResult(date, valid.size(), vehicleCount, revision, List.copyOf(errors));

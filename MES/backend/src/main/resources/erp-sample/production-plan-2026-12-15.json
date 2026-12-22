@@ -1,0 +1,103 @@
+{
+  "planDate": "2026-12-15",
+  "lines": [
+    {
+      "lineId": "SO-24121501",
+      "model": "A",
+      "options": [
+        "ADAS",
+        "SUNROOF"
+      ],
+      "qty": 6,
+      "dueDate": "2026-12-15",
+      "dueAt": null
+    },
+    {
+      "lineId": "SO-24121502",
+      "model": "B",
+      "options": [],
+      "qty": 5,
+      "dueDate": "2026-12-15",
+      "dueAt": null
+    },
+    {
+      "lineId": "SO-24121503",
+      "model": "C",
+      "options": [
+        "SEAT"
+      ],
+      "qty": 9,
+      "dueDate": "2026-12-15",
+      "dueAt": null
+    },
+    {
+      "lineId": "SO-24121504",
+      "model": "D",
+      "options": [
+        "ADAS"
+      ],
+      "qty": 4,
+      "dueDate": "2026-12-15",
+      "dueAt": null
+    },
+    {
+      "lineId": "SO-24121505",
+      "model": "E",
+      "options": [
+        "SUNROOF",
+        "SEAT"
+      ],
+      "qty": 8,
+      "dueDate": "2026-12-15",
+      "dueAt": null
+    },
+    {
+      "lineId": "SO-24121506",
+      "model": "F",
+      "options": [
+        "ADAS"
+      ],
+      "qty": 8,
+      "dueDate": "2026-12-15",
+      "dueAt": null
+    },
+    {
+      "lineId": "SO-24121507",
+      "model": "G",
+      "options": [],
+      "qty": 3,
+      "dueDate": "2026-12-16",
+      "dueAt": null
+    },
+    {
+      "lineId": "SO-24121508",
+      "model": "H",
+      "options": [
+        "ADAS",
+        "SUNROOF",
+        "SEAT"
+      ],
+      "qty": 10,
+      "dueDate": "2026-12-16",
+      "dueAt": null
+    },
+    {
+      "lineId": "SO-24121509",
+      "model": "B",
+      "options": [
+        "SUNROOF"
+      ],
+      "qty": 4,
+      "dueDate": "2026-12-15",
+      "dueAt": null
+    },
+    {
+      "lineId": "SO-24121510",
+      "model": "C",
+      "options": [],
+      "qty": 3,
+      "dueDate": "2026-12-17",
+      "dueAt": null
+    }
+  ]
+}

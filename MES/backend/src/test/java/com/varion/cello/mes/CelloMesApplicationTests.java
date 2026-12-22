@@ -23,6 +23,7 @@ class CelloMesApplicationTests {
 		Map<?, ?> body = RestClient.create("http://localhost:" + port)
 			.get().uri("/api/health").retrieve().body(Map.class);
 		assertThat(body.get("status")).isEqualTo("UP");
+		assertThat(body.get("database")).isEqualTo("UP");
 	}
 
 	@Test

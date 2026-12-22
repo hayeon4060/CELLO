@@ -56,6 +56,7 @@ node_modules/
 dist/
 .env
 .env.*
+!.env.example
 
 # ---- MES/backend (Python) ----
 __pycache__/

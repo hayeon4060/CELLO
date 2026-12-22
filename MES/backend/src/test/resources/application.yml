@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:cello;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+  flyway:
+    enabled: true
+
+cello:
+  cors:
+    allowed-origin-patterns: http://localhost:*,http://127.0.0.1:*
+  erp:
+    sample-dir: erp-sample
+    import-cron: '-'
+  plan:
+    map-dir: ../../UNREAL/TestData/map_hong_factoryrun

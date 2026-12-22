@@ -52,6 +52,8 @@ public class CalculationService {
     private final Path mapDir;
     private final Map<String, Calculation> calculations = new HashMap<>();
     private final Map<LocalDate, String> latestIds = new HashMap<>();
+    // 전략별 예상 사건(docs/06 §5 형식). 배포·실행이 계획 대비 실적을 비교할 때 복사해 간다. 응답에는 넣지 않는다(크다).
+    private final Map<String, String> plannedEvents = new HashMap<>();
 
     public CalculationService(ProductionPlanService plans, MasterCatalog master, ObjectMapper mapper,
             @Value("${cello.plan.map-dir}") String mapDir) {
@@ -69,9 +71,11 @@ public class CalculationService {
         List<StrategySpec> specs = specs(request, plan);
         String workorder = mapper.writeValueAsString(workorder(plan));
         String layout = mapper.writeValueAsString(layout());
+        String calcId = "CALC-" + UUID.randomUUID();
         @SuppressWarnings("unchecked")
         Map<String, Object> bridge = mapper.readValue(MesBridge.calculate(workorder, layout, mapDir,
-                null, specs.stream().map(StrategySpec::toJson).toList()), Map.class);
+                null, specs.stream().map(StrategySpec::toJson).toList(),
+                (strategyId, events) -> plannedEvents.put(calcId + "/" + strategyId, events)), Map.class);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> results = (List<Map<String, Object>>) bridge.get("results");
         List<Row> rows = new ArrayList<>();
@@ -92,7 +96,7 @@ public class CalculationService {
                     params, requiredIds, violations.isEmpty() ? "OK" : "INVALID", kpi,
                     requiredReport, violations));
         }
-        Calculation value = new Calculation("CALC-" + UUID.randomUUID(), date, OffsetDateTime.now(KST),
+        Calculation value = new Calculation(calcId, date, OffsetDateTime.now(KST),
                 new Basis(master.version().masterVersion(), plan.revision(), plan.total().vehicles()),
                 (String) bridge.get("inputHash"), false,
                 List.copyOf(rows));
@@ -111,6 +115,22 @@ public class CalculationService {
         String id = latestIds.get(date);
         if (id == null) throw ApiException.notFound("CALCULATION", date.toString());
         return get(id);
+    }
+
+    /** 계산 때 만든 전략별 예상 사건 JSON({"runId", "events":[...]}). 없으면 404. */
+    public synchronized String plannedEvents(String calcId, String strategyId) {
+        String events = plannedEvents.get(calcId + "/" + strategyId);
+        if (events == null) throw ApiException.notFound("CALCULATION", calcId + "/" + strategyId);
+        return events;
+    }
+
+    /** Unreal에 줄 주문 풀(docs/06 §4 모양). releaseSeq는 계획 줄 순서일 뿐 지시가 아니다: 투입 순서는 Unreal이 전략으로 정한다. */
+    public Map<String, Object> workOrders(LocalDate date) {
+        return workorder(plans.plan(date));
+    }
+
+    public Map<String, Object> layoutFor() {
+        return layout();
     }
 
     private Calculation withOutdated(Calculation value) {

@@ -2,16 +2,44 @@
 
 CELLO MES API의 Spring Boot 기반이다. Jira CELLO-22와 CELLO-66에 맞춰 Java 21, Gradle, HTTP API, STOMP 연결을 준비한다.
 
-## 실행
+## PostgreSQL 포함 로컬 실행
 
-JDK 21을 설치하고 JAVA_HOME을 해당 JDK로 지정한다.
+JDK 21과 Docker Desktop을 설치하고 `JAVA_HOME`을 JDK 21로 지정한다. 처음 한 번은 다음 명령으로 PostgreSQL을 시작하고 백엔드를 실행한다.
 
 ```powershell
 cd MES/backend
+.\scripts\start-local.ps1
+```
+
+스크립트는 `.env.example`을 `.env`로 복사하고 PostgreSQL이 준비될 때까지 기다린 뒤 백엔드를 실행한다. 로컬 외 환경에서는 `.env`의 `CELLO_DB_PASSWORD`를 반드시 바꾸며 `.env`는 Git에 추적되지 않는다.
+
+백엔드가 뜨면 다른 PowerShell에서 연결을 확인한다.
+
+```powershell
+cd MES/backend
+.\scripts\verify-local.ps1
+```
+
+`GET http://localhost:8080/api/health`의 `status` 및 `database`가 모두 `UP`이면 정상이다. 테스트는 PostgreSQL 설치 없이 H2에서 돌아간다.
+
+```powershell
+.\gradlew.bat test
+```
+
+### 기존 PostgreSQL에 연결
+
+Docker 대신 기존 PostgreSQL을 쓰려면 DB와 사용자를 만든 뒤 다음 환경 변수를 설정하고 `.\gradlew.bat bootRun`을 실행한다.
+
+```powershell
+$env:CELLO_DB_URL = 'jdbc:postgresql://localhost:5432/cello'
+$env:CELLO_DB_USERNAME = 'cello'
+$env:CELLO_DB_PASSWORD = '<password>'
 .\gradlew.bat bootRun
 ```
 
-서버는 8080 포트에서 실행된다. GET http://localhost:8080/api/health는 status: UP을 반환한다. 테스트는 .\gradlew.bat test로 실행한다.
+Flyway가 최초 기동 시 `db/migration` 스키마와 기준정보를 자동 적용한다. 기준정보 변경과 ERP 생산계획 수신 결과는 서버를 재시작해도 유지된다.
+
+제공하는 Docker PostgreSQL의 기본 호스트 포트는 기존 PostgreSQL(5432)과 Windows가 Hyper-V·WSL용으로 잡아 두는 49152 이상 포트를 피해 `15432`다. 그래도 막히면 `netsh int ipv4 show excludedportrange protocol=tcp`로 확인하고 `.env`의 `CELLO_DB_PORT`·`CELLO_DB_URL`을 바꾼다. 기존 DB는 실제 포트에 맞게 `CELLO_DB_URL`을 지정한다.
 
 ## 연결
 
@@ -41,4 +69,8 @@ ERP 파일 기본 위치는 백엔드 실행 디렉터리의 `erp-sample/product
 
 계산 지도 기본 위치는 `../../UNREAL/TestData/map_hong_factoryrun`(`MES/backend`에서 실행할 때)이며 `CELLO_PLAN_MAP_DIR`로 바꿀 수 있다. 지도 CSV가 없으면 계산 요청은 실패한다.
 
-현재 기준정보·수신 계획·계산 결과는 **서버 메모리**에 보관된다. 재시작 시 초기화된다. DB 스키마(04 문서)가 작성 중이어서 영속 저장은 후속 작업이다. 전략 배포·Unreal 실행·실적 KPI 연동도 아직 필요하다.
+기준정보와 수신한 계획은 PostgreSQL에 영속 저장된다. 계산 결과는 아직 **서버 메모리**에 보관되어 재시작 시 초기화된다. 배포·실행·실적은 PostgreSQL에 남는다.
+
+배포·운영·Unreal 실적·대시보드·통계 API는 [docs/19](../../docs/19_운영_실적_대시보드_API.md)에 있다. Unreal 없이 시험하려면 `node scripts/fake-unreal.mjs http://localhost:8080 300`을 켜 둔다. 00시 ERP 자동 수신 알림은 서버 메모리에만 남아 재시작하면 사라진다.
+
+시연용 ERP 계획 `production-plan-2026-12-15.json`(10줄 60대, 프론트 목업과 같은 줄)은 `src/main/resources/erp-sample`에 들어 있어 `CELLO_ERP_SAMPLE_DIR`에 파일이 없을 때 쓰인다. 웹에서 생산계획 화면을 열기 전에 `POST /api/production-plans/import {"planDate":"2026-12-15"}`로 한 번 받아 둔다.
