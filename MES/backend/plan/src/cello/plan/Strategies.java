@@ -46,37 +46,127 @@ public final class Strategies {
     static final class Makespan extends Strategy {
         private View view;
         private String lastModel = "";
+        /** v0.4 bnStreams=1: 병목 셀 수만큼의 투입 흐름. n번째 투입은 n mod 셀 수 번 흐름으로 보고, 그 흐름의 직전 차종과 비교한다. */
+        private final List<String> streamLast = new ArrayList<>();
+        private int releases;
 
         Makespan(StrategySpec s) { super(s); }
 
+        /** v0.4: 납기 보호(여유 1시간), 병목 셀별 흐름 기준 셋업 비교, 여유 음수 우선 끔. */
+        @Override Map<String, Double> v04Defaults() {
+            return Map.of("dueGuard", 1.0, "guardMarginSec", 3600.0, "bnStreams", 1.0, "urgentFirst", 0.0);
+        }
+
         @Override boolean mayRelease(View v) {
             view = v;
-            double target = spec.param("bnTarget", 0);
+            double target = param("bnTarget", 0);
             if (target <= 0) return true;
             String bn = v.bottleneckType();
             return v.inFlowAt(bn) < target * v.capacityAt(bn);
         }
 
         @Override List<Integer> releasePool(List<Integer> pending, View v) {
-            int k = (int) spec.param("window", 0);
+            int k = (int) param("window", 0);
             return k > 0 && pending.size() > k ? pending.subList(0, k) : pending;
         }
 
         /** 병목 셀에서 셋업이 적게 드는 차를 먼저, 같으면 남은 총 작업이 긴 차를 먼저. */
         @Override int vehiclePrimary(Candidate a, Candidate b) {
-            if (spec.param("bnSetup", 1) == 1 && view != null) {
-                int c = cmp(view.bottleneckSetup(lastModel, a.model), view.bottleneckSetup(lastModel, b.model));
+            if (planOn()) return cmp(planPos(a.vehicle), planPos(b.vehicle));
+            if (param("bnSetup", 1) == 1 && view != null) {
+                String prev = previousForSetup();
+                int c = cmp(view.bottleneckSetup(prev, a.model), view.bottleneckSetup(prev, b.model));
                 if (c != 0) return c;
             }
-            return spec.param("priority", 1) == 1 ? cmp(b.totalWork, a.totalWork) : 0;
+            double pr = param("priority", 1);
+            if (pr == 1) return cmp(b.totalWork, a.totalWork);
+            if (pr == 2) return johnson(a, b);
+            if (pr == 3) return cmp(a.bnHead - a.bnTail, b.bnHead - b.bnTail);
+            if (pr == 4) return cmp(a.bnHead, b.bnHead);
+            return 0;
         }
 
-        @Override void onRelease(String model) { lastModel = model; }
+        /**
+         * v0.5 실험 priority=2: 병목 공정을 가운데 둔 Johnson 순서. 병목 앞 작업(head)이 뒤 작업(tail)보다 짧은 차를 먼저(head 짧은 순),
+         * 나머지는 뒤에(tail 긴 순). 병목이 일찍 일을 받고, 마지막에 꼬리가 긴 차가 남지 않게 한다.
+         */
+        private static int johnson(Candidate a, Candidate b) {
+            boolean ga = a.bnHead < a.bnTail, gb = b.bnHead < b.bnTail;
+            if (ga != gb) return ga ? -1 : 1;
+            return ga ? cmp(a.bnHead, b.bnHead) : cmp(b.bnTail, a.bnTail);
+        }
 
-        @Override int cellPrimary(Candidate a, Candidate b) { return cmp(a.f, b.f); }
+        private String previousForSetup() {
+            if (param("bnStreams", 0) == 0 || view == null) return lastModel;
+            int m = Math.max(1, view.bottleneckCells());
+            while (streamLast.size() < m) streamLast.add("");
+            return streamLast.get(releases % m);
+        }
+
+        @Override void onRelease(String model) {
+            lastModel = model;
+            if (view != null) {
+                int m = Math.max(1, view.bottleneckCells());
+                while (streamLast.size() < m) streamLast.add("");
+                streamLast.set(releases % m, model);
+            }
+            releases++;
+        }
+
+        /** v0.4 bnCellTolSec: 셋업 없는 셀을 먼저 고르되 예상 완료가 이 값보다 늦어지면 f 최소 셀(0이면 v0.3과 같음). */
+        private BottleneckPlan plan;
+
+        /**
+         * v0.5 bnPlan=1: 병목 계획을 따른다. 투입·셀 수락은 계획의 예상 병목 시작 순, 병목 셀은 계획 셀.
+         * 계획은 시작할 때 BottleneckPlan이 만든다. 실험용으로 지시서 params bnPos_<차량 번호>·bnCell_<차량 번호>를 주면 그 값을 쓴다.
+         * 계획을 만들 수 없으면(병목 셀이 2개가 아님 등) v0.4 규칙으로 돌아간다.
+         */
+        @Override boolean wantsPlan() {
+            return param("bnPlan", 0) == 1 && !spec.params.containsKey("bnPos_0");
+        }
+
+        @Override void setPlan(BottleneckPlan p) {
+            plan = p;
+        }
+
+        private boolean planOn() {
+            return param("bnPlan", 0) == 1 && (plan != null || spec.params.containsKey("bnPos_0"));
+        }
+
+        private double planPos(int k) {
+            return plan != null ? plan.pos[k] : spec.param("bnPos_" + k, 1e12);
+        }
+
+        private double planCell(int k) {
+            return plan != null ? plan.cellOf[k] : spec.param("bnCell_" + k, -1);
+        }
+
+        /** v0.5 기본값: 병목 계획 사용, 납기 보호는 계획이 대신한다(dueGuard 끔), 계획의 납기 여유 1시간. */
+        @Override Map<String, Double> v05Defaults() {
+            return Map.of("bnPlan", 1.0, "dueGuard", 0.0, "planMarginSec", 3600.0);
+        }
+
+        @Override int cellPrimary(Candidate a, Candidate b) {
+            if (planOn() && a.bnHead == 0 && a.bnWork > 0) {
+                double want = planCell(a.vehicle);
+                int c = Integer.compare(a.cell == want ? 0 : 1, b.cell == want ? 0 : 1);
+                if (c != 0) return c;
+            }
+            double tol = param("bnCellTolSec", 0);
+            if (tol > 0 && Math.abs(a.f - b.f) <= tol) {
+                int c = Integer.compare(a.setup > 0 ? 1 : 0, b.setup > 0 ? 1 : 0);
+                if (c != 0) return c;
+            }
+            return cmp(a.f, b.f);
+        }
 
         @Override int pickQueued(String lastModel, List<Queued> q) {
-            if (spec.param("acceptLongest", 0) == 0) return earliest(q, -1);
+            if (planOn() && param("planAccept", 1) == 1) {
+                int best = 0;
+                for (int i = 1; i < q.size(); i++) if (planPos(q.get(i).vehicle) < planPos(q.get(best).vehicle)) best = i;
+                return best;
+            }
+            if (param("acceptLongest", 0) == 0) return earliest(q, -1);
             int best = 0;
             for (int i = 1; i < q.size(); i++) {
                 int c = cmp(q.get(best).work, q.get(i).work);
@@ -98,14 +188,19 @@ public final class Strategies {
     static final class Slack extends Strategy {
         Slack(StrategySpec s) { super(s); }
 
+        /** v0.4: v0.3 탐색값을 기본값으로 올린다(규칙 변경 없음). */
+        @Override Map<String, Double> v04Defaults() {
+            return Map.of("priority", 1.0, "accept", 0.0, "maxWip", 0.0, "urgentFirst", 0.0);
+        }
+
         @Override int vehiclePrimary(Candidate a, Candidate b) {
-            return spec.param("priority", 0) == 1 ? cmp(a.criticalRatio, b.criticalRatio) : cmp(a.vehicleSlack, b.vehicleSlack);
+            return param("priority", 0) == 1 ? cmp(a.criticalRatio, b.criticalRatio) : cmp(a.vehicleSlack, b.vehicleSlack);
         }
 
         @Override int cellPrimary(Candidate a, Candidate b) { return cmp(a.f, b.f); }
 
         @Override int pickQueued(String lastModel, List<Queued> q) {
-            if (spec.param("accept", 1) == 0) return earliest(q, -1);
+            if (param("accept", 1) == 0) return earliest(q, -1);
             int best = 0;
             for (int i = 1; i < q.size(); i++) {
                 int c = cmp(q.get(i).slack, q.get(best).slack);
@@ -128,18 +223,25 @@ public final class Strategies {
     static final class SetupMin extends Strategy {
         private String campaign = "";
         private int count;
+        private String lastReleased = "";
 
         SetupMin(StrategySpec s) { super(s); }
 
+        /** v0.4: 긴 캠페인 + 납기 보호(여유 2시간), 후보 중 직전 차종과 같은 차 먼저. */
+        @Override Map<String, Double> v04Defaults() {
+            return Map.of("campaignMax", 40.0, "switchBy", 0.0, "acceptSame", 1.0, "guardSlackSec", 0.0, "cellTolSec", 1200.0,
+                "dueGuard", 1.0, "guardMarginSec", 7200.0, "guardSameModel", 1.0);
+        }
+
         @Override List<Integer> releasePool(List<Integer> pending, View v) {
-            int max = (int) spec.param("campaignMax", 12);
+            int max = (int) param("campaignMax", 12);
             boolean has = false;
             for (int k : pending) if (v.modelOf(k).equals(campaign)) { has = true; break; }
             if (campaign.isEmpty() || count >= max || !has) {
-                campaign = spec.param("switchBy", 0) == 1 ? largestGroup(pending, v) : v.modelOf(pending.get(0));
+                campaign = param("switchBy", 0) == 1 ? largestGroup(pending, v) : v.modelOf(pending.get(0));
                 count = 0;
             }
-            double guard = spec.param("guardSlackSec", 0);
+            double guard = param("guardSlackSec", 0);
             List<Integer> pool = new ArrayList<>();
             for (int k : pending) if (v.modelOf(k).equals(campaign) || v.slackNow(k) < guard) pool.add(k);
             return pool;
@@ -155,7 +257,7 @@ public final class Strategies {
 
         /** 셋업 없는 셀을 먼저 고르되, 그 셀 때문에 완료가 cellTolSec보다 더 늦어지면 가장 빨리 끝나는 셀로 간다. */
         @Override int cellPrimary(Candidate a, Candidate b) {
-            double tol = spec.param("cellTolSec", 1200);
+            double tol = param("cellTolSec", 1200);
             if (Math.abs(a.f - b.f) <= tol) {
                 int c = Integer.compare(a.setup > 0 ? 1 : 0, b.setup > 0 ? 1 : 0);
                 if (c != 0) return c;
@@ -164,7 +266,7 @@ public final class Strategies {
         }
 
         @Override int pickQueued(String lastModel, List<Queued> q) {
-            if (spec.param("acceptSame", 1) == 0) return earliest(q, -1);
+            if (param("acceptSame", 1) == 0) return earliest(q, -1);
             int best = -1;
             for (int i = 0; i < q.size(); i++) {
                 if (!q.get(i).model.equals(lastModel)) continue;
@@ -173,8 +275,15 @@ public final class Strategies {
             return best >= 0 ? best : earliest(q, -1);
         }
 
+        /** v0.4 guardSameModel=1: 후보(캠페인 + 납기 위험 차량) 중 직전 투입 차종과 같은 차를 먼저. 0이면 v0.3과 같이 투입 순서. */
+        @Override int vehiclePrimary(Candidate a, Candidate b) {
+            if (param("guardSameModel", 0) == 0) return 0;
+            return Integer.compare(a.model.equals(lastReleased) ? 0 : 1, b.model.equals(lastReleased) ? 0 : 1);
+        }
+
         @Override void onRelease(String model) {
             if (model.equals(campaign)) count++;
+            lastReleased = model;
         }
     }
 
@@ -186,9 +295,31 @@ public final class Strategies {
     static final class Balance extends Strategy {
         Balance(StrategySpec s) { super(s); }
 
+        /** v0.4: 점유(작업+셋업) 기준 균등, 1시간 안 부하 차이는 같게 보고 셋업 없는 셀 먼저, 납기 보호(여유 4시간), 여유 음수 우선 끔. */
+        @Override Map<String, Double> v04Defaults() {
+            return Map.of("balanceBy", 2.0, "loadTolSec", 3600.0, "cellSetupFirst", 1.0, "dueGuard", 1.0, "guardMarginSec", 14400.0, "urgentFirst", 0.0);
+        }
+
+        /**
+         * v0.4 balanceBy: 0 = 배정 대수(단순 균등), 1 = 배정 작업시간(v0.3), 2 = 배정 작업 + 예상 셋업(실제 점유 기준, 가동률 KPI와 같은 기준).
+         * loadTolSec(1·2에서만): 부하 차이가 이 값 이하면 같은 부하로 보고 f(셋업 포함 예상 완료)가 작은 셀. 0이면 v0.3과 같다.
+         * cellSetupFirst(1·2에서만): 같은 부하로 본 셀끼리는 셋업 없는 셀을 먼저, 그다음 f. 0이면 바로 f.
+         */
         @Override int cellPrimary(Candidate a, Candidate b) {
-            int c = cmp(a.cellAssigned, b.cellAssigned);
-            return c != 0 ? c : cmp(a.f, b.f);
+            int by = (int) param("balanceBy", 1);
+            if (by == 0) {
+                int c = Integer.compare(a.cellAssignedCount, b.cellAssignedCount);
+                return c != 0 ? c : cmp(a.f, b.f);
+            }
+            double la = a.cellAssigned + (by == 2 ? a.cellAssignedSetup : 0);
+            double lb = b.cellAssigned + (by == 2 ? b.cellAssignedSetup : 0);
+            if (Math.abs(la - lb) > param("loadTolSec", 0) + EPS) return la < lb ? -1 : 1;
+            // v0.4 cellSetupFirst=1: 부하가 같다고 본 셀끼리는 셋업이 없는 셀을 먼저(같은 차종 연속성을 덜 깬다).
+            if (param("cellSetupFirst", 0) != 0) {
+                int c = Integer.compare(a.setup > 0 ? 1 : 0, b.setup > 0 ? 1 : 0);
+                if (c != 0) return c;
+            }
+            return cmp(a.f, b.f);
         }
     }
 }

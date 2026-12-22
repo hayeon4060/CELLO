@@ -13,6 +13,12 @@ import java.util.Set;
  */
 public final class StrategySpec {
     public static final String RULE_SET_VERSION = "0.3.0-draft";
+    public static final String V03 = "0.3.0-draft";
+    public static final String V04 = "0.4.0-draft";
+    /** v0.5 실험 규칙(exp/opt-v0.5). 채택 전까지 기본값은 v0.4와 같고, v05Defaults()에 적은 것만 다르다. */
+    public static final String V05 = "0.5.0-draft";
+    /** 이 계산기가 구현한 규칙 버전. 정확히 같은 문자열만 받는다(앞부분만 같아도 거부). */
+    public static final List<String> SUPPORTED_VERSIONS = List.of(V03, V04, V05);
 
     public final String strategyId;
     public final String ruleSetVersion;
@@ -20,7 +26,11 @@ public final class StrategySpec {
     /** 사용자가 지정한 필수 주문 ID(orderId). 해당 주문의 차량을 먼저 투입한다. */
     public final Set<String> requiredOrderIds = new LinkedHashSet<>();
 
+    /** ruleSetVersion이 없거나 지원하지 않는 버전이면 UnsupportedRuleSetVersionException. */
     public StrategySpec(String strategyId, String ruleSetVersion) {
+        if (ruleSetVersion == null || !SUPPORTED_VERSIONS.contains(ruleSetVersion)) {
+            throw new UnsupportedRuleSetVersionException(ruleSetVersion, SUPPORTED_VERSIONS);
+        }
         this.strategyId = strategyId;
         this.ruleSetVersion = ruleSetVersion;
     }
@@ -45,11 +55,14 @@ public final class StrategySpec {
         return v == null ? fallback : v;
     }
 
-    /** {"strategyId":"SETUP","ruleSetVersion":"0.1.0-draft","params":{"setupWeight":10},"requiredOrderIds":["O-0001"]} */
+    /**
+     * {"strategyId":"SETUP","ruleSetVersion":"0.4.0-draft","params":{"campaignMax":4},"requiredOrderIds":["O-0001"]}
+     * ruleSetVersion은 필수다. 없거나 지원하지 않는 버전이면 기본 버전으로 바꾸지 않고 UnsupportedRuleSetVersionException.
+     */
     public static StrategySpec fromJson(String text) {
         Map<String, Object> m = Json.object(Json.parse(text));
-        StrategySpec s = new StrategySpec((String) m.get("strategyId"),
-            m.containsKey("ruleSetVersion") ? (String) m.get("ruleSetVersion") : RULE_SET_VERSION);
+        Object version = m.get("ruleSetVersion");
+        StrategySpec s = new StrategySpec((String) m.get("strategyId"), version instanceof String ? (String) version : null);
         if (m.containsKey("params")) for (Map.Entry<String, Object> e : Json.object(m.get("params")).entrySet()) s.params.put(e.getKey(), Scenario.num(e.getValue()));
         if (m.containsKey("requiredOrderIds")) for (Object o : Json.array(m.get("requiredOrderIds"))) s.requiredOrderIds.add((String) o);
         return s;

@@ -38,6 +38,9 @@ final class PlanSim {
         int current = -1;
         /** 이 셀에 배정한 작업시간 누적(BALANCE 점수용). */
         double assignedWork;
+        /** v0.4 BALANCE balanceBy용: 배정 대수, 배정 시점의 예상 셋업 누적. */
+        int assignedCount;
+        double assignedSetup;
         final List<Integer> reserved = new ArrayList<>();
     }
 
@@ -75,6 +78,64 @@ final class PlanSim {
         }
         for (int k = 0; k < sc.agvCount; k++) agvs.add(new Agv());
         if (strategy != null) findBottleneck();
+        if (strategy != null && strategy.wantsPlan()) strategy.setPlan(buildPlan());
+    }
+
+    /** v0.5: 병목 계획 입력(차량별 head·작업·tail·납기, 병목 셀 셋업 표)을 만들어 BottleneckPlan을 부른다. opt/bounds.py head_tail과 같은 식. */
+    private BottleneckPlan buildPlan() {
+        List<Integer> bcells = new ArrayList<>();
+        for (int c = 0; c < cells.size(); c++) if (cells.get(c).def.type.equals(bottleneck)) bcells.add(c);
+        if (bcells.size() != 2) return null;
+        java.util.Map<String, Integer> mi = new java.util.LinkedHashMap<>();
+        for (Vehicle v : vehicles) mi.putIfAbsent(v.order.model, mi.size());
+        List<String> ms = new ArrayList<>(mi.keySet());
+        double[][] S = new double[ms.size()][ms.size()];
+        for (int a = 0; a < ms.size(); a++) for (int b = 0; b < ms.size(); b++) {
+            S[a][b] = setupTime(cells.get(bcells.get(0)), ms.get(a), ms.get(b));
+            if (S[a][b] != setupTime(cells.get(bcells.get(1)), ms.get(a), ms.get(b))) return null;
+        }
+        List<BottleneckPlan.Job> jobs = new ArrayList<>();
+        for (int k = 0; k < vehicles.size(); k++) {
+            Vehicle v = vehicles.get(k);
+            List<String> flow = sc.processFlow.get(v.order.model);
+            int bi = flow.indexOf(bottleneck);
+            if (bi < 0) continue;
+            double head = 0, tail = 0;
+            for (int s = 0; s < flow.size(); s++) {
+                double inm = minMoveInto(flow.get(s), s == 0 ? null : flow.get(s - 1));
+                double w = workTime(v, flow.get(s));
+                if (s <= bi) head += inm;
+                if (s < bi) head += w;
+                if (s > bi) tail += w + inm;
+            }
+            BottleneckPlan.Job j = new BottleneckPlan.Job();
+            j.vehicle = k;
+            j.model = mi.get(v.order.model);
+            j.head = head;
+            j.work = workTime(v, bottleneck);
+            j.tail = tail;
+            j.due = v.order.dueSec >= 0 ? v.order.dueSec : 1e12;
+            jobs.add(j);
+        }
+        int[] bc = {bcells.get(0), bcells.get(1)};
+        return BottleneckPlan.make(jobs, S, bc, vehicles.size(), strategy.param("planMarginSec", 3600), 0.03, 300);
+    }
+
+    /** 종류 to의 셀로 들어가는 최소 이동시간(prevType이 null이면 입고에서). 갈 수 없는 길은 뺀다. */
+    private double minMoveInto(String to, String prevType) {
+        double best = Double.MAX_VALUE;
+        for (int c = 0; c < cells.size(); c++) {
+            if (!cells.get(c).def.type.equals(to)) continue;
+            for (int p = -1; p < cells.size(); p++) {
+                if (prevType == null ? p != -1 : (p < 0 || !cells.get(p).def.type.equals(prevType))) continue;
+                try {
+                    best = Math.min(best, moveTime(p, c));
+                } catch (IllegalStateException e) {
+                    // 갈 수 없는 길
+                }
+            }
+        }
+        return best == Double.MAX_VALUE ? 0 : best;
     }
 
     boolean runToEnd(double maxTime) {
@@ -361,6 +422,11 @@ final class PlanSim {
             return n;
         }
         @Override public double slackNow(int k) { return slackOf(k); }
+        @Override public int bottleneckCells() {
+            int n = 0;
+            for (Cell c : cells) if (c.def.type.equals(bottleneck)) n++;
+            return n;
+        }
         @Override public String modelOf(int k) { return vehicles.get(k).order.model; }
         @Override public double bottleneckSetup(String from, String to) {
             if (from.isEmpty()) return 0;
@@ -379,6 +445,52 @@ final class PlanSim {
         return v.order.dueSec - (now + rest);
     }
 
+    /**
+     * v0.4 납기 보호(dueGuard). 병목 공정이 (이미 투입한 차량의 남은 병목 작업) → (투입 대기 차량을 납기 순으로) 처리한다고 보고
+     * 투입 대기 차량마다 예상 완료를 구한다.
+     *   병목 시작 = now + max(병목 앞 표준 작업 합, (진행 중 병목 잔여 작업 + 납기 순으로 앞선 대기 차량의 병목 작업) ÷ 병목 셀 수)
+     *   예상 완료 = 병목 시작 + 내 병목 작업 + 병목 뒤 표준 작업 합
+     * 예상 완료 + margin > 납기인 차량을 돌려준다. 셋업·이동·병목 외 대기는 넣지 않은 추정이며 margin이 그 몫이다.
+     */
+    private java.util.Set<Integer> dueRisk(List<Integer> pending, double margin) {
+        java.util.Set<Integer> out = new java.util.LinkedHashSet<>();
+        int m = 0;
+        for (Cell c : cells) if (c.def.type.equals(bottleneck)) m++;
+        if (m == 0) return out;
+        double backlog = 0;
+        for (Vehicle v : vehicles) {
+            if (v.state == State.PENDING || v.state == State.DONE) continue;
+            int idx = sc.processFlow.get(v.order.model).indexOf(bottleneck);
+            if (idx < 0 || v.process > idx) continue;
+            double work = workTime(v, bottleneck);
+            if (v.process == idx && v.state == State.WORKING) backlog += Math.max(0, v.time - now);
+            else if (v.process == idx && v.state == State.SETUP) backlog += Math.max(0, v.time - now) + work;
+            else backlog += work;
+        }
+        backlog /= m;
+        List<Integer> byDue = new ArrayList<>();
+        for (int k : pending) if (vehicles.get(k).order.dueSec >= 0) byDue.add(k);
+        byDue.sort((a, b) -> {
+            int c = Double.compare(vehicles.get(a).order.dueSec, vehicles.get(b).order.dueSec);
+            return c != 0 ? c : Integer.compare(a, b);
+        });
+        double ahead = 0;
+        for (int k : byDue) {
+            Vehicle v = vehicles.get(k);
+            List<String> flow = sc.processFlow.get(v.order.model);
+            int idx = flow.indexOf(bottleneck);
+            double head = 0, tail = 0, pb = 0;
+            for (int p = 0; p < flow.size(); p++) {
+                double w = workTime(v, flow.get(p));
+                if (idx < 0 || p < idx) head += w; else if (p == idx) pb = w; else tail += w;
+            }
+            double est = now + Math.max(head, backlog + ahead) + pb + tail;
+            if (est + margin > v.order.dueSec) out.add(k);
+            ahead += pb / m;
+        }
+        return out;
+    }
+
     private int activeCount() {
         int n = 0;
         for (Vehicle v : vehicles) if (v.state != State.PENDING && v.state != State.DONE) n++;
@@ -395,7 +507,7 @@ final class PlanSim {
             List<Integer> pending = new ArrayList<>();
             for (int k = 0; k < vehicles.size(); k++) if (vehicles.get(k).state == State.PENDING) pending.add(k);
             if (pending.isEmpty()) return;
-            int maxWip = (int) strategy.spec.param("maxWip", 0);
+            int maxWip = (int) strategy.param("maxWip", 0);
             if (maxWip > 0 && activeCount() >= maxWip) return;
             if (!strategy.mayRelease(view)) return;
 
@@ -408,6 +520,10 @@ final class PlanSim {
                 return;
             }
             List<Integer> pool = new ArrayList<>(strategy.strictOrder() ? pending.subList(0, 1) : strategy.releasePool(pending, view));
+            // v0.4 납기 보호: 납기 위험 차량은 전략의 후보 범위와 상관없이 후보에 넣고 먼저 비교한다.
+            java.util.Set<Integer> risk = !strategy.strictOrder() && strategy.dueGuard()
+                ? dueRisk(pending, strategy.guardMarginSec()) : java.util.Collections.emptySet();
+            for (int k : risk) if (!pool.contains(k)) pool.add(k);
             // 필수 주문 차량은 전략의 후보 범위(캠페인·창)와 상관없이 항상 후보에 넣는다.
             for (int k : pending) {
                 String oid = vehicles.get(k).order.orderId;
@@ -420,6 +536,7 @@ final class PlanSim {
                 for (int c = 0; c < cells.size(); c++) {
                     if (!cells.get(c).def.type.equals(type) || !hasRoom(c)) continue;
                     Candidate x = candidate(k, c);
+                    x.atRisk = risk.contains(k);
                     if (bc == null || strategy.compareCells(x, bc) < 0) bc = x;
                 }
                 if (bc != null && (best == null || strategy.compareVehicles(bc, best) < 0)) best = bc;
@@ -430,7 +547,7 @@ final class PlanSim {
             Vehicle v = vehicles.get(best.vehicle);
             agvs.get(agv).free = false;
             v.agv = agv;
-            cells.get(best.cell).assignedWork += best.work;
+            assign(best);
             add("vehicle.released", v, -1, agv);
             add("vehicle.cellSelected", v, best.cell, agv).rule = strategy.id();
             v.target = best.cell;
@@ -450,9 +567,16 @@ final class PlanSim {
             if (best == null || strategy.compareCells(x, best) < 0) best = x;
         }
         if (best == null) throw new IllegalStateException("공정 " + type + "를 처리할 셀이 없습니다");
-        cells.get(best.cell).assignedWork += best.work;
+        assign(best);
         outRule[0] = strategy.id();
         return best.cell;
+    }
+
+    private void assign(Candidate x) {
+        Cell c = cells.get(x.cell);
+        c.assignedWork += x.work;
+        c.assignedCount++;
+        c.assignedSetup += x.setup;
     }
 
     /** 셀 수락: 셀 c가 비었을 때 대기열에서 시작할 차량. 대기열이 비면 -1. */
@@ -495,6 +619,7 @@ final class PlanSim {
         x.seq = k;
         x.model = model;
         x.required = !v.order.orderId.isEmpty() && strategy.spec.requiredOrderIds.contains(v.order.orderId);
+        if (v.order.dueSec >= 0) x.dueSec = v.order.dueSec;
         double[] ws = waitAndSetup(cell, model);
         x.waitBefore = ws[0];
         x.setup = ws[1];
@@ -527,13 +652,28 @@ final class PlanSim {
             double d = sc.routes.distance(pointOf(v.cell), pointOf(c));
             x.distance = d < 0 ? 0 : d;
         }
+        int bi = flow.indexOf(bottleneck);
+        for (int p = v.process; p < flow.size(); p++) {
+            double w = workTime(v, flow.get(p));
+            if (bi < v.process || p > bi) x.bnTail += w;
+            else if (p < bi) x.bnHead += w;
+            else x.bnWork = w;
+        }
         x.cellAssigned = cell.assignedWork;
+        x.cellAssignedCount = cell.assignedCount;
+        x.cellAssignedSetup = cell.assignedSetup;
         double sum = 0;
         int n = 0;
         for (Cell o : cells) if (o.def.type.equals(cell.def.type)) { sum += o.assignedWork; n++; }
         x.typeMeanAssigned = n == 0 ? 0 : sum / n;
         return x;
     }
+
+    // ---- v0.5 최적화 실험용 읽기 전용 접근자(동작 변경 없음) ----
+    double workOf(int vehicle, String type) { return workTime(vehicles.get(vehicle), type); }
+    double setupOf(int cell, String from, String to) { return setupTime(cells.get(cell), from, to); }
+    /** from·to는 셀 번호, -1이면 입고(IN). */
+    double moveOf(int from, int to) { return moveTime(from, to); }
 
     private double setupTime(Cell cell, String from, String to) {
         if (from.isEmpty() || from.equals(to)) return 0;

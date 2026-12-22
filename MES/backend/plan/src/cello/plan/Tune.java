@@ -44,6 +44,7 @@ public final class Tune {
         boolean numbered = sc.length() > 1 && sc.charAt(1) >= '0' && sc.charAt(1) <= '9';
         if (sc.startsWith("u") && numbered) return UNSEEN_DIR.resolve(sc);
         if (sc.startsWith("f") && numbered) return FINAL_DIR.resolve(sc);
+        if (sc.startsWith("g") && numbered) return Paths.get("testdata_v04_unseen").resolve(sc);
         return DATA.resolve(sc);
     }
 

@@ -33,7 +33,14 @@ java -Dfile.encoding=UTF-8 -cp out cello.plan.Compare <시나리오 폴더> --ag
 java -Dfile.encoding=UTF-8 -cp out cello.plan.Tune --unseen --out tune.md --csv grid.csv   # 파라미터 탐색(학습/검증/미사용)
 java -Dfile.encoding=UTF-8 -cp out cello.plan.StrategyTests                                 # 자동 시험
 scripts/run-strategy-experiments.sh results                                                 # 위 실험 전체 재생성
+java -Dfile.encoding=UTF-8 -cp out cello.plan.TuneV04 --search --out results/v0.4/search.md --csv results/v0.4/search_grid.csv  # v0.4 탐색(약 11분)
+java -Dfile.encoding=UTF-8 -cp out cello.plan.TuneV04 --eval --final --out results/v0.4/eval.md                               # FIFO·v0.3·v0.4 비교 + g1~g8
 ```
 
 - `testdata_unseen/`: 규칙·파라미터를 정한 뒤에 처음 쓴 시나리오 6개(규칙 조정에 쓰면 미사용 검증이 되지 않는다).
 - `results/`: 현재 규칙으로 만든 실험 결과(`defaults.md`, `tune.md`, `tune_grid.csv`).
+- `testdata_v04_unseen/`: v0.4 미사용 g1~g8(시드 401~408). 규칙 고정(커밋 52cd0e2) 뒤 한 번 실행했다. 이후 규칙을 고치면 이것도 검증으로 내리고 새 시나리오를 만든다.
+- `testdata_holdout/`: 최종 독립 검증용 h1~h8(시드 501~508). 아직 실행하지 않았다. 튜닝·정합·디버깅에 쓰지 않고, 채택할 버전이 정해진 뒤 팀이 결정했을 때만 한 번 돌린다. 탐색·정합 도구는 이 폴더를 찾지 않는다.
+- `results/v0.3/`: v0.3 결과 고정본(루트의 `defaults.md`·`tune.md`·`tune_grid.csv`와 같은 내용, 다시 돌려도 바뀌지 않게 따로 둔다). 버전별 이력은 `docs/15_스케줄링_전략_버전_이력.md`.
+- 지시서의 `ruleSetVersion`은 필수이고 `0.3.0-draft`, `0.4.0-draft`만 받는다. 그 밖이면 `UnsupportedRuleSetVersionException`.
+- `results/v0.4/`: v0.4 탐색(`search.md`, `search_grid.csv`)과 비교(`eval.md`). v0.4는 지시서 `ruleSetVersion: "0.4.0-draft"`로 쓴다(Java 기본은 아직 0.3).

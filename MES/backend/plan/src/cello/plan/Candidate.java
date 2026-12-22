@@ -9,6 +9,10 @@ final class Candidate {
     /** 투입 순서 번호(계획 줄 순서). 동점과 FIFO에 쓴다. */
     int seq;
     boolean required;
+    /** v0.4 납기 보호(dueGuard): EDD 예상 완료가 납기 − 여유보다 늦은 투입 대기 차량. */
+    boolean atRisk;
+    /** 납기(초). 납기가 없으면 NO_DUE. */
+    double dueSec = NO_DUE;
 
     /** 셀이 비기까지 예상 대기(내 셋업 제외), 내 셋업, 내 작업시간. */
     double waitBefore;
@@ -34,5 +38,13 @@ final class Candidate {
     double criticalRatio;
     /** 이 셀이 지금까지 받은 작업 누적, 같은 종류 셀 평균. */
     double cellAssigned;
+    /** v0.4: 이 셀에 배정한 대수, 배정 때 예상한 셋업 누적. */
+    int cellAssignedCount;
+    double cellAssignedSetup;
     double typeMeanAssigned;
+    /** v0.5: 지금 공정부터 병목 공정 앞까지 남은 표준 작업 합(병목을 지났으면 0), 병목 공정 뒤 표준 작업 합(병목을 지났으면 남은 작업 전부). */
+    double bnHead;
+    double bnTail;
+    /** v0.5: 병목 공정 작업시간(병목을 지났으면 0). */
+    double bnWork;
 }
