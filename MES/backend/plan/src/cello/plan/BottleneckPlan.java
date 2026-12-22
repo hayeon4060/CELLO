@@ -11,8 +11,9 @@ import java.util.Map;
  *
  * 1) 분할 하한(partition LB): 차종마다 "셀1만 / 셀2만 / 둘 다"를 나열하고, 셀마다
  *    min head + Σ작업 + 최소 셋업 경로(첫 차종 a … 끝 차종 b) + min tail의 최댓값을 최소로 하는 나눔. 이 값은 완료시간의 유효한 하한이다.
- * 2) 하한의 (1 + slack) 이하인 나눔을 값 순으로 보며, 셀마다 차종 덩어리 순서를 (예상 지연 합 → 끝 시각 → 셋업) 최소로 고른다(부분집합 DP).
- *    덩어리 안은 납기 순. 예상 완료 = 병목 시작 + 작업 + 최소 tail + margin. 예상 지연 합이 0인 첫 나눔(없으면 가장 작은 것)을 쓴다.
+ * 2) 하한의 (1 + slack) 이하인 나눔 중 값이 작은 top개를 보며, 셀마다 차종 덩어리 순서를 (예상 지연 합 → 예상 완료 → 병목 끝 → 셋업) 최소로 고른다
+ *    (부분집합 DP). 덩어리 안은 납기 순. 차량 예상 완료 = 병목 끝 + 최소 tail, 지연 판정에는 margin을 더한다.
+ *    나눔은 (예상 지연 합 → 두 셀 중 큰 예상 완료 → 분할 하한 값) 최소를 쓴다.
  * 3) 결과: 차량마다 병목 셀과 예상 병목 시작 시각(투입·셀 수락 순위로 쓴다).
  * 계획은 휴리스틱이다(최적 보장 없음). 셀 2개가 아니거나 두 셀의 셋업 표가 다르면 null(기존 규칙으로 돌아간다).
  */
@@ -165,7 +166,7 @@ final class BottleneckPlan {
             decode((int) c[1], st);
             int[] r = splits.get((int) c[2]);
             List<List<Job>> seqs = new ArrayList<>();
-            double tard = 0;
+            double tard = 0, est = 0;
             for (int cell = 0; cell < 2; cell++) {
                 List<Integer> bm = new ArrayList<>();
                 List<List<Job>> blocks = new ArrayList<>();
@@ -180,15 +181,16 @@ final class BottleneckPlan {
                 }
                 Object[] best = orderCell(bm, blocks, S, margin);
                 tard += (double) best[0];
+                est = Math.max(est, (double) best[2]);
                 seqs.add(flatten(bm, blocks, (int[]) best[1]));
             }
-            double[] key = {tard, c[0]};
-            if (bestKey == null || key[0] < bestKey[0] || (key[0] == bestKey[0] && key[1] < bestKey[1])) {
+            // 나눔 선택: 예상 지연 합 → 예상 완료 → 분할 하한 값
+            double[] key = {tard, est, c[0]};
+            if (bestKey == null || less(key, bestKey)) {
                 bestKey = key;
                 bestSeq = seqs;
                 bestVal = c[0];
             }
-            if (tard == 0) break;
         }
         if (bestSeq == null) return null;
         BottleneckPlan plan = new BottleneckPlan(nVehicles);
@@ -215,19 +217,23 @@ final class BottleneckPlan {
         return plan;
     }
 
-    /** 셀 하나의 덩어리 순서: 부분집합 DP, 라벨 (예상 지연 합, 셋업, 끝 시각) 사전식 최소. 돌려줌 {지연 합, 순서(덩어리 위치)}. */
+    /**
+     * 셀 하나의 덩어리 순서: 부분집합 DP. 라벨 {예상 지연 합, 예상 완료(병목 끝 + tail의 최댓값), 병목 끝 시각, 셋업}을 사전식으로 비교한다.
+     * 돌려줌 {지연 합, 순서(덩어리 위치), 예상 완료}.
+     */
     private static Object[] orderCell(List<Integer> bm, List<List<Job>> blocks, double[][] S, double margin) {
         int n = bm.size();
         double[][][] lab = new double[1 << n][n][];
         int[][][] seq = new int[1 << n][n][];
         for (int i = 0; i < n; i++) {
-            double t = Double.MAX_VALUE, tard = 0;
+            double t = Double.MAX_VALUE, tard = 0, cmax = 0;
             for (Job x : blocks.get(i)) t = Math.min(t, x.head);
             for (Job x : blocks.get(i)) {
                 t = Math.max(t, x.head) + x.work;
                 tard += Math.max(0, t + x.tail + margin - x.due);
+                cmax = Math.max(cmax, t + x.tail);
             }
-            lab[1 << i][i] = new double[] {tard, 0, t};
+            lab[1 << i][i] = new double[] {tard, cmax, t, 0};
             seq[1 << i][i] = new int[] {i};
         }
         for (int mask = 1; mask < (1 << n); mask++) {
@@ -237,14 +243,15 @@ final class BottleneckPlan {
                 for (int j = 0; j < n; j++) {
                     if ((mask >> j & 1) != 0) continue;
                     double sj = S[bm.get(i)][bm.get(j)];
-                    double t = l[2] + sj, tard = l[0], su = l[1] + sj;
+                    double t = l[2] + sj, tard = l[0], cmax = l[1], su = l[3] + sj;
                     for (Job x : blocks.get(j)) {
                         t = Math.max(t, x.head) + x.work;
                         tard += Math.max(0, t + x.tail + margin - x.due);
+                        cmax = Math.max(cmax, t + x.tail);
                     }
                     int nm = mask | 1 << j;
                     double[] cur = lab[nm][j];
-                    double[] nl = {tard, su, t};
+                    double[] nl = {tard, cmax, t, su};
                     if (cur == null || less(nl, cur)) {
                         lab[nm][j] = nl;
                         int[] s = Arrays.copyOf(seq[mask][i], seq[mask][i].length + 1);
@@ -260,15 +267,13 @@ final class BottleneckPlan {
             double[] l = lab[full][i];
             if (l == null) continue;
             if (bi < 0) { bi = i; continue; }
-            double[] b = lab[full][bi];
-            // 최종 선택: 지연 → 끝 시각 → 셋업
-            if (l[0] < b[0] || (l[0] == b[0] && (l[2] < b[2] || (l[2] == b[2] && l[1] < b[1])))) bi = i;
+            if (less(l, lab[full][bi])) bi = i;
         }
-        return new Object[] {lab[full][bi][0], seq[full][bi]};
+        return new Object[] {lab[full][bi][0], seq[full][bi], lab[full][bi][1]};
     }
 
     private static boolean less(double[] a, double[] b) {
-        for (int i = 0; i < 3; i++) if (a[i] != b[i]) return a[i] < b[i];
+        for (int i = 0; i < a.length; i++) if (a[i] != b[i]) return a[i] < b[i];
         return false;
     }
 

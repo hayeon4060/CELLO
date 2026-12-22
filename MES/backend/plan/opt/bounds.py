@@ -477,17 +477,18 @@ def plan_bottleneck_due(d, t, margin=3600, top=300, slack=0.03):
     cands.sort(key=lambda c: c[0])
 
     def order_cell(blocks):
-        """blocks: {차종: [차량…]} → (예상 지연 합, 끝 시각, 순서)"""
+        """blocks: {차종: [차량…]} → (예상 지연 합, 예상 완료, 병목 끝, 셋업, 순서). BottleneckPlan.orderCell과 같은 라벨 비교."""
         B = list(blocks)
         n = len(B)
         best = {}
         for i, g in enumerate(B):
             tcur = min(x[0] for x in blocks[g])
-            tard = 0
+            tard, cmax = 0, 0
             for x in blocks[g]:
                 tcur = max(tcur, x[0]) + x[1]
                 tard += max(0, tcur + x[2] + margin - x[4])
-            best[(1 << i, i)] = (tard, 0, tcur, [g])
+                cmax = max(cmax, tcur + x[2])
+            best[(1 << i, i)] = (tard, cmax, tcur, 0, [g])
         for mask in range(1, 1 << n):
             for i in range(n):
                 lab = best.get((mask, i))
@@ -496,19 +497,25 @@ def plan_bottleneck_due(d, t, margin=3600, top=300, slack=0.03):
                 for j in range(n):
                     if mask >> j & 1:
                         continue
-                    tard, su, tcur, seq = lab
+                    tard, cmax, tcur, su, seq = lab
                     sj = S[B[i]][B[j]]
                     tcur += sj
                     su += sj
                     for x in blocks[B[j]]:
                         tcur = max(tcur, x[0]) + x[1]
                         tard += max(0, tcur + x[2] + margin - x[4])
+                        cmax = max(cmax, tcur + x[2])
                     key = (mask | 1 << j, j)
-                    nl = (tard, su, tcur, seq + [B[j]])
-                    if key not in best or nl[:3] < best[key][:3]:
+                    nl = (tard, cmax, tcur, su, seq + [B[j]])
+                    if key not in best or nl[:4] < best[key][:4]:
                         best[key] = nl
         full = (1 << n) - 1
-        return min((best[(full, i)] for i in range(n) if (full, i) in best), key=lambda l: (l[0], l[2], l[1]))
+        labs = [best[(full, i)] for i in range(n) if (full, i) in best]
+        out = labs[0]
+        for l in labs[1:]:
+            if l[:4] < out[:4]:
+                out = l
+        return out
 
     choice = None
     for val, states, r in cands[:top]:
@@ -525,15 +532,13 @@ def plan_bottleneck_due(d, t, margin=3600, top=300, slack=0.03):
                 blocks[g] = xs
             cells.append(order_cell(blocks))
         tard = cells[0][0] + cells[1][0]
-        span = max(cells[0][2] + 0, cells[1][2])
-        key = (tard, val)
+        est = max(cells[0][1], cells[1][1])
+        key = (tard, est, val)
         if choice is None or key < choice[0]:
             choice = (key, states, r, cells)
-        if tard == 0:
-            break
-    (tard, val), states, r, cells = choice
+    (tard, est, val), states, r, cells = choice
     plan = {}
-    for ci, (_, _, _, seq) in enumerate(cells):
+    for ci, (_, _, _, _, seq) in enumerate(cells):
         tcur = None
         prev = None
         for g in seq:
@@ -547,4 +552,4 @@ def plan_bottleneck_due(d, t, margin=3600, top=300, slack=0.03):
                 plan[x[3]] = (cs[ci], tcur)
                 tcur += x[1]
             prev = g
-    return {"lbValueOfPartition": val, "estTardiness": tard}, plan
+    return {"lbValueOfPartition": val, "estTardiness": tard, "estMakespan": est}, plan
