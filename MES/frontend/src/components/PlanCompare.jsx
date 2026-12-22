@@ -4,7 +4,8 @@ import { Loading, Stat } from './ui.jsx'
 
 const TOP = 5 // 이유는 큰 것 5개만, 나머지는 한 줄로 더한다
 
-export default function PlanCompare({ run }) {
+// totalAbove = 총 공정 시간이 바로 위 표에 있어서 그 카드는 뺀다
+export default function PlanCompare({ run, totalAbove }) {
   const { c, error, reload } = usePlanCompare(run)
   if (!c) return <Loading error={error} onRetry={reload} />
   if (c.error) return <div className="notice">{c.error === 'ORDERS' ? '예상과 실제의 주문이 달라서 비교할 수 없어요.' : '비교할 사건 기록이 아직 없어요.'}</div>
@@ -16,8 +17,8 @@ export default function PlanCompare({ run }) {
   return (
     <>
       {c.ruleDiff && <div className="callout warn cmp-note"><b>전략이 달라서 그대로 비교하면 안 돼요.</b> 예상은 {c.ruleDiff.plan.join(', ') || '없음'}, Unreal은 {c.ruleDiff.actual.join(', ') || '없음'} 규칙으로 돌았어요.</div>}
-      <div className="stat-row">
-        <Stat label="총 공정 시간 (예상 → 실제)" value={total ? signed(diff) : '-'} tone={diff >= 1800 ? 'warn' : ''} sub={total ? `${hours(total.plan)} → ${hours(total.actual)}` : '끝까지 돈 실행만 나와요'} />
+      <div className={`stat-row ${totalAbove ? 'three' : ''}`}>
+        {!totalAbove && <Stat label="총 공정 시간 (예상 → 실제)" value={total ? signed(diff) : '-'} tone={diff >= 1800 ? 'warn' : ''} sub={total ? `${hours(total.plan)} → ${hours(total.actual)}` : '끝까지 돈 실행만 나와요'} />}
         <Stat label="처음 1분 넘게 달라진 곳" value={late ? `${clock(late.t)} ${cellName(late.cellId)}` : '없음'} sub={late && lateText(late)} />
         <Stat label="순서·셀이 처음 바뀐 때" value={change ? clock(change.t) : '안 바뀜'} sub={change ? changeText(change) : '투입 순서와 셀 선택이 예상과 같아요'} />
         <Stat label="병목 셀" value={bottleneck ? cellText(bottleneck.actual.cellId) : '-'} sub={bottleneck && (bottleneck.plan.cellId === bottleneck.actual.cellId ? '예상과 같아요' : `예상은 ${cellText(bottleneck.plan.cellId)}`)} />

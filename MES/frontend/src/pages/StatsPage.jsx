@@ -96,7 +96,6 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
   const avg = (k) => (count ? Math.round(lead.data.reduce((s, l) => s + l[k] * l.count, 0) / count) : 0)
   const agvSec = pva.data.reduce((s, v) => s + v.causes.filter((c) => c.kind === 'agvBlock').reduce((a, c) => a + c.sec, 0), 0)
   const maxAbs = Math.max(30, ...accuracy.map((a) => Math.abs(a.completeDiffMin ?? 0)))
-  const diff = diffOf(run)
   const dep = (id) => runs.find((r) => r.runId === id)?.deployment
   const leadOf = Object.fromEntries(lead.data.map((l) => [l.model, l]))
 
@@ -104,7 +103,7 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
     <>
       <div className="stat-row five">
         <Stat label="22:00 넘김 (계획 → 실적)" value={`${run.planOverLimitCount ?? 0}대 → ${run.overLimitCount}대${run.status === 'RUNNING' ? ' (예상)' : ''}`} sub={run.status === 'RUNNING' ? `실행 중 · 계획 마지막 완료 ${run.planLastCompleteAt}` : run.overtimeSec ? `연장 ${minText(run.overtimeSec)}` : '연장 없음'} />
-        <Stat label="계산 정확도 (완료 시각 차이)" value={diff == null ? '-' : signed(diff)} tone={diff >= CAUSE_LIMIT ? 'warn' : ''} sub={avgDiff == null ? '완료된 실행이 없어요' : `최근 3회 평균 ${signed(avgDiff)} ${avgDiff > 0 ? '늦음' : ''}`} />
+        <Stat label={`계산 정확도 · 최근 ${avgN || 3}회 평균`} value={avgDiff == null ? '-' : signed(avgDiff)} tone={avgDiff >= CAUSE_LIMIT ? 'warn' : ''} sub={avgDiff == null ? '완료된 실행이 없어요' : avgDiff === 0 ? '계획과 같은 시각에 끝나요' : `계획보다 ${avgDiff > 0 ? '늦게' : '빨리'} 끝나요`} />
         <Stat label="평균 리드타임" value={`${avg('actualMin')}분`} sub={`계획 대비 ${signed(avg('actualMin') - avg('planMin'))}`} />
         <Stat label="셀 평균 가동률" value={`${Math.round(avgUtil * 100)}%`} sub={`최고 ${shortCell(best.cellId)} ${Math.round(best.actualUtil * 100)}%`} />
         <Stat label="AGV 정체 시간" value={agvSec >= 3600 ? `${(agvSec / 3600).toFixed(1)}시간` : minText(agvSec)} sub="AGV 겹침 대기 합" />
@@ -145,7 +144,7 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
           </ul>
           {avgDiff != null && (
             <div className={`callout ${avgDiff >= CAUSE_LIMIT ? 'warn' : ''}`}>
-              <b>평균 {signed(avgDiff)} {avgDiff > 0 ? '늦게' : '빨리'} 끝나요 (완료된 {avgN}회).</b> {avgDiff >= CAUSE_LIMIT ? '기준정보의 작업 시간이 실제보다 짧게 잡혀 있을 수 있어요. CM 셀 시간부터 보면 좋아요.' : '계산이 실적과 꽤 맞아요.'}
+              {avgDiff >= CAUSE_LIMIT ? '기준정보의 작업 시간이 실제보다 짧게 잡혀 있을 수 있어요. CM 셀 시간부터 보면 좋아요.' : '계산이 실적과 꽤 맞아요.'}
             </div>
           )}
           <p className="muted small">계획 = 백엔드가 평균 작업시간으로 계산한 값, 실적 = Unreal이 편차를 넣어 돌린 결과예요.</p>

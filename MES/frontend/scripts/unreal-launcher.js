@@ -19,7 +19,7 @@ const HOLD_MS = 4000 // Unreal은 5초 안에 답이 없으면 실패로 본다
 const KEEP = false
 const KEEP_MS = 5000
 const RESET_MS = 30_000 // 맵이 이 안에 다시 안 뜨면 Unreal을 새로 켠다
-export const MAX_SPEED = 300 // ACELLOFactoryRun의 MaxTimeScale
+export const MAX_SPEED = 1200 // ACELLOFactoryRun의 MaxTimeScale
 
 export const validRunId = (id) => typeof id === 'string' && RUN_ID.test(id)
 /** 이 PC에서 연 이 웹만 켜고 끌 수 있다. 다른 사이트가 보낸 요청은 Origin이 다르다. */
@@ -56,6 +56,10 @@ async function open(speed) {
   const child = spawn(exe, [PROJECT, '/Game/Maps/Dev/hong/L_Dev_hong_FactoryRun', '-game', '-windowed', '-ResX=1280', '-ResY=720',
     `-CELLOMesUrl=http://localhost:${state.port}/local/mes`, `-CELLORunId=${WAIT}`, `-CELLOTimeScale=${speedArg(speed)}`,
     '-ini:Game:[/Script/CELLO.CELLOFactoryRun]:MesLoadAttempts=1000000', // 안을 고를 때까지 계속 묻게
+    // 기본값 H264는 UE 5.8이 NVIDIA 인코더(D3D12)를 쓰는데, 영상을 보는 동안 메모리가 1분에 2GB쯤 늘고 돌아오지 않는다. VP8은 CPU로 압축해 늘지 않는다
+    '-PixelStreamingEncoderCodec=VP8',
+    '-PixelStreamingDecoupleFramerate=true', // 없으면 그린 장면을 전부 보내서 웹이 정한 프레임(src/stream.js fpsFor)을 무시한다
+    ...(process.env.CELLO_UNREAL_TEXT ? [] : ['-ExecCmds=DisableAllScreenMessages']), // Unreal 왼쪽 위 글자는 웹에 나오니 숨긴다. 보려면 CELLO_UNREAL_TEXT=1로 웹을 켠다
     '-PixelStreamingConnectionURL=ws://127.0.0.1:8888'], { detached: true, stdio: 'ignore' })
   await new Promise((ok, fail) => { child.once('spawn', ok); child.once('error', fail) })
   child.unref()

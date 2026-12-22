@@ -20,6 +20,7 @@ test('Unreal이 묻는 WAIT 주소만 고른 실행으로 바꾼다', () => {
 
 test('배속은 1배와 최고 배속 사이 숫자만 쓴다', () => {
   assert.equal(speedArg(240), 240)
+  assert.equal(speedArg(1200), 1200)
   assert.equal(speedArg(99999), MAX_SPEED)
   assert.equal(speedArg(0), 1)
   for (const bad of [undefined, '60 -ExecCmds=quit', NaN]) assert.equal(speedArg(bad), 60)

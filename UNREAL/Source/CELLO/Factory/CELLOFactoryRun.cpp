@@ -1,7 +1,7 @@
 #include "CELLOFactoryRun.h"
 
-#include "Camera/CameraActor.h"
 #include "CELLOCellCard.h"
+#include "CELLOFactoryCamera.h"
 #include "Camera/CameraComponent.h"
 #include "Components/ChildActorComponent.h"
 #include "Components/InputComponent.h"
@@ -89,6 +89,8 @@ namespace
 	// 자유 시점이 움직일 수 있는 범위(cm). 건물 안, 바닥 위, 천장 아래
 	const FVector FreeMin(-300.0, -300.0, 120.0);
 	const FVector FreeMax(15500.0, 6800.0, 1900.0);
+	// 카메라가 지붕 위에 있으면 이 높이(cm)보다 위는 그리지 않는다. 셀 카드(CardRoofMaxZ)보다 높고 천장 구조물보다 낮다.
+	constexpr double RoofCutZ = 1000.0;
 
 	// 셀 카드를 얹을 천장 찾기
 	constexpr double CardRoofFallback = 300.0; // 둘레에서 아무것도 못 찾았을 때
@@ -283,7 +285,9 @@ ACELLOFactoryRun::ACELLOFactoryRun()
 		{ TEXT("overview"), FVector(300.0, 6300.0, 1850.0), FRotator(-27.0, -32.0, 0.0) },
 		{ TEXT("inbound"), FVector(2300.0, 5600.0, 900.0), FRotator(-22.0, -130.0, 0.0) },
 		{ TEXT("cells"), FVector(4000.0, 5300.0, 1100.0), FRotator(-28.0, -65.0, 0.0) },
-		{ TEXT("outbound"), FVector(12600.0, 5900.0, 800.0), FRotator(-20.0, -32.0, 0.0) } };
+		{ TEXT("outbound"), FVector(12600.0, 5900.0, 800.0), FRotator(-20.0, -32.0, 0.0) },
+		// 지붕 위에서 바로 아래로. 공장이 가로로 놓이고 입고가 왼쪽, 출고가 오른쪽이다.
+		{ TEXT("top"), FVector(7600.0, 3250.0, 17800.0), FRotator(-90.0, -90.0, 0.0), 50.f } };
 }
 
 void ACELLOFactoryRun::BeginPlay()
@@ -2369,7 +2373,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	}
 
 	// 프레임 길이만큼 모아 두었다가 고정 간격으로만 돌린다. 남은 자투리는 다음 프레임으로 넘긴다.
-	// 300배속처럼 한 프레임이 길 때는 한도까지만 따라잡는다(느려질 뿐 걸음 수와 순서는 같다).
+	// 1200배속처럼 한 프레임이 길 때는 한도까지만 따라잡는다(느려질 뿐 걸음 수와 순서는 같다).
 	StepCarry = FMath::Min(StepCarry + (bPaused ? 0.0 : static_cast<double>(DeltaSeconds)), FixedStep * MaxStepsPerFrame);
 	while (StepCarry >= FixedStep && IsActorTickEnabled())
 	{
@@ -2486,7 +2490,7 @@ void ACELLOFactoryRun::UpdateKeys()
 		SetPaused(!bPaused);
 	}
 
-	static const FKey CameraKeys[] = { EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero };
+	static const FKey CameraKeys[] = { EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero, EKeys::V };
 	for (int32 Index = 0; Index < UE_ARRAY_COUNT(CameraKeys); ++Index)
 	{
 		if (Pressed(CameraKeys[Index]) && CameraPresets.IsValidIndex(Index))
@@ -2537,8 +2541,13 @@ void ACELLOFactoryRun::EnterFreeCamera()
 	FreeRot.Roll = 0.0;
 	if (!Camera)
 	{
-		Camera = GetWorld()->SpawnActor<ACameraActor>();
-		Camera->GetCameraComponent()->SetConstraintAspectRatio(false);
+		Camera = GetWorld()->SpawnActor<ACELLOFactoryCamera>();
+	}
+	else if (FreeLoc.Z > FreeMax.Z)
+	{
+		// 위에서 보다가 나오면 지붕을 뚫고 내려오지 않고 바로 천장 아래에서 시작한다.
+		FreeLoc = FreeLoc.BoundToBox(FreeMin, FreeMax);
+		FreeRot.Pitch = -89.0;
 	}
 	Camera->SetActorLocationAndRotation(FreeLoc, FreeRot);
 	Player->SetViewTarget(Camera);
@@ -2610,12 +2619,23 @@ void ACELLOFactoryRun::UpdateCamera(double RealSeconds)
 	if (CameraPresets.IsValidIndex(CameraIndex))
 	{
 		const FCELLOCameraPreset& Preset = CameraPresets[CameraIndex];
+		const bool bAboveRoof = Preset.Location.Z > FreeMax.Z;
+		Camera->SetFieldOfView(Preset.FieldOfView);
+		Camera->NearClip = bAboveRoof ? Preset.Location.Z - RoofCutZ : 0.f;
+		if (bAboveRoof)
+		{
+			// 지붕을 뚫고 올라가는 모습이 보이지 않게 바로 옮긴다.
+			Camera->SetActorLocationAndRotation(Preset.Location, Preset.Rotation);
+			return;
+		}
 		Camera->SetActorLocationAndRotation(
 			FMath::VInterpTo(Camera->GetActorLocation(), Preset.Location, RealSeconds, 4.f),
 			FMath::RInterpTo(Camera->GetActorRotation(), Preset.Rotation, RealSeconds, 4.f));
 		return;
 	}
 
+	Camera->SetFieldOfView(90.f);
+	Camera->NearClip = 0.f;
 	// 자유 시점: 오른쪽 버튼 끌기 = 회전, 가운데 버튼 끌기 = 이동, WASD·QE = 이동(Shift는 빠르게). 휠은 OnWheelUp/Down.
 	float MouseX = 0.f, MouseY = 0.f;
 	Player->GetInputMouseDelta(MouseX, MouseY);
@@ -2972,7 +2992,7 @@ void ACELLOFactoryRun::ShowStatus() const
 	{
 		Show(4, FColor::Orange, FString::Printf(TEXT("화면이 코어보다 %.0f초 늦습니다(하강·리프트 연출, 앞 AGV 기다림)"), Lag));
 	}
-	Show(2, FColor::Silver, TEXT("1~6 배속(1·2·5·10·30·60)  -/= 절반·두 배   P 일시정지   7 전체  8 입고  9 셀  0 출고  C 자유 시점(오른쪽 끌기·휠·WASD)"));
+	Show(2, FColor::Silver, TEXT("1~6 배속(1·2·5·10·30·60)  -/= 절반·두 배   P 일시정지   7 전체  8 입고  9 셀  0 출고  V 위에서  C 자유 시점(오른쪽 끌기·휠·WASD)"));
 
 	if (Reporter)
 	{

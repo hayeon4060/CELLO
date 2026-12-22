@@ -166,11 +166,11 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 		FString Text;
 		if (Payload.TryGetStringField(TEXT("x"), Text) && Text == TEXT("max"))
 		{
-			Speed = 300.0;
+			Speed = 1200.0;
 		}
 		else if (!Payload.TryGetNumberField(TEXT("x"), Speed) || Speed < 1.0)
 		{
-			return Fail(TEXT("BAD_MESSAGE"), TEXT("x는 1~300 또는 \"max\""));
+			return Fail(TEXT("BAD_MESSAGE"), TEXT("x는 1~1200 또는 \"max\""));
 		}
 		Factory->SetSpeed(static_cast<float>(Speed));
 		return true;

@@ -357,7 +357,7 @@
 | `POST /api/previews/{previewId}/abort` | 중지 |
 
 ```json
-"live": { "t": 13320, "estLastCompleteAt": "20:35", "projectedLastCompleteAt": "20:43", "agvWaitSec": 960 }
+"live": { "t": 13320, "estLastCompleteAt": "20:35", "projectedLastCompleteAt": "20:43", "agvWaitSec": 960, "inProgress": 12 }
 ```
 
 - `estLastCompleteAt`: 계산값(§5). `projectedLastCompleteAt`: 지금까지 실적 속도로 다시 예상한 마지막 완료. `agvWaitSec`: AGV 겹침 대기 누적. 화면 Unreal 위 정보 상자에 쓴다.
