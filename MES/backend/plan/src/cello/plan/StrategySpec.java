@@ -15,8 +15,10 @@ public final class StrategySpec {
     public static final String RULE_SET_VERSION = "0.3.0-draft";
     public static final String V03 = "0.3.0-draft";
     public static final String V04 = "0.4.0-draft";
+    /** v0.5 실험 규칙(exp/opt-v0.5). 채택 전까지 기본값은 v0.4와 같고, v05Defaults()에 적은 것만 다르다. */
+    public static final String V05 = "0.5.0-draft";
     /** 이 계산기가 구현한 규칙 버전. 정확히 같은 문자열만 받는다(앞부분만 같아도 거부). */
-    public static final List<String> SUPPORTED_VERSIONS = List.of(V03, V04);
+    public static final List<String> SUPPORTED_VERSIONS = List.of(V03, V04, V05);
 
     public final String strategyId;
     public final String ruleSetVersion;

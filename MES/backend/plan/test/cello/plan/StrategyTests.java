@@ -264,7 +264,7 @@ public final class StrategyTests {
 
     /** 지원하지 않거나 빠진 ruleSetVersion은 다른 버전으로 바꿔 계산하지 않고 오류로 거부한다. */
     static void unsupportedRuleSetVersionRejected() {
-        for (String v : new String[] {"0.2.0-draft", "0.5.0-draft", "0.3.9-typo", "0.3", "0.4.0", "", " 0.4.0-draft"}) {
+        for (String v : new String[] {"0.2.0-draft", "0.6.0-draft", "0.3.9-typo", "0.3", "0.4.0", "", " 0.4.0-draft"}) {
             String msg = null;
             try { new StrategySpec("MAKESPAN", v); } catch (UnsupportedRuleSetVersionException e) { msg = e.getMessage(); }
             check(msg != null && msg.contains("지원 버전") && msg.contains("0.3.0-draft") && msg.contains("0.4.0-draft"), "지원하지 않는 규칙 버전 거부 [" + v + "]");
@@ -276,7 +276,7 @@ public final class StrategyTests {
         try { StrategySpec.fromJson("{\"strategyId\":\"MAKESPAN\",\"params\":{}}"); } catch (UnsupportedRuleSetVersionException e) { missing = true; }
         check(missing, "JSON에 ruleSetVersion이 없으면 기본 버전으로 바꾸지 않고 거부");
         boolean bad = false;
-        try { StrategySpec.fromJson("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":\"0.5.0-draft\"}"); } catch (UnsupportedRuleSetVersionException e) { bad = e.requested.equals("0.5.0-draft"); }
+        try { StrategySpec.fromJson("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":\"0.6.0-draft\"}"); } catch (UnsupportedRuleSetVersionException e) { bad = e.requested.equals("0.6.0-draft"); }
         check(bad, "JSON의 지원하지 않는 버전 거부(요청 버전을 오류에 담음)");
         boolean notNumber = false;
         try { StrategySpec.fromJson("{\"strategyId\":\"SETUP\",\"ruleSetVersion\":0.4}"); } catch (UnsupportedRuleSetVersionException e) { notNumber = true; }

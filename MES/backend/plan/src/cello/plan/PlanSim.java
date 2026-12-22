@@ -78,6 +78,64 @@ final class PlanSim {
         }
         for (int k = 0; k < sc.agvCount; k++) agvs.add(new Agv());
         if (strategy != null) findBottleneck();
+        if (strategy != null && strategy.wantsPlan()) strategy.setPlan(buildPlan());
+    }
+
+    /** v0.5: 병목 계획 입력(차량별 head·작업·tail·납기, 병목 셀 셋업 표)을 만들어 BottleneckPlan을 부른다. opt/bounds.py head_tail과 같은 식. */
+    private BottleneckPlan buildPlan() {
+        List<Integer> bcells = new ArrayList<>();
+        for (int c = 0; c < cells.size(); c++) if (cells.get(c).def.type.equals(bottleneck)) bcells.add(c);
+        if (bcells.size() != 2) return null;
+        java.util.Map<String, Integer> mi = new java.util.LinkedHashMap<>();
+        for (Vehicle v : vehicles) mi.putIfAbsent(v.order.model, mi.size());
+        List<String> ms = new ArrayList<>(mi.keySet());
+        double[][] S = new double[ms.size()][ms.size()];
+        for (int a = 0; a < ms.size(); a++) for (int b = 0; b < ms.size(); b++) {
+            S[a][b] = setupTime(cells.get(bcells.get(0)), ms.get(a), ms.get(b));
+            if (S[a][b] != setupTime(cells.get(bcells.get(1)), ms.get(a), ms.get(b))) return null;
+        }
+        List<BottleneckPlan.Job> jobs = new ArrayList<>();
+        for (int k = 0; k < vehicles.size(); k++) {
+            Vehicle v = vehicles.get(k);
+            List<String> flow = sc.processFlow.get(v.order.model);
+            int bi = flow.indexOf(bottleneck);
+            if (bi < 0) continue;
+            double head = 0, tail = 0;
+            for (int s = 0; s < flow.size(); s++) {
+                double inm = minMoveInto(flow.get(s), s == 0 ? null : flow.get(s - 1));
+                double w = workTime(v, flow.get(s));
+                if (s <= bi) head += inm;
+                if (s < bi) head += w;
+                if (s > bi) tail += w + inm;
+            }
+            BottleneckPlan.Job j = new BottleneckPlan.Job();
+            j.vehicle = k;
+            j.model = mi.get(v.order.model);
+            j.head = head;
+            j.work = workTime(v, bottleneck);
+            j.tail = tail;
+            j.due = v.order.dueSec >= 0 ? v.order.dueSec : 1e12;
+            jobs.add(j);
+        }
+        int[] bc = {bcells.get(0), bcells.get(1)};
+        return BottleneckPlan.make(jobs, S, bc, vehicles.size(), strategy.param("planMarginSec", 3600), 0.03, 300);
+    }
+
+    /** 종류 to의 셀로 들어가는 최소 이동시간(prevType이 null이면 입고에서). 갈 수 없는 길은 뺀다. */
+    private double minMoveInto(String to, String prevType) {
+        double best = Double.MAX_VALUE;
+        for (int c = 0; c < cells.size(); c++) {
+            if (!cells.get(c).def.type.equals(to)) continue;
+            for (int p = -1; p < cells.size(); p++) {
+                if (prevType == null ? p != -1 : (p < 0 || !cells.get(p).def.type.equals(prevType))) continue;
+                try {
+                    best = Math.min(best, moveTime(p, c));
+                } catch (IllegalStateException e) {
+                    // 갈 수 없는 길
+                }
+            }
+        }
+        return best == Double.MAX_VALUE ? 0 : best;
     }
 
     boolean runToEnd(double maxTime) {
@@ -593,6 +651,13 @@ final class PlanSim {
         if (sc.routes != null) {
             double d = sc.routes.distance(pointOf(v.cell), pointOf(c));
             x.distance = d < 0 ? 0 : d;
+        }
+        int bi = flow.indexOf(bottleneck);
+        for (int p = v.process; p < flow.size(); p++) {
+            double w = workTime(v, flow.get(p));
+            if (bi < v.process || p > bi) x.bnTail += w;
+            else if (p < bi) x.bnHead += w;
+            else x.bnWork = w;
         }
         x.cellAssigned = cell.assignedWork;
         x.cellAssignedCount = cell.assignedCount;

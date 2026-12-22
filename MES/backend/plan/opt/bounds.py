@@ -213,6 +213,19 @@ def _fixed(P, S, hmin, tmin, cnt):
     return best
 
 
+def closure(S):
+    """셋업 행렬의 최단 경로 폐포. 차종을 여러 번 오가는 순서의 비용은 폐포 위 해밀턴 경로 비용 이상이므로
+    삼각 부등식이 깨진 행렬에서도 하한이 유효하다(지금 입력은 이미 만족: 폐포 = 원래 행렬)."""
+    n = len(S)
+    D = [list(r) for r in S]
+    for k in range(n):
+        for i in range(n):
+            for j in range(n):
+                if D[i][k] + D[k][j] < D[i][j]:
+                    D[i][j] = D[i][k] + D[k][j]
+    return D
+
+
 def partition_lb(d, t):
     """종류 t의 셀이 2개일 때: 차량을 두 셀로 나누는 모든 방법에 대해 max(셀1 하한, 셀2 하한)의 최솟값(유효 하한).
     셀 하한(J) = min head(J) + Σ작업(J) + 최소 셋업 경로(차종(J)) + min tail(J).
@@ -222,7 +235,7 @@ def partition_lb(d, t):
     cs = cells_of(d, t)
     if len(cs) != 2 or d["cells"][cs[0]]["setup"] != d["cells"][cs[1]]["setup"]:
         return None
-    S = d["cells"][cs[0]]["setup"]
+    S = closure(d["cells"][cs[0]]["setup"])
     V = d["vehicles"]
     grp = {}
     for k, v in enumerate(V):
@@ -290,3 +303,248 @@ if __name__ == "__main__":
     d = load(sys.argv[1])
     lb, parts = makespan_lb(d)
     print(json.dumps({"makespanLB": lb, "parts": {k: round(v, 1) for k, v in parts.items()}, "setupLB": setup_total_lb(d)}))
+
+
+def _best_path(P, S, hmin, tmin, cnt):
+    """_fixed와 같은 값을 주는 차종 순서(첫 차종 … 끝 차종). a == b 순환이면 a를 앞뒤로 나눠 쓴다."""
+    n = len(P)
+    if n == 1:
+        return [P[0]], False
+    INF = float("inf")
+    best, arg = INF, None
+    for ai in range(n):
+        dp = [[INF] * n for _ in range(1 << n)]
+        par = [[None] * n for _ in range(1 << n)]
+        dp[1 << ai][ai] = 0
+        for mask in range(1 << n):
+            if not mask >> ai & 1:
+                continue
+            for i in range(n):
+                if dp[mask][i] == INF:
+                    continue
+                for j in range(n):
+                    if mask >> j & 1:
+                        continue
+                    v = dp[mask][i] + S[P[i]][P[j]]
+                    if v < dp[mask | 1 << j][j]:
+                        dp[mask | 1 << j][j] = v
+                        par[mask | 1 << j][j] = i
+        full = (1 << n) - 1
+
+        def walk(j):
+            seq, mask = [], full
+            while j is not None:
+                seq.append(P[j])
+                pj = par[mask][j]
+                mask ^= 1 << j
+                j = pj
+            return seq[::-1]
+        for bi in range(n):
+            if bi != ai and dp[full][bi] < INF:
+                v = hmin[P[ai]] + dp[full][bi] + tmin[P[bi]]
+                if v < best:
+                    best, arg = v, (walk(bi), False)
+        if cnt[P[ai]] >= 2:
+            for j in range(n):
+                if j != ai:
+                    v = hmin[P[ai]] + dp[full][j] + S[P[j]][P[ai]] + tmin[P[ai]]
+                    if v < best:
+                        best, arg = v, (walk(j), True)
+    return arg
+
+
+def plan_bottleneck(d, t):
+    """partition_lb의 최소를 주는 나눔을 실제 배정으로 바꾼다(v0.5 bnPlan 시제품 입력).
+    돌려줌: {차량 번호: (셀 번호, 예상 병목 시작 순위값)}. 같은 차종 안에서는 계획 순서(번호) 순."""
+    import itertools
+    import math as _m
+    cs = cells_of(d, t)
+    S = d["cells"][cs[0]]["setup"]
+    V = d["vehicles"]
+    grp = {}
+    for k, v in enumerate(V):
+        s = v["flow"].index(t)
+        h, tl, _ = head_tail(d, k)
+        grp.setdefault(d["mi"][v["model"]], []).append((int(h[s]), int(v["work"][s]), int(tl[s]), k))
+    G = sorted(grp)
+    hmin = {g: min(x[0] for x in grp[g]) for g in G}
+    tmin = {g: min(x[2] for x in grp[g]) for g in G}
+    cnt = {g: len(grp[g]) for g in G}
+    W = sum(x[1] for g in G for x in grp[g])
+    _FIX.clear()
+    best, arg = float("inf"), None
+    for states in itertools.product((0, 1, 2), repeat=len(G)):
+        if any(s == 2 and cnt[g] < 2 for g, s in zip(G, states)):
+            continue
+        p1 = tuple(g for g, s in zip(G, states) if s in (0, 2))
+        p2 = tuple(g for g, s in zip(G, states) if s in (1, 2))
+        if not p1 or not p2:
+            continue
+        f1, f2 = _fixed(p1, S, hmin, tmin, cnt), _fixed(p2, S, hmin, tmin, cnt)
+        if max(f1, f2) >= best:
+            continue
+        # 나뉘는 차종은 대수 단위로 나눠 W1 후보를 만든다(차종 안 작업시간이 같다고 보고 앞에서부터)
+        opts = [[]]
+        for g, s in zip(G, states):
+            if s == 2:
+                opts = [o + [(g, r)] for o in opts for r in range(1, cnt[g])]
+        for o in opts:
+            r = dict(o)
+            w1 = sum(sum(x[1] for x in grp[g]) for g, s in zip(G, states) if s == 0)
+            w1 += sum(sum(x[1] for x in sorted(grp[g], key=lambda y: y[3])[: r[g]]) for g in r)
+            val = max(f1 + w1, f2 + W - w1)
+            if val < best:
+                best, arg = val, (states, r, p1, p2)
+            if len(opts) > 2000:
+                break
+    states, r, p1, p2 = arg
+    plan = {}
+    for ci, P in ((0, p1), (1, p2)):
+        seq, cyc = _best_path(P, S, hmin, tmin, cnt)
+        # 셀에 올 차량 목록(차종별)
+        mine = {}
+        for g in P:
+            xs = sorted(grp[g], key=lambda y: y[3])
+            st = dict(zip(G, states))[g]
+            if st == 2:
+                xs = xs[: r[g]] if ci == 0 else xs[r[g]:]
+            mine[g] = xs
+        order = []
+        if cyc:
+            a = seq[0]
+            half = (len(mine[a]) + 1) // 2
+            order += mine[a][:half]
+            for g in seq[1:]:
+                order += mine[g]
+            order += mine[a][half:]
+        else:
+            for g in seq:
+                order += mine[g]
+        tcur = hmin[seq[0]]
+        prev = None
+        for x in order:
+            mo = d["mi"][V[x[3]]["model"]]
+            tcur += 0 if prev is None else S[prev][mo]
+            plan[x[3]] = (cs[ci], tcur)
+            tcur += x[1]
+            prev = mo
+    return best, plan
+
+
+def plan_bottleneck_due(d, t, margin=3600, top=300, slack=0.03):
+    """v0.5 시제품(납기 반영): 분할 하한 값이 작은 나눔 top개 중에서, 셀마다 차종 덩어리 순서를
+    (예상 지연 합 → 셋업) 순으로 고르고(부분집합 DP), 덩어리 안은 납기 순. 예상 완료 = 병목 시작 + 작업 + 최소 tail + margin.
+    (예상 지연 합, 예상 완료시간) 사전식 최소인 계획을 쓴다. 하한이 아니라 휴리스틱이다."""
+    import itertools
+    cs = cells_of(d, t)
+    S = d["cells"][cs[0]]["setup"]
+    V = d["vehicles"]
+    grp = {}
+    for k, v in enumerate(V):
+        s = v["flow"].index(t)
+        h, tl, _ = head_tail(d, k)
+        due = v["due"] if v["due"] >= 0 else 10**12
+        grp.setdefault(d["mi"][v["model"]], []).append((int(h[s]), int(v["work"][s]), int(tl[s]), k, due))
+    G = sorted(grp)
+    for g in G:
+        grp[g].sort(key=lambda y: (y[4], y[3]))
+    hmin = {g: min(x[0] for x in grp[g]) for g in G}
+    tmin = {g: min(x[2] for x in grp[g]) for g in G}
+    cnt = {g: len(grp[g]) for g in G}
+    W = sum(x[1] for g in G for x in grp[g])
+    lb0 = partition_lb(d, t)
+    _FIX.clear()
+    cands = []
+    for states in itertools.product((0, 1, 2), repeat=len(G)):
+        if any(s == 2 and cnt[g] < 2 for g, s in zip(G, states)):
+            continue
+        p1 = tuple(g for g, s in zip(G, states) if s in (0, 2))
+        p2 = tuple(g for g, s in zip(G, states) if s in (1, 2))
+        if not p1 or not p2:
+            continue
+        f1, f2 = _fixed(p1, S, hmin, tmin, cnt), _fixed(p2, S, hmin, tmin, cnt)
+        if max(f1, f2) + W / 2 > lb0 * (1 + slack):
+            continue
+        spg = [g for g, s in zip(G, states) if s == 2]
+        opts = (list(zip(spg, rs)) for rs in itertools.product(*[range(1, cnt[g]) for g in spg]))
+        for o in itertools.islice(opts, 2000):
+            r = dict(o)
+            w1 = sum(sum(x[1] for x in grp[g]) for g, s in zip(G, states) if s == 0)
+            w1 += sum(sum(x[1] for x in grp[g][: r[g]]) for g in r)
+            val = max(f1 + w1, f2 + W - w1)
+            if val <= lb0 * (1 + slack):
+                cands.append((val, states, r))
+    cands.sort(key=lambda c: c[0])
+
+    def order_cell(blocks):
+        """blocks: {차종: [차량…]} → (예상 지연 합, 끝 시각, 순서)"""
+        B = list(blocks)
+        n = len(B)
+        best = {}
+        for i, g in enumerate(B):
+            tcur = min(x[0] for x in blocks[g])
+            tard = 0
+            for x in blocks[g]:
+                tcur = max(tcur, x[0]) + x[1]
+                tard += max(0, tcur + x[2] + margin - x[4])
+            best[(1 << i, i)] = (tard, 0, tcur, [g])
+        for mask in range(1, 1 << n):
+            for i in range(n):
+                lab = best.get((mask, i))
+                if lab is None:
+                    continue
+                for j in range(n):
+                    if mask >> j & 1:
+                        continue
+                    tard, su, tcur, seq = lab
+                    sj = S[B[i]][B[j]]
+                    tcur += sj
+                    su += sj
+                    for x in blocks[B[j]]:
+                        tcur = max(tcur, x[0]) + x[1]
+                        tard += max(0, tcur + x[2] + margin - x[4])
+                    key = (mask | 1 << j, j)
+                    nl = (tard, su, tcur, seq + [B[j]])
+                    if key not in best or nl[:3] < best[key][:3]:
+                        best[key] = nl
+        full = (1 << n) - 1
+        return min((best[(full, i)] for i in range(n) if (full, i) in best), key=lambda l: (l[0], l[2], l[1]))
+
+    choice = None
+    for val, states, r in cands[:top]:
+        cells = []
+        for ci in (0, 1):
+            blocks = {}
+            for g, s in zip(G, states):
+                if s == 2:
+                    xs = grp[g][: r[g]] if ci == 0 else grp[g][r[g]:]
+                elif s == ci:
+                    xs = grp[g]
+                else:
+                    continue
+                blocks[g] = xs
+            cells.append(order_cell(blocks))
+        tard = cells[0][0] + cells[1][0]
+        span = max(cells[0][2] + 0, cells[1][2])
+        key = (tard, val)
+        if choice is None or key < choice[0]:
+            choice = (key, states, r, cells)
+        if tard == 0:
+            break
+    (tard, val), states, r, cells = choice
+    plan = {}
+    for ci, (_, _, _, seq) in enumerate(cells):
+        tcur = None
+        prev = None
+        for g in seq:
+            xs = [x for x in grp[g] if (dict(zip(G, states))[g] == ci) or (dict(zip(G, states))[g] == 2 and ((x in grp[g][: r[g]]) == (ci == 0)))]
+            if tcur is None:
+                tcur = min(x[0] for x in xs)
+            else:
+                tcur += S[prev][g]
+            for x in xs:
+                tcur = max(tcur, x[0])
+                plan[x[3]] = (cs[ci], tcur)
+                tcur += x[1]
+            prev = g
+    return {"lbValueOfPartition": val, "estTardiness": tard}, plan

@@ -42,4 +42,9 @@ final class Candidate {
     int cellAssignedCount;
     double cellAssignedSetup;
     double typeMeanAssigned;
+    /** v0.5: 지금 공정부터 병목 공정 앞까지 남은 표준 작업 합(병목을 지났으면 0), 병목 공정 뒤 표준 작업 합(병목을 지났으면 남은 작업 전부). */
+    double bnHead;
+    double bnTail;
+    /** v0.5: 병목 공정 작업시간(병목을 지났으면 0). */
+    double bnWork;
 }

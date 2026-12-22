@@ -46,11 +46,20 @@ abstract class Strategy {
 
     /** 파라미터 값. 지시서에 있으면 그 값, 없으면 규칙 버전에 맞는 기본값(v0.3 기본값은 인자로 준다). */
     final double param(String name, double v03Default) {
+        if (spec.ruleSetVersion.equals(StrategySpec.V05)) {
+            Double d = v05Defaults().get(name);
+            if (d != null) return spec.param(name, d);
+        }
         if (!v03()) {
             Double d = v04Defaults().get(name);
             if (d != null) return spec.param(name, d);
         }
         return spec.param(name, v03Default);
+    }
+
+    /** 전략별 v0.5 기본값(0.5.0-draft만). 여기 없으면 v0.4 → v0.3 기본값 순서로 쓴다. */
+    java.util.Map<String, Double> v05Defaults() {
+        return java.util.Map.of();
     }
 
     /** v0.4 납기 보호. 켜면 EDD 예상 완료로 납기 위험을 미리 찾아 그 차량을 먼저 투입한다(PlanSim.dueRisk). */
@@ -89,6 +98,14 @@ abstract class Strategy {
 
     /** 차량이 투입된 뒤 불린다. 캠페인처럼 상태를 갖는 전략이 쓴다. */
     void onRelease(String model) {}
+
+    /** v0.5: 시작할 때 병목 계획(BottleneckPlan)이 필요한가. */
+    boolean wantsPlan() {
+        return false;
+    }
+
+    /** v0.5: 시작할 때 한 번 계획을 받는다(만들 수 없으면 null). */
+    void setPlan(BottleneckPlan plan) {}
 
     /** 서로 다른 차량 비교: 필수 주문 → 납기 위험 → 전략 기준 → 투입 순서. */
     final int compareVehicles(Candidate a, Candidate b) {
