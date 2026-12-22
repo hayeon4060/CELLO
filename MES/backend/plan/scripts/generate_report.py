@@ -301,6 +301,17 @@ def report(schema, conf, rows):
         if r.engine == 'Unreal 코어' and r.reference_run_id and (r.algorithm_version == 'v0.3' or r.label == 'default') and isrep(r): dl[r.algorithm_version, r.strategy, r.cond[6:]].append(100 * (r.get('makespan_sec') / R[r.reference_run_id].get('makespan_sec') - 1))
     pf = ['move', 'jam', 'work', 'combo']
     out.append(table(['버전', '전략'] + pf, [[v, s] + [fmt(st.mean(dl[v, s, p]), 1, True) if dl[v, s, p] else '–' for p in pf] for v in ('v0.3', 'v0.4') for s in ALL]))
+    # 9
+    CM = RP['common']; H('9. 공통 60대 주문서 기준값', '모든 모듈이 함께 쓰기로 한 60대 주문서(UNREAL/TestData/v2_due50, MES 주문서는 같은 내용에 납기만 7일 뒤)의 Java 예측(' + CM['java'] + ')과 Unreal 실행. Unreal –는 아직 실행하지 않은 값이다. v0.5는 MAKESPAN만 v0.4와 다르다. 이 주문서는 규칙 개발에 쓰인 입력이라 일반화 성능의 근거가 아니다.')
+    cj, cu = defaultdict(list), {}
+    for r in R.values():
+        if r.experiment_id == CM['java'] and r.engine == 'Java': cj[r.strategy, r.algorithm_version].append(r)
+        if r.experiment_id in CM['unreal'] and r.engine == 'Unreal FactoryRun': cu[r.strategy, r.algorithm_version] = r
+    body = []
+    for (s, v), rs in sorted(cj.items(), key=lambda x: (ALL.index(x[0][0]), x[0][1])):
+        r, u = rs[0], cu.get((s, v)); mk = r.get('makespan_sec'); um = u.get('makespan_sec') if u else None
+        body.append([s, v, fmt(mk, 0), fmt(100 * (mk / lbs[r.input_hash, r.cond, 'makespan_sec'] - 1), 2), fmt(r.get('tardy_vehicle_count'), 0), fmt(r.get('total_tardiness_sec'), 0), fmt(r.get('setup_time_sec'), 0), fmt(r.get('constraint_violation_count'), 0), fmt(st.median(x.get('runtime_ms') for x in rs), 0), fmt(um, 0), fmt(100 * (um / mk - 1), 1, True) if um else '–'])
+    out.append(table(['전략', '버전', '예측 완료 초', '격차 상한 %', '지연 대수', '총 지연 초', '셋업 초', '위반', '계산 중앙값 ms', 'Unreal 완료 초', '오차 %'], body))
     ne = len({r['experiment_id'] for r in rows}); ev = defaultdict(set)
     for r in rows: ev[r['evidence_type']].add(r['run_id'])
     head = f'<h1>CELLO 실험 비교 보고서</h1><p class="n">experiment_master.csv에서 자동 생성. 실험 {ne}개, 실행 {len({r["run_id"] for r in rows}):,}회, {len(rows):,}행. 근거: ' + ', '.join(f'{k} {len(v):,}회' for k, v in ev.items()) + '. Java 결과는 예측이며 실제 공장 실행 성과가 아니다.</p>'

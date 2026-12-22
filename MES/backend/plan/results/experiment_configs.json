@@ -150,6 +150,10 @@
     "k8_ev_vol70": "합격"
    },
    "decision": "8개 중 5개 합격. 8개 모두 합격해야 하는 기준에 따라 v0.5 MAKESPAN은 채택 후보가 아님. 기준 변경·재튜닝·재실행 없음"
+  },
+  "E017": {
+   "title": "공통 60대 주문서 기준값(v0.3·v0.4·v0.5, 5전략)",
+   "purpose": "통합 검증의 Java 예측 기준과 계산시간"
   }
  },
  "representative": {
@@ -1199,6 +1203,30 @@
     "time_limit_sec": "10대 이하 60, 16대 이하 90, 30대 이하 120, 60대 300"
    },
    "method": "MES/backend/plan/opt/cello_cp.py (브랜치 exp/opt-v0.5)"
+  },
+  "FIFO@0.5/default/std12": {
+   "condition": "std12",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/std12": {
+   "condition": "std12",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/std12": {
+   "condition": "std12",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/std12": {
+   "condition": "std12",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
   }
  },
  "scenarios": {
@@ -1855,6 +1883,10 @@
   ],
   "ablation": "E007",
   "exact": "E015",
-  "final": "E016"
+  "final": "E016",
+  "common": {
+   "java": "E017",
+   "unreal": []
+  }
  }
 }
