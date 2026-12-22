@@ -335,6 +335,10 @@
   "E028": {
    "title": "공통 60대 Unreal 실제 실행(FIFO·SLACK·SETUP·BALANCE v0.5)",
    "purpose": "Java 예측 E017과 화면 실행의 완료시간 비교, E027에 이어 나머지 네 전략"
+  },
+  "E029": {
+   "title": "공통 60대 Unreal 실제 실행 5전략(v0.5, 서버 실적)",
+   "purpose": "Java 예측 E017과 화면 실행 비교. E027·E028의 로그 값을 서버 실적으로 대체"
   }
  },
  "representative": {
@@ -2857,8 +2861,7 @@
   "common": {
    "java": "E017",
    "unreal": [
-    "E027",
-    "E028"
+    "E029"
    ]
   }
  }
