@@ -2301,6 +2301,20 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const double RealSeconds = GetWorld()->DeltaRealTimeSeconds;
+	if (!bShowPeople && !bPeopleHidden)
+	{
+		// 작업자와 스팟을 숨긴다. 움직임도 멈춰 보이지 않는 동안 계산하지 않게 한다.
+		bPeopleHidden = true;
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+		{
+			const FString ClassName = It->GetClass()->GetName();
+			if (ClassName.StartsWith(TEXT("BP_Spot")) || ClassName.StartsWith(TEXT("BP_Worker")))
+			{
+				It->SetActorHiddenInGame(true);
+				It->SetActorTickEnabled(false);
+			}
+		}
+	}
 	// 부하 재기(-CELLOFpsLog): 5초마다 초당 장수와 실제로 나온 배속을 기록한다.
 	static const bool bFpsLog = FParse::Param(FCommandLine::Get(), TEXT("CELLOFpsLog"));
 	if (bFpsLog && bStarted)
