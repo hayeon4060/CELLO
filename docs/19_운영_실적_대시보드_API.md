@@ -66,6 +66,7 @@
 - `deployment`: 배포 한 건. 계산 결과 줄(전략·버전·파라미터·필수 주문·예상 KPI)과 예상 사건·차량 목록 복사본.
 - `sim_run`: 실행 한 건(`kind` OPERATION/PREVIEW). 상태 READY→RUNNING(↔PAUSED)→COMPLETED/STOPPED/FAILED, 마지막 t·seq·보고 시각.
 - `run_batch`: Unreal 실적 묶음 원본(`run_id, seq` 기본키, 사건 JSON). 집계는 읽을 때 다시 계산한다.
+- V4 추가 칸: `deployment`와 `sim_run`에 `calculated_at`(예상 KPI를 계산한 시각), `input_hash`(계산 입력의 지문), `sim_run`에 `executed_kpi_json`(실행 KPI). 실행 KPI는 실행이 끝나거나 중지될 때 예상 KPI와 같은 계산기로 만들고 필드 이름도 같다. 중간에 중지한 실행은 `finished`가 false다. 실적이 없거나, 계산 뒤에 계획·기준정보가 바뀌어 지문이 `input_hash`와 다르면 비워 둔다. V4 전에 만든 행은 비어 있다. API 응답은 바뀌지 않는다.
 
 운영 실적이 들어오면 `production_plan_line.completed/status`도 맞춰 바꾼다(생산계획 화면 진행 막대).
 
