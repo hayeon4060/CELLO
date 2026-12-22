@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 378" width="1200" height="378" role="img" aria-label="P25. 시간이 틀린 일정을 잡은 수" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="378" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">P25. 시간이 틀린 일정을 잡은 수</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">일정 검사기 비교 시험(E045). 세 가지 오류에 대한 결과이며 모든 오류 유형의 탐지율이 아님</text>
+<rect x="0" y="69" width="13" height="13" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="19" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">기존 Java 검사기</text>
+<rect x="196" y="69" width="13" height="13" rx="2" fill="#257de0" stroke="none"/>
+<text x="215" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">시간 대조 검사기</text>
+<text x="0" y="122" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">고의로 틀린 일정 가운데 잡은 수(오류마다 10개)</text>
+<text x="170" y="168" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">모든 시각을 절반으로 줄임</text>
+<rect x="180" y="144" width="1.5" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="187" y="158" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0 / 10</text>
+<rect x="180" y="164" width="474" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="661" y="178" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">10 / 10</text>
+<text x="170" y="224" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">셋업을 1초로 줄임</text>
+<rect x="180" y="200" width="1.5" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="187" y="214" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0 / 10</text>
+<rect x="180" y="220" width="474" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="661" y="234" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">10 / 10</text>
+<text x="170" y="280" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">마지막 작업을 60초 줄임</text>
+<rect x="180" y="256" width="1.5" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="187" y="270" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0 / 10</text>
+<rect x="180" y="276" width="474" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="661" y="290" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">10 / 10</text>
+<path d="M180 140L180 302" stroke="#565b61" fill="none"/>
+<text x="780" y="122" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">합계</text>
+<text x="780" y="168" font-size="30" fill="#16181b" text-anchor="start" font-weight="700">0 / 30  →  30 / 30</text>
+<text x="780" y="194" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">틀린 일정을 잡은 수</text>
+<text x="780" y="244" font-size="24" fill="#16181b" text-anchor="start" font-weight="700">0 / 145  →  0 / 145</text>
+<text x="780" y="270" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">바른 일정에서 오류가 나온 수</text>
+<text x="0" y="334" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">틀린 일정은 60대 정확 모델 일정 10개를 바꿔 만듦. 바른 일정은 v0.5 일정 135개와 정확 모델 일정 10개.</text>
+<text x="0" y="355" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">새 검사기도 기준 시간은 Java가 내보낸 입력에서 읽으므로, 이동시간 계산식 자체의 오류는 잡지 못함.</text>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 378" width="1200" height="378" role="img" aria-label="P24. 실행 요청 전달: 2초 조회와 이벤트 방식" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="378" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">P24. 실행 요청 전달: 2초 조회와 이벤트 방식</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">모의 서버 시험(E040). 실제 Unreal과 전체 전환시간의 개선은 아직 검증하지 않음</text>
+<rect x="0" y="69" width="13" height="13" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="19" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">2초 HTTP 조회</text>
+<rect x="182" y="69" width="13" height="13" rx="2" fill="#257de0" stroke="none"/>
+<text x="201" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">저장 확정 뒤 이벤트</text>
+<text x="0" y="122" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">실행 요청을 감지하기까지 걸린 시간(각 102회)</text>
+<text x="50" y="168" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">평균</text>
+<rect x="60" y="144" width="230.83" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="297.83" y="158" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1,071ms</text>
+<rect x="60" y="164" width="6.94354" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="73.9435" y="178" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">32ms</text>
+<text x="50" y="224" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">p95</text>
+<rect x="60" y="200" width="404.894" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="471.894" y="214" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1,878ms</text>
+<rect x="60" y="220" width="12.7203" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="79.7203" y="234" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">59ms</text>
+<text x="50" y="280" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">최대</text>
+<rect x="60" y="256" width="434" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="501" y="270" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">2,013ms</text>
+<rect x="60" y="276" width="22.8535" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="89.8535" y="290" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">106ms</text>
+<path d="M60 140L60 302" stroke="#565b61" fill="none"/>
+<text x="620" y="122" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">새 요청이 없을 때 1분 동안의 조회 수</text>
+<text x="700" y="168" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">HTTP 조회</text>
+<rect x="710" y="144" width="192" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="909" y="158" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">30회</text>
+<rect x="710" y="164" width="1.5" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="717" y="178" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0회</text>
+<text x="700" y="224" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">DB 조회</text>
+<rect x="710" y="200" width="384" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="1101" y="214" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">60회</text>
+<rect x="710" y="220" width="1.5" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="717" y="234" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0회</text>
+<path d="M710 140L710 246" stroke="#565b61" fill="none"/>
+<text x="0" y="334" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">이벤트 방식은 장애 복구 점검 46/46건 통과(23개 항목을 두 번). 연결 확인 신호가 분당 20건 있음.</text>
+<text x="0" y="355" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">0.15초 간격으로 3건을 연달아 요청하면 이벤트 방식이 레벨을 한 번 더 엶(1회와 2회). 서버, DB, 모의 Unreal은 한 기계에서 실행.</text>
+</svg>

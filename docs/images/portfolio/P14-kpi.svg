@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 457" width="1200" height="457" role="img" aria-label="P14. 정확 최적화 엔진과 고속 엔진의 역할" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="457" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">P14. 정확 최적화 엔진과 고속 엔진의 역할</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">왼쪽은 오프라인 정확 모델(E041), 오른쪽은 운영용 고속 엔진의 Java 계산시간(E039). 서로 다른 시험이며 속도 배수를 비교하지 않음</text>
+<rect x="0" y="69" width="13" height="13" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="19" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">v0.5 규칙</text>
+<rect x="140" y="69" width="13" height="13" rx="2" fill="#257de0" stroke="none"/>
+<text x="159" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">CP-SAT 1,800초</text>
+<text x="0" y="122" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">하한 대비 완료시간 격차(60대 개발 주문 4개)</text>
+<text x="40" y="168" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">d01</text>
+<rect x="50" y="144" width="274.095" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="331.095" y="158" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.23%</text>
+<rect x="50" y="164" width="232.774" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="289.774" y="178" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">2.74%</text>
+<text x="40" y="224" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">d07</text>
+<rect x="50" y="200" width="397.884" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="454.884" y="214" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">4.69%</text>
+<rect x="50" y="220" width="347.119" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="404.119" y="234" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">4.09%</text>
+<text x="40" y="280" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">d08</text>
+<rect x="50" y="256" width="366.071" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="423.071" y="270" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">4.32%</text>
+<rect x="50" y="276" width="266.61" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="323.61" y="290" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.14%</text>
+<text x="40" y="336" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">d09</text>
+<rect x="50" y="312" width="218.261" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="275.261" y="326" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">2.57%</text>
+<rect x="50" y="332" width="183.726" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="240.726" y="346" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">2.17%</text>
+<path d="M50 140L50 358" stroke="#565b61" fill="none"/>
+<text x="610" y="122" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">공통 60대 전략별 계산시간(새 JVM 5회의 중앙값)</text>
+<text x="690" y="158" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">FIFO</text>
+<rect x="700" y="144" width="30.9111" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="737.911" y="158" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.17초</text>
+<text x="690" y="194" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">납기</text>
+<rect x="700" y="180" width="37.3046" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="744.305" y="194" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.21초</text>
+<text x="690" y="230" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">셋업</text>
+<rect x="700" y="216" width="27.3114" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="734.311" y="230" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.15초</text>
+<text x="690" y="266" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">균형</text>
+<rect x="700" y="252" width="15.7063" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="722.706" y="266" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.09초</text>
+<text x="690" y="302" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">완료시간</text>
+<rect x="700" y="288" width="228.699" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="935.699" y="302" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1.28초</text>
+<text x="690" y="338" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">v0.6 후보</text>
+<rect x="700" y="324" width="286.707" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="993.707" y="338" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1.60초</text>
+<path d="M700 140L700 350" stroke="#565b61" fill="none"/>
+<path d="M1058.18 140L1058.18 350" stroke="#d9480f" fill="none"/>
+<text x="1058.18" y="366" font-size="13" fill="#d9480f" text-anchor="middle" font-weight="400">운영 목표 2초</text>
+<text x="0" y="392" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">정확 모델은 v0.5보다 평균 410초(0.64%) 짧은 해를 찾았고 납기는 나빠지지 않음. 4개 모두 전역 최적은 증명하지 못함.</text>
+<text x="0" y="413" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">격차는 하한 대비라 실제 최적해와의 격차보다 크거나 같음. 전역 최적해 대비 격차는 60대에서 알 수 없음.</text>
+<text x="0" y="434" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">v0.6 후보는 완료시간 전략이며 고정 전, 예열 뒤 JVM 3개의 중앙값. 이 주문의 결과는 v0.5와 같음.</text>
+</svg>

@@ -8,7 +8,11 @@ Unreal 버그 수정이나 완료시간 단축 사례가 아니다. 예측과 �
 
 ![스케줄링 코어와 물류 실행 로직 간 설계 충돌의 AS-IS와 TO-BE](images/portfolio/P21.svg)
 
-점선은 아직 구현하지 않은 부분이다. AS-IS, Problem, Decision, TO-BE, Validation으로 짧게 정리한 글은 `portfolio_cases.md`에 있다.
+![세 규칙이 맞물려 생긴 문제와 해결 원리](images/portfolio/P21-cause.svg)
+
+![코어 막힘 알림 전후](images/portfolio/P21-kpi.svg)
+
+구조도의 점선은 아직 구현하지 않은 부분이고, 전후 그래프는 코어만 실행한 시험(E046)이다. AS-IS, Problem, Decision, TO-BE, Validation으로 짧게 정리한 글은 `portfolio_cases.md`에 있다.
 
 **본인이 판단한 과정** `[본인 진술, 12/22 16:37, 17:03, 19:14]`
 

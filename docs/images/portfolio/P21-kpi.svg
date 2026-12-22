@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 486" width="1200" height="486" role="img" aria-label="P21. 코어 막힘 알림 전후" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="486" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">P21. 코어 막힘 알림 전후</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">코어 독립 시험(E046). 실제 Unreal 연동과 실행은 아직 검증하지 않음</text>
+<rect x="0" y="69" width="13" height="13" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="19" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">개선 전: 5초 뒤 도착 처리</text>
+<rect x="266" y="69" width="13" height="13" rx="2" fill="#257de0" stroke="none"/>
+<text x="285" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">개선 후: 막힘 알림</text>
+<text x="0" y="122" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">알림 하나가 빠졌을 때 완료 차량(60대 중, 평균)</text>
+<text x="70" y="168" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">도착 알림</text>
+<rect x="80" y="144" width="69.9067" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="156.907" y="158" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">19.6대</text>
+<rect x="80" y="164" width="210.433" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="297.433" y="178" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">59대</text>
+<text x="70" y="224" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">작업 알림</text>
+<rect x="80" y="200" width="54.2133" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="141.213" y="214" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">15.2대</text>
+<rect x="80" y="220" width="201.16" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="288.16" y="234" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">56.4대</text>
+<text x="70" y="280" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">복귀 알림</text>
+<rect x="80" y="256" width="57.78" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="144.78" y="270" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">16.2대</text>
+<rect x="80" y="276" width="214" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="301" y="290" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">60대</text>
+<path d="M80 140L80 302" stroke="#565b61" fill="none"/>
+<text x="400" y="122" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">지연이 겹칠 때 다른 셀로 번진 최대 지연</text>
+<text x="464" y="168" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">버퍼 0칸</text>
+<rect x="474" y="144" width="200" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="681" y="158" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">921초</text>
+<rect x="474" y="164" width="1.5" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="481.651" y="178" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3초</text>
+<text x="464" y="224" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">버퍼 1칸</text>
+<rect x="474" y="200" width="67.7524" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="548.752" y="214" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">312초</text>
+<rect x="474" y="220" width="1.5" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="482.086" y="234" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">5초</text>
+<text x="464" y="280" font-size="14" fill="#16181b" text-anchor="end" font-weight="400">버퍼 2칸</text>
+<rect x="474" y="256" width="77.7416" height="18" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="558.742" y="270" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">358초</text>
+<rect x="474" y="276" width="1.5" height="18" rx="2" fill="#257de0" stroke="none"/>
+<text x="481.869" y="290" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">4초</text>
+<path d="M474 140L474 302" stroke="#565b61" fill="none"/>
+<text x="780" y="122" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">같은 조건의 완료시간 변화: 15개 중 7개 증가</text>
+<rect x="942.637" y="138" width="47.3626" height="14" rx="2" fill="#257de0" stroke="none"/>
+<text x="857" y="150" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">납기 0칸</text>
+<text x="937.637" y="150" font-size="12" fill="#16181b" text-anchor="end" font-weight="400">-3.1%</text>
+<rect x="953.335" y="156" width="36.6653" height="14" rx="2" fill="#257de0" stroke="none"/>
+<text x="857" y="168" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">완료시간 0칸</text>
+<text x="948.335" y="168" font-size="12" fill="#16181b" text-anchor="end" font-weight="400">-2.4%</text>
+<rect x="961.598" y="174" width="28.402" height="14" rx="2" fill="#257de0" stroke="none"/>
+<text x="857" y="186" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">납기 2칸</text>
+<text x="956.598" y="186" font-size="12" fill="#16181b" text-anchor="end" font-weight="400">-1.9%</text>
+<rect x="964.792" y="192" width="25.2083" height="14" rx="2" fill="#257de0" stroke="none"/>
+<text x="857" y="204" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">완료시간 2칸</text>
+<text x="959.792" y="204" font-size="12" fill="#16181b" text-anchor="end" font-weight="400">-1.6%</text>
+<rect x="965.225" y="210" width="24.7745" height="14" rx="2" fill="#257de0" stroke="none"/>
+<text x="857" y="222" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">FIFO 2칸</text>
+<text x="960.225" y="222" font-size="12" fill="#16181b" text-anchor="end" font-weight="400">-1.6%</text>
+<rect x="971.463" y="228" width="18.5368" height="14" rx="2" fill="#257de0" stroke="none"/>
+<text x="857" y="240" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">셋업 1칸</text>
+<text x="966.463" y="240" font-size="12" fill="#16181b" text-anchor="end" font-weight="400">-1.2%</text>
+<rect x="974.197" y="246" width="15.8034" height="14" rx="2" fill="#257de0" stroke="none"/>
+<text x="857" y="258" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">납기 1칸</text>
+<text x="969.197" y="258" font-size="12" fill="#16181b" text-anchor="end" font-weight="400">-1.0%</text>
+<rect x="985.149" y="264" width="4.85096" height="14" rx="2" fill="#257de0" stroke="none"/>
+<text x="857" y="276" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">셋업 2칸</text>
+<text x="980.149" y="276" font-size="12" fill="#16181b" text-anchor="end" font-weight="400">-0.3%</text>
+<rect x="990" y="282" width="1.29844" height="14" rx="2" fill="#d9480f" stroke="none"/>
+<text x="857" y="294" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">완료시간 1칸</text>
+<text x="996.298" y="294" font-size="12" fill="#16181b" text-anchor="start" font-weight="400">+0.1%</text>
+<rect x="990" y="300" width="6.14085" height="14" rx="2" fill="#d9480f" stroke="none"/>
+<text x="857" y="312" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">균형 2칸</text>
+<text x="1001.14" y="312" font-size="12" fill="#16181b" text-anchor="start" font-weight="400">+0.4%</text>
+<rect x="990" y="318" width="24.2325" height="14" rx="2" fill="#d9480f" stroke="none"/>
+<text x="857" y="330" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">FIFO 1칸</text>
+<text x="1019.23" y="330" font-size="12" fill="#16181b" text-anchor="start" font-weight="400">+1.6%</text>
+<rect x="990" y="336" width="25.8129" height="14" rx="2" fill="#d9480f" stroke="none"/>
+<text x="857" y="348" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">균형 1칸</text>
+<text x="1020.81" y="348" font-size="12" fill="#16181b" text-anchor="start" font-weight="400">+1.7%</text>
+<rect x="990" y="354" width="39.5568" height="14" rx="2" fill="#d9480f" stroke="none"/>
+<text x="857" y="366" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">FIFO 0칸</text>
+<text x="1034.56" y="366" font-size="12" fill="#16181b" text-anchor="start" font-weight="400">+2.6%</text>
+<rect x="990" y="372" width="75.3048" height="14" rx="2" fill="#d9480f" stroke="none"/>
+<text x="857" y="384" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">균형 0칸</text>
+<text x="1070.3" y="384" font-size="12" fill="#16181b" text-anchor="start" font-weight="400">+4.9%</text>
+<rect x="990" y="390" width="93.2352" height="14" rx="2" fill="#d9480f" stroke="none"/>
+<text x="857" y="402" font-size="12" fill="#565b61" text-anchor="end" font-weight="400">셋업 0칸</text>
+<text x="1088.24" y="402" font-size="12" fill="#16181b" text-anchor="start" font-weight="400">+6.1%</text>
+<path d="M990 134L990 410" stroke="#565b61" fill="none"/>
+<text x="0" y="442" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">공통 60대, v0.5 규칙, 5개 전략. 지연과 알림 누락은 시험용으로 넣은 값. 제약 위반은 전후 모두 0건, 정상 실행의 결과는 같음.</text>
+<text x="0" y="463" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">오른쪽은 버퍼 0·1·2칸에 여러 지연을 겹친 15개 경우. 파랑은 단축, 주황은 증가. 완료시간을 줄인 성과가 아니라 이상이 번지지 않게 한 개선임.</text>
+</svg>

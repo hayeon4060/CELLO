@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 502" width="1200" height="502" role="img" aria-label="P21. 세 규칙이 맞물려 생긴 문제와 해결 원리" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="502" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">P21. 세 규칙이 맞물려 생긴 문제와 해결 원리</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">각 규칙은 다른 문제를 막으려고 만들어졌고, 함께 움직이면서 막힌 차를 도착한 차로 다루게 됐다(셋업 전략, AGV-05, E029)</text>
+<rect x="0" y="78" width="366" height="88" rx="6" fill="#f4f5f6" stroke="#8b8f94"/>
+<text x="14" y="103" font-size="16" fill="#16181b" text-anchor="start" font-weight="700">1. AGV 경로 판정</text>
+<text x="14" y="127" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">만든 이유: AGV끼리 부딪히지 않게</text>
+<text x="14" y="149" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">규칙: 120cm 앞의 간격만 봄</text>
+<path d="M183 166L183 188" stroke="#565b61" fill="none" marker-end="url(#a)"/>
+<rect x="0" y="190" width="366" height="46" rx="6" fill="#ffe9e4" stroke="#c5301a"/>
+<text x="14" y="218" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">꺾는 지점 앞 통로에 멈춤</text>
+<path d="M368 213L395 213" stroke="#565b61" fill="none" marker-end="url(#a)"/>
+<rect x="397" y="78" width="366" height="88" rx="6" fill="#f4f5f6" stroke="#8b8f94"/>
+<text x="411" y="103" font-size="16" fill="#16181b" text-anchor="start" font-weight="700">2. 5초 강제 도착 처리</text>
+<text x="411" y="127" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">만든 이유: 막힌 차 때문에 생기는 교착 방지</text>
+<text x="411" y="149" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">규칙: 5초 멈추면 &quot;도착&quot;으로 알림</text>
+<path d="M580 166L580 188" stroke="#565b61" fill="none" marker-end="url(#a)"/>
+<rect x="397" y="190" width="366" height="46" rx="6" fill="#ffe9e4" stroke="#c5301a"/>
+<text x="411" y="218" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">오지 않은 차가 도착으로 기록됨</text>
+<path d="M765 213L792 213" stroke="#565b61" fill="none" marker-end="url(#a)"/>
+<rect x="794" y="78" width="366" height="88" rx="6" fill="#f4f5f6" stroke="#8b8f94"/>
+<text x="808" y="103" font-size="16" fill="#16181b" text-anchor="start" font-weight="700">3. 코어 전역 대기</text>
+<text x="808" y="127" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">만든 이유: 확인되지 않은 결과로 결정하지 않게</text>
+<text x="808" y="149" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">규칙: 확인이 없으면 코어 전체를 멈춤</text>
+<path d="M977 166L977 188" stroke="#565b61" fill="none" marker-end="url(#a)"/>
+<rect x="794" y="190" width="366" height="46" rx="6" fill="#ffe9e4" stroke="#c5301a"/>
+<text x="808" y="218" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">그 차를 기다리며 무관한 셀도 멈춤</text>
+<path d="M580 236L580 260" stroke="#565b61" fill="none" marker-end="url(#a)"/>
+<rect x="0" y="262" width="1160" height="46" rx="6" fill="#ffe9e4" stroke="#c5301a"/>
+<text x="580" y="290" font-size="16" fill="#16181b" text-anchor="middle" font-weight="700">실제 상태는 &quot;막힘&quot;, 코어의 상태는 &quot;도착&quot;. 병목 셀 MRG-01이 약 19분(1,124초) 비었다</text>
+<text x="0" y="344" font-size="16" fill="#16181b" text-anchor="start" font-weight="700">해결 원리</text>
+<rect x="0" y="358" width="366" height="92" rx="6" fill="#e2edff" stroke="#1f5fbf"/>
+<text x="14" y="384" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">물류 쪽 수정, PR 55 (홍인기)</text>
+<text x="14" y="408" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">꺾거나 서는 지점까지만 판정</text>
+<text x="14" y="432" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">main 병합. 첫 실행에서 60초 넘는 통로 정지 0건</text>
+<rect x="397" y="358" width="763" height="92" rx="6" fill="#e2edff" stroke="#1f5fbf"/>
+<text x="411" y="384" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">코어 쪽 개선, 막힘 알림 (본인 승인, AI 구현)</text>
+<text x="411" y="408" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">막힘과 도착을 구분하고, 막힌 차와 자리만 기다리며 나머지 생산은 계속함</text>
+<text x="411" y="432" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">코어 독립 시험 통과, main 미병합. 화면 연결과 실제 Unreal 실행은 미검증</text>
+<text x="0" y="478" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">예측과 실행의 차이 4,495초 가운데 이 문제가 차지하는 몫은 아직 나누지 못했다.</text>
+</svg>

@@ -1,0 +1,552 @@
+{
+ "_comment": "build_experiment_index.py가 읽는 전후 비교 정의와 커밋별 브랜치. 값은 적지 않고 Experiment Master에서 계산한다. where의 config_id는 부분 일치, 나머지는 전체 일치. branches는 실험 당시 브랜치이며 지금은 archive 태그만 남은 것도 있다",
+ "branches": {
+  "a232a03": "feat/calc-strategies",
+  "9b6adf8": "feat/calc-strategies",
+  "271270f": "feat/calc-strategies",
+  "cd83b9b": "exp/calc-strategies-v0.4",
+  "b13e6ca": "feat/unreal-strategies",
+  "30325c2": "feat/unreal-strategies",
+  "8139acb": "exp/opt-v0.5",
+  "1f63f61": "exp/opt-v0.5",
+  "9f7c350": "exp/opt-v0.5",
+  "3bfe203": "exp/opt-v0.5",
+  "193404d": "feat/unreal-rule-v05",
+  "8ab19de": "main",
+  "3c8c526": "main",
+  "ebc4fb1": "chore/experiment-master",
+  "0505091": "exp/opt-v0.6",
+  "93a0c79": "exp/opt-v0.6",
+  "20e40a6": "exp/opt-v0.6",
+  "ba67b67": "exp/opt-v0.6",
+  "ca929f0": "exp/opt-v0.6",
+  "f13b502": "exp/opt-v0.6",
+  "f28e3fd": "exp/opt-v0.6",
+  "0a5b7b2": "exp/exact-engine",
+  "9ede14a": "exp/core-blocked-wait"
+ },
+ "comparisons": [
+  {
+   "id": "C01",
+   "case": "P21",
+   "kind": "실제 Unreal 실행",
+   "status": "부분 검증",
+   "title": "AGV 통로 정지 수정(PR 55, 홍인기) 전후",
+   "before": {
+    "label": "수정 전",
+    "experiment": "E029",
+    "where": {}
+   },
+   "after": {
+    "label": "PR 55 뒤",
+    "experiment": "E032",
+    "where": {}
+   },
+   "pair_by": [
+    "strategy"
+   ],
+   "metrics": [
+    {
+     "metric": "makespan_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "setup_count",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "setup_time_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "completed_vehicle_count",
+     "agg": "mean",
+     "better": "max"
+    }
+   ],
+   "scope": "공통 60대, 전략 5개, 각 1회",
+   "limits": "배속(300배와 1200배)과 서버 연결 조건이 달라 PR 55만의 효과로 볼 수 없음. 균형 전략과 납기 전략도 함께 빨라졌고 완료시간 전략과 FIFO는 같음",
+   "docs": [
+    "docs/portfolio_p21.md"
+   ]
+  },
+  {
+   "id": "C02",
+   "case": "P21",
+   "kind": "코어 독립 시험",
+   "status": "부분 검증",
+   "title": "코어 막힘 알림 전후: 도착 알림 하나가 오지 않을 때",
+   "before": {
+    "label": "5초 뒤 도착 처리",
+    "experiment": "E046",
+    "where": {
+     "config_id": "/arrival5/core-exc-lost-arrival"
+    }
+   },
+   "after": {
+    "label": "막힘 알림",
+    "experiment": "E046",
+    "where": {
+     "config_id": "/blocked/core-exc-lost-arrival"
+    }
+   },
+   "pair_by": [
+    "strategy"
+   ],
+   "metrics": [
+    {
+     "metric": "completed_vehicle_count",
+     "agg": "mean",
+     "better": "max"
+    },
+    {
+     "metric": "false_arrival_count",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "core_hold_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "constraint_violation_count",
+     "agg": "mean",
+     "better": "min"
+    }
+   ],
+   "scope": "공통 60대, 전략 5개",
+   "limits": "코어만 g++로 실행. Unreal 빌드와 실행, 화면 연결은 하지 않음. 도착이 확인되지 않은 1대는 완료로 만들지 않음",
+   "docs": [
+    "docs/portfolio_p21.md",
+    "results/raw/E046/README.md"
+   ]
+  },
+  {
+   "id": "C03",
+   "case": "P21",
+   "kind": "코어 독립 시험",
+   "status": "부분 검증",
+   "title": "코어 막힘 알림 전후: 작업 완료 알림 하나가 오지 않을 때",
+   "before": {
+    "label": "5초 뒤 도착 처리",
+    "experiment": "E046",
+    "where": {
+     "config_id": "/arrival5/core-exc-lost-work"
+    }
+   },
+   "after": {
+    "label": "막힘 알림",
+    "experiment": "E046",
+    "where": {
+     "config_id": "/blocked/core-exc-lost-work"
+    }
+   },
+   "pair_by": [
+    "strategy"
+   ],
+   "metrics": [
+    {
+     "metric": "completed_vehicle_count",
+     "agg": "mean",
+     "better": "max"
+    }
+   ],
+   "scope": "공통 60대, 전략 5개",
+   "limits": "C02와 같음",
+   "docs": [
+    "docs/portfolio_p21.md"
+   ]
+  },
+  {
+   "id": "C04",
+   "case": "P21",
+   "kind": "코어 독립 시험",
+   "status": "부분 검증",
+   "title": "코어 막힘 알림 전후: 버퍼 0~2칸에 여러 지연이 겹칠 때",
+   "before": {
+    "label": "5초 뒤 도착 처리",
+    "experiment": "E046",
+    "where": {
+     "config_id": "/arrival5/core-exc-combo"
+    }
+   },
+   "after": {
+    "label": "막힘 알림",
+    "experiment": "E046",
+    "where": {
+     "config_id": "/blocked/core-exc-combo"
+    }
+   },
+   "pair_by": [
+    "strategy",
+    "condition"
+   ],
+   "metrics": [
+    {
+     "metric": "delay_propagation_max_sec",
+     "agg": "max",
+     "better": "min"
+    },
+    {
+     "metric": "false_arrival_count",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "core_hold_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "makespan_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "tardy_vehicle_count",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "constraint_violation_count",
+     "agg": "mean",
+     "better": "min"
+    }
+   ],
+   "scope": "공통 60대, 전략 5개 × 버퍼 3가지",
+   "limits": "완료시간은 15개 중 7개에서 늘어남. 최악은 버퍼 0칸 셋업 전략 83,207초 → 88,270초, 지연 6대 → 7대",
+   "docs": [
+    "docs/portfolio_p21.md"
+   ]
+  },
+  {
+   "id": "C05",
+   "case": "P25",
+   "kind": "검사기 시험",
+   "status": "검증 완료",
+   "title": "일정 검사기: 시간을 고의로 틀린 일정을 잡는가",
+   "before": {
+    "label": "Java 검사기",
+    "experiment": "E045",
+    "where": {
+     "config_id": "check-java/CP-MAKESPAN/std12-corrupt"
+    }
+   },
+   "after": {
+    "label": "시간 대조 검사기",
+    "experiment": "E045",
+    "where": {
+     "config_id": "check-time/CP-MAKESPAN/std12-corrupt"
+    }
+   },
+   "pair_by": [
+    "reference_run_id",
+    "condition"
+   ],
+   "metrics": [
+    {
+     "metric": "checker_error_count",
+     "agg": "detected",
+     "better": "max"
+    }
+   ],
+   "scope": "60대 정확 모델 일정 10개 × 오류 3가지",
+   "limits": "이 세 가지 오류에 대한 결과이며 모든 오류 유형의 탐지율이 아님. 기준 시간은 Java가 내보낸 입력에서 읽음",
+   "docs": [
+    "docs/portfolio_cases.md"
+   ]
+  },
+  {
+   "id": "C06",
+   "case": "P25",
+   "kind": "검사기 시험",
+   "status": "검증 완료",
+   "title": "일정 검사기: 바른 일정을 오류로 보지 않는가",
+   "before": {
+    "label": "Java 검사기",
+    "experiment": "E045",
+    "where": {
+     "config_id": "check-java/",
+     "condition": "std12"
+    }
+   },
+   "after": {
+    "label": "시간 대조 검사기",
+    "experiment": "E045",
+    "where": {
+     "config_id": "check-time/",
+     "condition": "std12"
+    }
+   },
+   "pair_by": [
+    "evidence_ref"
+   ],
+   "metrics": [
+    {
+     "metric": "checker_error_count",
+     "agg": "detected",
+     "better": "min"
+    }
+   ],
+   "scope": "v0.5 일정 135개와 정확 모델 일정 10개",
+   "limits": "이전 버전과 다른 주문의 일정은 다시 검사하지 않음",
+   "docs": [
+    "docs/portfolio_cases.md"
+   ]
+  },
+  {
+   "id": "C07",
+   "case": "P14, P04",
+   "kind": "정확 모델의 해(최적 증명 없음)",
+   "status": "목표 미달",
+   "title": "정확 모델이 찾은 해와 v0.5: 개발 주문 4개, 1,800초",
+   "before": {
+    "label": "v0.5 규칙",
+    "experiment": "E020",
+    "where": {
+     "strategy": "MAKESPAN",
+     "algorithm_version": "v0.5"
+    }
+   },
+   "after": {
+    "label": "CP-SAT 1,800초",
+    "experiment": "E041",
+    "where": {}
+   },
+   "pair_by": [
+    "scenario_id"
+   ],
+   "metrics": [
+    {
+     "metric": "makespan_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "tardy_vehicle_count",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "total_tardiness_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "constraint_violation_count",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "runtime_ms",
+     "agg": "mean",
+     "better": "min",
+     "rate": false
+    }
+   ],
+   "scope": "60대 개발 주문 4개. 납기를 v0.5보다 악화시키지 않는 조건",
+   "limits": "4개 모두 전역 최적 증명 실패. 오프라인에서 1,800초 동안 찾은 해이므로 운영 성과가 아님. 계산시간은 측정 환경이 달라 변화율을 내지 않음",
+   "docs": [
+    "docs/portfolio_core.md",
+    "results/raw/E041/README.md"
+   ]
+  },
+  {
+   "id": "C08",
+   "case": "P14, P04",
+   "kind": "정확 모델의 해(최적 증명 없음)",
+   "status": "부분 검증",
+   "title": "정확 모델이 찾은 해와 v0.5: 공통 60대, 300초",
+   "before": {
+    "label": "v0.5 규칙",
+    "experiment": "E017",
+    "where": {
+     "strategy": "MAKESPAN",
+     "algorithm_version": "v0.5"
+    }
+   },
+   "after": {
+    "label": "CP-SAT 300초(기존 모델)",
+    "experiment": "E042",
+    "where": {
+     "config_id": "w2-orig"
+    }
+   },
+   "pair_by": [
+    "scenario_id"
+   ],
+   "metrics": [
+    {
+     "metric": "makespan_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "tardy_vehicle_count",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "constraint_violation_count",
+     "agg": "mean",
+     "better": "min"
+    }
+   ],
+   "scope": "공통 60대 1개",
+   "limits": "전역 최적은 증명하지 못함. 주문 하나의 결과",
+   "docs": [
+    "docs/portfolio_core.md"
+   ]
+  },
+  {
+   "id": "C09",
+   "case": "P04",
+   "kind": "정확 모델 최적 증명",
+   "status": "부분 검증",
+   "title": "정확 모델 축소 전후: 6~10대 12개, 150초",
+   "before": {
+    "label": "기존 모델",
+    "experiment": "E043",
+    "where": {
+     "config_id": "w2-orig"
+    }
+   },
+   "after": {
+    "label": "축소 모델",
+    "experiment": "E043",
+    "where": {
+     "config_id": "w2-lean"
+    }
+   },
+   "pair_by": [
+    "scenario_id"
+   ],
+   "metrics": [
+    {
+     "metric": "optimality_proven",
+     "agg": "proven",
+     "better": "max"
+    },
+    {
+     "metric": "makespan_sec",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "runtime_ms",
+     "agg": "mean",
+     "better": "min"
+    }
+   ],
+   "scope": "소형 주문 12개, 완료시간만 최소화",
+   "limits": "60대에서는 최적 증명 0건이고 해가 나아지는 이득도 확인되지 않음. 증명하지 못한 풀이의 시간은 제한시간 150초로 들어감",
+   "docs": [
+    "docs/portfolio_core.md"
+   ]
+  },
+  {
+   "id": "C10",
+   "case": "P24",
+   "kind": "모의 서버 시험",
+   "status": "미검증",
+   "title": "실행 요청 감지: 2초 조회와 이벤트 방식",
+   "before": {
+    "label": "2초 HTTP 조회",
+    "experiment": "E040",
+    "where": {
+     "config_id": "poll2-v2"
+    }
+   },
+   "after": {
+    "label": "저장 확정 뒤 STOMP 이벤트",
+    "experiment": "E040",
+    "where": {
+     "config_id": "event-v2"
+    }
+   },
+   "pair_by": [],
+   "metrics": [
+    {
+     "metric": "request_detect_ms",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "request_detect_ms",
+     "agg": "p95",
+     "better": "min"
+    },
+    {
+     "metric": "status_request_per_min",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "db_query_per_min",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "server_cpu_core_pct",
+     "agg": "mean",
+     "better": "min"
+    },
+    {
+     "metric": "burst_reload_count",
+     "agg": "mean",
+     "better": "min"
+    }
+   ],
+   "scope": "모의 Unreal, 요청 102회씩",
+   "limits": "실제 Unreal과 전체 전환시간은 재지 않음. 0.15초 간격 연속 3건 요청에서는 이벤트 방식이 레벨을 한 번 더 엶",
+   "docs": [
+    "docs/portfolio_cases.md",
+    "results/raw/E040"
+   ]
+  },
+  {
+   "id": "C11",
+   "case": "P14",
+   "kind": "Java 예측",
+   "status": "부분 검증",
+   "title": "v0.6 후보와 v0.5의 계산시간과 완료시간: 공통 60대",
+   "before": {
+    "label": "v0.5",
+    "experiment": "E039",
+    "where": {
+     "config_id": "MAKESPAN@0.5"
+    }
+   },
+   "after": {
+    "label": "v0.6 후보(고정 전)",
+    "experiment": "E039",
+    "where": {
+     "config_id": "MAKESPAN@0.6"
+    }
+   },
+   "pair_by": [],
+   "metrics": [
+    {
+     "metric": "runtime_ms",
+     "agg": "median",
+     "better": "min",
+     "rate": false
+    },
+    {
+     "metric": "makespan_sec",
+     "agg": "mean",
+     "better": "min"
+    }
+   ],
+   "scope": "공통 60대, 완료시간 전략",
+   "limits": "후보가 더 느리고 이 주문의 완료시간은 같음. v0.5는 새 JVM 5회와 예열 뒤 5회의 실행별 값, 후보는 JVM 3개의 5회 중앙값이라 계산시간의 변화율은 내지 않음",
+   "docs": [
+    "docs/portfolio_core.md"
+   ]
+  }
+ ]
+}
