@@ -42,6 +42,11 @@ public final class EndgameV06 {
         return a.completed == b.completed && a.makespanSec < b.makespanSec - 1e-9 && a.lateCount <= b.lateCount && a.totalTardinessSec <= b.totalTardinessSec + 1e-9;
     }
 
+    /** v0.5 대비 완료·지연 대수·총 지연이 나빠지지 않음. */
+    static boolean ok(Kpi a, Kpi base) {
+        return a.completed == base.completed && a.lateCount <= base.lateCount && a.totalTardinessSec <= base.totalTardinessSec + 1e-9;
+    }
+
     public static void main(String[] a) throws Exception {
         Path dir = Paths.get(a[0]);
         Path map = Paths.get(a[1]);
@@ -71,7 +76,29 @@ public final class EndgameV06 {
         for (int i = 0; i < n; i++) idx[i] = i;
         int sims = 1, acc = 0;
         boolean improved = true;
-        while (improved && sims < budget) {
+        java.util.Random rnd = new java.util.Random(a.length > 4 ? Long.parseLong(a[4]) : 1L);
+        Kpi best = cur;
+        int[] bestCell = cell.clone();
+        double[] bestPos = pos.clone();
+        int kicks = 0;
+        while (sims < budget) {
+            if (!improved) {
+                // 수렴: 지금까지 최선에서 무작위로 병목 차 두 대의 순위·셀을 맞바꾼 뒤 다시 오른다(반복 지역 탐색)
+                if (ok(cur, k05) && cur.makespanSec < best.makespanSec) { best = cur; bestCell = cell.clone(); bestPos = pos.clone(); }
+                if (a.length <= 5 || kicks >= Integer.parseInt(a[5])) break;
+                System.arraycopy(bestCell, 0, cell, 0, n);
+                System.arraycopy(bestPos, 0, pos, 0, n);
+                List<Integer> bn = new ArrayList<>();
+                for (int i = 0; i < n; i++) if (cell[i] >= 0 && pos[i] < 1e11) bn.add(i);
+                for (int r = 0; r < 2; r++) {
+                    int x = bn.get(rnd.nextInt(bn.size())), y = bn.get(rnd.nextInt(bn.size()));
+                    double t = pos[x]; pos[x] = pos[y]; pos[y] = t;
+                    int c = cell[x]; cell[x] = cell[y]; cell[y] = c;
+                }
+                cur = sim(sc, spec(cell, pos));
+                sims++;
+                kicks++;
+            }
             improved = false;
             Integer[] o = idx.clone();
             Arrays.sort(o, (x, y) -> Double.compare(pos[y], pos[x]));
@@ -87,7 +114,7 @@ public final class EndgameV06 {
             Integer[] byTail = idx.clone(), byHead = idx.clone();
             Arrays.sort(byTail, (x, y) -> Double.compare(tailOf[x], tailOf[y]));
             Arrays.sort(byHead, (x, y) -> Double.compare(headOf[x], headOf[y]));
-            int M = 12;
+            int M = Integer.getInteger("M", 12);
             for (int i = 0, got = 0; i < n && got < M; i++) if (cell[byTail[i]] >= 0) { got++; for (int c : cells) moves.add(new int[] {byTail[i], -2, c}); }
             for (int i = 0, got = 0; i < n && got < M; i++) if (cell[byHead[i]] >= 0) { got++; for (int c : cells) moves.add(new int[] {byHead[i], -3, c}); }
             for (int[] m : moves) {
@@ -117,9 +144,20 @@ public final class EndgameV06 {
                 }
             }
         }
+        if (ok(cur, k05) && cur.makespanSec < best.makespanSec) { best = cur; bestCell = cell.clone(); bestPos = pos.clone(); }
+        cur = best;
         double ms = (System.nanoTime() - t0) / 1e6;
+        int viol = -1;
+        String evOut = System.getProperty("events");
+        if (evOut != null) {
+            // 최선 해를 다시 실행해 Validator 위반 수를 세고 사건 파일을 남긴다(계산시간에는 넣지 않음)
+            PlanSim fin = new PlanSim(sc, spec(bestCell, bestPos));
+            fin.runToEnd(7.0 * 24 * 3600);
+            viol = Validator.check(sc, fin.events).size();
+            java.nio.file.Files.write(Paths.get(evOut), EventsJson.write(sc.runId, fin.events).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
         System.out.println(String.format(java.util.Locale.ROOT,
-            "{\"scenario\":\"%s\",\"v05\":%.0f,\"replay\":%.0f,\"v06a\":%.0f,\"late05\":%d,\"late06\":%d,\"tard05\":%.0f,\"tard06\":%.0f,\"sims\":%d,\"accepted\":%d,\"ms\":%.0f}",
-            dir.getFileName(), k05.makespanSec, replay, cur.makespanSec, k05.lateCount, cur.lateCount, k05.totalTardinessSec, cur.totalTardinessSec, sims, acc, ms));
+            "{\"scenario\":\"%s\",\"v05\":%.0f,\"replay\":%.0f,\"v06a\":%.0f,\"late05\":%d,\"late06\":%d,\"tard05\":%.0f,\"tard06\":%.0f,\"sims\":%d,\"accepted\":%d,\"ms\":%.0f,\"violations\":%d}",
+            dir.getFileName(), k05.makespanSec, replay, cur.makespanSec, k05.lateCount, cur.lateCount, k05.totalTardinessSec, cur.totalTardinessSec, sims, acc, ms, viol));
     }
 }

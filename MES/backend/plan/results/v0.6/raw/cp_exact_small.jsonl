@@ -1,0 +1,12 @@
+{"status": "OPTIMAL", "obj": 11647.0, "bound": 11647.0, "wall": 0.8618690967559814, "H": 83268, "case": "v2_due50_n6.inst", "branches": 23835, "conflicts": 800, "workers": 4}
+{"status": "OPTIMAL", "obj": 10267.0, "bound": 10267.0, "wall": 0.3053433895111084, "H": 74028, "case": "v2_group10_n6.inst", "branches": 11195, "conflicts": 594, "workers": 4}
+{"status": "OPTIMAL", "obj": 11347.0, "bound": 11347.0, "wall": 0.7062289714813232, "H": 86268, "case": "v2_mixed8_n6.inst", "branches": 32327, "conflicts": 374, "workers": 4}
+{"status": "OPTIMAL", "obj": 13207.0, "bound": 13207.0, "wall": 2.7042248249053955, "H": 111024, "case": "v2_due50_n8.inst", "branches": 85126, "conflicts": 5822, "workers": 4}
+{"status": "OPTIMAL", "obj": 11827.0, "bound": 11827.0, "wall": 9.90126347541809, "H": 99024, "case": "v2_group10_n8.inst", "branches": 120821, "conflicts": 36909, "workers": 4}
+{"status": "OPTIMAL", "obj": 12917.0, "bound": 12917.0, "wall": 2.3756814002990723, "H": 114924, "case": "v2_mixed8_n8.inst", "branches": 108251, "conflicts": 2184, "workers": 4}
+{"status": "OPTIMAL", "obj": 14887.0, "bound": 14887.0, "wall": 20.83968472480774, "H": 141660, "case": "v2_due50_n10.inst", "branches": 411149, "conflicts": 46530, "workers": 4}
+{"status": "OPTIMAL", "obj": 14117.0, "bound": 14117.0, "wall": 18.596801280975342, "H": 135180, "case": "v2_group10_n10.inst", "branches": 368982, "conflicts": 66271, "workers": 4}
+{"status": "OPTIMAL", "obj": 14787.0, "bound": 14787.0, "wall": 20.44182300567627, "H": 144540, "case": "v2_mixed8_n10.inst", "branches": 351494, "conflicts": 32962, "workers": 4}
+{"status": "OPTIMAL", "obj": 13947.0, "bound": 13947.0, "wall": 13.590562105178833, "H": 127920, "case": "d13_size_10", "branches": 230280, "conflicts": 19482, "workers": 4}
+{"status": "OPTIMAL", "obj": 15487.0, "bound": 15487.0, "wall": 9.758888959884644, "H": 132660, "case": "d501_n10_skew_large_loose", "branches": 172755, "conflicts": 43224, "workers": 4}
+{"status": "OPTIMAL", "obj": 14237.0, "bound": 14237.0, "wall": 33.34354901313782, "H": 129180, "case": "d502_n10_hev_small_tight", "branches": 343725, "conflicts": 93545, "workers": 4}

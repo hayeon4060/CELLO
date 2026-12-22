@@ -1,0 +1,9 @@
+{"scenario":"v2_due50_n6","vehicles":6,"method":"exhaustive-release-order","search_space":720,"candidates_evaluated":720,"timeout":false,"best_makespan":11917,"ms":4467}
+{"scenario":"v2_mixed8_n6","vehicles":6,"method":"exhaustive-release-order","search_space":720,"candidates_evaluated":720,"timeout":false,"best_makespan":11847,"ms":3283}
+{"scenario":"v2_due50_n8","vehicles":8,"method":"exhaustive-release-order","search_space":40320,"candidates_evaluated":40320,"timeout":false,"best_makespan":13637,"ms":195580}
+{"scenario":"v2_mixed8_n8","vehicles":8,"method":"exhaustive-release-order","search_space":40320,"candidates_evaluated":40320,"timeout":false,"best_makespan":13337,"ms":238762}
+{"scenario":"v2_group10_n6","vehicles":6,"method":"exhaustive-release-order","search_space":720,"candidates_evaluated":720,"timeout":false,"best_makespan":10337,"ms":2889}
+{"scenario":"v2_due50_n10","vehicles":10,"method":"exhaustive-release-order","search_space":3628800,"candidates_evaluated":44495,"timeout":true,"best_makespan":15497,"ms":300006}
+{"scenario":"v2_group10_n8","vehicles":8,"method":"exhaustive-release-order","search_space":40320,"candidates_evaluated":40320,"timeout":false,"best_makespan":11897,"ms":172264}
+{"scenario":"v2_mixed8_n10","vehicles":10,"method":"exhaustive-release-order","search_space":3628800,"candidates_evaluated":41589,"timeout":true,"best_makespan":15917,"ms":300004}
+{"scenario":"v2_group10_n10","vehicles":10,"method":"exhaustive-release-order","search_space":3628800,"candidates_evaluated":44039,"timeout":true,"best_makespan":16347,"ms":300005}
