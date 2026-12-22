@@ -44,3 +44,13 @@ java -Dfile.encoding=UTF-8 -cp out cello.plan.TuneV04 --eval --final --out resul
 - `results/v0.3/`: v0.3 결과 고정본(루트의 `defaults.md`·`tune.md`·`tune_grid.csv`와 같은 내용, 다시 돌려도 바뀌지 않게 따로 둔다). 버전별 이력은 `docs/15_스케줄링_전략_버전_이력.md`.
 - 지시서의 `ruleSetVersion`은 필수이고 `0.3.0-draft`, `0.4.0-draft`만 받는다. 그 밖이면 `UnsupportedRuleSetVersionException`.
 - `results/v0.4/`: v0.4 탐색(`search.md`, `search_grid.csv`)과 비교(`eval.md`). v0.4는 지시서 `ruleSetVersion: "0.4.0-draft"`로 쓴다(Java 기본은 아직 0.3).
+
+## 실험 결과 누적 (Experiment Master)
+
+모든 실험은 `results/experiment_master.csv` 한 곳에 쌓는다(한 행 = 한 실행의 지표 하나). 열과 지표 정의는 `results/experiment_schema.json`, 공장 조건·파라미터·시나리오는 `results/experiment_configs.json`, 실행별 원시값은 `results/raw/`에 있다. 기존 행은 고치지 않는다. 핵심 성과는 `docs/portfolio_master.md`에 정리한다.
+
+```
+python3 scripts/record_experiment.py java --help                     # 전략을 실행해 결과를 붙인다. Solver·Unreal 결과는 import
+python3 scripts/generate_report.py --check --against origin/<기준 브랜치>  # 규칙 검사(기존 행 변경 포함)
+python3 scripts/generate_report.py --out report.html                  # 비교표·그래프 생성(커밋하지 않는다)
+```
