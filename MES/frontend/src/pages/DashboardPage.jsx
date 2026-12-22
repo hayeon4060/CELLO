@@ -16,8 +16,8 @@ const IDLE_TEXT = {
   LAST_STOPPED: '운영이 중지됐어요',
   LAST_COMPLETED: '오늘 운영이 끝났어요',
 }
-// Unreal 카메라 프리셋 이름(PR 34): overview · inbound · cells · outbound
-const CAMERA = [['overview', '공장 전체'], ['inbound', '입고'], ['cells', '셀 구역'], ['outbound', '출고']]
+// Unreal 카메라 프리셋 이름(PR 34): overview · inbound · cells · outbound · top(지붕을 빼고 위에서)
+const CAMERA = [['overview', '공장 전체'], ['inbound', '입고'], ['cells', '셀 구역'], ['outbound', '출고'], ['top', '위에서 보기']]
 const REPORT_LOST_SEC = 10
 const shortCell = (id) => id.replace('-0', '') // CM-01 → CM1
 
