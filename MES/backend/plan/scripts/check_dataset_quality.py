@@ -50,7 +50,7 @@ def input_errors(work, layout):
     if [v['releaseSeq'] for v in vs] != list(range(1, n + 1)):
         e.append('투입 순서')
     if any(v['model'] not in gen.MODELS or not set(v['options']) <= set(gen.OPTIONS) for v in vs):
-        e.append('차종이나 옵션')
+        return e + ['차종이나 옵션']   # 작업시간을 계산할 수 없다
     groups = [(k, list(g)) for k, g in itertools.groupby(vs, key=lambda v: v['orderId'])]
     if len({k for k, _ in groups}) != len(groups) or any(len({(product(v), v['dueAt']) for v in g}) > 1 for _, g in groups):
         e.append('주문 묶음')
