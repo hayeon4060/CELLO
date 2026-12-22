@@ -1,69 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 602" width="890" height="602" role="img" aria-label="생산 스케줄링 알고리즘의 신뢰성 확보를 위한 데이터 품질 검증 및 실험 설계 개선의 AS-IS와 TO-BE 비교. 알고리즘의 성능 수치에 그치지 않고 그 수치를 재는 데이터를 검증 대상으로 삼아, 품질 검증을 성능 평가의 선행조건으로 정했다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
-<rect x="-12" y="-8" width="890" height="602" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 582" width="890" height="582" role="img" aria-label="생산 스케줄링 알고리즘의 신뢰성 확보를 위한 데이터 품질 검증 및 실험 설계 개선의 AS-IS와 TO-BE 비교. 알고리즘의 성능 수치에 그치지 않고 그 수치를 재는 데이터를 검증 대상으로 삼아, 품질 검증을 성능 평가의 선행조건으로 정했다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="890" height="582" fill="#ffffff"/>
 <text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
 <text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">직접 만든 합성 주문서로 평가</text>
 <text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE</text>
-<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">방향 결정, 아직 실행 전</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">개발용 데이터까지 실행, 독립 검증은 실행 전</text>
 <text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">데이터 생성</text>
-<rect x="132" y="60" width="350" height="82" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<rect x="132" y="60" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
 <text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">자체 정의한 합성 주문서</text>
 <text x="144" y="105" font-size="13" font-weight="400" fill="#565b61">작업시간과 비중에 실측 출처가 없음</text>
 <text x="470" y="84" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
-<path d="M307 143V160" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 159h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="60" width="350" height="82" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">공개 벤치마크와 제조 조건 기반</text>
-<text x="524" y="106" font-size="15" font-weight="600" fill="#16181b">설계</text>
-<text x="524" y="125" font-size="13" font-weight="400" fill="#565b61">원본 값, 추출한 분포, 가정을 구분</text>
-<text x="850" y="84" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
-<path d="M687 143V160" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 159h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="192" font-size="14" font-weight="600" fill="#565b61">시나리오 구성</text>
-<rect x="132" y="168" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
-<text x="144" y="194" font-size="15" font-weight="600" fill="#16181b">제한된 주문 조건 중심</text>
-<text x="144" y="213" font-size="13" font-weight="400" fill="#565b61">개발 26개가 조건 조합 262개 중 128개</text>
-<text x="470" y="192" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
-<path d="M307 231V248" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 247h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="168" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="524" y="194" font-size="15" font-weight="600" fill="#16181b">주요 변수와 상호작용을 고려</text>
-<text x="524" y="213" font-size="13" font-weight="400" fill="#565b61">실험계획법으로 조건을 배치</text>
-<text x="850" y="192" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
-<path d="M687 231V248" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 247h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="280" font-size="14" font-weight="600" fill="#565b61">시나리오 수 선정</text>
-<rect x="132" y="256" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
-<text x="144" y="282" font-size="15" font-weight="600" fill="#16181b">경험적 선정</text>
-<text x="144" y="301" font-size="13" font-weight="400" fill="#565b61">수를 정한 통계 근거 기록 없음</text>
-<text x="470" y="280" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
-<path d="M307 319V336" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 335h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="256" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="524" y="282" font-size="15" font-weight="600" fill="#16181b">검증 목표에서 수를 계산</text>
-<text x="524" y="301" font-size="13" font-weight="400" fill="#565b61">표본은 차량이 아니라 독립 주문서</text>
-<text x="850" y="280" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
-<path d="M687 319V336" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 335h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="368" font-size="14" font-weight="600" fill="#565b61">데이터 검증</text>
-<rect x="132" y="344" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
-<text x="144" y="370" font-size="15" font-weight="600" fill="#16181b">입력 형식과 기본 조건 확인</text>
-<text x="144" y="389" font-size="13" font-weight="400" fill="#565b61">현실성과 대표성은 보지 않음</text>
-<text x="470" y="368" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
-<path d="M307 407V424" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 423h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="344" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="524" y="370" font-size="15" font-weight="600" fill="#16181b">일곱 가지 품질 기준으로 검증</text>
-<text x="524" y="389" font-size="13" font-weight="400" fill="#565b61">유효, 현실, 대표, 다양, 독립, 공정, 재현</text>
-<text x="850" y="368" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
-<path d="M687 407V424" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 423h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="456" font-size="14" font-weight="600" fill="#565b61">평가 방법</text>
-<rect x="132" y="432" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="144" y="458" font-size="15" font-weight="600" fill="#16181b">자체 생성 데이터의 KPI 비교</text>
-<path d="M307 495V512" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 511h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="432" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="524" y="458" font-size="15" font-weight="600" fill="#16181b">외부 조건 기반 독립 검증 병행</text>
-<text x="524" y="477" font-size="13" font-weight="400" fill="#565b61">개발 데이터와 Holdout 분리</text>
-<text x="850" y="456" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
-<path d="M687 495V512" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 511h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="544" font-size="14" font-weight="600" fill="#565b61">검증 관점</text>
-<rect x="132" y="520" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
-<text x="144" y="546" font-size="15" font-weight="600" fill="#16181b">알고리즘 결과 중심</text>
-<text x="470" y="544" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
-<rect x="512" y="520" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="524" y="546" font-size="15" font-weight="600" fill="#16181b">입력 데이터부터 최종 성능까지</text>
-<text x="524" y="565" font-size="13" font-weight="400" fill="#565b61">품질 통과가 성능 평가의 선행조건</text>
-<text x="850" y="544" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M307 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 139h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="60" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">공개 벤치마크와 제조 조건 기반 설계</text>
+<text x="524" y="105" font-size="13" font-weight="400" fill="#565b61">원본 값, 추출한 분포, 가정을 구분</text>
+<text x="850" y="84" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M687 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 139h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="172" font-size="14" font-weight="600" fill="#565b61">시나리오 구성</text>
+<rect x="132" y="148" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="174" font-size="15" font-weight="600" fill="#16181b">제한된 주문 조건 중심</text>
+<text x="144" y="193" font-size="13" font-weight="400" fill="#565b61">개발 26개가 조건 조합 262개 중 128개</text>
+<text x="470" y="172" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 227h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="148" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="174" font-size="15" font-weight="600" fill="#16181b">주요 변수와 상호작용을 고려</text>
+<text x="524" y="193" font-size="13" font-weight="400" fill="#565b61">개발용 32개가 조건 조합 262개를 모두 다룸</text>
+<text x="850" y="172" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M687 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 227h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="260" font-size="14" font-weight="600" fill="#565b61">시나리오 수 선정</text>
+<rect x="132" y="236" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="262" font-size="15" font-weight="600" fill="#16181b">경험적 선정</text>
+<text x="144" y="281" font-size="13" font-weight="400" fill="#565b61">수를 정한 통계 근거 기록 없음</text>
+<text x="470" y="260" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 315h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="236" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="262" font-size="15" font-weight="600" fill="#16181b">검증 목표에서 수를 계산</text>
+<text x="524" y="281" font-size="13" font-weight="400" fill="#565b61">표본은 차량이 아니라 독립 주문서</text>
+<text x="850" y="260" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M687 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 315h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="348" font-size="14" font-weight="600" fill="#565b61">데이터 검증</text>
+<rect x="132" y="324" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="350" font-size="15" font-weight="600" fill="#16181b">입력 형식과 기본 조건 확인</text>
+<text x="144" y="369" font-size="13" font-weight="400" fill="#565b61">현실성과 대표성은 보지 않음</text>
+<text x="470" y="348" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 387V404" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 403h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="324" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="350" font-size="15" font-weight="600" fill="#16181b">일곱 가지 품질 기준으로 검증</text>
+<text x="524" y="369" font-size="13" font-weight="400" fill="#565b61">미리 정한 합격선 19개 항목 통과</text>
+<text x="850" y="348" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M687 387V404" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 403h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="436" font-size="14" font-weight="600" fill="#565b61">평가 방법</text>
+<rect x="132" y="412" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="438" font-size="15" font-weight="600" fill="#16181b">자체 생성 데이터의 KPI 비교</text>
+<path d="M307 475V492" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 491h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="412" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="438" font-size="15" font-weight="600" fill="#16181b">외부 조건 기반 독립 검증 병행</text>
+<text x="524" y="457" font-size="13" font-weight="400" fill="#565b61">개발 데이터와 Holdout 분리</text>
+<text x="850" y="436" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M687 475V492" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 491h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="524" font-size="14" font-weight="600" fill="#565b61">검증 관점</text>
+<rect x="132" y="500" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="526" font-size="15" font-weight="600" fill="#16181b">알고리즘 결과 중심</text>
+<text x="470" y="524" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<rect x="512" y="500" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="526" font-size="15" font-weight="600" fill="#16181b">입력 데이터부터 최종 성능까지</text>
+<text x="524" y="545" font-size="13" font-weight="400" fill="#565b61">품질 통과가 성능 평가의 선행조건</text>
+<text x="850" y="524" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
 </svg>

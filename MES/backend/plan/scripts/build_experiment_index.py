@@ -78,6 +78,14 @@ def limits(condition, configs):
     return resources, extra.split(". ")[0]
 
 
+def proof(group):
+    """최적성을 Solver가 OPTIMAL로 낸 수와, 찾은 해가 전체 문제의 증명 하한과 정확히 같은 수로 나눠 적는다."""
+    solver = sum(run["optimality_proven"] == "true" for run in group)
+    matched = sum(run["optimality_proven"] != "true" and run["values"].get("makespan_sec") is not None
+                  and run["values"].get("makespan_sec") == run["values"].get("objective_lower_bound") for run in group)
+    return f"최적 증명 {solver + matched}/{len(group)}" + (f"(OPTIMAL {solver}, 하한 일치 {matched})" if matched else "")
+
+
 def index(runs, configs, compare):
     groups = defaultdict(list)
     for run in runs.values():
@@ -98,8 +106,7 @@ def index(runs, configs, compare):
             states = defaultdict(int)
             for run in exact:
                 states[run["solver_status"]] += 1
-            proven = sum(run["optimality_proven"] == "true" for run in exact)
-            solver = ", ".join(f"{key} {count}" for key, count in sorted(states.items())) + f". 최적 증명 {proven}/{len(exact)}"
+            solver = ", ".join(f"{key} {count}" for key, count in sorted(states.items())) + f". {proof(exact)}"
         void = sum(run["void"] for run in group)
         source = sorted({run["evidence_ref"].split("#")[0].replace("MES/backend/plan/", "") for run in group})
         out.append("| " + " | ".join([
@@ -199,8 +206,7 @@ def comparison(runs, item, schema):
            f"- **범위:** {item['scope']}. 개선 전 {len(before)}회, 개선 후 {len(after)}회",
            f"- **환경:** 개선 전 {short({run['environment_id'] for run in before})}, 개선 후 {short({run['environment_id'] for run in after})}"]
     if state:
-        proven = sum(run["optimality_proven"] == "true" for run in after)
-        out.append(f"- **Solver 상태(개선 후):** {', '.join(state)}, 최적 증명 {proven}/{len(after)}")
+        out.append(f"- **Solver 상태(개선 후):** {', '.join(state)}, {proof(after)}")
     out += [f"- **한계:** {item['limits']}", f"- **문서:** {', '.join(f'`{path}`' for path in item['docs'])}", "",
             "| 지표 | 개선 전(범위) | 개선 후(범위) | 변화율 | 나아짐 / 나빠짐 / 같음 |", "|---|---|---|---|---|"]
     out += [f"| {row['label']} | {row['before']} | {row['after']} | {row['change'] or '계산 안 함'} | {row['worse'] or '짝 비교 아님'} |" for row in rows]

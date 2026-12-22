@@ -186,7 +186,7 @@
 - **개선 전:** v0.5 규칙 (E017, 8ab19de) / **개선 후:** CP-SAT 병목 중심 탐색 (E047, 19230d1)
 - **범위:** 공통 60대 1개, 납기를 v0.5보다 악화시키지 않는 조건. 같은 방법으로 2회 실행. 개선 전 1회, 개선 후 1회
 - **환경:** 개선 전 cloud-xeon2.1-4c-jdk, 개선 후 container-4vcpu-ortools9.15.6755-py3.13
-- **Solver 상태(개선 후):** FEASIBLE, 최적 증명 0/1
+- **Solver 상태(개선 후):** FEASIBLE, 최적 증명 1/1(OPTIMAL 0, 하한 일치 1)
 - **한계:** 찾은 해와 증명 하한이 59,297초로 같아 이 문제의 전역 최적으로 본다. 해와 하한을 따로 구해 맞춘 것이라 솔버 상태는 FEASIBLE로 남김. 주문 하나의 결과이고, 납기 제약이 없는 문제의 최적값은 아직 모름. 오프라인에서 606초가 걸려 운영 성과가 아님
 - **문서:** `docs/portfolio_p14.md`, `results/raw/E047`
 
@@ -218,7 +218,7 @@
 - **개선 전:** 기존 방식 600초 (E048, d8556df) / **개선 후:** 병목 중심 탐색 606초 (E047, 19230d1)
 - **범위:** 공통 60대 1개, 4 workers, 납기를 v0.5보다 악화시키지 않는 조건. 개선 전 1회, 개선 후 1회
 - **환경:** 개선 전 container-4vcpu-ortools9.15.6755-py3.13, 개선 후 container-4vcpu-ortools9.15.6755-py3.13
-- **Solver 상태(개선 후):** FEASIBLE, 최적 증명 0/1
+- **Solver 상태(개선 후):** FEASIBLE, 최적 증명 1/1(OPTIMAL 0, 하한 일치 1)
 - **한계:** 처음 버전(19230d1)은 두 번 모두 증명했으나(606초, 1,020초), 고친 버전은 1,200초에 59,309초에서 멈춤(E048). 매번 10분 안에 증명된다고 쓰지 않는다. 주문 1개의 결과
 - **문서:** `docs/portfolio_core.md`, `results/raw/E048/README.md`
 
@@ -294,5 +294,5 @@
 | E044 | 2026-12-22 | 일부러 기다리는 결정을 금지한 정확 모델(6·8대 6개, 완료시간만) | 정확 모델 | v0.6-opt | exp/exact-engine 0a5b7b2 | v2_due50_n6, v2_due50_n8, v2_group10_n6 외 3개 | 6~8 | AGV 12, 버퍼 3; 도착한 차가 있는데 셀을 비워 두는 대기 금지, 셀 비우기, 막힌 출발까지 포함한 출발 미루기, 투입 미루기 금지 외 1개 | 18 | container-4vcpu-ortools9.15.6755 | FEASIBLE 4, OPTIMAL 12, UNKNOWN 2. 최적 증명 12/18 | results/raw/E044/nowait_small.jsonl |
 | E045 | 2026-12-23 | 일정 검사기 비교: 시간이 틀린 일정을 잡는가 | 검사기 시험 | v0.5, v0.6-opt | exp/exact-engine 0a5b7b2 | d01_base, d02_mix_uniform, d03_mix_skew 외 24개 | 10~300 | AGV 12, 버퍼 3; 마지막 작업 60초 단축(검사기 시험용으로 고의로 틀림), 모든 시각 절반(검사기 시험용으로 고의로 틀림) 외 1개 | 350 | container-4vcpu-ortools9.15.6755 | 해당 없음 | results/raw/E045/checker_compare.jsonl |
 | E046 | 2026-12-23 | 코어 막힘 알림 전후 비교(예외상황 9가지, 공통 60대, 5전략) | 코어 독립 시험 | v0.5 | exp/core-blocked-wait 9ede14a | v2_due50 | 60 | AGV 12, 버퍼 0, AGV 12, 버퍼 1, AGV 12, 버퍼 2 외 1개; AGV 복귀 알림 하나가 오지 않음, 다른 차가 셀에 들어가야 풀리는 막힘 외 7개 | 135 | core-gpp-stub | 해당 없음 | results/raw/E046/exception_9ede14a.log |
-| E047 | 2026-12-23 | 병목 중심 탐색으로 공통 60대의 전역 최적 확인(납기를 v0.5보다 악화시키지 않는 문제) | 정확 모델, 하한 계산 | v0.6-opt | 브랜치 미기록 19230d1 | v2_due50 | 60 | AGV 12, 버퍼 3; 지연 대수와 총 지연이 v0.5 이하 | 3 | container-4vcpu-ortools9.15.6755-py3.13 | FEASIBLE 2. 최적 증명 0/2 | results/raw/E047/common_60.D.json 외 1개 |
+| E047 | 2026-12-23 | 병목 중심 탐색으로 공통 60대의 전역 최적 확인(납기를 v0.5보다 악화시키지 않는 문제) | 정확 모델, 하한 계산 | v0.6-opt | 브랜치 미기록 19230d1 | v2_due50 | 60 | AGV 12, 버퍼 3; 지연 대수와 총 지연이 v0.5 이하 | 3 | container-4vcpu-ortools9.15.6755-py3.13 | FEASIBLE 2. 최적 증명 2/2(OPTIMAL 0, 하한 일치 2) | results/raw/E047/common_60.D.json 외 1개 |
 | E048 | 2026-12-23 | 기존 정확 탐색과 병목 중심 탐색의 비교(60대 5개, 600초) | 정확 모델 | v0.6-opt | 브랜치 미기록 d8556df<br>exp/opt-v0.6 f13b502 | d01_base, d07_opt_high, d08_batch_single 외 2개 | 60 | AGV 12, 버퍼 3; 지연 대수와 총 지연이 v0.5 이하 | 10 | container-4vcpu-ortools9.15.6755, container-4vcpu-ortools9.15.6755-py3.13 | FEASIBLE 10. 최적 증명 0/10 | results/raw/E041/cp1800_checkpoints.jsonl 외 6개 |
