@@ -246,6 +246,18 @@
    "delay": "없음",
    "request_delivery": "조회 없음(서버만)",
    "unreal": "모의(Node). 레벨 다시 열기는 1.9초 대기로 흉내"
+  },
+  "mock-unreal-poll2-v2": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "2초 조회(현재 방식)",
+   "unreal": "모의(Node). 레벨 다시 열기는 대기로 흉내"
+  },
+  "mock-unreal-event-v2": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "저장 확정 뒤 STOMP 알림, 상태 1회 확인, 정기 조회 없음, READY면 5·10·20초 뒤 재발행",
+   "unreal": "모의(Node). 레벨 다시 열기는 대기로 흉내"
   }
  },
  "environments": {
@@ -310,6 +322,12 @@
    "runtime": "OpenJDK 21.0.13.1",
    "threads": 1,
    "note": "동시에 돈 무거운 작업 없음. 시작 때 1분 load 0.67"
+  },
+  "container-4vcpu-mock-unreal-2": {
+   "cpu": "4 vCPU (클라우드 컨테이너)",
+   "memory_gb": 15,
+   "runtime": "Java 21, PostgreSQL 16, Node(모의 Unreal)",
+   "note": "서버·DB·모의 Unreal이 같은 기계. 서버는 main 2d5595d에 이벤트 시제품을 더한 사본(저장소에 없음, raw/E040/c-prototype.diff). 화면 주기 20ms 모의가 없어 E038보다 짧게 나온다"
   }
  },
  "experiments": {
@@ -493,6 +511,10 @@
   "E039": {
    "title": "공통 60대 전략별 계산시간(운영 목표 2초)",
    "purpose": "새로 띄운 JVM과 예열된 JVM에서 다섯 전략이 2초 안에 계산되는지 확인. v0.6 protocol 판정(60대 5초)과 별도이고, v0.6 후보는 고정 전 값"
+  },
+  "E040": {
+   "title": "이벤트 방식 상세 설계 시험(모의 Unreal, 실제 Unreal 아님)",
+   "purpose": "정기 조회 없이 저장 확정 뒤 STOMP 알림만 쓰는 설계를 현재의 2초 조회와 같은 시험으로 비교. 설계를 고르기 위한 측정이며 개선 성과로 쓰지 않음. E038 값과 섞지 않음"
   }
  },
  "representative": {
@@ -2371,6 +2393,18 @@
   },
   "delivery/default/mock-unreal-stomp": {
    "condition": "mock-unreal-stomp",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-poll2-v2": {
+   "condition": "mock-unreal-poll2-v2",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-event-v2": {
+   "condition": "mock-unreal-event-v2",
    "strategy": "-",
    "rule_set_version": "0.5.0-draft",
    "params": {}

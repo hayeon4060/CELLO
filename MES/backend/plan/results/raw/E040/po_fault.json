@@ -1,0 +1,149 @@
+[
+ {
+  "mode": "poll2",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 1036,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 422,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 600,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 1611,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 1220,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "0.15초 간격 3건",
+  "ok": true,
+  "ms": 1373,
+  "extra": "레벨 1회"
+ },
+ {
+  "mode": "poll2",
+  "name": "0.15초 간격 3건",
+  "ok": true,
+  "ms": 1560,
+  "extra": "레벨 1회"
+ },
+ {
+  "mode": "poll2",
+  "name": "0.15초 간격 3건",
+  "ok": true,
+  "ms": 1561,
+  "extra": "레벨 1회"
+ },
+ {
+  "mode": "poll2",
+  "name": "연결 끊김 중 요청(복구 뒤)",
+  "ok": true,
+  "ms": 883,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "연결 끊김 중 요청(복구 뒤)",
+  "ok": true,
+  "ms": 882,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "연결 끊김 중 요청(복구 뒤)",
+  "ok": true,
+  "ms": 886,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "무응답 단절을 연결 안 됨으로 표시",
+  "ok": true,
+  "ms": 11073,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "무응답 단절 뒤 복구",
+  "ok": true,
+  "ms": 5,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "복구 뒤 연결됨 표시",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "Unreal 재시작",
+  "ok": true,
+  "ms": 467,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "Unreal 재시작",
+  "ok": true,
+  "ms": 121,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "웹에서 중지하면 기다림으로",
+  "ok": true,
+  "ms": 1900,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "끝난 실행은 시작하지 않음",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "서버 재시작 전 요청",
+  "ok": true,
+  "ms": 678,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": true,
+  "ms": 565,
+  "extra": ""
+ },
+ {
+  "mode": "poll2",
+  "name": "유휴 때 연결됨 표시 유지",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ }
+]

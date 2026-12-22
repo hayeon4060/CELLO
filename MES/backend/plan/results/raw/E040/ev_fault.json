@@ -1,0 +1,163 @@
+[
+ {
+  "mode": "event",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 35,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 26,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 26,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 26,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 26,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "0.15초 간격 3건",
+  "ok": true,
+  "ms": 1603,
+  "extra": "레벨 2회"
+ },
+ {
+  "mode": "event",
+  "name": "0.15초 간격 3건",
+  "ok": true,
+  "ms": 1593,
+  "extra": "레벨 2회"
+ },
+ {
+  "mode": "event",
+  "name": "0.15초 간격 3건",
+  "ok": true,
+  "ms": 1592,
+  "extra": "레벨 2회"
+ },
+ {
+  "mode": "event",
+  "name": "연결 끊김 중 요청(복구 뒤)",
+  "ok": true,
+  "ms": 498,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "연결 끊김 중 요청(복구 뒤)",
+  "ok": true,
+  "ms": 499,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "연결 끊김 중 요청(복구 뒤)",
+  "ok": true,
+  "ms": 496,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "무응답 단절을 연결 안 됨으로 표시",
+  "ok": true,
+  "ms": 10885,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "무응답 단절 뒤 복구",
+  "ok": true,
+  "ms": 1014,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "복구 뒤 연결됨 표시",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "알림 1회 유실(재발행으로 복구)",
+  "ok": true,
+  "ms": 5026,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "알림 1회 유실(재발행으로 복구)",
+  "ok": true,
+  "ms": 5025,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "Unreal 재시작",
+  "ok": true,
+  "ms": 12,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "Unreal 재시작",
+  "ok": true,
+  "ms": 16,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "웹에서 중지하면 기다림으로",
+  "ok": true,
+  "ms": 19,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "끝난 실행은 시작하지 않음",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "서버 재시작 전 요청",
+  "ok": true,
+  "ms": 2302,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": true,
+  "ms": 126,
+  "extra": ""
+ },
+ {
+  "mode": "event",
+  "name": "유휴 때 연결됨 표시 유지",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ }
+]

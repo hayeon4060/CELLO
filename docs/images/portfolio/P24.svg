@@ -1,77 +1,81 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 688" width="890" height="688" role="img" aria-label="MES–Unreal 간 실행 요청 전달 구조 최적화 및 시스템 응답성 개선의 AS-IS와 TO-BE 비교. Unreal이 2초마다 새 실행을 묻는 구조를 확인했다. 조회를 더 자주 하는 대신 반복 조회를 정상 흐름에서 없애는 이벤트 방식을 우선 후보로 정했다. 아직 구현하지 않았다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
-<rect x="-12" y="-8" width="890" height="688" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 760" width="890" height="760" role="img" aria-label="MES–Unreal 간 실행 요청 전달 구조 최적화 및 시스템 응답성 개선의 AS-IS와 TO-BE 비교. Unreal이 2초마다 새 실행을 묻는 구조를 확인했다. 조회를 더 자주 하는 대신 반복 조회를 정상 흐름에서 없애는 이벤트 방식을 우선 후보로 정했다. 아직 구현하지 않았다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="890" height="760" fill="#ffffff"/>
 <text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS (A안)</text>
 <text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">2초 Polling. 비교 기준으로 유지</text>
 <text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE 후보 (C안)</text>
-<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">이벤트 기반 실행 요청 전달 (미구현, 상세 설계 중)</text>
-<text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">실행 요청</text>
-<rect x="132" y="60" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">MES에서 실행 요청</text>
-<text x="144" y="105" font-size="13" font-weight="400" fill="#565b61">서버가 새 runId를 저장</text>
-<path d="M307 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 139h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="60" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">MES에서 실행 요청</text>
-<text x="524" y="105" font-size="13" font-weight="400" fill="#565b61">서버가 실행 정보를 저장 완료</text>
-<path d="M687 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 139h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="172" font-size="14" font-weight="600" fill="#565b61">서버의 전달</text>
-<rect x="132" y="148" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
-<text x="144" y="174" font-size="15" font-weight="600" fill="#16181b">Unreal이 물어볼 때까지 기다림</text>
-<text x="144" y="193" font-size="13" font-weight="400" fill="#565b61">서버는 Unreal에 먼저 알리지 않음</text>
-<text x="470" y="172" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
-<path d="M307 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 227h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="148" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="524" y="174" font-size="15" font-weight="600" fill="#16181b">저장이 끝난 뒤 이벤트 발행</text>
-<text x="524" y="193" font-size="13" font-weight="400" fill="#565b61">기존 STOMP 연결의 재사용을 먼저 검토</text>
-<text x="850" y="172" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
-<path d="M687 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 227h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="260" font-size="14" font-weight="600" fill="#565b61">Unreal의 감지</text>
-<rect x="132" y="236" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
-<text x="144" y="262" font-size="15" font-weight="600" fill="#16181b">2초마다 GET /runs/active</text>
-<text x="144" y="281" font-size="13" font-weight="400" fill="#565b61">바뀐 것이 없어도 계속 조회</text>
-<text x="470" y="260" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
-<path d="M307 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 315h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="236" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="524" y="262" font-size="15" font-weight="600" fill="#16181b">Unreal이 이벤트를 받음</text>
-<text x="524" y="281" font-size="13" font-weight="400" fill="#565b61">정상 흐름에서는 반복 조회 없음</text>
-<text x="850" y="260" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
-<path d="M687 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 315h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="348" font-size="14" font-weight="600" fill="#565b61">확인과 중복 방지</text>
-<rect x="132" y="324" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="144" y="350" font-size="15" font-weight="600" fill="#16181b">runId가 달라졌을 때만 전환</text>
-<text x="144" y="369" font-size="13" font-weight="400" fill="#565b61">같은 runId는 무시</text>
-<path d="M307 387V404" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 403h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="324" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="524" y="350" font-size="15" font-weight="600" fill="#16181b">서버에서 실행 상태를 확인</text>
-<text x="524" y="369" font-size="13" font-weight="400" fill="#565b61">runId가 유효한지, 이미 실행했는지 확인</text>
-<text x="850" y="348" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
-<path d="M687 387V404" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 403h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="436" font-size="14" font-weight="600" fill="#565b61">실행 시작</text>
-<rect x="132" y="412" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="144" y="438" font-size="15" font-weight="600" fill="#16181b">레벨을 다시 열고 실행</text>
-<text x="144" y="457" font-size="13" font-weight="400" fill="#565b61">이 시간은 P22에서 따로 다룸</text>
-<path d="M307 475V492" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 491h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="412" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="524" y="438" font-size="15" font-weight="600" fill="#16181b">새 실행을 준비하고 시작</text>
-<text x="524" y="457" font-size="13" font-weight="400" fill="#565b61">레벨 재로딩은 그대로. 초기화 개선은 P22</text>
-<path d="M687 475V492" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 491h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="524" font-size="14" font-weight="600" fill="#565b61">장애 복구</text>
-<rect x="132" y="500" width="350" height="80" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
-<text x="144" y="526" font-size="15" font-weight="600" fill="#16181b">다음 조회에서 자연히 복구</text>
-<text x="144" y="545" font-size="13" font-weight="400" fill="#565b61">정상 흐름과 복구가 같은 조회에 섞여 있음</text>
-<text x="470" y="524" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
-<path d="M307 581V598" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 597h10l-5 7z" fill="#8b8f94"/>
-<rect x="512" y="500" width="350" height="80" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="524" y="526" font-size="15" font-weight="600" fill="#16181b">복구는 별도 흐름으로 분리</text>
-<text x="524" y="545" font-size="13" font-weight="400" fill="#565b61">단절, 누락, 중복, 실행 중 새 요청, 재시작, 끝난</text>
-<text x="524" y="563" font-size="13" font-weight="400" fill="#565b61">runId</text>
-<text x="850" y="524" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
-<path d="M687 581V598" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 597h10l-5 7z" fill="#8b8f94"/>
-<text x="0" y="630" font-size="14" font-weight="600" fill="#565b61">연결 상태 감시</text>
-<rect x="132" y="606" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
-<text x="144" y="632" font-size="15" font-weight="600" fill="#16181b">조회가 &quot;Unreal 연결됨&quot; 표시도 겸함</text>
-<text x="144" y="651" font-size="13" font-weight="400" fill="#565b61">조회를 없애면 이 기능도 사라짐</text>
-<rect x="512" y="606" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="524" y="632" font-size="15" font-weight="600" fill="#16181b">연결 감시를 따로 마련</text>
-<text x="524" y="651" font-size="13" font-weight="400" fill="#565b61">대체 방법은 설계에서 정함</text>
-<text x="850" y="630" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">이벤트 기반 실행 요청 전달 (설계안, 팀 합의 전,</text>
+<text x="512" y="58" font-size="13" font-weight="400" fill="#565b61">미구현)</text>
+<text x="0" y="102" font-size="14" font-weight="600" fill="#565b61">실행 요청</text>
+<rect x="132" y="78" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="104" font-size="15" font-weight="600" fill="#16181b">MES에서 실행 요청</text>
+<text x="144" y="123" font-size="13" font-weight="400" fill="#565b61">서버가 새 runId를 저장</text>
+<path d="M307 141V158" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 157h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="78" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="104" font-size="15" font-weight="600" fill="#16181b">MES에서 실행 요청</text>
+<text x="524" y="123" font-size="13" font-weight="400" fill="#565b61">서버가 실행 정보를 저장 완료</text>
+<path d="M687 141V158" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 157h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="190" font-size="14" font-weight="600" fill="#565b61">서버의 전달</text>
+<rect x="132" y="166" width="350" height="80" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="192" font-size="15" font-weight="600" fill="#16181b">Unreal이 물어볼 때까지 기다림</text>
+<text x="144" y="211" font-size="13" font-weight="400" fill="#565b61">서버는 Unreal에 먼저 알리지 않음</text>
+<text x="470" y="190" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 247V264" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 263h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="166" width="350" height="80" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="192" font-size="15" font-weight="600" fill="#16181b">저장이 끝난 뒤 이벤트 발행</text>
+<text x="524" y="211" font-size="13" font-weight="400" fill="#565b61">STOMP 재사용. 아직 시작하지 않았으면 5·10·20초</text>
+<text x="524" y="229" font-size="13" font-weight="400" fill="#565b61">뒤 다시 발행</text>
+<text x="850" y="190" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M687 247V264" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 263h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="296" font-size="14" font-weight="600" fill="#565b61">Unreal의 감지</text>
+<rect x="132" y="272" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="298" font-size="15" font-weight="600" fill="#16181b">2초마다 GET /runs/active</text>
+<text x="144" y="317" font-size="13" font-weight="400" fill="#565b61">바뀐 것이 없어도 계속 조회</text>
+<text x="470" y="296" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 335V352" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 351h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="272" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="298" font-size="15" font-weight="600" fill="#16181b">Unreal이 이벤트를 받음</text>
+<text x="524" y="317" font-size="13" font-weight="400" fill="#565b61">정상 흐름에서는 반복 조회 없음</text>
+<text x="850" y="296" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M687 335V352" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 351h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="384" font-size="14" font-weight="600" fill="#565b61">확인과 중복 방지</text>
+<rect x="132" y="360" width="350" height="80" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="386" font-size="15" font-weight="600" fill="#16181b">runId가 달라졌을 때만 전환</text>
+<text x="144" y="405" font-size="13" font-weight="400" fill="#565b61">같은 runId는 무시</text>
+<path d="M307 441V458" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 457h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="360" width="350" height="80" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="386" font-size="15" font-weight="600" fill="#16181b">서버에서 실행 상태를 확인</text>
+<text x="524" y="405" font-size="13" font-weight="400" fill="#565b61">알림마다 한 번만 조회. 같은 실행과 끝난 실행은</text>
+<text x="524" y="423" font-size="13" font-weight="400" fill="#565b61">시작하지 않음</text>
+<text x="850" y="384" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M687 441V458" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 457h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="490" font-size="14" font-weight="600" fill="#565b61">실행 시작</text>
+<rect x="132" y="466" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="492" font-size="15" font-weight="600" fill="#16181b">레벨을 다시 열고 실행</text>
+<text x="144" y="511" font-size="13" font-weight="400" fill="#565b61">이 시간은 P22에서 따로 다룸</text>
+<path d="M307 529V546" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 545h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="466" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="492" font-size="15" font-weight="600" fill="#16181b">새 실행을 준비하고 시작</text>
+<text x="524" y="511" font-size="13" font-weight="400" fill="#565b61">레벨 재로딩은 그대로. 초기화 개선은 P22</text>
+<path d="M687 529V546" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 545h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="578" font-size="14" font-weight="600" fill="#565b61">장애 복구</text>
+<rect x="132" y="554" width="350" height="80" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="580" font-size="15" font-weight="600" fill="#16181b">다음 조회에서 자연히 복구</text>
+<text x="144" y="599" font-size="13" font-weight="400" fill="#565b61">정상 흐름과 복구가 같은 조회에 섞여 있음</text>
+<text x="470" y="578" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 635V652" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 651h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="554" width="350" height="80" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="580" font-size="15" font-weight="600" fill="#16181b">복구는 별도 흐름으로 분리</text>
+<text x="524" y="599" font-size="13" font-weight="400" fill="#565b61">단절, 누락, 중복, 실행 중 새 요청, 재시작, 끝난</text>
+<text x="524" y="617" font-size="13" font-weight="400" fill="#565b61">runId</text>
+<text x="850" y="578" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
+<path d="M687 635V652" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 651h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="684" font-size="14" font-weight="600" fill="#565b61">연결 상태 감시</text>
+<rect x="132" y="660" width="350" height="80" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="686" font-size="15" font-weight="600" fill="#16181b">조회가 &quot;Unreal 연결됨&quot; 표시도 겸함</text>
+<text x="144" y="705" font-size="13" font-weight="400" fill="#565b61">조회를 없애면 이 기능도 사라짐</text>
+<rect x="512" y="660" width="350" height="80" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="524" y="686" font-size="15" font-weight="600" fill="#16181b">연결 감시를 따로 마련</text>
+<text x="524" y="705" font-size="13" font-weight="400" fill="#565b61">3초 신호, 9초 무응답이면 끊김. 구독 연결로</text>
+<text x="524" y="723" font-size="13" font-weight="400" fill="#565b61">표시해 웹은 그대로</text>
+<text x="850" y="684" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
 </svg>

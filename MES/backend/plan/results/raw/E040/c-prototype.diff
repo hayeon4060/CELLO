@@ -1,0 +1,139 @@
+diff -ruN m2/MES/backend/src/main/java/com/varion/cello/mes/common/RealtimeConfig.java y/MES/backend/src/main/java/com/varion/cello/mes/common/RealtimeConfig.java
+--- m2/MES/backend/src/main/java/com/varion/cello/mes/common/RealtimeConfig.java	2026-12-22 11:29:38.000000000 +0000
++++ y/MES/backend/src/main/java/com/varion/cello/mes/common/RealtimeConfig.java	2026-12-22 11:35:56.312191656 +0000
+@@ -12,6 +12,12 @@
+ public class RealtimeConfig implements WebSocketMessageBrokerConfigurer {
+ 
+ 	private final String[] allowedOriginPatterns;
++	private org.springframework.scheduling.TaskScheduler scheduler;
++
++	@org.springframework.beans.factory.annotation.Autowired
++	public void setScheduler(@org.springframework.beans.factory.annotation.Qualifier("messageBrokerTaskScheduler") @org.springframework.context.annotation.Lazy org.springframework.scheduling.TaskScheduler scheduler) {
++		this.scheduler = scheduler;
++	}
+ 
+ 	public RealtimeConfig(@Value("${cello.cors.allowed-origin-patterns}") String[] allowedOriginPatterns) {
+ 		this.allowedOriginPatterns = allowedOriginPatterns;
+@@ -24,7 +30,7 @@
+ 
+ 	@Override
+ 	public void configureMessageBroker(MessageBrokerRegistry registry) {
+-		registry.enableSimpleBroker("/topic");
++		registry.enableSimpleBroker("/topic").setHeartbeatValue(new long[] {3000, 3000}).setTaskScheduler(scheduler);
+ 		registry.setApplicationDestinationPrefixes("/app");
+ 	}
+ }
+diff -ruN m2/MES/backend/src/main/java/com/varion/cello/mes/run/RunController.java y/MES/backend/src/main/java/com/varion/cello/mes/run/RunController.java
+--- m2/MES/backend/src/main/java/com/varion/cello/mes/run/RunController.java	2026-12-22 11:29:38.000000000 +0000
++++ y/MES/backend/src/main/java/com/varion/cello/mes/run/RunController.java	2026-12-22 11:42:04.370947171 +0000
+@@ -29,6 +29,7 @@
+ 	private final RunService runs;
+ 	private final MasterCatalog master;
+ 	private final DashboardAlerts erpAlerts;
++	@org.springframework.beans.factory.annotation.Autowired UnrealLink link;
+ 	private volatile Long unrealSeenAt; // Unreal 쪽 요청을 마지막으로 받은 때(System.nanoTime). 재시작하면 다시 센다
+ 
+ 	public RunController(RunService runs, MasterCatalog master, DashboardAlerts erpAlerts) {
+@@ -65,7 +66,7 @@
+ 	@GetMapping("/operations/current")
+ 	public Map<String, Object> current() {
+ 		Map<String, Object> out = runs.current();
+-		Long seen = unrealSeenAt;
++		Long seen = link.connected() ? Long.valueOf(System.nanoTime()) : unrealSeenAt;
+ 		out.put("unrealSilentSec", seen == null ? null : (System.nanoTime() - seen) / 1_000_000_000L);
+ 		return out;
+ 	}
+diff -ruN m2/MES/backend/src/main/java/com/varion/cello/mes/run/RunService.java y/MES/backend/src/main/java/com/varion/cello/mes/run/RunService.java
+--- m2/MES/backend/src/main/java/com/varion/cello/mes/run/RunService.java	2026-12-22 11:29:38.000000000 +0000
++++ y/MES/backend/src/main/java/com/varion/cello/mes/run/RunService.java	2026-12-22 11:38:06.049075237 +0000
+@@ -20,6 +20,8 @@
+ import org.springframework.messaging.simp.SimpMessagingTemplate;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.annotation.Transactional;
++import org.springframework.transaction.support.TransactionSynchronization;
++import org.springframework.transaction.support.TransactionSynchronizationManager;
+ 
+ import com.varion.cello.mes.calculation.CalculationService;
+ import com.varion.cello.mes.common.ApiException;
+@@ -152,6 +154,7 @@
+ 				(String) dep.get("expected_kpi_json"), (String) dep.get("plan_events_json"), (String) dep.get("vehicles_json"),
+ 				dep.get("calculated_at"), (String) dep.get("input_hash"));
+ 		messaging.convertAndSend("/topic/operations/current", (Object) Map.of("runId", runId, "status", "READY"));
++		activeChanged(runId, "READY");
+ 		return Map.of("operationId", opId, "runId", runId, "deploymentId", deploymentId, "status", "READY");
+ 	}
+ 
+@@ -175,6 +178,7 @@
+ 				json(row.params()), json(row.requiredOrderIds()), json(row.kpi()),
+ 				calcs.plannedEvents(calc.calcId(), row.strategyId()), json(vehicles(calc.planDate())),
+ 				calc.calculatedAt(), calc.inputHash());
++		activeChanged(runId, "READY");
+ 		Run run = run(runId);
+ 		Map<String, Object> out = new LinkedHashMap<>();
+ 		out.put("previewId", runId);
+@@ -337,7 +341,29 @@
+ 		}, runId);
+ 	}
+ 
++	/** 지금 돌릴 실행이 바뀌었다고 Unreal에 알린다. 저장이 확정된 뒤에 보내야 받은 쪽이 옛 상태를 읽지 않는다. */
++	@org.springframework.beans.factory.annotation.Autowired @org.springframework.beans.factory.annotation.Qualifier("messageBrokerTaskScheduler") @org.springframework.context.annotation.Lazy
++	org.springframework.scheduling.TaskScheduler scheduler;
++
++	private void activeChanged(String runId, String status) {
++		Runnable send = () -> messaging.convertAndSend("/topic/runs/active", (Object) Map.of("runId", runId, "status", status));
++		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
++			send.run();
++			return;
++		}
++		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
++			@Override
++			public void afterCommit() {
++				send.run();
++				if ("READY".equals(status)) for (long sec : new long[] {5, 10, 20}) {
++					scheduler.schedule(() -> { if ("READY".equals(run(runId).status())) send.run(); }, java.time.Instant.now().plusSeconds(sec));
++				}
++			}
++		});
++	}
++
+ 	private void finish(Run run, String status, String reason) {
++		activeChanged(run.runId(), status);
+ 		jdbc.update("UPDATE sim_run SET status = ?, stop_reason = ?, ended_at = ? WHERE run_id = ?", status, reason,
+ 				OffsetDateTime.now(KST), run.runId());
+ 		saveExecutedKpi(run);
+diff -ruN m2/MES/backend/src/main/java/com/varion/cello/mes/run/UnrealLink.java y/MES/backend/src/main/java/com/varion/cello/mes/run/UnrealLink.java
+--- m2/MES/backend/src/main/java/com/varion/cello/mes/run/UnrealLink.java	1970-01-01 00:00:00.000000000 +0000
++++ y/MES/backend/src/main/java/com/varion/cello/mes/run/UnrealLink.java	2026-12-22 11:35:56.312265357 +0000
+@@ -0,0 +1,32 @@
++package com.varion.cello.mes.run;
++
++import java.util.Set;
++import java.util.concurrent.ConcurrentHashMap;
++
++import org.springframework.context.event.EventListener;
++import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
++import org.springframework.stereotype.Component;
++import org.springframework.web.socket.messaging.SessionDisconnectEvent;
++import org.springframework.web.socket.messaging.SessionSubscribeEvent;
++
++/** 실행 알림을 구독 중인 Unreal 연결. 이 주제는 Unreal만 구독한다. */
++@Component
++public class UnrealLink {
++
++	private final Set<String> sessions = ConcurrentHashMap.newKeySet();
++
++	@EventListener
++	void subscribed(SessionSubscribeEvent e) {
++		StompHeaderAccessor h = StompHeaderAccessor.wrap(e.getMessage());
++		if ("/topic/runs/active".equals(h.getDestination())) sessions.add(h.getSessionId());
++	}
++
++	@EventListener
++	void closed(SessionDisconnectEvent e) {
++		sessions.remove(e.getSessionId());
++	}
++
++	public boolean connected() {
++		return !sessions.isEmpty();
++	}
++}
