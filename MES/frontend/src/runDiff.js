@@ -3,7 +3,7 @@
 
 const SHIFT_SEC = 16 * 3600
 export const STAGES = ['release', 'move', 'wait', 'setup', 'work', 'hold']
-export const STAGE_LABEL = { release: '투입 대기', move: '이동', wait: '셀 앞 대기', setup: '셋업', work: '작업', hold: '출발 대기(막힘)', gap: '설명 안 됨', return: 'AGV 복귀' }
+export const STAGE_LABEL = { release: '투입 대기', move: '이동', wait: '셀 앞 대기', setup: '셋업', work: '작업(셀 진입 포함)', hold: '출발 대기(막힘)', gap: '설명 안 됨', return: 'AGV 복귀' }
 const TYPE_LABEL = { TRIM: '의장(TRIM)', MRG: '합체(MRG)', FLEX: '유연(FLEX)', FINAL: '최종(FINAL)', INSP: '검차(INSP)' }
 const FLOW = Object.keys(TYPE_LABEL)
 const byFlow = (a, b) => FLOW.indexOf(a.type) - FLOW.indexOf(b.type)
@@ -65,7 +65,7 @@ export function buildRun(events) {
       const start = v.setupStart ?? v.in
       v.dur = {
         hold: v.depart - before, // 앞 셀 작업을 마친 뒤 떠나기까지(다음 자리 없음, AGV 출발 대기)
-        move: v.arrive - v.depart, wait: start - v.arrive, setup: v.setupStart == null ? 0 : v.in - v.setupStart, work: v.out - v.in,
+        move: v.arrive - v.depart, wait: start - v.arrive, setup: v.setupStart == null ? 0 : v.in - v.setupStart, work: v.out - v.in, // 실제 실적에서는 대기 칸에서 셀로 들어가는 시간도 여기에 든다
       }
     })
     c.done = c.completed != null && c.released != null && c.visits.length > 0
