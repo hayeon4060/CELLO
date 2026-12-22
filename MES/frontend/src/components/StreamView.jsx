@@ -121,6 +121,7 @@ export default function StreamView({ children, cells, agvs, record, onCellClick,
       if (!alive) return
       // MatchViewportRes를 켜면 보는 창이 둘 이상일 때 서로 해상도를 바꿔 대다 Unreal이 그래픽 메모리 부족으로 꺼진다
       const config = new Config({ useUrlParams: false, initialSettings: { ss: PS_URL, AutoConnect: true, AutoPlayVideo: true, StartVideoMuted: true, HoveringMouse: true, MatchViewportRes: false,
+        MaxReconnectAttempts: 999, // 기본값 3은 12초쯤 찾다 포기하는데, Unreal은 켜지고 30초 넘게 걸려 영상을 내보낸다
         // 마우스·키보드를 Unreal에 그대로 넘기지 않는다. 시점 조작은 useFreeCamera가 명령(camera.move)으로 보낸다.
         KeyboardInput: false, MouseInput: false, TouchInput: false, GamepadInput: false } })
       ps = new PixelStreaming(config, { videoElementParent: videoRef.current })

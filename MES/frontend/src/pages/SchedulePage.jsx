@@ -45,8 +45,10 @@ export default function SchedulePage() {
   const deployments = useApi(`/deployments?planDate=${PLAN_DATE}`)
   const settings = useApi('/master/operation')
   const [plansChanged, setPlansChanged] = useState(false)
-  const [speed, setSpeed] = useState(DEFAULT_SPEED)
+  const [pickedSpeed, setPickedSpeed] = useState(null) // 이 화면에서 고른 배속. 고르기 전에는 Unreal의 배속을 건드리지 않는다
+  const speed = pickedSpeed ?? DEFAULT_SPEED
   const { runs, running, local, reload: reloadRuns } = useUnrealRuns(true)
+  const shownSpeed = pickedSpeed ?? (running || local?.other ? null : DEFAULT_SPEED) // 돌던 화면을 다시 열었거나 따로 켠 Unreal이면 지금 배속을 모르니 표시하지 않는다
   const [launching, setLaunching] = useState(false)
   const [runError, setRunError] = useState(null)
   // ERP가 계획을 다시 보내면(§12) 지금 결과가 오래됐다고 알린다
@@ -162,7 +164,7 @@ export default function SchedulePage() {
                   const bold = (k) => (BOLD[r.key] === k ? 'strong' : '')
                   return (
                     <tr key={r.key} className={`${r === row ? 'selected' : ''} ${r.status !== 'OK' ? 'failed' : ''}`} style={{ boxShadow: `inset 3px 0 0 ${OBJ[r.key].color}` }} onClick={() => setSelectedKey(r.key)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelectedKey(r.key)} aria-selected={r === row} title={r.status === 'INVALID' ? `계산 규칙 위반: ${r.violations.join(', ')}` : r.status === 'LIMIT_FAILED' ? '한도를 못 맞춘 안 (참고용)' : r.label}>
-                      <td><RunButton row={r} run={pickRun(runs?.filter((x) => x.plan.vehicles === result?.basis.vehicles), running, r.key)} running={running} disabled={launching || needCalc || r.status === 'INVALID'} onStart={() => { setSelectedKey(r.key); sendStreamCommand('sim.speed', { x: speed }); runUnreal(() => startRun(result.calcId, r.strategy, speed)) }} /></td>
+                      <td><RunButton row={r} run={pickRun(runs?.filter((x) => x.plan.vehicles === result?.basis.vehicles), running, r.key)} running={running} disabled={launching || needCalc || r.status === 'INVALID'} onStart={() => { setSelectedKey(r.key); setPickedSpeed(speed); sendStreamCommand('sim.speed', { x: speed }); runUnreal(() => startRun(result.calcId, r.strategy, speed)) }} /></td>
                       <td><b>{r.label}</b>{r.status === 'LIMIT_FAILED' && <span className="tag fail">조건 미달</span>}{r.status === 'INVALID' && <span className="tag fail">규칙 위반</span>}</td>
                       <td className={`num ${r.kpi.overLimitCount ? 'bad-text' : ''}`}>{r.kpi.overLimitCount}대</td>
                       <td className={`num ${fail('latestCompleteAt')} ${bold('done')}`}>{r.kpi.lastCompleteAt}</td>
@@ -184,13 +186,13 @@ export default function SchedulePage() {
         {runError && <div className="notice error">Unreal 실행 실패: {runError.code === 'BUSY' ? '지금 운영 중이에요. 운영을 끝낸 뒤 눌러 주세요' : runError.message}</div>}
         {!runError && local?.error && <div className="notice error">{local.error}. ▶를 누르면 다시 켜요</div>}
         {/* Unreal이 새로 뜨면 영상에 다시 붙는다 */}
-        <StreamView key={local?.up ? 'on' : 'off'} onReady={() => sendStreamCommand('sim.speed', { x: speed })}>
+        <StreamView key={local?.up ? 'on' : 'off'} onReady={() => pickedSpeed && sendStreamCommand('sim.speed', { x: pickedSpeed })}>
           {running ? <Preview key={running.runId} run={running} local={local} busy={launching} onStop={() => runUnreal(() => stopRun(running.runId))} /> : (
             <div className="overlay top-left pace"><b>{unrealText(local, launching)}</b><a className="small" href="#compare">목적별 계산·실제 비교 보기</a></div>
           )}
           <div className="overlay bottom-right player" role="group" aria-label="배속">
             <span className="small muted">배속</span>
-            {SIM_SPEEDS.map((s) => <button type="button" key={s} className={`pbtn ${speed === s ? 'on' : ''}`} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setSpeed(s) }} aria-pressed={speed === s}>{s}×</button>)}
+            {SIM_SPEEDS.map((s) => <button type="button" key={s} className={`pbtn ${shownSpeed === s ? 'on' : ''}`} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setPickedSpeed(s) }} aria-pressed={shownSpeed === s}>{s}×</button>)}
           </div>
         </StreamView>
         <div className="sch-actions">

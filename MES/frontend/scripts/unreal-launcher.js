@@ -56,6 +56,8 @@ async function open(speed) {
   const child = spawn(exe, [PROJECT, '/Game/Maps/Dev/hong/L_Dev_hong_FactoryRun', '-game', '-windowed', '-ResX=1280', '-ResY=720',
     `-CELLOMesUrl=http://localhost:${state.port}/local/mes`, `-CELLORunId=${WAIT}`, `-CELLOTimeScale=${speedArg(speed)}`,
     '-ini:Game:[/Script/CELLO.CELLOFactoryRun]:MesLoadAttempts=1000000', // 안을 고를 때까지 계속 묻게
+    // 기본값 H264는 UE 5.8이 NVIDIA 인코더(D3D12)를 쓰는데, 영상을 보는 동안 메모리가 1분에 2GB쯤 늘고 돌아오지 않는다. VP8은 CPU로 압축해 늘지 않는다
+    '-PixelStreamingEncoderCodec=VP8',
     '-PixelStreamingConnectionURL=ws://127.0.0.1:8888'], { detached: true, stdio: 'ignore' })
   await new Promise((ok, fail) => { child.once('spawn', ok); child.once('error', fail) })
   child.unref()
