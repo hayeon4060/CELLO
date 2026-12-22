@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 494" width="890" height="494" role="img" aria-label="시간이 틀린 생산 일정도 통과시키던 검사기 보완의 AS-IS와 TO-BE 비교. 불가능한 일정이 위반 0건으로 통과하던 문제를 찾아, 모든 시간을 입력과 대조하는 독립 검사기를 더했다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<rect x="-12" y="-8" width="890" height="494" fill="#ffffff"/>
+<text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
+<text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">Java 검사기만 사용</text>
+<text x="512" y="20" font-size="18" font-weight="700" fill="#16181b">TO-BE</text>
+<text x="512" y="40" font-size="13" font-weight="400" fill="#565b61">독립 검사기를 함께 사용</text>
+<text x="0" y="84" font-size="14" font-weight="600" fill="#565b61">검사할 일정</text>
+<rect x="132" y="60" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="86" font-size="15" font-weight="600" fill="#16181b">규칙 엔진과 정확 모델의 일정</text>
+<text x="144" y="105" font-size="13" font-weight="400" fill="#565b61">사건 목록</text>
+<path d="M307 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 139h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="60" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="524" y="86" font-size="15" font-weight="600" fill="#16181b">규칙 엔진과 정확 모델의 일정</text>
+<text x="524" y="105" font-size="13" font-weight="400" fill="#565b61">사건 목록</text>
+<path d="M687 123V140" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 139h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="172" font-size="14" font-weight="600" fill="#565b61">자원 제약</text>
+<rect x="132" y="148" width="350" height="62" rx="5" fill="#ffffff" stroke="#8b8f94" stroke-width="1.5"/>
+<text x="144" y="174" font-size="15" font-weight="600" fill="#16181b">점유, 버퍼, AGV, 공정 순서 확인</text>
+<path d="M307 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 227h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="148" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="174" font-size="15" font-weight="600" fill="#16181b">같은 자원 제약을 따로 확인</text>
+<text x="524" y="193" font-size="13" font-weight="400" fill="#565b61">정확 모델과 코드를 나누지 않음</text>
+<text x="850" y="172" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+<path d="M687 211V228" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 227h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="260" font-size="14" font-weight="600" fill="#565b61">시간 제약</text>
+<rect x="132" y="236" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="262" font-size="15" font-weight="600" fill="#16181b">확인하지 않음</text>
+<text x="144" y="281" font-size="13" font-weight="400" fill="#565b61">이동, 작업, 셋업 시간이 틀려도 모름</text>
+<text x="470" y="260" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 315h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="236" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="262" font-size="15" font-weight="600" fill="#16181b">모든 시간을 입력과 대조</text>
+<text x="524" y="281" font-size="13" font-weight="400" fill="#565b61">이동, 작업, 셋업, 출발과 도착의 앞뒤</text>
+<text x="850" y="260" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M687 299V316" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 315h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="348" font-size="14" font-weight="600" fill="#565b61">KPI 확인</text>
+<rect x="132" y="324" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="350" font-size="15" font-weight="600" fill="#16181b">사건 시각으로 계산</text>
+<text x="144" y="369" font-size="13" font-weight="400" fill="#565b61">시각이 틀리면 KPI도 틀림</text>
+<text x="470" y="348" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<path d="M307 387V404" stroke="#8b8f94" stroke-width="1.5"/><path d="M302 403h10l-5 7z" fill="#8b8f94"/>
+<rect x="512" y="324" width="350" height="62" rx="5" fill="#dcf3ec" stroke="#0f7a5a" stroke-width="1.5"/>
+<text x="524" y="350" font-size="15" font-weight="600" fill="#16181b">KPI를 다시 계산</text>
+<text x="524" y="369" font-size="13" font-weight="400" fill="#565b61">완료시간, 지연, 셋업</text>
+<text x="850" y="348" font-size="12" font-weight="700" fill="#0f7a5a" text-anchor="end">추가</text>
+<path d="M687 387V404" stroke="#8b8f94" stroke-width="1.5"/><path d="M682 403h10l-5 7z" fill="#8b8f94"/>
+<text x="0" y="436" font-size="14" font-weight="600" fill="#565b61">판정</text>
+<rect x="132" y="412" width="350" height="62" rx="5" fill="#ffe9e4" stroke="#c5301a" stroke-width="1.5"/>
+<text x="144" y="438" font-size="15" font-weight="600" fill="#16181b">위반 0건이면 통과</text>
+<text x="144" y="457" font-size="13" font-weight="400" fill="#565b61">시각을 절반으로 줄인 일정도 통과</text>
+<text x="470" y="436" font-size="12" font-weight="700" fill="#c5301a" text-anchor="end">문제</text>
+<rect x="512" y="412" width="350" height="62" rx="5" fill="#e2edff" stroke="#1f5fbf" stroke-width="1.5"/>
+<text x="524" y="438" font-size="15" font-weight="600" fill="#16181b">두 검사기 모두 오류 0건이어야 통과</text>
+<text x="524" y="457" font-size="13" font-weight="400" fill="#565b61">정확 모델의 해를 기준으로 쓰기 전에 확인</text>
+<text x="850" y="436" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">변경</text>
+</svg>
