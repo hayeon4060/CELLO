@@ -170,11 +170,11 @@ def page(cases, updated):
 <h3>Validation</h3>{grid(VALIDATION, c['val'])}<ul>{''.join(f'<li>{rich(n)}</li>' for n in c['notes'])}</ul>
 <h4>누가 했나</h4><dl>{''.join(f'<dt>{w}</dt><dd>{rich(t)}</dd>' for w, t in c['who'])}</dl><p class="meta">근거: {rich(c['ev'])}</p></section>""" for c in cases)
     index = "".join(f'<li><a href="#{slug(c)}"><b>{rich(c["name"])}</b><span>{rich(c["status"])}</span></a></li>' for c in cases)
-    return PAGE.replace("{{index}}", index).replace("{{sections}}", sections).replace("{{updated}}", updated)
+    return PAGE.replace("{{index}}", index).replace("{{sections}}", sections).replace("{{updated}}", updated).replace("{{count}}", str(len(cases)))
 
 
 PAGE = """<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>핵심 사례 구조도</title>
-<meta name="claude:search" content="기술 의사결정 사례 8개의 AS-IS와 TO-BE 구조도, 대안 비교, 전후 수치를 모은 포트폴리오 페이지. 사례 목록에서 골라 흐름도를 나란히 비교한다. portfolio case study, before and after architecture diagrams.">
+<meta name="claude:search" content="기술 의사결정 사례의 AS-IS와 TO-BE 구조도, 대안 비교, 전후 수치를 모은 포트폴리오 페이지. 사례 목록에서 골라 흐름도를 나란히 비교한다. portfolio case study, before and after architecture diagrams.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=swap">
 <style>
@@ -191,13 +191,13 @@ main{padding-top:0}section{background:var(--card);padding:clamp(20px,3vw,40px);m
 h2{font-size:clamp(24px,3vw,32px);line-height:1.25;margin:0 0 8px}h3{font-size:20px;margin:28px 0 8px}h4{font-size:16px;margin:24px 0 8px}
 .meta{color:var(--soft);font-size:14px;margin:0 0 4px}.claim{font-size:18px;margin:0 0 4px;max-width:62ch}.state{color:var(--hot);font-weight:600;margin:0 0 20px}
 .scroll{overflow-x:auto}.figure{background:#fff;border:1px solid var(--line);border-radius:6px}.figure svg{display:block;max-width:100%;min-width:760px;height:auto;margin:auto}
-#p21 .figure svg{min-width:1080px}
+#p21 .figure svg,#p24 .figure svg{min-width:1080px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px}.two p{margin:0 0 8px}small{color:var(--soft);font-size:14px}
 table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5}th,td{text-align:left;vertical-align:top;padding:9px 16px 9px 0;border-bottom:1px solid var(--line)}th{color:var(--soft);font-weight:600;border-bottom:2px solid var(--ink)}
 dl{display:grid;grid-template-columns:5em minmax(0,1fr);gap:4px 12px;margin:0 0 20px}dt{font-weight:600}dd{margin:0}ul{padding-left:20px}
 @media(max-width:700px){.two,header a{grid-template-columns:minmax(0,1fr);gap:0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--soft)}}
 </style></head><body><header><h1>핵심 사례 구조도</h1>
-<p>기술적 의사결정 8개의 전후 구조를 같은 줄끼리 비교합니다. 점선 상자는 아직 만들지 않았거나 실행하지 않은 부분입니다. {{updated}} 기준.</p><ol>{{index}}</ol></header><main>{{sections}}</main>
+<p>기술적 의사결정 {{count}}개의 전후 구조를 같은 줄끼리 비교합니다. 점선 상자는 아직 만들지 않았거나 실행하지 않은 부분입니다. {{updated}} 기준.</p><ol>{{index}}</ol></header><main>{{sections}}</main>
 <script>{document.querySelectorAll('.stack').forEach(t=>{const h=[...t.querySelectorAll('th')].map(x=>x.textContent);t.querySelectorAll('tbody tr').forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=h[i]))})}</script></body></html>
 """
 
