@@ -9,7 +9,7 @@
 #include "../Sim/CELLOSimTypes.h"
 #include "CELLOFactoryRun.generated.h"
 
-class ACameraActor;
+class ACELLOFactoryCamera;
 class UCELLOCellCard;
 class USceneCaptureComponent2D;
 class UTexture2D;
@@ -35,6 +35,10 @@ struct FCELLOCameraPreset
 
 	UPROPERTY(EditAnywhere, Category = "Camera")
 	FRotator Rotation = FRotator::ZeroRotator;
+
+	/** 가로 시야각(도) */
+	UPROPERTY(EditAnywhere, Category = "Camera")
+	float FieldOfView = 90.f;
 };
 
 UCLASS(Config = Game)
@@ -135,7 +139,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory|Card")
 	bool bShowCards = true;
 
-	/** 키 7·8·9·0 순서. C는 자유 시점(오른쪽 버튼 끌기 회전, 가운데 버튼 끌기 이동, 휠 확대, WASD·QE 이동). */
+	/** 키 7·8·9·0·V 순서. C는 자유 시점(오른쪽 버튼 끌기 회전, 가운데 버튼 끌기 이동, 휠 확대, WASD·QE 이동). */
 	UPROPERTY(EditAnywhere, Category = "Factory|Camera")
 	TArray<FCELLOCameraPreset> CameraPresets;
 
@@ -443,7 +447,7 @@ private:
 	double LiftHeight = 0.0;
 
 	UPROPERTY(Transient)
-	TObjectPtr<ACameraActor> Camera;
+	TObjectPtr<ACELLOFactoryCamera> Camera;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UCELLOCellCard>> Cards;
