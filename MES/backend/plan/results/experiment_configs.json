@@ -175,6 +175,13 @@
    "delay": "FactoryRun 화면 실행의 실제 지연",
    "time_scale": 1200,
    "rendering": "화면 있음. 서버·영상 송출 없음"
+  },
+  "factoryrun1200x-solo-pr55": {
+   "base": "std12",
+   "delay": "FactoryRun 실행의 실제 지연",
+   "time_scale": 1200,
+   "rendering": "미기록. 서버·영상 송출 없음",
+   "build": "PR 55 브랜치 feat/factory-run-server-strategy(미병합). 앞차 판정·꺾는 지점 수정, 빈 행거 정지, 배속 한도 변경 포함"
   }
  },
  "environments": {
@@ -363,12 +370,12 @@
    "purpose": "Java 예측 E017과 화면 실행의 완료시간 비교"
   },
   "E028": {
-   "title": "공통 60대 Unreal 실제 실행(FIFO·SLACK·SETUP·BALANCE v0.5)",
-   "purpose": "Java 예측 E017과 화면 실행의 완료시간 비교, E027에 이어 나머지 네 전략"
+   "title": "공통 60대 Unreal 실제 실행(FIFO·SLACK·SETUP·BALANCE v0.5) [통로 정지 수정 전]",
+   "purpose": "Java 예측 E017과 화면 실행의 완료시간 비교, E027에 이어 나머지 네 전략. 통로 정지 수정(PR 55) 전 빌드의 결과"
   },
   "E029": {
-   "title": "공통 60대 Unreal 실제 실행 5전략(v0.5, 서버 실적)",
-   "purpose": "Java 예측 E017과 화면 실행 비교. E027·E028의 로그 값을 서버 실적으로 대체"
+   "title": "공통 60대 Unreal 실제 실행 5전략(v0.5, 서버 실적) [통로 정지 수정 전]",
+   "purpose": "Java 예측 E017과 화면 실행 비교. E027·E028의 로그 값을 서버 실적으로 대체. 통로 정지 수정(PR 55) 전 빌드의 결과이며 수정 뒤 실행은 E032"
   },
   "E030": {
    "title": "생산 전략 전환 구간별 시간(기존 로그 1회)",
@@ -376,7 +383,11 @@
   },
   "E031": {
    "title": "500~1200배속 Unreal 단독 실행(MAKESPAN v0.5, 60대)",
-   "purpose": "설정 배속과 실제 배속, 프레임, 생산 결과 비교. 최대 운영 배속을 정한 근거의 일부"
+   "purpose": "설정 배속과 실제 배속, 프레임, 생산 결과 비교. 최대 운영 배속을 정한 근거의 일부. 통로 정지 수정(PR 55) 전 빌드이며, MAKESPAN의 작업 순서와 출고 시각은 수정 뒤(E032)와 같다"
+  },
+  "E032": {
+   "title": "공통 60대 Unreal 단독 실행 5전략(v0.5) [통로 정지 수정 뒤, PR 55 미병합]",
+   "purpose": "앞차 판정과 꺾는 지점을 고친 빌드에서 다섯 전략의 완료시간과 셋업이 수정 전(E029)과 어떻게 달라지는지 확인. 배속과 서버 연결 조건이 달라 엄밀한 통제 실험은 아님"
   }
  },
  "representative": {
@@ -1919,6 +1930,36 @@
   "MAKESPAN@0.5/default/factoryrun1200x-solo": {
    "condition": "factoryrun1200x-solo",
    "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "FIFO@0.5/default/factoryrun1200x-solo-pr55": {
+   "condition": "factoryrun1200x-solo-pr55",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/factoryrun1200x-solo-pr55": {
+   "condition": "factoryrun1200x-solo-pr55",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/factoryrun1200x-solo-pr55": {
+   "condition": "factoryrun1200x-solo-pr55",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/factoryrun1200x-solo-pr55": {
+   "condition": "factoryrun1200x-solo-pr55",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/factoryrun1200x-solo-pr55": {
+   "condition": "factoryrun1200x-solo-pr55",
+   "strategy": "BALANCE",
    "rule_set_version": "0.5.0-draft",
    "params": {}
   }

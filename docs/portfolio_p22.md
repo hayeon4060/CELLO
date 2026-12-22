@@ -24,15 +24,15 @@
 
 ## 2. 진단에서 나온 것
 
-**확인된 사실** (main 090467b의 코드, 미병합 브랜치는 따로 표시)
+**확인된 사실** (main 090467b의 코드, 이후 병합된 PR 53은 32a1c16에서 확인)
 
 | 확인한 것 | 근거 |
 |---|---|
-| 전략을 바꿔도 Unreal 프로세스는 그대로이고, 같은 레벨 전체를 다시 연다. 실행을 기다리던 중이면 다시 열지 않고 시작한다 | `CELLOFactoryRun.cpp`의 `OnActiveRun`, `ReopenLevel` |
+| 사람이 켜 둔 Unreal에서는 전략을 바꿔도 프로세스가 그대로이고, 같은 레벨 전체를 다시 연다. 실행을 기다리던 중이면 다시 열지 않고 시작한다 | `CELLOFactoryRun.cpp`의 `OnActiveRun`, `ReopenLevel` |
 | 레벨을 다시 여는 이유는 앞 실행의 상태와 실적이 섞이지 않게 하려는 것이다 | `OnActiveRun`의 코드 주석(PR 52, 홍인기) |
 | Unreal은 서버의 `/runs/active`를 2초 간격으로 확인해 실행이 바뀐 것을 안다 | `PollActive`, `ActivePollSeconds` |
-| 웹은 전략 행을 바꿀 때마다 영상 연결을 끊고 새로 맺는다 | `SchedulePage.jsx`의 `Preview` key, `StreamView` |
-| 미병합 PR 53은 실행마다 Unreal 프로세스를 끄고 새로 켠다. main과 전환 방식이 다르다 | `feat/mes-plan-compare` 01edcab, `unreal-launcher.js`의 `KEEP = false` |
+| 웹은 실행이 바뀔 때마다 영상 연결을 끊고 새로 맺는다 | `SchedulePage.jsx`의 `Preview` key, `StreamView` |
+| 웹의 실행 버튼은 실행마다 Unreal 프로세스를 끄고 새로 켠다. 12/22 18:08 PR 53이 병합되어 이제 main에 두 전환 방식이 함께 있다 | main 32a1c16, `unreal-launcher.js`의 `KEEP = false` |
 
 **진단 의견** (AI): 로딩 상태는 새 API 없이 기존 `runId`와 `/topic/runs/{runId}/kpi`의 `status`로 관리할 수 있다. 다만 영상에는 `runId`가 없어 새 화면이 나왔는지는 근사로 판단해야 하고, Unreal의 로딩 실패는 웹에 전달되지 않는다.
 
