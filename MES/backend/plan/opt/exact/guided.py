@@ -308,12 +308,15 @@ def main():
             slack *= 2
         note(step="병목 순서 후보", orders=n, usable=len(cand), smallest=cand[0][0] if cand else None)
         # 병목 순서마다 가장 좋은 해를 따로 둔다. 한 해만 다듬으면 그 해의 가운데 구조에 갇히기 때문이다
-        sols, dead = {}, set()  # {순서 번호: 사건}, 하한 가까이에서 불가능이 확인된 순서
+        sols, dead, tries = {}, set(), collections.Counter()  # {순서 번호: 사건}, 하한 가까이에서 불가능이 확인된 순서
 
         def fixed_round(ids, seed):
             """해가 없는 순서를 푼다. 완료시간 상한을 창 완화 값 + 120초로 조여야 빠르다. 못 찾아도 불가능하다는 뜻은 아니다."""
             nonlocal best, events
-            ubs = [min(best - 1, int(cand[i][0]) + 120) if seed == 1 else int(cand[i][0]) + 120 for i in ids]
+            tries.update(ids)
+            top = int(kpi["makespanSec"]) - 1
+            ubs = [min(best - 1, int(cand[i][0]) + 120) if seed == 1 else int(cand[i][0]) + 120 * (1 + tries[i]) for i in ids]
+            ubs = [min(u, top) for u in ubs]
             for i, u, (e, st) in zip(ids, ubs, half.map(job_fixed, [(cand[i][3], u, left(50), 2, lb, seed) for i, u in zip(ids, ubs)], chunksize=1)):
                 if e:
                     sols[i] = e
@@ -329,8 +332,7 @@ def main():
         first["순서 고정 뒤"] = best
         if not isinstance(events, dict):
             events = json.load(open(ev))
-        if not sols:
-            sols[-1] = events
+        sols[-1] = json.load(open(ev))  # v0.5 일정도 다듬는다. 덩어리 순서로 만들 수 없는 구조(한 차종을 나눠 배치)를 놓치지 않기 위해서다
         step, stuck = collections.Counter(), collections.Counter()
         r = 1
         while best > lb and now() < limit:

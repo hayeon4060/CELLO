@@ -1,0 +1,219 @@
+{
+ "case": "d07_opt_high",
+ "problem": "D",
+ "start": 64707,
+ "best": 64637,
+ "after_fixed_order": 64707,
+ "lb_old": 61807,
+ "proven_bound": 61867,
+ "global_optimal": false,
+ "gap_pct": 4.477,
+ "wall_s": 386.7,
+ "workers": 4,
+ "limit_s": 600.0,
+ "log": [
+  {
+   "t": 0.3,
+   "best": 64707,
+   "step": "기존 하한",
+   "lb_old": 61807,
+   "lb_cell": 61807
+  },
+  {
+   "t": 23.8,
+   "best": 64707,
+   "step": "창 완화 하한",
+   "lb": 61867,
+   "partitions": 5,
+   "solved": 5
+  },
+  {
+   "t": 23.9,
+   "best": 64707,
+   "step": "병목 순서 후보",
+   "orders": 0,
+   "usable": 0,
+   "smallest": null
+  },
+  {
+   "t": 84.4,
+   "best": 64637,
+   "step": "다듬기",
+   "order": -1,
+   "before": 64707.0,
+   "after": 64637,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "OPTIMAL",
+    "FEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 203.5,
+   "best": 64637,
+   "step": "다듬기",
+   "order": -1,
+   "before": 64637,
+   "after": 64637,
+   "near": [
+    [
+     14,
+     6,
+     0
+    ],
+    [
+     0,
+     14,
+     0
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     4,
+     4,
+     1
+    ]
+   ],
+   "status": [
+    "UNKNOWN",
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 264.6,
+   "best": 64637,
+   "step": "다듬기",
+   "order": -1,
+   "before": 64637,
+   "after": 64637,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 325.2,
+   "best": 64637,
+   "step": "다듬기",
+   "order": -1,
+   "before": 64637,
+   "after": 64637,
+   "near": [
+    [
+     14,
+     6,
+     0
+    ],
+    [
+     0,
+     14,
+     0
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     4,
+     4,
+     1
+    ]
+   ],
+   "status": [
+    "UNKNOWN",
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 386.6,
+   "best": 64637,
+   "step": "다듬기",
+   "order": -1,
+   "before": 64637,
+   "after": 64637,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  }
+ ]
+}
