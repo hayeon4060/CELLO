@@ -3,6 +3,9 @@
 // Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound·top), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~1200 })
 let player = null
 export const SIM_SPEEDS = [1, 10, 60, 300, 600, 1200]
+// 이 배속부터는 시점을 위에서 보기(top)로 고정한다. Unreal이 아니라 웹에서 막는다.
+export const TOP_VIEW_SPEED = 1200
+let cameraLocked = false
 
 // StreamView가 영상에 붙으면 넣고, 떨어지면 null로 비운다
 export function setStreamPlayer(p) {
@@ -12,7 +15,12 @@ export function setStreamPlayer(p) {
 // 보냈으면 true. 영상이 아직 없으면 false (화면에서 "영상이 연결되면…" 안내)
 export function sendStreamCommand(type, payload = {}) {
   if (!player) return false
-  return player.emitUIInteraction({ type, payload }) !== false
+  if (player.emitUIInteraction({ type, payload }) === false) return false
+  if (type === 'sim.speed') {
+    cameraLocked = payload.x >= TOP_VIEW_SPEED
+    if (cameraLocked) player.emitUIInteraction({ type: 'camera.preset', payload: { name: 'top' } })
+  }
+  return true
 }
 
 // 자유 시점. 영상 위에서 끌거나 휠을 돌리면 Unreal 카메라가 움직인다.
@@ -26,7 +34,7 @@ export function onFreeCamera(listener) {
 }
 
 export function moveStreamCamera(delta) {
-  if (!sendStreamCommand('camera.move', delta)) return false
+  if (cameraLocked || !sendStreamCommand('camera.move', delta)) return false
   freeListeners.forEach((f) => f())
   return true
 }

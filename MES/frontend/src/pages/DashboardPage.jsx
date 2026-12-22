@@ -5,7 +5,7 @@ import StreamView from '../components/StreamView.jsx'
 import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_STATE, minText, toMin } from '../format.js'
-import { SIM_SPEEDS, onFreeCamera, sendStreamCommand } from '../stream.js'
+import { SIM_SPEEDS, TOP_VIEW_SPEED, onFreeCamera, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
 
@@ -94,7 +94,7 @@ export default function DashboardPage() {
           <a href="#plans" className="overlay dstat"><span>22:00 넘김 예상</span><b className={op.forecast.overLimitCount ? 'bad-text' : 'good-text'}>{op.forecast.overLimitCount}대 <small>{op.forecast.overLimitCount ? `연장 ${minText(op.forecast.overtimeSec ?? 0)}` : `여유 ${22 * 60 - toMin(op.forecast.lastCompleteAt)}분`}</small></b><em>생산계획 보기 ›</em></a>
           <div className="overlay dstat"><span>셀 가동률</span><b>{Math.round(op.cellUtilAvg * 100)}%</b></div>
         </div>
-        <CameraBar locked={selectedSpeed >= 1200} />
+        <CameraBar locked={selectedSpeed >= TOP_VIEW_SPEED} />
         <SpeedBar speed={selectedSpeed} onChange={(speed) => setSpeedChoice({ runId: op.runId, speed })} />
         {dialog?.cell && <CellDetail cell={(op.cells ?? []).find((c) => shortCell(c.cellId) === dialog.cell)} code={dialog.cell} onClose={() => setDialog(null)} />}
       </StreamView>
@@ -180,7 +180,7 @@ function Alerts({ alerts }) {
 
 function CameraBar({ locked }) {
   const [chosen, setView] = useState('overview')
-  // 1200배속이면 Unreal이 위에서 보기로 고정하고, 배속을 낮춰도 그 시점에 머문다.
+  // 1200배속이면 위에서 보기로 고정하고, 배속을 낮춰도 그 시점에 머문다.
   if (locked && chosen !== 'top') setView('top')
   const view = locked ? 'top' : chosen
   const [note, setNote] = useState('')
