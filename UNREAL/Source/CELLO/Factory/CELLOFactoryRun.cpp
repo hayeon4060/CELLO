@@ -86,7 +86,7 @@ namespace
 	 */
 	constexpr double FixedStep = 1.0 / 60.0;
 	constexpr int32 MaxStepsPerFrame = 4800;  // 한 프레임에 따라잡는 한도(80초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
-	constexpr float MinTimeScale = 4.f;       // 1배속은 화면으로 보기에 너무 느려서 이 아래로는 내리지 않는다
+	constexpr float MinTimeScale = 1.f;       // 1배속이 실제 공정 시간이다. 이 아래로는 내리지 않는다
 	constexpr float MaxTimeScale = 2400.f;
 	constexpr double ActivePollSeconds = 2.0;
 	constexpr double ActiveSafetySeconds = 5.0; // 실행 변경 알림을 받고 있을 때의 확인 간격. 알림을 놓쳤을 때 따라잡는 용도다
@@ -2498,7 +2498,6 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 
 void ACELLOFactoryRun::SetSpeed(float NewTimeScale)
 {
-	// 웹이 1배를 보내도(대시보드는 운영을 1배속으로 되돌린다) 최소 배속으로 올려 돌린다.
 	TimeScale = FMath::Clamp(NewTimeScale, MinTimeScale, MaxTimeScale);
 	ApplyTimeScale();
 	UE_LOG(LogCELLOFactory, Log, TEXT("배속 요청 %.0f배 → %.0f배"), NewTimeScale, TimeScale);
@@ -2541,8 +2540,8 @@ void ACELLOFactoryRun::UpdateKeys()
 	};
 
 	static const TTuple<FKey, FKey, float> SpeedKeys[] = {
-		{ EKeys::One, EKeys::NumPadOne, MinTimeScale }, { EKeys::Two, EKeys::NumPadTwo, 6.f },
-		{ EKeys::Three, EKeys::NumPadThree, 8.f }, { EKeys::Four, EKeys::NumPadFour, 10.f },
+		{ EKeys::One, EKeys::NumPadOne, 1.f }, { EKeys::Two, EKeys::NumPadTwo, 2.f },
+		{ EKeys::Three, EKeys::NumPadThree, 5.f }, { EKeys::Four, EKeys::NumPadFour, 10.f },
 		{ EKeys::Five, EKeys::NumPadFive, 30.f }, { EKeys::Six, EKeys::NumPadSix, 60.f } };
 	for (const TTuple<FKey, FKey, float>& Key : SpeedKeys)
 	{
@@ -3072,7 +3071,7 @@ void ACELLOFactoryRun::ShowStatus() const
 	{
 		Show(4, FColor::Orange, FString::Printf(TEXT("화면이 코어보다 %.0f초 늦습니다(하강·리프트 연출, 앞 AGV 기다림)"), Lag));
 	}
-	Show(2, FColor::Silver, TEXT("1~6 배속(4·6·8·10·30·60)  -/= 절반·두 배   P 일시정지   7 전체  8 입고  9 셀  0 출고  V 위에서  C 자유 시점(오른쪽 끌기·휠·WASD)"));
+	Show(2, FColor::Silver, TEXT("1~6 배속(1·2·5·10·30·60)  -/= 절반·두 배   P 일시정지   7 전체  8 입고  9 셀  0 출고  V 위에서  C 자유 시점(오른쪽 끌기·휠·WASD)"));
 
 	if (Reporter)
 	{

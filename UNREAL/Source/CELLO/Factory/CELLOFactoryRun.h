@@ -129,9 +129,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	bool bShowPeople = false;
 
-	/** 시작 배속(4~2400, 4보다 작게 넣어도 4배로 돈다). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 4·6·8·10·30·60배, -와 =로 절반·두 배. */
+	/** 시작 배속(1~2400). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 절반·두 배. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
-	float TimeScale = 4.f;
+	float TimeScale = 1.f;
 
 	/** 화면에서 실제로 끝난 시각(셀 도착, 빈 AGV 복귀)을 코어에 알린다. 켜면 화면 지연이 뒤 결정과 실적에 들어간다. 끄면 코어가 앞서 계산하고 화면이 따라잡는다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")
