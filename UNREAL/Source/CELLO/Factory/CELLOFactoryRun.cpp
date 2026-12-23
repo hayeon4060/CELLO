@@ -8,6 +8,7 @@
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -28,6 +29,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "CELLORunFeed.h"
 #include "CELLORunReporter.h"
 #include "../Sim/CELLOMesClient.h"
 #include "../Sim/CELLOSimCore.h"
@@ -85,6 +87,7 @@ namespace
 	constexpr int32 MaxStepsPerFrame = 4800;  // 한 프레임에 따라잡는 한도(80초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
 	constexpr float MaxTimeScale = 2400.f;
 	constexpr double ActivePollSeconds = 2.0;
+	constexpr double ActiveSafetySeconds = 5.0; // 실행 변경 알림을 받고 있을 때의 확인 간격. 알림을 놓쳤을 때 따라잡는 용도다
 
 	// 자유 시점이 움직일 수 있는 범위(cm). 건물 안, 바닥 위, 천장 아래
 	const FVector FreeMin(-300.0, -300.0, 120.0);
@@ -347,6 +350,13 @@ void ACELLOFactoryRun::BeginPlay()
 	{
 		RunId = bCarried ? CarriedRunId : FString();
 		UE_LOG(LogCELLOFactory, Log, TEXT("서버(%s)의 실행을 따라갑니다. 지금 실행: %s"), *MesBaseUrl, RunId.IsEmpty() ? TEXT("없음(기다림)") : *RunId);
+		Feed = GetGameInstance()->GetSubsystem<UCELLORunFeed>();
+		if (Feed)
+		{
+			// 알림에 담긴 실행 id는 쓰지 않는다. 바로 한 번 확인하면 알림이 밀려 있어도 마지막 실행만 따라간다.
+			// 확인 중에 온 알림은 응답을 받은 다음 틱에 한 번 더 확인한다.
+			Feed->OnActiveChanged.AddWeakLambda(this, [this]() { ActivePollDelay = 0.0; });
+		}
 	}
 	else if (RunId.IsEmpty())
 	{
@@ -413,7 +423,7 @@ void ACELLOFactoryRun::OnLoadFailed(const FString& Reason)
 void ACELLOFactoryRun::PollActive()
 {
 	bActiveRequesting = true;
-	ActivePollDelay = ActivePollSeconds;
+	ActivePollDelay = Feed && Feed->IsConnected() ? ActiveSafetySeconds : ActivePollSeconds;
 	const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
 	Request->SetURL(MesBaseUrl / TEXT("runs/active"));
 	Request->SetVerb(TEXT("GET"));

@@ -1,8 +1,11 @@
 package com.varion.cello.mes.common;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
@@ -11,10 +14,15 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @EnableWebSocketMessageBroker
 public class RealtimeConfig implements WebSocketMessageBrokerConfigurer {
 
-	private final String[] allowedOriginPatterns;
+	private static final long HEARTBEAT_MS = 3000;
 
-	public RealtimeConfig(@Value("${cello.cors.allowed-origin-patterns}") String[] allowedOriginPatterns) {
+	private final String[] allowedOriginPatterns;
+	private final TaskScheduler scheduler;
+
+	public RealtimeConfig(@Value("${cello.cors.allowed-origin-patterns}") String[] allowedOriginPatterns,
+			@Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler scheduler) {
 		this.allowedOriginPatterns = allowedOriginPatterns;
+		this.scheduler = scheduler;
 	}
 
 	@Override
@@ -24,7 +32,8 @@ public class RealtimeConfig implements WebSocketMessageBrokerConfigurer {
 
 	@Override
 	public void configureMessageBroker(MessageBrokerRegistry registry) {
-		registry.enableSimpleBroker("/topic");
+		// 신호를 주고받아야 다른 PC의 Unreal이 소리 없이 끊긴 연결을 알아챈다
+		registry.enableSimpleBroker("/topic").setHeartbeatValue(new long[] { HEARTBEAT_MS, HEARTBEAT_MS }).setTaskScheduler(scheduler);
 		registry.setApplicationDestinationPrefixes("/app");
 	}
 }

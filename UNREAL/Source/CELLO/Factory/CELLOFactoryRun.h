@@ -16,6 +16,7 @@ class UTexture2D;
 class UTextureRenderTarget2D;
 class FCELLOMesClient;
 class FCELLORunReporter;
+class UCELLORunFeed;
 class FCELLOSimCore;
 class FCELLOSimRoutes;
 class UStaticMesh;
@@ -375,6 +376,9 @@ private:
 	bool bActiveRequesting = false;
 	bool bActiveFailed = false;
 	double ActivePollDelay = 0.0;
+	/** 실행 변경 알림(-CELLORunFeed=event일 때만 있다) */
+	UPROPERTY(Transient)
+	TObjectPtr<UCELLORunFeed> Feed;
 
 	bool bPaused = false;
 	TSet<FKey> HeldKeys;

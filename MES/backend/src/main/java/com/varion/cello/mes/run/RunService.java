@@ -20,6 +20,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.varion.cello.mes.calculation.CalculationService;
 import com.varion.cello.mes.common.ApiException;
@@ -192,6 +194,25 @@ public class RunService {
 				+ "status, created_at, calculated_at, input_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'READY',?,?,?)", runId, kind, opId, deploymentId, calcId,
 				Date.valueOf(date), strategyId, version, params, required, kpi, events, vehicles, OffsetDateTime.now(KST),
 				calculatedAt, inputHash);
+		activeChanged(runId, "READY");
+	}
+
+	/**
+	 * 지금 돌릴 실행이 바뀌었다고 Unreal에 알린다. 받은 쪽은 /runs/active로 다시 확인하므로 알림은 신호일 뿐이다.
+	 * 저장이 확정되기 전에 보내면 받은 쪽이 옛 상태를 읽을 수 있어 확정된 뒤에 보낸다.
+	 */
+	private void activeChanged(String runId, String status) {
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				try {
+					messaging.convertAndSend("/topic/runs/active", (Object) Map.of("runId", runId, "status", status));
+				} catch (RuntimeException e) {
+					// 실행은 이미 저장됐다. 알림이 빠져도 Unreal의 안전 확인이 따라잡는다
+					log.warn("실행 변경 알림을 보내지 못했어요: {}", runId, e);
+				}
+			}
+		});
 	}
 
 	@Transactional
@@ -341,6 +362,7 @@ public class RunService {
 		jdbc.update("UPDATE sim_run SET status = ?, stop_reason = ?, ended_at = ? WHERE run_id = ?", status, reason,
 				OffsetDateTime.now(KST), run.runId());
 		saveExecutedKpi(run);
+		activeChanged(run.runId(), status);
 	}
 
 	/** 실행 KPI를 남긴다. 계산이 안 돼도 실행 종료는 막지 않는다(원본 사건은 run_batch에 있어 다시 계산할 수 있다). */
