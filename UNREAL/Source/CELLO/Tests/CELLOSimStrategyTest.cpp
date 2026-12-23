@@ -58,7 +58,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimStrategyTest, "CELLO.Sim.Strategy",
 
 namespace
 {
-	FString ScenarioDirectory(const FString& Name)
+	FString StrategyScenarioDirectory(const FString& Name)
 	{
 		const FString PlanDir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../MES/backend/plan")));
 		for (const FString& Base : { FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData")), FPaths::Combine(PlanDir, TEXT("testdata_unseen")), FPaths::Combine(PlanDir, TEXT("testdata_final")) })
@@ -139,7 +139,7 @@ bool FCELLOSimStrategyTest::RunTest(const FString& Parameters)
 		const TSharedPtr<FJsonObject> Case = Value->AsObject();
 		const FString Tag = Case->GetStringField(TEXT("tag"));
 		const FString Scenario = Case->GetStringField(TEXT("scenario"));
-		const FString Directory = ScenarioDirectory(Scenario);
+		const FString Directory = StrategyScenarioDirectory(Scenario);
 		if (Directory.IsEmpty())
 		{
 			AddError(FString::Printf(TEXT("%s: 시나리오 %s를 찾을 수 없음"), *Tag, *Scenario));
