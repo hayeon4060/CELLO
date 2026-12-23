@@ -508,7 +508,7 @@ public class RunService {
 		if (d == null) return null;
 		Object vehicles = read(jdbc.queryForObject("SELECT vehicles_json FROM deployment WHERE deployment_id = ?", String.class, d.deploymentId()));
 		return jdbc.query("SELECT * FROM sim_run WHERE plan_date = ? AND strategy_id = ? AND rule_set_version = ? AND status = 'COMPLETED' "
-				+ "AND (kind = 'PREVIEW' OR deployment_id = ?) ORDER BY kind, ended_at", this::runRow,
+				+ "AND (kind = 'PREVIEW' OR deployment_id = ?) ORDER BY kind, ended_at DESC", this::runRow,
 				Date.valueOf(d.planDate()), d.strategyId(), d.ruleSetVersion(), d.deploymentId()).stream()
 				.filter(r -> read(r.paramsJson()).equals(d.params()) && read(r.requiredJson()).equals(d.requiredOrderIds())
 						&& read(r.vehiclesJson()).equals(vehicles))

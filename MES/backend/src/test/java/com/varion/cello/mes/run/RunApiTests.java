@@ -180,6 +180,12 @@ class RunApiTests {
 		assertThat(((Map<?, ?>) today("2026-12-16T05:59:00+09:00").get("progress")).get("completed")).isEqualTo(vehicles);
 		assertThat(today("2026-12-16T06:00:00+09:00")).isNull();
 
+		// 같은 배포로 운영을 다시 끝까지 돌리면 대시보드는 나중 기록을 보여 준다
+		Map<?, ?> again = api.post().uri("/api/operations").body(Map.of("deploymentId", dep.get("deploymentId"))).retrieve().body(Map.class);
+		api.post().uri("/api/runs/" + again.get("runId") + "/actuals").body(Map.of("seq", 1, "events", all)).retrieve().toBodilessEntity();
+		assertThat(today("2026-12-15T08:30:00+09:00").get("runId")).isEqualTo(again.get("runId"));
+		runId = (String) again.get("runId");
+
 		// 중간에 중지해도 그때까지의 실행 KPI가 남는다(finished=false)
 		String stopped = runThenStop(api, dep.get("deploymentId"), all.subList(0, half), false);
 		Map<String, Object> row = jdbc.queryForMap("SELECT * FROM sim_run WHERE run_id = ?", stopped);
