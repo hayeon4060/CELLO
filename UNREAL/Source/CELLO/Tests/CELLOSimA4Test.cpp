@@ -25,7 +25,7 @@ namespace
 {
 	using FDelayFn = TFunction<double(const FCELLOSimCore::FInFlight&)>;
 
-	FString ScenarioDirectory(const FString& Name)
+	FString A4ScenarioDirectory(const FString& Name)
 	{
 		const FString PlanDir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../MES/backend/plan")));
 		for (const FString& Base : { FPaths::Combine(FPaths::ProjectDir(), TEXT("TestData")), FPaths::Combine(PlanDir, TEXT("testdata_unseen")), FPaths::Combine(PlanDir, TEXT("testdata_final")) })
@@ -40,7 +40,7 @@ namespace
 
 	bool LoadCase(const FString& Scenario, const FString& SpecJson, int32 Buffer, bool bExternal, FCELLOSimInput& Input, FString& Error)
 	{
-		const FString Directory = ScenarioDirectory(Scenario);
+		const FString Directory = A4ScenarioDirectory(Scenario);
 		if (Directory.IsEmpty())
 		{
 			Error = FString::Printf(TEXT("시나리오 %s 없음"), *Scenario);
@@ -118,7 +118,7 @@ namespace
 		};
 	}
 
-	TArray<FString> Check(const FCELLOSimInput& Input, const TArray<FCELLOSimEvent>& Events)
+	TArray<FString> A4Check(const FCELLOSimInput& Input, const TArray<FCELLOSimEvent>& Events)
 	{
 		TArray<FString> Out;
 		TMap<FString, FString> Occupant;
@@ -308,7 +308,7 @@ bool FCELLOSimA4CompareTest::RunTest(const FString& Parameters)
 				continue;
 			}
 			++Runs;
-			for (const FString& V : Check(Input, Sim.GetEvents()))
+			for (const FString& V : A4Check(Input, Sim.GetEvents()))
 			{
 				AddError(FString::Printf(TEXT("%s/%s: %s"), *Tag, Profile, *V));
 			}
@@ -402,7 +402,7 @@ bool FCELLOSimA4CompareV04Test::RunTest(const FString& Parameters)
 				continue;
 			}
 			++Runs;
-			for (const FString& V : Check(Input, Sim.GetEvents()))
+			for (const FString& V : A4Check(Input, Sim.GetEvents()))
 			{
 				AddError(FString::Printf(TEXT("%s/%s: %s"), *Tag, Profile, *V));
 			}
@@ -469,7 +469,7 @@ bool FCELLOSimA4BufferTest::RunTest(const FString& Parameters)
 				continue;
 			}
 			++Runs;
-			for (const FString& V : Check(Input, Sim.GetEvents()))
+			for (const FString& V : A4Check(Input, Sim.GetEvents()))
 			{
 				AddError(FString::Printf(TEXT("버퍼 %d/%s: %s"), Buffer, *Spec.Key, *V));
 			}

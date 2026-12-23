@@ -8,6 +8,7 @@
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -28,7 +29,9 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "CELLORunFeed.h"
 #include "CELLORunReporter.h"
+#include "CELLORunSwitch.h"
 #include "../Sim/CELLOMesClient.h"
 #include "../Sim/CELLOSimCore.h"
 #include "../Sim/CELLOSimLoader.h"
@@ -86,6 +89,8 @@ namespace
 	constexpr float MinTimeScale = 4.f;       // 1배속은 화면으로 보기에 너무 느려서 이 아래로는 내리지 않는다
 	constexpr float MaxTimeScale = 2400.f;
 	constexpr double ActivePollSeconds = 2.0;
+	constexpr double ActiveSafetySeconds = 5.0; // 실행 변경 알림을 받고 있을 때의 확인 간격. 알림을 놓쳤을 때 따라잡는 용도다
+	constexpr double PrepareNextSeconds = 10.0; // 끝난 화면을 이만큼 보여 준 뒤 다음 실행을 위해 레벨을 미리 연다(-CELLOPrepareNext=초, 0이면 끔)
 
 	// 자유 시점이 움직일 수 있는 범위(cm). 건물 안, 바닥 위, 천장 아래
 	const FVector FreeMin(-300.0, -300.0, 120.0);
@@ -349,6 +354,13 @@ void ACELLOFactoryRun::BeginPlay()
 	{
 		RunId = bCarried ? CarriedRunId : FString();
 		UE_LOG(LogCELLOFactory, Log, TEXT("서버(%s)의 실행을 따라갑니다. 지금 실행: %s"), *MesBaseUrl, RunId.IsEmpty() ? TEXT("없음(기다림)") : *RunId);
+		Feed = GetGameInstance()->GetSubsystem<UCELLORunFeed>();
+		if (Feed)
+		{
+			// 알림에 담긴 실행 id는 쓰지 않는다. 바로 한 번 확인하면 알림이 밀려 있어도 마지막 실행만 따라간다.
+			// 확인 중에 온 알림은 응답을 받은 다음 틱에 한 번 더 확인한다.
+			Feed->OnActiveChanged.AddWeakLambda(this, [this]() { ActivePollDelay = 0.0; });
+		}
 	}
 	else if (RunId.IsEmpty())
 	{
@@ -367,15 +379,26 @@ void ACELLOFactoryRun::BeginPlay()
 void ACELLOFactoryRun::RequestRun()
 {
 	bRequesting = true;
-	MesClient->GetRunWorkOrders(RunId, FCELLOJsonResponseDelegate::CreateWeakLambda(this, [this](bool bOrders, const FString& Orders)
+	const FString Requested = RunId;
+	MesClient->GetRunWorkOrders(Requested, FCELLOJsonResponseDelegate::CreateWeakLambda(this, [this, Requested](bool bOrders, const FString& Orders)
 	{
+		if (Requested != RunId)
+		{
+			bRequesting = false; // 받는 사이에 실행이 바뀌었다. 다음 틱에 새 실행을 받는다
+			return;
+		}
 		if (!bOrders)
 		{
 			OnLoadFailed(TEXT("작업지시를 받지 못했습니다"));
 			return;
 		}
-		MesClient->GetRunLayout(RunId, FCELLOJsonResponseDelegate::CreateWeakLambda(this, [this, Orders](bool bLayout, const FString& Layout)
+		MesClient->GetRunLayout(Requested, FCELLOJsonResponseDelegate::CreateWeakLambda(this, [this, Requested, Orders](bool bLayout, const FString& Layout)
 		{
+			if (Requested != RunId)
+			{
+				bRequesting = false;
+				return;
+			}
 			if (!bLayout)
 			{
 				OnLoadFailed(TEXT("레이아웃을 받지 못했습니다"));
@@ -415,7 +438,7 @@ void ACELLOFactoryRun::OnLoadFailed(const FString& Reason)
 void ACELLOFactoryRun::PollActive()
 {
 	bActiveRequesting = true;
-	ActivePollDelay = ActivePollSeconds;
+	ActivePollDelay = Feed && Feed->IsConnected() ? ActiveSafetySeconds : ActivePollSeconds;
 	const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
 	Request->SetURL(MesBaseUrl / TEXT("runs/active"));
 	Request->SetVerb(TEXT("GET"));
@@ -442,30 +465,51 @@ void ACELLOFactoryRun::PollActive()
 
 void ACELLOFactoryRun::OnActiveRun(const FString& ActiveId)
 {
-	if (ActiveId == RunId)
+	switch (CELLORunSwitch::Decide(RunId, ActiveId, bStarted, Core && Core->IsFinished(), !LoadError.IsEmpty()))
 	{
+	case CELLORunSwitch::EAction::Keep:
 		return;
-	}
-	if (RunId.IsEmpty())
-	{
-		// 기다리던 중이면 공장이 처음 상태라 바로 시작한다.
+	case CELLORunSwitch::EAction::Take:
+		// 아직 시작하지 않아 공장이 처음 상태다. 레벨을 다시 열지 않고 실행만 바꾼다.
 		RunId = ActiveId;
 		LoadFailures = 0;
 		LoadRetryDelay = 0.0;
-		LoadError.Reset();
-		UE_LOG(LogCELLOFactory, Log, TEXT("서버가 실행 %s를 열었습니다. 받아서 시작합니다"), *RunId);
+		if (RunId.IsEmpty())
+		{
+			UE_LOG(LogCELLOFactory, Log, TEXT("시작하기 전에 실행이 닫혔습니다. 다음 실행을 기다립니다"));
+		}
+		else
+		{
+			UE_LOG(LogCELLOFactory, Log, TEXT("서버가 실행 %s를 열었습니다. 받아서 시작합니다"), *RunId);
+		}
+		return;
+	case CELLORunSwitch::EAction::Reopen:
+		// 실행이 바뀌었거나 서버가 멈췄다. 차·AGV·셀을 하나씩 되돌리지 않고 레벨을 다시 열어, 앞 실행의 상태와 실적이 섞이지 않게 한다.
+		UE_LOG(LogCELLOFactory, Log, TEXT("실행 %s을(를) 끝내고 %s"), *RunId,
+			ActiveId.IsEmpty() ? TEXT("기다립니다(서버에서 멈춤)") : *FString::Printf(TEXT("%s로 바꿉니다"), *ActiveId));
+		ReopenLevel(ActiveId);
 		return;
 	}
-	if (ActiveId.IsEmpty() && bStarted && Core && Core->IsFinished())
+}
+
+void ACELLOFactoryRun::PrepareNextRun(double RealSeconds)
+{
+	static const double Hold = []()
 	{
-		// 서버는 마지막 차의 작업 완료를 받으면 실행을 닫는다. 화면에서는 그 차가 아직 출고 중일 수 있으니
-		// 모든 차의 작업이 끝났으면 화면을 그대로 두고(출고와 AGV 복귀를 마저 보여 주고) 다음 실행을 기다린다.
-		return;
+		double Value = PrepareNextSeconds;
+		FParse::Value(FCommandLine::Get(), TEXT("CELLOPrepareNext="), Value);
+		return Value;
+	}();
+	// 마지막 차의 출고, AGV 복귀, 서버 보고까지 모두 끝나야 한다. 하나라도 남았으면 다시 센다.
+	const bool bDone = bFollowActive && !bPaused && Core && Core->IsSettled() && Completed >= Plan.Num() && NextEvent >= Core->GetEvents().Num()
+		&& LiftStep == 0 && DropOwner == INDEX_NONE && LeavingCars.IsEmpty() && Reporter && Reporter->GetState() == FCELLORunReporter::EState::Done
+		&& !AgvStates.ContainsByPredicate([](const FAgv& Agv) { return Agv.Job != EJob::Queue; });
+	FinishedSeconds = bDone ? FinishedSeconds + RealSeconds : 0.0;
+	if (Hold > 0.0 && FinishedSeconds >= Hold)
+	{
+		UE_LOG(LogCELLOFactory, Log, TEXT("실행 %s이(가) 끝나 다음 실행을 받을 준비를 합니다"), *RunId);
+		ReopenLevel(FString());
 	}
-	// 실행이 바뀌었거나 서버가 멈췄다. 차·AGV·셀을 하나씩 되돌리지 않고 레벨을 다시 열어, 앞 실행의 상태와 실적이 섞이지 않게 한다.
-	UE_LOG(LogCELLOFactory, Log, TEXT("실행 %s을(를) 끝내고 %s"), *RunId,
-		ActiveId.IsEmpty() ? TEXT("기다립니다(서버에서 멈춤)") : *FString::Printf(TEXT("%s로 바꿉니다"), *ActiveId));
-	ReopenLevel(ActiveId);
 }
 
 void ACELLOFactoryRun::ReopenLevel(const FString& NextRunId)
@@ -590,7 +634,7 @@ bool ACELLOFactoryRun::BuildPlan(FCELLOSimInput& Input, bool bFromServer, FStrin
 	// 화면이 따르는 순서·배정·시각은 아래에서 따로 돌리는 코어의 사건이다.
 	// 화면 지연을 코어에 알리면(bConfirmToCore) 배정이 이 계산과 달라질 수 있다. 작업 시간은 공정 종류가 같으면 같다.
 	Input.bExternalCompletion = false;
-	FCELLOSimCore Preview(Input);
+	FCELLOSimCore Preview(Input, &PlanMemo);
 	if (!Preview.RunToEnd())
 	{
 		OutError = TEXT("계획이 시간 안에 끝나지 않습니다");
@@ -827,7 +871,7 @@ void ACELLOFactoryRun::PlaceAgvs()
 
 void ACELLOFactoryRun::RestartCore()
 {
-	Core = MakeShared<FCELLOSimCore>(CoreInput);
+	Core = MakeShared<FCELLOSimCore>(CoreInput, &PlanMemo);
 	// 다시 시작할 때마다 실행 코어가 어떤 전략으로 도는지 남긴다(웹에서 고른 값과 맞는지 확인용).
 	UE_LOG(LogCELLOFactory, Log, TEXT("실행 코어: 전략 %s, 규칙 %s, 계획 %s"),
 		CoreInput.bHasStrategy ? *CoreInput.Strategy.StrategyId : TEXT("없음(고정 순서)"),
@@ -1775,28 +1819,19 @@ void ACELLOFactoryRun::MoveAgv(int32 AgvIndex, double Dt)
 	}
 	// AGV는 대기 칸·입고 줄·셀 안에서만 기다려야 한다. 통로에서 오래 서면 한 번 남긴다.
 	{
-		static double AisleSince[64];
-		static bool bAisleLogged[64];
 		const bool bInAisle = (Agv.Job == EJob::Drive || Agv.Job == EJob::Exit) && !Agv.bMoving && !Agv.Path.IsEmpty();
-		if (!bInAisle || AgvIndex >= 64)
+		if (!bInAisle)
 		{
-			if (AgvIndex < 64)
+			if (Agv.bAisleLogged)
 			{
-				if (bAisleLogged[AgvIndex])
-				{
-					UE_LOG(LogCELLOFactory, Warning, TEXT("통로 정지 끝: AGV %d, %.0f초 동안 서 있었음"), AgvIndex + 1, Now - AisleSince[AgvIndex]);
-				}
-				AisleSince[AgvIndex] = Now;
-				bAisleLogged[AgvIndex] = false;
+				UE_LOG(LogCELLOFactory, Warning, TEXT("통로 정지 끝: AGV %d, %.0f초 동안 서 있었음"), AgvIndex + 1, Now - Agv.AisleSince);
 			}
+			Agv.AisleSince = Now;
+			Agv.bAisleLogged = false;
 		}
-		else if (Now < AisleSince[AgvIndex])
+		else if (!Agv.bAisleLogged && Now - Agv.AisleSince > 60.0)
 		{
-			AisleSince[AgvIndex] = Now;
-		}
-		else if (!bAisleLogged[AgvIndex] && Now - AisleSince[AgvIndex] > 60.0)
-		{
-			bAisleLogged[AgvIndex] = true;
+			Agv.bAisleLogged = true;
 			UE_LOG(LogCELLOFactory, Warning, TEXT("통로 정지: AGV %d(%s)가 (%.0f, %.0f)에서 60초째 서 있음. 가는 셀 %d, 다음 길 (%.0f, %.0f), 막는 AGV %d"),
 				AgvIndex + 1, *Agv.Car.Id, Agv.Pose.Pos.X, Agv.Pose.Pos.Y, Agv.Cell, Agv.Path[0].Pos.X, Agv.Path[0].Pos.Y, Agv.BlockedBy + 1);
 		}
@@ -2458,6 +2493,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 		Reporter->Tick(RealSeconds, Core ? Core->GetTime() : 0.0, bPaused, TimeScale, Core && Core->IsSettled() && Completed >= Plan.Num());
 	}
 	ShowStatus();
+	PrepareNextRun(RealSeconds);
 }
 
 void ACELLOFactoryRun::SetSpeed(float NewTimeScale)
