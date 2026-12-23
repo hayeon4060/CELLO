@@ -6,6 +6,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "InputCoreTypes.h"
+#include "../Sim/CELLOSimBottleneckPlan.h"
 #include "../Sim/CELLOSimTypes.h"
 #include "CELLOFactoryRun.generated.h"
 
@@ -411,6 +412,8 @@ private:
 
 	// 코어와 길 표
 	FCELLOSimInput CoreInput;
+	/** 계획을 읽을 때 만든 병목 계획. 실행 코어가 같은 조건이면 이어 쓴다. */
+	FCELLOSimBottleneckPlan::FMemo PlanMemo;
 	TSharedPtr<FCELLOSimCore> Core;
 	TSharedPtr<FCELLOSimRoutes> Routes;
 	/** 코어 시각 + CoreOffset = 화면 시각. 연습용 계획을 되풀이할 때 커진다. */

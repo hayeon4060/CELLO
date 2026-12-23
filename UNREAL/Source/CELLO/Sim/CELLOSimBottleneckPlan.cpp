@@ -267,6 +267,18 @@ namespace CELLOSimBottleneckPlanDetail
 	}
 }
 
+TSharedPtr<FCELLOSimBottleneckPlan> FCELLOSimBottleneckPlan::MakeOnce(FMemo& Memo, const TArray<FJob>& Jobs, const TArray<TArray<double>>& Setup,
+	const TArray<int32>& BottleneckCells, int32 VehicleCount, double MarginSec, double Slack, int32 Top)
+{
+	if (!Memo.bValid || Memo.Jobs != Jobs || Memo.Setup != Setup || Memo.BottleneckCells != BottleneckCells || Memo.VehicleCount != VehicleCount
+		|| Memo.MarginSec != MarginSec || Memo.Slack != Slack || Memo.Top != Top)
+	{
+		Memo = { true, Jobs, Setup, BottleneckCells, VehicleCount, MarginSec, Slack, Top,
+			Make(Jobs, Setup, BottleneckCells, VehicleCount, MarginSec, Slack, Top) };
+	}
+	return Memo.Plan;
+}
+
 TSharedPtr<FCELLOSimBottleneckPlan> FCELLOSimBottleneckPlan::Make(const TArray<FJob>& Jobs, const TArray<TArray<double>>& Setup,
 	const TArray<int32>& BottleneckCells, int32 VehicleCount, double MarginSec, double Slack, int32 Top)
 {

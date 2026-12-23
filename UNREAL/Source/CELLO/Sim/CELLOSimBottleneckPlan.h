@@ -20,6 +20,29 @@ public:
 		double Work = 0.0;
 		double Tail = 0.0;
 		double Due = 0.0;
+
+		bool operator==(const FJob& Other) const
+		{
+			return Vehicle == Other.Vehicle && Model == Other.Model && Head == Other.Head && Work == Other.Work && Tail == Other.Tail && Due == Other.Due;
+		}
+	};
+
+	/**
+	 * 마지막으로 만든 계획과 그때의 입력. 화면용 계산과 실행 코어처럼 같은 계획을 이어서 만들 때 한 번만 계산한다.
+	 * 입력이 하나라도 다르면 다시 계산한다. 계획은 만든 뒤 바뀌지 않으므로 여러 코어가 함께 읽어도 된다.
+	 */
+	struct FMemo
+	{
+		bool bValid = false;
+		TArray<FJob> Jobs;
+		TArray<TArray<double>> Setup;
+		TArray<int32> BottleneckCells;
+		int32 VehicleCount = 0;
+		double MarginSec = 0.0;
+		double Slack = 0.0;
+		int32 Top = 0;
+		/** 계획을 만들 수 없던 입력이면 nullptr이다. */
+		TSharedPtr<FCELLOSimBottleneckPlan> Plan;
 	};
 
 	/**
@@ -27,6 +50,10 @@ public:
 	 * 셀이 2개가 아니거나 차종이 12개를 넘거나 나눌 수 없으면 nullptr.
 	 */
 	static TSharedPtr<FCELLOSimBottleneckPlan> Make(const TArray<FJob>& Jobs, const TArray<TArray<double>>& Setup,
+		const TArray<int32>& BottleneckCells, int32 VehicleCount, double MarginSec, double Slack, int32 Top);
+
+	/** Make와 같은 결과. 입력이 Memo와 모두 같으면 계산하지 않고 Memo의 계획을 준다. */
+	static TSharedPtr<FCELLOSimBottleneckPlan> MakeOnce(FMemo& Memo, const TArray<FJob>& Jobs, const TArray<TArray<double>>& Setup,
 		const TArray<int32>& BottleneckCells, int32 VehicleCount, double MarginSec, double Slack, int32 Top);
 
 	/** 차량의 예상 병목 시작 시각(초). 병목을 지나지 않는 차량은 1e12. */
