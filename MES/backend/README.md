@@ -70,6 +70,9 @@ Unreal STOMP 클라이언트는 `/topic/runs/active`를 구독하고 CONNECT에 
 - `POST /api/production-plans/import`: `{"planDate":"2026-12-15"}`로 ERP 파일을 검증해 MES에 수신. `GET /api/production-plans/{planDate}`와 `/lines/{lineId}`로 조회한다. 잘못된 줄은 `errors`에 남기고, 재수신하면 `revision`이 증가한다.
 - `POST /api/production-plans/{planDate}/calculations`: 수신한 계획으로 FIFO와 목적별 4개 전략을 계산한다. 빈 객체 `{}`는 기본 5개 전략이다. `strategies`와 `requiredOrderIds`를 지정할 수 있고, 필수 주문 ID는 계획의 `lineId`다.
 - `GET /api/calculations/{calcId}`, `GET /api/calculations/latest?planDate=...`: 계산 결과와 입력 지문(`inputHash`), 기준정보 버전·계획 revision 및 `outdated` 상태를 조회한다.
+- `GET /api/schedule-rules`: 공장 공통으로 기억한 계산 조건을 조회한다. 저장 전이나 삭제 후에는 404를 반환한다. `PUT /api/schedule-rules`는 `{objectives, limits, ruleVersion}`을 저장하거나 덮어쓰고, `DELETE /api/schedule-rules`는 기억을 끄며 204를 반환한다. 조건은 PostgreSQL에 저장되어 서버 재시작 후에도 남는다.
+
+`selectDeadline` 기본값은 05:50이지만, 이 시각에 자동 배포하는 백엔드 스케줄러는 아직 구현되지 않았다. 현재 화면의 자동 배포 안내 문구만으로 실제 배포가 실행되지는 않는다.
 
 ERP 파일 기본 위치는 백엔드 실행 디렉터리의 `erp-sample/production-plan-YYYY-MM-DD.json`이다. `CELLO_ERP_SAMPLE_DIR`로 위치를 바꿀 수 있다. 루트 객체는 `{"planDate":"YYYY-MM-DD","lines":[{"lineId":"SO-...","model":"A","options":["ADAS"],"qty":3,"dueDate":"YYYY-MM-DD","dueAt":null}]}` 형태다. 파일이 없으면 `ERP_PLAN_NOT_FOUND`를 반환한다.
 
