@@ -19,7 +19,7 @@ async function unreal(method, body) {
   if (isMock || REMOTE) return { silent: !isMock && !isUnrealLinked(sec), runId: null, alive: false, other: REMOTE, up: false, ready: false, openingSec: null, error: null }
   const res = await fetch('/local/unreal', { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
   const data = await res.json().catch(() => null)
-  if (!res.ok) throw new ApiError(res.status, 'UNREAL', data?.message ?? 'Unreal을 켜는 서버에 연결하지 못했어요')
+  if (!res.ok) throw new ApiError(res.status, 'UNREAL', data?.message ?? 'Unreal 실행 서버 연결 실패')
   return data
 }
 
@@ -28,9 +28,9 @@ export const findRunning = (local, runs) => runs?.find((r) => isActive(r) && (lo
 
 /** 이 전략 그대로 실행을 만들고 Unreal을 켠다. 도는 중이면 새 미리보기를 만들지 않는다(만들면 돌던 실행이 끊긴다). path는 switchLoading.js 참고 */
 export async function startRun(calcId, strategy, speed) {
-  if (isMock) throw new ApiError(400, 'MOCK', '샘플 데이터에서는 Unreal을 켤 수 없어요')
+  if (isMock) throw new ApiError(400, 'MOCK', '샘플 데이터: Unreal 실행 불가')
   const now = await unreal('GET')
-  if (findRunning(now, await api(RUNS))) throw new ApiError(409, 'UNREAL', '이미 도는 안이 있어요. 끝나거나 멈춘 뒤에 눌러 주세요')
+  if (findRunning(now, await api(RUNS))) throw new ApiError(409, 'UNREAL', '다른 안 실행 중 · 종료 후 가능')
   const { runId } = await api('/previews', { method: 'POST', body: { calcId, ...strategy } })
   if (!now.alive && now.other) return { runId, path: 'B' }
   try {
@@ -82,9 +82,12 @@ export function useUnrealRuns(autoReset) {
   return { runs, all: data, running, local, error, reload: () => { unreal('GET').then(setLocal, () => {}); reload() } }
 }
 
-/** 목적 하나를 대표할 실행: 도는 중 → 가장 최근에 끝까지 돈 것 → 가장 최근 것 */
-export function pickRun(runs, running, strategyId) {
-  if (running?.deployment.strategyId === strategyId) return running
-  const mine = (runs ?? []).filter((r) => r.deployment.strategyId === strategyId)
-  return mine.find((r) => r.status === 'COMPLETED') ?? mine[0]
+// 결과 비교 리셋: 그때까지의 실행을 비교 화면에서만 숨긴다. DB 기록은 지우지 않는다.
+// shortcut: 이 브라우저에만 기억한다. 다른 PC에서도 같이 비워야 하면 DB로 옮긴다
+const RESET_KEY = `cello.compareReset.${PLAN_DATE}`
+export const readCompareReset = () => localStorage.getItem(RESET_KEY) ?? ''
+export function resetCompare(runs, running) {
+  const last = runs.find((r) => r !== running)?.runId ?? ''
+  localStorage.setItem(RESET_KEY, last)
+  return last
 }

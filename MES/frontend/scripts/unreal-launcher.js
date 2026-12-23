@@ -38,7 +38,7 @@ async function otherUnreal() {
 function engineDir() {
   const { InstallationList } = JSON.parse(readFileSync(join(process.env.ProgramData, 'Epic/UnrealEngineLauncher/LauncherInstalled.dat'), 'utf8'))
   const found = InstallationList.find((i) => i.AppName === 'UE_5.8')
-  if (!found) throw new Error('Unreal Engine 5.8을 찾지 못했어요')
+  if (!found) throw new Error('Unreal Engine 5.8 없음')
   return found.InstallLocation
 }
 
@@ -77,7 +77,7 @@ async function keepOpen() {
       if (state.child?.exitCode === 0) state.keep = false // 사람이 창을 닫았다
       else if (state.child && (state.fails = (state.fails ?? 0) + 1) >= 3) {
         state.keep = false
-        state.error = 'Unreal이 세 번 연달아 스스로 꺼졌어요. PC 메모리를 확인해 주세요'
+        state.error = 'Unreal 3회 연속 꺼짐 · PC 메모리 확인'
       } else await open(MAX_SPEED)
     } else if (state.resetAt && !state.ready && Date.now() - state.resetAt > RESET_MS) await open(MAX_SPEED)
   } catch (e) {
@@ -93,7 +93,7 @@ const status = async () => ({
   up: alive() && Boolean(state.up), // 켜져서 영상을 볼 수 있다
   ready: alive() && Boolean(state.ready), // 맵까지 떠서 안을 받을 수 있다
   openingSec: alive() && !state.up ? Math.round((Date.now() - state.openedAt) / 1000) : null,
-  error: state.error ?? (state.child && !alive() && state.child.exitCode !== 0 ? 'Unreal이 스스로 꺼졌어요. PC 메모리가 부족했을 수 있어요' : null),
+  error: state.error ?? (state.child && !alive() && state.child.exitCode !== 0 ? 'Unreal 꺼짐 · PC 메모리 부족 의심' : null),
 })
 
 /** Unreal이 부르는 서버 주소. WAIT를 고른 실행 번호로 바꿔 백엔드에 넘긴다. 고른 안이 없으면 null. */
@@ -131,11 +131,11 @@ async function readJson(req) {
 
 let busy = false // 두 번 눌러도 하나만 켜지게
 async function handle(req) {
-  if (!LOCAL_HOST.test(req.headers.host ?? '')) return [403, { message: '이 PC에서만 쓸 수 있어요' }]
+  if (!LOCAL_HOST.test(req.headers.host ?? '')) return [403, { message: '이 PC에서만 가능' }]
   if (req.method === 'GET') return [200, await status()]
-  if (!sameOrigin(req.headers)) return [403, { message: '이 웹에서만 Unreal을 켜고 끌 수 있어요' }]
-  if (!['PUT', 'POST', 'DELETE'].includes(req.method)) return [405, { message: '지원하지 않는 요청이에요' }]
-  if (busy) return [409, { message: 'Unreal을 켜거나 끄는 중이에요' }]
+  if (!sameOrigin(req.headers)) return [403, { message: '이 웹에서만 가능' }]
+  if (!['PUT', 'POST', 'DELETE'].includes(req.method)) return [405, { message: '지원하지 않는 요청' }]
+  if (busy) return [409, { message: 'Unreal 켜기·끄기 진행 중' }]
   busy = true
   try {
     if (req.method === 'DELETE') {
@@ -144,12 +144,12 @@ async function handle(req) {
       return [200, { alive: false }]
     }
     const body = req.method === 'POST' ? await readJson(req) : null // PUT = 맵 새로 열기, POST = 이 안을 돌리기
-    if (req.method === 'POST' && !validRunId(body?.runId)) return [400, { message: '실행 번호가 올바르지 않아요' }]
+    if (req.method === 'POST' && !validRunId(body?.runId)) return [400, { message: '실행 번호 오류' }]
     if (req.method === 'PUT') {
       if (alive()) Object.assign(state, { runId: null, ready: false, resetAt: Date.now() })
       return [200, await status()]
     }
-    if (await otherUnreal()) return [409, { message: '이미 켜진 Unreal이 있어요. 닫고 다시 눌러 주세요' }]
+    if (await otherUnreal()) return [409, { message: 'Unreal 이미 실행 중 · 닫고 재시도' }]
     // 맵을 새로 열지 못한 채 다른 안을 받으면 Unreal을 새로 켠다
     if (!alive() || state.runId) await open(body.speed)
     state.error = null

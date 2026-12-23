@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, lastSpeed, moveStreamCamera, noteSpeed, onCameraLock, onSpeed, sendStreamCommand, setStreamPlayer } from './stream.js'
+import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, lastRunSpeed, lastSpeed, lastView, moveStreamCamera, noteSpeed, onCameraLock, onSpeed, sendStreamCommand, setStreamPlayer, startSpeed } from './stream.js'
 
 test('운영 중 선택 가능한 배속에 600, 1200, 2400이 있다', () => {
   assert.deepEqual(SIM_SPEEDS, [1, 10, 30, 60, 300, 600, 1200, 2400])
@@ -108,5 +108,42 @@ test('2400배속도 시점을 막고, 1200배속으로 낮춰도 그대로 막�
   assert.equal(isCameraLocked(), true)
   sendStreamCommand('sim.speed', { x: 60 })
   assert.equal(isCameraLocked(), false)
+  setStreamPlayer(null)
+})
+
+test('영상이 없을 때 시작한 배속은 붙을 때 한 번만 보낸다', () => {
+  const sent = []
+  const p = { emitUIInteraction: (d) => { if (d.type === 'sim.speed') sent.push(d.payload.x); return true } }
+  setStreamPlayer(null)
+  startSpeed(2400)
+  setStreamPlayer(p)
+  setStreamPlayer(null)
+  setStreamPlayer(p) // 다른 화면이 시작한 다음 안에 붙어도 옛 배속을 다시 보내지 않는다
+  assert.deepEqual(sent, [2400])
+  startSpeed(60)
+  setStreamPlayer(null)
+  setStreamPlayer(p)
+  assert.deepEqual(sent, [2400, 60])
+  setStreamPlayer(null)
+})
+
+test('다음 안은 아직 보고가 없는 실행을 건너뛰고 마지막 실제 배속을 잇는다', () => {
+  assert.equal(lastRunSpeed([{ speed: null }, { speed: 1200 }, { speed: 30 }]), 1200)
+  assert.equal(lastRunSpeed([]), undefined)
+  assert.equal(lastRunSpeed(null), undefined)
+})
+
+test('고른 시점을 기억해 다음 안에서도 버튼 표시가 맞는다', () => {
+  noteSpeed(60)
+  setStreamPlayer({ emitUIInteraction: () => true })
+  sendStreamCommand('camera.preset', { name: 'inbound' })
+  setStreamPlayer(null)
+  assert.equal(lastView(), 'inbound')
+  setStreamPlayer({ emitUIInteraction: () => true })
+  moveStreamCamera({ yaw: 1 })
+  assert.equal(lastView(), 'free')
+  sendStreamCommand('sim.speed', { x: 1200 })
+  assert.equal(lastView(), 'top')
+  noteSpeed(60)
   setStreamPlayer(null)
 })

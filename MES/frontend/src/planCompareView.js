@@ -11,13 +11,13 @@ export const hours = (sec) => { const m = Math.round(sec / 60); return `${Math.f
 export const signed = (sec) => `${sec < 0 ? '−' : '+'}${(Math.abs(sec) / 60).toFixed(1)}분`
 export const lateText = (l) => `${l.vehicleId} · ${(Math.abs(l.diffSec) / 60).toFixed(1)}분 ${l.diffSec > 0 ? '늦게' : '일찍'} ${l.at === 'in' ? '들어감' : '나옴'}`
 export const PART = {
-  work: () => '작업 시간 (지나간 차가 달라짐)',
-  setup: () => '셋업 (차종 바꾸는 준비)',
-  inout: (p) => `${cellText(p.cellId)} · 들어가고 나오는 시간`,
+  work: () => '작업 시간 (차량 변경)',
+  setup: () => '셋업',
+  inout: (p) => `${cellText(p.cellId)} · 진입·진출`,
   move: (p) => `이동 · ${STAGE[p.from] ?? p.from} → ${STAGE[p.to] ?? p.to}`,
-  wait: () => '셀 앞에서 더 기다림',
-  release: () => '빈 AGV가 돌아와 다음 차를 실을 때까지',
-  unknown: () => '이유를 못 찾은 시간',
+  wait: () => '셀 앞 대기',
+  release: () => '빈 AGV 복귀·상차',
+  unknown: () => '원인 미상',
 }
 export function changeText(c) {
   if (c.kind === 'release') return `투입 순서 · ${c.vehicleId} (예상 ${c.planVehicleId ?? '없음'})`

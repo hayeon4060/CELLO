@@ -61,7 +61,7 @@ export default function StatsPage() {
                 </tr>
               )
             })}
-            {!runs.data.length && <tr><td colSpan={7} className="muted center">이 기간에 운영 기록이 없어요</td></tr>}
+            {!runs.data.length && <tr><td colSpan={7} className="muted center">운영 기록 없음</td></tr>}
           </tbody>
         </table>
         {pages > 1 && (
@@ -103,7 +103,7 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
       {(!stopped || avgDiff != null) && (
         <div className="stat-row fit">
           {!stopped && <Stat label="22:00 넘김 (계획 → 실적)" value={`${run.planOverLimitCount ?? 0}대 → ${run.overLimitCount}대${run.status === 'RUNNING' ? ' (예상)' : ''}`} tone={run.overLimitCount ? 'bad' : ''} sub={run.status === 'RUNNING' ? `실행 중 · 계획 마지막 완료 ${run.planLastCompleteAt}` : run.overtimeSec ? `연장 ${minText(run.overtimeSec)}` : '연장 없음'} />}
-          {avgDiff != null && <Stat label={`계산 정확도 · 최근 ${avgN}회 평균`} value={signed(avgDiff)} tone={avgDiff >= CAUSE_LIMIT ? 'warn' : ''} sub={avgDiff >= CAUSE_LIMIT ? '기준정보의 작업 시간이 짧게 잡혀 있을 수 있어요' : avgDiff === 0 ? '계획과 같은 시각에 끝나요' : `계획보다 ${avgDiff > 0 ? '늦게' : '빨리'} 끝나요`} />}
+          {avgDiff != null && <Stat label={`계산 정확도 · 최근 ${avgN}회 평균`} value={signed(avgDiff)} tone={avgDiff >= CAUSE_LIMIT ? 'warn' : ''} sub={avgDiff >= CAUSE_LIMIT ? '기준 작업 시간 확인 필요' : avgDiff === 0 ? '계획과 같음' : `계획보다 ${avgDiff > 0 ? '늦음' : '빠름'}`} />}
         </div>
       )}
 
@@ -122,7 +122,7 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
               </li>
             ))}
           </ul>
-          <p className="muted small">{stopped ? '중지할 때까지의 가동률이에요' : '빨간 막대 = 90% 이상, 병목일 수 있어요'}</p>
+          <p className="muted small">{stopped ? '중지 전까지' : '빨강 = 90% 이상 (병목 의심)'}</p>
         </section>
 
         <section className="card">
@@ -144,7 +144,7 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
 
         <section className="card">
           <div className="card-head"><h2>차종별 리드타임 {count > 0 && <small className="muted">평균 {avg('actualMin')}분 (계획 대비 {signed(avg('actualMin') - avg('planMin'))})</small>}</h2><span className="muted small">투입 → 생산 완료</span></div>
-          {!count ? <p className="muted">생산 완료한 차가 없어요</p> : (
+          {!count ? <p className="muted">완료 차량 없음</p> : (
             <table className="table roomy">
               <thead><tr><th>차종</th><th className="num">대수</th><th className="num">계획 평균</th><th className="num">실적 평균</th><th className="num">차이</th></tr></thead>
               <tbody>

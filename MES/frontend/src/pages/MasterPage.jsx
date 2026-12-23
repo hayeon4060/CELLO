@@ -55,11 +55,11 @@ export default function MasterPage() {
       const { masterVersion: v } = await api('/master', { method: 'PUT', body: Object.fromEntries(changedKeys.map((k) => [k, cur[k]])) })
       setConfirm(null)
       setDraft(null)
-      setMessage(`v${v}로 저장했어요. 오늘 계산 결과에는 "기준정보 바뀜" 표시가 붙어요.`)
+      setMessage(`v${v} 저장됨 · 다시 계산 필요`)
       all.forEach((r) => r.reload())
     } catch (e) {
       setConfirm(null)
-      setMessage(`저장 실패: ${e.message}. 입력한 값은 그대로 있어요.`)
+      setMessage(`저장 실패: ${e.message}`)
     }
   }
 
@@ -79,12 +79,12 @@ export default function MasterPage() {
         {editing ? (
           <>
             <button type="button" className="btn" onClick={() => setDraft(null)}>취소</button>
-            <button type="button" className="btn primary" disabled={!changedKeys.length || !allValid} onClick={askSave} title={allValid ? '' : '빈칸이나 음수가 있어요'}>변경사항 저장</button>
+            <button type="button" className="btn primary" disabled={!changedKeys.length || !allValid} onClick={askSave} title={allValid ? '' : '빈칸·음수 확인'}>변경사항 저장</button>
           </>
         ) : <button type="button" className="btn primary" onClick={() => { setMessage(''); setDraft(structuredClone(saved)) }}>편집</button>}
       </TopbarSlot>
       <div className="info-line">
-        <span className="muted">v{version.data.masterVersion} · 스케줄 계산과 Unreal 공장이 함께 쓰는 값이에요 (모두 임시값)</span>
+        <span className="muted">v{version.data.masterVersion} · 계산·Unreal 공용 (임시값)</span>
         {editing && <b>편집 중</b>}
         {message && <span className={message.includes('실패') ? 'bad-text' : ''} role="status">{message}</span>}
       </div>
@@ -94,7 +94,7 @@ export default function MasterPage() {
           <section className="card">
             <div className="card-head">
               <h2>차종 {models.data.length}종 · 공정별 표준 작업시간 (분) {!editing && <button type="button" className="btn small" onClick={() => setAdding(true)}>+ 새 차종</button>}</h2>
-              <span className="muted small">옵션을 뺀 기본값</span>
+              <span className="muted small">옵션 제외</span>
             </div>
             <div className="table-wrap">
               <table className="table roomy">
@@ -113,7 +113,7 @@ export default function MasterPage() {
           </section>
 
           <section className="card">
-            <div className="card-head"><h2>옵션 {OPTIONS.length}개 · 가산 시간</h2><span className="muted small">차종 기본 시간에 더해요</span></div>
+            <div className="card-head"><h2>옵션 {OPTIONS.length}개 · 가산 시간</h2><span className="muted small">기본 시간에 추가</span></div>
             <table className="table roomy">
               <thead><tr><th>옵션</th><th>코드</th><th>가산 시간 (공정별)</th><th>내용</th></tr></thead>
               <tbody>
@@ -131,7 +131,7 @@ export default function MasterPage() {
 
         <div className="master-col">
           <section className="card">
-            <div className="card-head"><h2>셀 {cur.cellTypes.length}종 · {cur.cellTypes.reduce((s, c) => s + c.count, 0)}개</h2><span className="muted small">같은 차종이 이어지거나 셀을 처음 쓸 때는 0분</span></div>
+            <div className="card-head"><h2>셀 {cur.cellTypes.length}종 · {cur.cellTypes.reduce((s, c) => s + c.count, 0)}개</h2><span className="muted small">같은 차종·첫 사용은 0분</span></div>
             <table className="table roomy">
               <thead><tr><th>셀</th><th>종류</th><th className="num">개수</th><th>셋업 (차종이 바뀔 때만)</th><th className="num">버퍼 (고정)</th><th className="num">위치</th></tr></thead>
               <tbody>
@@ -160,7 +160,7 @@ export default function MasterPage() {
               {field('아침 선택 마감', cur.operation.selectDeadline, <input type="time" className="box-input" value={cur.operation.selectDeadline} aria-label="아침 선택 마감" onChange={(e) => setOp({ selectDeadline: e.target.value })} />)}
               {field('기본 목적', OBJECTIVE[cur.operation.defaultObjective], <select className="box-input" value={cur.operation.defaultObjective} aria-label="기본 목적" onChange={(e) => setOp({ defaultObjective: e.target.value })}>{Object.entries(OBJECTIVE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>)}
             </div>
-            <p className="muted small">완료 목표는 근무 끝이에요. 마감까지 안 고르면 <b>기본 목적의 1등 안</b>이 자동으로 배포돼요. 납기에 늦는 차가 있으면 배포하지 않고 대시보드에 알려요.</p>
+            <p className="muted small">미선택 시 <b>기본 목적</b> 자동 배포 · 지연 있으면 승인 필요</p>
           </section>
         </div>
       </div>
@@ -168,15 +168,15 @@ export default function MasterPage() {
       {confirm && (
         <Dialog title="기준정보를 저장할까요?" onClose={() => setConfirm(null)} footer={<><button type="button" className="btn" onClick={() => setConfirm(null)}>취소</button><button type="button" className="btn primary" onClick={save}>저장</button></>}>
           <ul className="small">
-            <li>이미 계산한 결과에는 "기준정보 바뀜" 표시만 붙어요</li>
-            <li>운영 중이거나 배포된 작업지시는 이전 버전 그대로 끝까지 가요</li>
-            <li>새 값은 스케줄 화면에서 다음 계산부터 반영돼요</li>
+            <li>기존 계산: "변경됨" 표시</li>
+            <li>운영·배포된 작업: 이전 버전 유지</li>
+            <li>새 값: 다음 계산부터</li>
           </ul>
           <h3 className="sub-title">바뀐 값 {confirm.changes.length}개</h3>
           <ul className="small">{confirm.changes.map((c) => <li key={c}>{c}</li>)}</ul>
         </Dialog>
       )}
-      {adding && <NewModel models={models.data} stdTimes={std.data} onClose={() => setAdding(false)} onDone={(m) => { setAdding(false); setMessage(`차종 ${m}을 추가했어요`); all.forEach((r) => r.reload()) }} />}
+      {adding && <NewModel models={models.data} stdTimes={std.data} onClose={() => setAdding(false)} onDone={(m) => { setAdding(false); setMessage(`차종 ${m} 추가됨`); all.forEach((r) => r.reload()) }} />}
     </div>
   )
 }
@@ -186,10 +186,10 @@ function NewModel({ models, stdTimes, onClose, onDone }) {
   const [busy, setBusy] = useState(false)
   const [fail, setFail] = useState('')
   const code = f.model.trim().toUpperCase()
-  const problem = !/^[A-Z]$/.test(code) ? '차종 코드는 영문 한 글자예요'
-    : models.some((m) => m.model === code) ? `차종 ${code}이 이미 있어요`
-      : !f.name.trim() ? '형태를 적어 주세요'
-        : f.mins.some((v) => v === '' || !Number.isInteger(Number(v)) || Number(v) <= 0) ? '5공정 시간을 모두 1분 이상 정수로 적어 주세요' : ''
+  const problem = !/^[A-Z]$/.test(code) ? '차종 코드: 영문 한 글자'
+    : models.some((m) => m.model === code) ? `차종 ${code} 중복`
+      : !f.name.trim() ? '형태 입력 필요'
+        : f.mins.some((v) => v === '' || !Number.isInteger(Number(v)) || Number(v) <= 0) ? '5공정 시간: 1분 이상 정수' : ''
   async function submit() {
     setBusy(true)
     setFail('')
@@ -212,12 +212,12 @@ function NewModel({ models, stdTimes, onClose, onDone }) {
       <fieldset className="field"><legend>파워트레인</legend>
         {['EV', 'HEV'].map((p) => <label key={p}><input type="radio" name="pt" checked={f.powertrain === p} onChange={() => setF({ ...f, powertrain: p })} /> {p}</label>)}
       </fieldset>
-      <fieldset className="field"><legend>공정별 표준 시간 (분) · 5공정 모두 거쳐요</legend>
+      <fieldset className="field"><legend>공정별 표준 시간 (분)</legend>
         <div className="row-gap">{TYPES.map((t, i) => <label key={t}>{TYPE_NAME[t]} <input type="number" min="1" className="num-input" value={f.mins[i]} onChange={(e) => setF({ ...f, mins: f.mins.map((v, j) => (j === i ? e.target.value : v)) })} /></label>)}</div>
       </fieldset>
       {problem && <p className="warn-text small">{problem}</p>}
       {fail && <div className="notice error">저장 실패: {fail}</div>}
-      <p className="muted small">저장하면 ① 가상 ERP 생산계획에 차종 {code || '?'}가 들어와도 받을 수 있고 ② 다음 "계산하기"부터 새 기준으로 계산해요. Unreal 차체 모양은 Unreal 쪽에서 정해요.</p>
+      <p className="muted small">다음 계산부터 반영 · 차체 모양은 Unreal에서 지정</p>
     </Dialog>
   )
 }

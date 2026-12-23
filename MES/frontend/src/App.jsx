@@ -93,7 +93,7 @@ function App() {
           </div>
           <div className="account-box">
             <span className="account-avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>
-            <span className="account-name" title={`${user.id} · ${new Date(user.loginAt).toTimeString().slice(0, 5)} 로그인`}><strong>{user.name}</strong> <small>{user.role}</small></span>
+            <span className="account-name" title={`${user.id} · ${new Date(user.loginAt).toTimeString().slice(0, 5)} 로그인`}><strong>{user.name}</strong></span>
             <button type="button" className="logout" onClick={() => { logout(); setUser(null) }} aria-label="로그아웃" title="로그아웃"><Icon name="logout" size={16} /></button>
           </div>
         </div>

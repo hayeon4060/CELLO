@@ -37,12 +37,12 @@ export const PLAN_DATE = import.meta.env.VITE_PLAN_DATE ?? (USE_MOCK ? '2026-12-
 
 // 로그인 사용자. 배포한 사람 기록(X-User)에 쓴다.
 // shortcut: 로그인 API가 아직 없어 아이디·비밀번호를 확인하지 않는다. 백엔드에 로그인이 생기면 여기서 호출한다
-const SAMPLE_USERS = { admin01: { name: '김관리', role: '생산관리자' } }
+const SAMPLE_USERS = { admin01: { name: '김관리' } }
 export function currentUser() {
   try { return JSON.parse(sessionStorage.getItem('user')) } catch { return null }
 }
 export function login(id) {
-  const u = { id, ...(SAMPLE_USERS[id] ?? { name: id, role: '사용자' }), loginAt: new Date().toISOString() }
+  const u = { id, ...(SAMPLE_USERS[id] ?? { name: id }), loginAt: new Date().toISOString() }
   sessionStorage.setItem('user', JSON.stringify(u))
   return u
 }

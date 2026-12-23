@@ -8,7 +8,7 @@ import { Card, Loading, Pager } from './ui.jsx'
 const CELL_NAME = { TR: '트림', CM: '샤시', FX: '유연', FN: '파이널', IN: '검차' }
 const VEHICLE_STATE = { DONE: '생산 완료', IN_PROGRESS: '생산 중', STOPPED: '중지', WAITING: '투입 전' }
 // 예상 완료가 어디서 온 값인지(서버 forecast.source)
-const FORECAST_FROM = { PREVIEW: '같은 안을 Unreal로 미리 돌린 결과', CALCULATION: '아직 안 돌려 본 계산값', STOPPED: '운영이 중지돼서 예상이 없어요' }
+const FORECAST_FROM = { PREVIEW: 'Unreal 미리보기 기준', CALCULATION: '계산값 (미실행)', STOPPED: '운영 중지 · 예상 없음' }
 const LATE_MIN = 10 // 이만큼 늦어야 "지금 볼 계획"에 올린다. 서버의 지연 알림과 같은 기준
 const PAGE = 10
 const REFRESH_MS = 5000
@@ -47,8 +47,8 @@ export default function PlanBoard({ selected, onSelect }) {
   // 배포된 안이 없으면 forecast가 null이다. 배포 전 계획은 스케줄 최적화에서 본다
   if (noPlan || !plans.data.forecast) return (
     <Card className="before">
-      <h2>{noPlan ? '아직 오늘 계획을 받지 못했어요' : '아직 배포 전이에요'}</h2>
-      <p className="muted">{noPlan ? '스케줄 최적화에서 ERP 계획을 다시 받을 수 있어요' : '스케줄 최적화에서 안을 골라 배포하면 여기에 진행이 나와요'}</p>
+      <h2>{noPlan ? '오늘 계획 없음' : '배포 전'}</h2>
+      <p className="muted">{noPlan ? '스케줄 최적화에서 다시 받기' : '배포 후 진행 표시'}</p>
       <a className="btn primary" href="#schedule">스케줄 최적화로</a>
     </Card>
   )
@@ -68,7 +68,7 @@ export default function PlanBoard({ selected, onSelect }) {
           {filters}
           <div className="table-wrap">
             <table className="table roomy">
-              <thead><tr><th>계획 번호</th><th>차종</th><th>옵션</th><th className="num">수량</th><th title="시각이 없으면 그날 22:00이에요">납기</th><th>생산 완료</th><th title="그 줄의 마지막 차가 끝나는 시각">예상 완료</th><th>상태</th></tr></thead>
+              <thead><tr><th>계획 번호</th><th>차종</th><th>옵션</th><th className="num">수량</th><th title="시각 없으면 22:00">납기</th><th>생산 완료</th><th title="그 줄의 마지막 차가 끝나는 시각">예상 완료</th><th>상태</th></tr></thead>
               <tbody>
                 {rows.slice(page * PAGE, page * PAGE + PAGE).map((l) => {
                   const diff = l.forecastCompleteAt ? toMin(l.forecastCompleteAt) - toMin(l.planCompleteAt) : 0
@@ -78,7 +78,7 @@ export default function PlanBoard({ selected, onSelect }) {
                       <td className="strong">{l.lineId}</td>
                       <td>차종 {l.model}</td>
                       <td>{optionText(l.options)}</td>
-                      <td className="num">{l.prevQty != null && l.prevQty !== l.qty ? <span className="warn-text" title="ERP가 수량을 바꿔 보냈어요">{l.prevQty}→</span> : null}{l.qty}</td>
+                      <td className="num">{l.prevQty != null && l.prevQty !== l.qty ? <span className="warn-text" title="ERP 수량 변경">{l.prevQty}→</span> : null}{l.qty}</td>
                       <td className={l.dueDate === PLAN_DATE ? '' : 'muted'}>{dueText(l, PLAN_DATE)}</td>
                       <td><span className="bar long"><span style={{ width: `${(l.progress.completed / l.progress.total) * 100}%` }} /></span> <span className="muted small">{l.progress.completed}/{l.progress.total}</span></td>
                       <td className={done || !l.forecastCompleteAt ? 'muted' : ''}>{l.forecastCompleteAt ?? (l.planCompleteAt ? `계획 ${l.planCompleteAt}` : '-')}{l.forecastCompleteAt && done ? ' 완료' : diff > 0 && <b className="late-text"> +{diff}분</b>}</td>
@@ -86,12 +86,12 @@ export default function PlanBoard({ selected, onSelect }) {
                     </tr>
                   )
                 })}
-                {!rows.length && <tr><td colSpan={8} className="muted center">조건에 맞는 계획이 없어요</td></tr>}
+                {!rows.length && <tr><td colSpan={8} className="muted center">해당 계획 없음</td></tr>}
               </tbody>
             </table>
           </div>
           <div className="card-foot">
-            <span className="muted small">{rows.length ? `${page * PAGE + 1}–${Math.min(rows.length, (page + 1) * PAGE)}` : 0} / {rows.length}건 · {rows.reduce((n, l) => n + l.qty, 0)}대 · 줄을 누르면 차량별 진행을 볼 수 있어요</span>
+            <span className="muted small">{rows.length ? `${page * PAGE + 1}–${Math.min(rows.length, (page + 1) * PAGE)}` : 0} / {rows.length}건 · {rows.reduce((n, l) => n + l.qty, 0)}대 · 줄 클릭: 차량별 진행</span>
             <Pager page={page} pages={pages} onPage={setPage} />
           </div>
         </Card>
@@ -108,11 +108,11 @@ export default function PlanBoard({ selected, onSelect }) {
                     <span className="late-text small strong">계획보다 늦음</span>
                     <strong>{l.lineId} · 차종 {l.model} {l.qty}대</strong>
                     <span className="small">{where ? `${where.text.split(' · ').slice(-1)[0]} 중 · ` : ''}예상 완료 {l.forecastCompleteAt} (계획 {l.planCompleteAt}, <b className="late-text">+{d}분</b>)</span>
-                    <span className={`small ${toMin(l.forecastCompleteAt) <= 22 * 60 ? 'muted' : 'bad-text'}`}>{toMin(l.forecastCompleteAt) <= 22 * 60 ? `그래도 22:00 안에 끝나요 (여유 ${22 * 60 - toMin(l.forecastCompleteAt)}분)` : '22:00을 넘겨요'}</span>
+                    <span className={`small ${toMin(l.forecastCompleteAt) <= 22 * 60 ? 'muted' : 'bad-text'}`}>{toMin(l.forecastCompleteAt) <= 22 * 60 ? `22:00 내 완료 (여유 ${22 * 60 - toMin(l.forecastCompleteAt)}분)` : '22:00 넘김'}</span>
                   </button>
                 )
               })}
-              <h2 className="card-title models" title="하루에 60대쯤 만들 수 있어요">차종별 수량</h2>
+              <h2 className="card-title models" title="하루 약 60대">차종별 수량</h2>
               <ul className="qty-bars">
                 {byModel.map(([m, q]) => <li key={m}><span>차종 {m}</span><span className="bar wide"><span style={{ width: `${(q / maxQty) * 100}%` }} /></span><b>{q}대</b></li>)}
               </ul>
@@ -143,7 +143,7 @@ function Lead({ forecast, done }) {
       <div className={`stat ${over ? 'bad' : ''}`}>
         <span className="stat-label">22:00 넘김 ({basis})</span>
         <strong className="stat-value">{over}대</strong>
-        <span className="stat-sub">{over ? (known ? `계획 ${forecast.planOverLimitCount}대` : '계획대로 만들었을 때예요') : `22:00까지 여유 ${22 * 60 - toMin(end)}분`}</span>
+        <span className="stat-sub">{over ? (known ? `계획 ${forecast.planOverLimitCount}대` : '계획 기준') : `22:00까지 여유 ${22 * 60 - toMin(end)}분`}</span>
       </div>
     </div>
   )

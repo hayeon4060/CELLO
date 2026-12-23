@@ -144,9 +144,7 @@ function CameraPad({ pressed, press }) {
 // cells = { TR1: { state, queue, vehicleId } } 를 주면 그림의 셀 안쪽 색으로 상태를 보여 준다. onCellClick이 있으면 셀을 누를 수 있다.
 // record = 저장된 기록을 그림으로 보여 주는 중. 영상에는 붙지 않는다(스케줄에서 돌리는 Unreal이 섞이지 않게).
 // onFrame을 주면 그 뒤에 새로 그려진 첫 영상 장면에서 한 번 부른다(영상 주소가 없으면 바로).
-export default function StreamView({ children, cells, agvs, record, onCellClick, onReady, onFrame }) {
-  const ready = useRef(null)
-  useEffect(() => { ready.current = onReady })
+export default function StreamView({ children, cells, agvs, record, onCellClick, onFrame }) {
   const videoRef = useRef(null)
   const [player, setVideo] = useState(PS_URL ? 'connecting' : 'off')
   const video = record ? 'record' : player
@@ -163,7 +161,7 @@ export default function StreamView({ children, cells, agvs, record, onCellClick,
         // 마우스·키보드를 Unreal에 그대로 넘기지 않는다. 시점 조작은 useFreeCamera가 명령(camera.move)으로 보낸다.
         KeyboardInput: false, MouseInput: false, TouchInput: false, GamepadInput: false } })
       ps = new PixelStreaming(config, { videoElementParent: videoRef.current })
-      ps.addEventListener('videoInitialized', () => { setVideo('on'); setStreamPlayer(ps); ready.current?.() })
+      ps.addEventListener('videoInitialized', () => { setVideo('on'); setStreamPlayer(ps) })
       // 붙을 때 라이브러리가 Unreal의 처음 프레임 값을 되돌려 보내므로, 그 뒤에 우리 값을 다시 보낸다
       ps.addEventListener('initialSettings', () => setTimeout(sendFps))
       ps.addEventListener('webRtcDisconnected', () => { setVideo('lost'); setStreamPlayer(null) })

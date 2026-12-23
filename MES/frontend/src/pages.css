@@ -98,9 +98,6 @@
 .ctl.locked button:not(.on) { opacity: .55; text-decoration: line-through; }
 .ctl.locked button.on { background: #dbe3ec; color: #475569; box-shadow: none; }
 .ctl em { padding: 0 8px 0 5px; color: #b45309; font-size: 12px; font-style: normal; font-weight: 600; }
-.kv2 { display: grid; grid-template-columns: 110px 1fr; gap: 10px 0; margin: 0; font-size: 13px; }
-.kv2 dt { color: #64748b; }
-.kv2 dd { margin: 0; }
 
 /* Unreal 자리: 비스듬히 본 공장 바닥 + 위에 뜨는 상자 */
 .stream { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 10px; background: #eef2f7; }
@@ -313,7 +310,14 @@ button.dstat:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, .25); }
 .view-board { position: absolute; inset: 0; z-index: 3; overflow: auto; background: #f8fafc; }
 .view-compare > * { flex: none; }
 .view-compare .card { overflow-x: auto; }
-.view-compare .goal-cmp td:last-child { white-space: normal; word-break: keep-all; }
+/* 결과가 채워져도 틀이 움직이지 않게 칸 너비와 줄 높이(상태 두 줄)를 고정한다 */
+.view-compare .goal-cmp { table-layout: fixed; min-width: 390px; }
+.view-compare .goal-cmp th:nth-child(1) { width: 25%; }
+.view-compare .goal-cmp th:nth-child(2), .view-compare .goal-cmp th:nth-child(3) { width: 21%; }
+.view-compare .goal-cmp th:nth-child(4) { width: 14%; }
+.view-compare .goal-cmp td { height: 44px; }
+.view-compare .goal-cmp td:last-child { white-space: normal; word-break: keep-all; line-height: 1.3; }
+.view-compare .goal-cmp-head { min-height: 32px; }
 .view-compare > .cmp-grid { flex: none; grid-template-columns: 1fr; }
 .view-compare .table.roomy th, .view-compare .table.roomy td { padding-left: 6px; padding-right: 6px; }
 .view-compare .tl-row { min-height: 18px; }
@@ -401,6 +405,7 @@ button.dstat:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, .25); }
 .table.cmp tr.failed td b { color: #94a3b8; }
 .table.cmp.stale { opacity: .4; pointer-events: none; }
 .tag { display: block; margin-top: 2px; color: #64748b; font-size: 12px; }
+.notice summary { margin: 6px 0; cursor: pointer; }
 .late-list { margin: 4px 0 8px; padding-left: 18px; }
 .btn.deploy { flex: none; height: 40px; }
 .goals { margin: 0; padding: 0; list-style: none; }

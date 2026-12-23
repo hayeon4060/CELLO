@@ -12,9 +12,9 @@ export const limitOf = (s) => LIMITS[s.phase === 'frame' ? 'frame' : s.path]
 export const isWaiting = (s) => ['sending', 'waiting', 'frame'].includes(s?.phase)
 
 function onStatus(s, status) {
-  if (status === 'FAILED') return fail(s, 'Unreal이 실행하지 못했어요')
+  if (status === 'FAILED') return fail(s, 'Unreal 실행 실패')
   if (status === 'STOPPED' && s.done) return s // 벌써 끝까지 돌아서 목록에서 빠진 것
-  if (status === 'STOPPED') return fail(s, s.path === 'C' ? '운영이 중지됐어요' : '다른 창에서 멈췄거나 다른 안으로 바꿨어요', { retry: false })
+  if (status === 'STOPPED') return fail(s, s.path === 'C' ? '운영 중지됨' : '다른 창에서 중지·변경됨', { retry: false })
   if (!STARTED.includes(status)) return s
   // 시간이 지나 실패로 보였어도 늦게 시작하면 다시 진행으로 돌린다
   const next = s.phase === 'waiting' || s.late ? { ...s, phase: 'frame', waited: 0, late: false } : s
@@ -39,12 +39,12 @@ export function step(s, e) {
       if (s.path !== 'A' || !e.local) return s
       if (e.local.alive) return { ...s, wasAlive: true, warn: e.local.error }
       if (!s.wasAlive) return s
-      return s.done ? null : fail(s, e.local.error ?? 'Unreal이 꺼졌어요')
+      return s.done ? null : fail(s, e.local.error ?? 'Unreal 꺼짐')
     case 'tick': {
       if (!isWaiting(s)) return s
       const waited = s.waited + 1
       if (waited < limitOf(s).over) return { ...s, waited }
-      return s.phase === 'frame' ? { ...s, phase: 'novideo' } : fail(s, 'Unreal이 시작했다는 소식이 없어요', { late: true })
+      return s.phase === 'frame' ? { ...s, phase: 'novideo' } : fail(s, 'Unreal 응답 없음', { late: true })
     }
     case 'frame': return s.phase === 'frame' || s.phase === 'novideo' ? null : s
     case 'reconnect': return { ...s, phase: 'frame', waited: 0 }

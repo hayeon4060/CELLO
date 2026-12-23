@@ -18,7 +18,7 @@ export default function RequiredDialog({ plan, row, required, busy, error, onApp
         <button type="button" className="btn primary" onClick={() => onApply(picked)} disabled={busy || String([...picked].sort()) === String([...required].sort())}>{busy ? '계산 중…' : '다시 계산'}</button>
       </>
     }>
-      <p className="muted small">고른 주문을 먼저 투입해요. 다른 주문은 더 늦어질 수 있어요.</p>
+      <p className="muted small">먼저 투입 · 다른 주문은 더 늦을 수 있음</p>
       {error && <div className="notice error">계산 실패: {error.message}</div>}
       {!plan.data ? <Loading error={plan.error} onRetry={plan.reload} /> : (
         <div className="table-wrap">
@@ -32,7 +32,7 @@ export default function RequiredDialog({ plan, row, required, busy, error, onApp
                   <td>차종 {l.model}</td>
                   <td className="num">{l.qty}</td>
                   <td>{dueText(l, PLAN_DATE)}</td>
-                  <td className={late[l.lineId] ? 'bad-text' : 'muted'}>{late[l.lineId] ? `${late[l.lineId].vehicles}대 · 최대 ${minText(late[l.lineId].maxLateSec)} 늦음${impossible.includes(l.lineId) ? ' · 작업 시간만으로도 넘겨요' : ''}` : '납기 안에 끝나요'}</td>
+                  <td className={late[l.lineId] ? 'bad-text' : 'muted'}>{late[l.lineId] ? `${late[l.lineId].vehicles}대 · 최대 ${minText(late[l.lineId].maxLateSec)} 늦음${impossible.includes(l.lineId) ? ' · 지키기 불가능' : ''}` : '납기 내'}</td>
                 </tr>
               ))}
             </tbody>

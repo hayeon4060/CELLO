@@ -8,7 +8,7 @@ const TOP = 5 // 이유는 큰 것 5개만, 나머지는 한 줄로 더한다
 export default function PlanCompare({ run, totalAbove }) {
   const { c, error, reload } = usePlanCompare(run)
   if (!c) return <Loading error={error} onRetry={reload} />
-  if (c.error) return <div className="notice">{c.error === 'ORDERS' ? '예상과 실제의 주문이 달라서 비교할 수 없어요.' : '비교할 사건 기록이 아직 없어요.'}</div>
+  if (c.error) return <div className="notice">{c.error === 'ORDERS' ? '주문이 달라 비교 불가' : '비교할 기록 없음'}</div>
 
   const { total, late, change, bottleneck } = c
   const diff = total && total.actual - total.plan
@@ -16,21 +16,21 @@ export default function PlanCompare({ run, totalAbove }) {
   const rest = c.parts?.slice(TOP) ?? []
   return (
     <>
-      {c.ruleDiff && <div className="callout warn cmp-note"><b>전략이 달라서 그대로 비교하면 안 돼요.</b> 예상은 {c.ruleDiff.plan.join(', ') || '없음'}, Unreal은 {c.ruleDiff.actual.join(', ') || '없음'} 규칙으로 돌았어요.</div>}
+      {c.ruleDiff && <div className="callout warn cmp-note"><b>규칙이 달라 비교 불가</b> · 예상 {c.ruleDiff.plan.join(', ') || '없음'} / Unreal {c.ruleDiff.actual.join(', ') || '없음'}</div>}
       <div className="stat-row fit">
         {!totalAbove && total && <Stat label="총 공정 시간 (예상 → 실제)" value={signed(diff)} tone={diff >= 1800 ? 'warn' : ''} sub={`${hours(total.plan)} → ${hours(total.actual)}`} />}
-        <Stat label="처음 1분 넘게 달라진 곳" value={late ? `${clock(late.t)} ${cellName(late.cellId)}` : '없음'} sub={late && lateText(late)} />
-        <Stat label="순서·셀이 처음 바뀐 때" value={change ? clock(change.t) : '안 바뀜'} sub={change ? changeText(change) : '투입 순서와 셀 선택이 예상과 같아요'} />
-        {bottleneck && <Stat label="병목 셀" value={cellText(bottleneck.actual.cellId)} sub={(bottleneck.plan.cellId === bottleneck.actual.cellId ? '예상과 같아요' : `예상은 ${cellText(bottleneck.plan.cellId)}`)} />}
+        <Stat label="첫 차이 (1분 초과)" value={late ? `${clock(late.t)} ${cellName(late.cellId)}` : '없음'} sub={late && lateText(late)} />
+        <Stat label="첫 순서·셀 변경" value={change ? clock(change.t) : '없음'} sub={change ? changeText(change) : '예상과 같음'} />
+        {bottleneck && <Stat label="병목 셀" value={cellText(bottleneck.actual.cellId)} sub={(bottleneck.plan.cellId === bottleneck.actual.cellId ? '예상과 같음' : `예상: ${cellText(bottleneck.plan.cellId)}`)} />}
       </div>
       <div className={`cmp-grid ${total ? '' : 'one'}`}>
         <section className="card">
-          <div className="card-head"><h2>셀별 작업 시간표</h2><span className="legend-mini"><i style={{ background: '#cbd5e1' }} />예상 <i style={{ background: '#64748b' }} />실제 {total && <><i style={{ background: '#ea580c' }} />실제 완료 시각을 정한 작업 </>}{late && <><i className="line" />처음 달라진 때</>}</span></div>
+          <div className="card-head"><h2>셀별 작업 시간표</h2><span className="legend-mini"><i style={{ background: '#cbd5e1' }} />예상 <i style={{ background: '#64748b' }} />실제 {total && <><i style={{ background: '#ea580c' }} />완료 시각 결정 작업 </>}{late && <><i className="line" />첫 차이</>}</span></div>
           <Timeline c={c} />
         </section>
         {total && (
           <section className="card">
-            <div className="card-head"><h2>총 공정 시간이 달라진 이유</h2></div>
+            <div className="card-head"><h2>총 공정 시간 차이 원인</h2></div>
             <table className="table roomy">
               <tbody>
                 {top.map((p) => <tr key={p.key}><td className="wrap">{PART[p.kind](p)}</td><td className="num strong">{signed(p.sec)}</td></tr>)}
@@ -38,7 +38,7 @@ export default function PlanCompare({ run, totalAbove }) {
                 <tr className="total"><td><b>합계</b></td><td className="num"><b>{signed(diff)}</b></td></tr>
               </tbody>
             </table>
-            <p className="muted small foot-note">마지막 차의 완료 시각을 정한 작업만 더했어요. AGV가 막힌 시간은 아직 따로 안 나와요.</p>
+            <p className="muted small foot-note">마지막 차 기준 · AGV 막힘 미구분</p>
           </section>
         )}
       </div>

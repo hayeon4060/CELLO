@@ -38,7 +38,7 @@ export function Dialog({ title, note, onClose, children, footer, wide }) {
 }
 
 export function Loading({ error, onRetry }) {
-  if (error) return <div className="notice error">불러오지 못했어요: {error.message} {onRetry && <button type="button" className="btn" onClick={onRetry}>다시 시도</button>}</div>
+  if (error) return <div className="notice error">불러오기 실패: {error.message} {onRetry && <button type="button" className="btn" onClick={onRetry}>다시 시도</button>}</div>
   return <div className="notice">불러오는 중…</div>
 }
 

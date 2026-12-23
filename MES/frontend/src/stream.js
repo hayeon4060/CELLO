@@ -33,6 +33,27 @@ export function setStreamPlayer(p) {
   if (!p) return
   sendFps()
   if (cameraLocked) sendTopView()
+  const x = pendingSpeed
+  pendingSpeed = null
+  if (x) sendStreamCommand('sim.speed', { x })
+}
+
+// ▶를 누른 화면만 그 실행의 배속을 정한다. 영상이 아직 없으면 붙을 때 한 번만 보낸다
+let pendingSpeed = null
+export function startSpeed(x) {
+  pendingSpeed = sendStreamCommand('sim.speed', { x }) ? null : x
+  noteSpeed(x) // 영상이 붙기 전에도 버튼은 고른 배속을 보여 준다
+}
+// 최근 실행부터 보아 Unreal이 알려 준 배속. 어느 탭에서 열어도 같다
+export const lastRunSpeed = (runs) => runs?.find((r) => r.speed)?.speed
+
+// 마지막으로 고른 시점. Unreal은 다음 안에도 시점을 이으므로, 영상 칸이 새로 떠도 버튼 표시를 맞춘다
+const VIEW_KEY = 'cello.view'
+let view = store?.getItem(VIEW_KEY) || 'overview'
+export const lastView = () => view
+function noteView(name) {
+  view = name
+  store?.setItem(VIEW_KEY, name)
 }
 
 const sendTopView = () => player?.emitUIInteraction({ type: 'camera.preset', payload: { name: 'top' } })
@@ -52,7 +73,10 @@ export function noteSpeed(x) {
   const lock = x >= TOP_VIEW_SPEED
   if (lock === cameraLocked) return
   cameraLocked = lock
-  if (lock) sendTopView()
+  if (lock) {
+    noteView('top')
+    sendTopView()
+  }
   lockListeners.forEach((f) => f())
 }
 
@@ -76,6 +100,8 @@ export function sendStreamCommand(type, payload = {}) {
   if (!player) return false
   if (cameraLocked && type.startsWith('camera.')) return false // 어느 화면에서 보내든 1200배속 이상에서는 시점을 바꾸지 않는다
   if (player.emitUIInteraction({ type, payload }) === false) return false
+  if (type === 'camera.preset') noteView(payload.name)
+  else if (type.startsWith('camera.') && view !== 'free') noteView('free')
   if (type === 'sim.speed') {
     clickedAt = Date.now()
     if (cameraLocked && payload.x === speed) sendTopView() // 같은 배속을 다시 누르면 어긋난 시점을 되돌린다

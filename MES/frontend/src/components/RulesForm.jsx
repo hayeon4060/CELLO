@@ -38,9 +38,9 @@ export default function RulesForm({ rules, remembered, busy, error, onApply, onC
       </ul>
       {error && <div className="notice error">계산 실패: {error.message}</div>}
       <div className="rules-foot">
-        <label className="remember" title="다음에 열 때도 이 조건으로 시작해요. 공장 전체가 함께 써요"><input type="checkbox" checked={remember} disabled={busy} onChange={() => setRemember(!remember)} />조건 기억하기</label>
+        <label className="remember" title="공장 전체 공유"><input type="checkbox" checked={remember} disabled={busy} onChange={() => setRemember(!remember)} />조건 기억하기</label>
         {onCancel && <button type="button" className="btn" onClick={onCancel}>취소</button>}
-        <button type="submit" className="btn primary" disabled={busy || !objectives.length} title={objectives.length ? undefined : '목적을 하나 이상 골라 주세요'}>{busy ? <><span className="spin" aria-hidden="true" />계산 중</> : '조건 적용'}</button>
+        <button type="submit" className="btn primary" disabled={busy || !objectives.length} title={objectives.length ? undefined : '목적 선택 필요'}>{busy ? <><span className="spin" aria-hidden="true" />계산 중</> : '조건 적용'}</button>
       </div>
     </form>
   )
