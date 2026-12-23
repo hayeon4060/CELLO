@@ -10,6 +10,7 @@ import TodayPlanDialog from '../components/TodayPlanDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { GOAL_SHORT, hm, minText, shortDate, toMin } from '../format.js'
 import { usePlanCompare } from '../planCompareView.js'
+import { shouldShowSchedulePreview } from '../schedulePreview.js'
 import { useApi } from '../useApi.js'
 import { DEFAULT_LIMITS, GOALS, readRules } from '../savedRules.js'
 import { SIM_SPEEDS, followSpeed, isCameraLocked, lastSpeed, onCameraLock, sendStreamCommand } from '../stream.js'
@@ -142,6 +143,7 @@ export default function SchedulePage() {
   const needCalc = busy || !result || outdated
   // 방금 끝난 실행. 다음 안을 돌리기 전까지 결과 비교로 이끈다
   const finished = !running && !launching && runs?.[0]?.status === 'COMPLETED' ? runs[0] : null
+  const showPreview = shouldShowSchedulePreview({ running, launching, loading })
   const start = (r, oldRunId) => {
     setSelectedKey(r.key)
     setTab('video')
@@ -218,8 +220,8 @@ export default function SchedulePage() {
         {/* 비교 탭은 영상 위에 덮는다. 영상을 떼면 다시 연결하느라 기다려야 한다 */}
         <div className={`view ${full ? 'full' : ''}`} ref={viewRef}>
         {tab === 'compare' && <div className="view-compare page stats">{runs ? <GoalCompare runs={runs} running={running} calc={result} first={finished && !selectedKey ? finished.deployment.strategyId : row?.key} /> : <Loading />}</div>}
-        {/* Unreal이 새로 뜨면 영상에 다시 붙는다 */}
-        <StreamView key={`${local?.up ? 'on' : 'off'}-${video.key}`} onReady={() => clickedSpeed && sendStreamCommand('sim.speed', { x: clickedSpeed })} onFrame={video.onFrame}>
+        {/* 배포는 실행이 아니다. ▶로 미리보기를 만든 뒤에만 Unreal 영상에 붙는다. */}
+        {showPreview ? <StreamView key={`${local?.up ? 'on' : 'off'}-${video.key}`} onReady={() => clickedSpeed && sendStreamCommand('sim.speed', { x: clickedSpeed })} onFrame={video.onFrame}>
           <SwitchLoading loading={loading} onRetry={() => launch(loading.args, loading.runId)} onReconnect={reconnect} onClose={() => sendLoading({ type: 'close' })} />
           {running ? <Preview key={running.runId} run={running} local={local} busy={launching} onStop={() => { sendLoading({ type: 'close' }); runUnreal(() => stopRun(running.runId)) }} /> : (
             (finished || unrealText(local, launching)) && <div className="overlay top-left pace">{finished && <span className="muted">{finished.runId}</span>}<b>{finished ? `${finished.deployment.label} · ${finished.completed}대 완료 · ${finished.actualLastCompleteAt}` : unrealText(local, launching)}</b>{finished && !full && <button type="button" className="link" onClick={() => setTab('compare')}>결과 비교 ›</button>}</div>
@@ -230,7 +232,7 @@ export default function SchedulePage() {
               {SIM_SPEEDS.map((s) => <button type="button" key={s} className={shownSpeed === s ? 'on' : ''} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setPickedSpeed(s) }} aria-pressed={shownSpeed === s} aria-label={`${s}배속`}>{s}<i>×</i></button>)}
             </div>
           </CameraBar>
-        </StreamView>
+        </StreamView> : tab === 'video' && <SchedulePreviewEmpty deployed={deployed} finished={finished} onCompare={() => setTab('compare')} />}
         </div>
       </div>
 
@@ -244,18 +246,39 @@ export default function SchedulePage() {
       }>
         <p>{running ? `지금 도는 "${running.deployment.label}"(${running.completed}/${running.plan.vehicles}대)은 여기서 끝나고, 이어서 돌릴 수 없어요.` : '돌던 안이 방금 끝났어요.'}</p>
       </Dialog>}
-      {dialog === 'deploy' && <DeployDialog row={row} real={realRun(row)} result={result} outdated={outdated} current={deployed} onClose={() => setDialog(null)} onDone={() => { deployments.reload(); setDialog(null); location.hash = 'dashboard' }} />}
+      {dialog === 'deploy' && <DeployDialog row={row} real={realRun(row)} result={result} outdated={outdated} current={deployed} onClose={() => setDialog(null)} onDone={async () => {
+        // 배포는 미리보기 실행과 별개다. 배포 전에 돌리던 Unreal이 스케줄 화면에 남지 않게 닫는다.
+        if (running) await stopRun(running.runId).catch(() => {})
+        sendLoading({ type: 'close' })
+        deployments.reload()
+        setDialog(null)
+        location.hash = 'dashboard'
+      }} />}
     </div>
+  )
+}
+
+function SchedulePreviewEmpty({ deployed, finished, onCompare }) {
+  return (
+    <section className="schedule-preview-empty">
+      <span className="empty-play" aria-hidden="true">▶</span>
+      <h2>{finished ? 'Unreal 미리보기가 끝났어요' : '실행할 안을 선택해 주세요'}</h2>
+      <p>{finished
+        ? '영상은 종료했고 실행 결과를 저장했어요.'
+        : deployed
+          ? '배포는 운영 계획을 확정한 상태예요. 미리보기는 표의 ▶를 눌러 별도로 실행해요.'
+          : '안 비교 표의 ▶를 누르면 선택한 안으로 Unreal 미리보기를 시작해요.'}</p>
+      {finished && <button type="button" className="btn primary" onClick={onCompare}>결과 비교</button>}
+    </section>
   )
 }
 
 // 05:50 선택 마감까지 남은 시간. 배포한 뒤에는 안 비교 표의 그 줄에 "배포됨"이 붙는다
 function Deadline({ settings }) {
   if (!settings) return null
-  const label = GOALS.find((g) => g.key === settings.defaultObjective)?.label ?? settings.defaultObjective
   // shortcut: 브라우저 시계로 남은 시간을 센다. 서버 시각이 필요하면 summary에 now를 받는다
   const left = toMin(settings.selectDeadline) - (new Date().getHours() * 60 + new Date().getMinutes())
-  return <span className="small late-text" title={`안 고르면 ${label} 자동 배포`}>{settings.selectDeadline} 마감 · {left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 남음` : '지남'}</span>
+  return <span className="small late-text" title="자동 배포는 아직 준비 중이에요">{settings.selectDeadline} 선택 마감 · {left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 남음` : '지남'}</span>
 }
 
 function RunButton({ row, running, needCalc, disabled, onStart }) {
@@ -323,7 +346,7 @@ function DeployDialog({ row, real, result, outdated, current, onClose, onDone })
     setFail(null)
     try {
       // 순서 대신 전략·규칙 버전·파라미터·필수 주문을 확정한다. Unreal이 이 전략으로 투입한다.
-      onDone(await api(`/production-plans/${PLAN_DATE}/deployments`, { method: 'POST', body: { calcId: result.calcId, ...row.strategy } }))
+      await onDone(await api(`/production-plans/${PLAN_DATE}/deployments`, { method: 'POST', body: { calcId: result.calcId, ...row.strategy } }))
     } catch (e) {
       setFail(e)
       setBusy(false)
