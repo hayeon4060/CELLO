@@ -14,7 +14,7 @@ import { useFull } from '../useFull.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
 import { useSwitchLoading } from '../useSwitchLoading.js'
 
-const ALERT_KIND = { behindPlan: '계획보다 늦음', dueRisk: '납기 위험', autoDeployed: '05:50 자동 배포', cellBlock: '블로킹', releaseWait: '투입 대기', agvBlock: 'AGV 정체', erpImported: 'ERP 계획 수신', erpImportFailed: 'ERP 수신 실패' }
+const ALERT_KIND = { behindPlan: '계획보다 늦음', dueRisk: '납기 위험', autoDeployed: '자동 배포', approvalRequired: '승인 필요', autoDeployFailed: '자동 배포 실패', cellBlock: '블로킹', releaseWait: '투입 대기', agvBlock: 'AGV 정체', erpImported: 'ERP 계획 수신', erpImportFailed: 'ERP 수신 실패' }
 const NOT_PROBLEM = ['autoDeployed', 'erpImported'] // 알려 주기만 하는 소식은 빨갛게 하지 않는다
 const IDLE_TEXT = {
   NO_DEPLOYED_PLAN: '운영 중인 계획이 없어요',
@@ -198,7 +198,7 @@ function IdleCard({ state, deployment, last, onStarted }) {
   return (
     <div className="overlay center idle">
       <h2>{title}</h2>
-      {deployment && <p className="muted">배포된 안: {strategyLabel(deployment.strategyId)} · {deployment.method === 'AUTO' ? '05:50 자동 배포' : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}</p>}
+      {deployment && <p className="muted">배포된 안: {strategyLabel(deployment.strategyId)} · {deployment.method === 'AUTO' ? `${deployment.deployedAt.slice(11, 16)} 자동 배포` : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}{deployment.approvedLateCount ? ` · 납기 ${deployment.approvedLateCount}대 지연 승인` : ''}</p>}
       {last && <p>{shortDate(last.planDate)} 계획 <b>{last.completed} / {last.total}대</b> 완료 · 마지막 완료 <b>{last.lastCompleteAt}</b> (계획 {last.planLastCompleteAt}) · 22:00 넘김 <b>{last.overLimitCount}대</b></p>}
       {startable && <p className="muted small">아래 버튼을 누르면 Unreal 공장이 06:00부터 돌아요.</p>}
       <div className="row-gap">

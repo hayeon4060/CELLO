@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { api, PLAN_DATE } from '../api/client.js'
-import { DEFAULT_RULE_VERSION, failedLimits, ruleVersionText, strategyLabel, toRow } from '../api/strategy.js'
+import { bestForRequired, DEFAULT_RULE_VERSION, failedLimits, ruleVersionText, strategyLabel, toRow } from '../api/strategy.js'
 import CameraBar from '../components/CameraBar.jsx'
 import GoalCompare from '../components/GoalCompare.jsx'
+import { RuleWarning } from '../components/KpiCompare.jsx'
+import RequiredDialog from '../components/RequiredDialog.jsx'
 import RulesForm from '../components/RulesForm.jsx'
 import StreamView from '../components/StreamView.jsx'
 import SwitchLoading from '../components/SwitchLoading.jsx'
 import TodayPlanDialog from '../components/TodayPlanDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { GOAL_SHORT, hm, minText, shortDate, toMin } from '../format.js'
-import { usePlanCompare } from '../planCompareView.js'
+import { kpiRows } from '../kpiCompare.js'
 import { useApi } from '../useApi.js'
 import { DEFAULT_LIMITS, GOALS, readRules } from '../savedRules.js'
 import { SIM_SPEEDS, followSpeed, isCameraLocked, lastSpeed, onCameraLock, onSpeed, sendStreamCommand } from '../stream.js'
@@ -68,6 +70,8 @@ export default function SchedulePage() {
   const [runError, setRunError] = useState(null)
   // ERP가 계획을 다시 보내면(§12) 지금 결과가 오래됐다고 알린다
   useTopic(`/topic/production-plans/${PLAN_DATE}`, (m) => { plan.reload(); if (m?.outdated) setPlansChanged(true) })
+  const reloadDeployments = deployments.reload
+  useTopic('/topic/alerts', () => reloadDeployments()) // 자동 배포는 알림으로 온다
   const deployed = deployments.data?.at(-1)
 
   // 아직 계산한 적이 없으면 latest가 404 → 빈 표로 시작
@@ -84,19 +88,25 @@ export default function SchedulePage() {
     ? { objectives: GOALS.map((g) => g.key).filter((k) => rows.some((r) => r.key === k)), limits, ruleVersion: result.rows[0]?.ruleSetVersion ?? DEFAULT_RULE_VERSION }
     : { objectives: saved?.objectives ?? GOALS.map((g) => g.key), limits, ruleVersion: saved?.ruleVersion ?? DEFAULT_RULE_VERSION }
   const outdated = result?.outdated || plansChanged
+  const required = result?.rows[0]?.requiredOrderIds ?? [] // 꼭 지킬 주문
+  const best = required.length ? bestForRequired(rows) : null
+  const allLate = rows.length > 0 && rows.every((r) => r.status === 'INVALID' || r.kpi.lateCount > 0)
 
-  async function calculate(next) {
+  async function calculate(next, orders = required) {
     setBusy(true)
     setCalcError(null)
     try {
       // 한도는 화면에서만 검사하므로, 한도만 바뀌었으면 다시 계산하지 않는다
-      if (!result || outdated || String(next.objectives) !== String(rules.objectives) || next.ruleVersion !== rules.ruleVersion) {
-        // 파라미터는 비워 보내면 계산기 기본값(docs/11 §3). 필수 주문 지정은 아직 화면에 없다.
-        setCalc(await api(`/production-plans/${PLAN_DATE}/calculations`, { method: 'POST', body: { strategies: ['FIFO', ...next.objectives].map((strategyId) => ({ strategyId, ruleSetVersion: next.ruleVersion, params: {} })), requiredOrderIds: [] } }))
+      if (!result || outdated || String(next.objectives) !== String(rules.objectives) || next.ruleVersion !== rules.ruleVersion || orders !== required) {
+        // 파라미터는 비워 보내면 계산기 기본값(docs/11 §3). 계획이 바뀌어 없어진 주문은 뺀다
+        const requiredOrderIds = orders.filter((id) => !plan.data || plan.data.items.some((l) => l.lineId === id))
+        const made = await api(`/production-plans/${PLAN_DATE}/calculations`, { method: 'POST', body: { strategies: ['FIFO', ...next.objectives].map((strategyId) => ({ strategyId, ruleSetVersion: next.ruleVersion, params: {} })), requiredOrderIds } })
+        setCalc(made)
+        if (requiredOrderIds.length) setSelectedKey(bestForRequired(made.rows.map(toRow))?.key ?? null)
         setPlansChanged(false)
       }
       setLimits(next.limits)
-      setDialog((d) => (d === 'rules' ? null : d))
+      setDialog((d) => (d === 'rules' || d === 'required' ? null : d))
     } catch (e) {
       setCalcError(e)
     } finally {
@@ -166,7 +176,7 @@ export default function SchedulePage() {
     start(r)
   }
   // 이 계산 그대로 Unreal에서 끝까지 돌린 가장 최근 실행. 계산이 바뀌기 전에 돌린 것은 예상 완료가 달라서 빠진다
-  const realRun = (r) => runs?.find((x) => x.status === 'COMPLETED' && x.deployment.strategyId === r.key && x.plan.vehicles === r.kpi.vehicles && x.planLastCompleteAt === r.kpi.lastCompleteAt)
+  const realRun = (r) => runs?.find((x) => x.status === 'COMPLETED' && x.deployment.strategyId === r.key && x.plan.vehicles === r.kpi.vehicles && x.planLastCompleteAt === r.kpi.lastCompleteAt && String(x.requiredOrderIds) === String(r.strategy.requiredOrderIds))
   const runButton = (r) => <RunButton row={r} running={running} needCalc={needCalc} disabled={launching || isWaiting(loading) || needCalc || r.status === 'INVALID'} onStart={() => start(r)} />
 
   return (
@@ -190,17 +200,18 @@ export default function SchedulePage() {
           {!result && <RulesForm rules={rules} remembered={Boolean(saved)} busy={busy} error={calcError} onApply={applyRules} />}
           {result && outdated && <div className="calc-row"><span className="warn-text">계획이나 기준정보가 바뀌었어요</span><button type="button" className="btn primary" onClick={() => calculate(rules)} disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" />계산 중</> : '다시 계산'}</button></div>}
           {saveError && <div className="notice error">조건을 기억하지 못했어요: {saveError.message}</div>}
-          {result && calcError && dialog !== 'rules' && <div className="notice error">계산 실패: {calcError.message}</div>}
+          {result && calcError && dialog !== 'rules' && dialog !== 'required' && <div className="notice error">계산 실패: {calcError.message}</div>}
           {result && <table className={`table cmp ${busy ? 'stale' : ''}`} aria-busy={busy}>
-            <thead><tr><th aria-label="실행" /><th>안</th><th className="num">넘김</th><th className="num">완료</th></tr></thead>
+            <thead><tr><th aria-label="실행" /><th>안</th><th className="num" title="납기에 늦는 차">지연</th><th className="num" title="22:00을 넘기는 차">넘김</th><th className="num">완료</th></tr></thead>
             <tbody>
               {rows.map((r) => {
                 const missed = r.status === 'LIMIT_FAILED'
-                const aim = r.status === 'INVALID' ? '규칙 위반' : AIM[r.key]?.(r.kpi)
+                const aim = r.status === 'INVALID' ? '규칙 위반' : r.required ? `${r === best ? '추천 · ' : ''}필수 ${r.required.items.length - r.required.lateCount}/${r.required.items.length}건 지킴` : AIM[r.key]?.(r.kpi)
                 return (
                   <tr key={r.key} className={`${r === row ? 'selected' : ''} ${r.status !== 'OK' ? 'failed' : ''}`} onClick={() => setSelectedKey(r.key)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelectedKey(r.key)} aria-selected={r === row} title={r.status === 'INVALID' ? `계산 규칙 위반: ${r.violations.join(', ')}` : missed ? '정한 조건을 못 맞춘 안이에요' : undefined}>
                     <td>{runButton(r)}</td>
-                    <td><b>{r.label}</b>{(aim || deployed?.strategyId === r.key) && <span className="tag">{aim && <span className={r.status === 'OK' ? '' : 'bad-text'}>{aim}</span>}{aim && deployed?.strategyId === r.key && ' · '}{deployed?.strategyId === r.key && '배포됨'}</span>}</td>
+                    <td><b>{r.label}</b>{(aim || deployed?.strategyId === r.key) && <span className="tag">{aim && <span className={(r.required && r.status !== 'INVALID' ? !r.required.lateCount : r.status === 'OK') ? '' : 'bad-text'}>{aim}</span>}{aim && deployed?.strategyId === r.key && ' · '}{deployed?.strategyId === r.key && '배포됨'}</span>}</td>
+                    <td className={`num ${r.kpi.lateCount ? 'bad-text' : ''}`}>{r.kpi.lateCount}대</td>
                     <td className={`num ${r.kpi.overLimitCount ? 'bad-text' : ''}`}>{r.kpi.overLimitCount}대</td>
                     <td className={`num ${r.failed?.includes('latestCompleteAt') ? 'bad-text' : ''}`}>{r.kpi.lastCompleteAt}</td>
                   </tr>
@@ -208,6 +219,7 @@ export default function SchedulePage() {
               })}
             </tbody>
           </table>}
+          {result && !outdated && (required.length > 0 || allLate) && <div className="calc-row"><span className={required.length ? '' : 'warn-text'}>{required.length ? `꼭 지킬 주문 ${required.length}건` : '납기를 모두 지키는 안을 못 찾았어요'}</span><button type="button" className="btn small" disabled={busy} onClick={() => { setCalcError(null); setDialog('required') }}>{required.length ? '바꾸기' : '꼭 지킬 주문 고르기'}</button></div>}
           <span className="spacer" />
           <button type="button" className={`btn deploy ${needCalc ? '' : 'primary'}`} disabled={busy || !row || row.status === 'INVALID'} onClick={() => setDialog('deploy')} title="고른 안을 운영에 배포해요">배포</button>
         </section>
@@ -243,6 +255,7 @@ export default function SchedulePage() {
       </div>
 
       {dialog === 'rules' && <Dialog title="계산 조건" onClose={() => !busy && setDialog(null)}><RulesForm rules={rules} remembered={Boolean(saved)} busy={busy} error={calcError} onApply={applyRules} onCancel={() => setDialog(null)} /></Dialog>}
+      {dialog === 'required' && <RequiredDialog plan={plan} row={row} required={required} busy={busy} error={calcError} onApply={(ids) => calculate(rules, ids)} onClose={() => setDialog(null)} />}
       {dialog === 'plan' && <TodayPlanDialog plan={plan} onClose={() => setDialog(null)} />}
       {dialog?.swap && <Dialog title={`${dialog.swap.label}${ro(dialog.swap.label)} 바꿔 돌릴까요?`} onClose={() => setDialog(null)} footer={
         <>
@@ -263,7 +276,7 @@ function Deadline({ settings }) {
   const label = GOALS.find((g) => g.key === settings.defaultObjective)?.label ?? settings.defaultObjective
   // shortcut: 브라우저 시계로 남은 시간을 센다. 서버 시각이 필요하면 summary에 now를 받는다
   const left = toMin(settings.selectDeadline) - (new Date().getHours() * 60 + new Date().getMinutes())
-  return <span className="small late-text" title={`안 고르면 ${label} 자동 배포`}>{settings.selectDeadline} 마감 · {left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 남음` : '지남'}</span>
+  return <span className="small late-text" title={`안 고르면 ${label} 자동 배포. 납기에 늦는 차가 있으면 승인 전에는 배포하지 않아요`}>{settings.selectDeadline} 마감 · {left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 남음` : '지남'}</span>
 }
 
 function RunButton({ row, running, needCalc, disabled, onStart }) {
@@ -328,23 +341,20 @@ function Preview({ run, local, busy, onStop }) {
   )
 }
 
-// 전략이 다르게 돈 실행(예전 빌드)이면 실제 값을 믿지 말라고 알린다
-function RuleWarning({ run }) {
-  const { c } = usePlanCompare(run)
-  return c?.ruleDiff ? <div className="notice error">이 Unreal 결과는 다른 규칙으로 돌아서 그대로 견주면 안 돼요. 다시 돌려 주세요.</div> : null
-}
-
+const LATE_SHOWN = 4
 // real = 이 안을 Unreal로 끝까지 돌린 실행. 없으면 계산값만 보여 준다
 function DeployDialog({ row, real, result, outdated, current, onClose, onDone }) {
   const [busy, setBusy] = useState(false)
   const [fail, setFail] = useState(null)
+  const [approved, setApproved] = useState(false)
   const k = row.kpi
+  const needApproval = k.lateCount > 0 // 서버도 승인 없이는 거절한다
   async function deploy() {
     setBusy(true)
     setFail(null)
     try {
       // 순서 대신 전략·규칙 버전·파라미터·필수 주문을 확정한다. Unreal이 이 전략으로 투입한다.
-      onDone(await api(`/production-plans/${PLAN_DATE}/deployments`, { method: 'POST', body: { calcId: result.calcId, ...row.strategy } }))
+      onDone(await api(`/production-plans/${PLAN_DATE}/deployments`, { method: 'POST', body: { calcId: result.calcId, ...row.strategy, approved } }))
     } catch (e) {
       setFail(e)
       setBusy(false)
@@ -355,9 +365,16 @@ function DeployDialog({ row, real, result, outdated, current, onClose, onDone })
     <Dialog title={`${row.label}${eul(row.label)} 운영에 배포할까요?`} onClose={onClose} footer={
       <>
         <button type="button" className="btn" onClick={onClose}>취소</button>
-        <button type="button" className="btn primary" onClick={deploy} disabled={busy || outdated}>{busy ? '배포 중…' : '배포하고 대시보드로'}</button>
+        <button type="button" className="btn primary" onClick={deploy} disabled={busy || outdated || (needApproval && !approved)}>{busy ? '배포 중…' : needApproval ? '승인하고 배포' : '배포하고 대시보드로'}</button>
       </>
     }>
+      {needApproval && (
+        <div className="notice error">
+          <b>납기에 늦는 차가 {k.lateCount}대 있어요</b>
+          <ul className="late-list">{row.late.slice(0, LATE_SHOWN).map((l) => <li key={l.lineId}>{l.lineId} · {l.vehicles}대 · 최대 {minText(l.maxLateSec)} 늦음{row.strategy.requiredOrderIds.includes(l.lineId) && ' · 꼭 지킬 주문'}</li>)}{row.late.length > LATE_SHOWN && <li>그 밖에 {row.late.length - LATE_SHOWN}건</li>}</ul>
+          <label><input type="checkbox" checked={approved} disabled={busy} onChange={() => setApproved(!approved)} /> 늦는 것을 확인했고 이대로 승인해요</label>
+        </div>
+      )}
       <dl className="kv2">
         <dt>선택안</dt><dd><b>{row.label} · 규칙 {ruleVersionText(row.key, row.strategy.ruleSetVersion)}</b></dd>
         <dt>작업 대상</dt><dd>{k.vehicles}대 ({shortDate(PLAN_DATE)} 생산분)</dd>
@@ -369,13 +386,14 @@ function DeployDialog({ row, real, result, outdated, current, onClose, onDone })
           <tr><td>마지막 완료</td><td className="num">{k.lastCompleteAt}</td><td className="num strong">{real?.actualLastCompleteAt ?? '-'}</td></tr>
           <tr><td>22:00 넘김</td><td className="num">{k.overLimitCount}대</td><td className={`num strong ${real?.overLimitCount ? 'bad-text' : ''}`}>{real ? `${real.overLimitCount}대` : '-'}</td></tr>
           <tr><td>연장</td><td className="num">{minText(k.overtimeSec)}</td><td className="num strong">{real ? minText(real.overtimeSec) : '-'}</td></tr>
+          {kpiRows(row.raw, real?.kpi?.executed).filter((r) => ['late', 'setups', 'spread'].includes(r.key)).map((r) => <tr key={r.key}><td>{r.label}</td><td className="num">{r.plan ?? '-'}</td><td className="num strong">{r.actual ?? '-'}</td></tr>)}
         </tbody>
       </table>
       {real ? <p className="muted small">Unreal 실제 = {real.runId}에서 {real.completed}대를 끝까지 돌린 결과</p> : <div className="notice">이 안은 아직 Unreal로 끝까지 안 돌려 봤어요. 먼저 돌려 보면 실제 결과를 보고 배포할 수 있어요.</div>}
       {real && <RuleWarning run={real} />}
       {current && !same && <div className="notice">지금 배포된 "{strategyLabel(current.strategyId)}"을 이 안으로 바꿔요. 운영이 시작되면 중지하기 전에는 바꿀 수 없어요.</div>}
       {same && <div className="notice">이 안은 이미 배포돼 있어요. 다시 배포하면 작업 대상을 새로 확정해요.</div>}
-      {(real ?? k).overLimitCount > 0 && <div className="notice error">{real ? 'Unreal로 돌려 보니 22:00을 넘겨요' : '계산으로는 22:00을 넘겨요'}. 그래도 배포할 수 있어요.</div>}
+      {(real || !needApproval) && (real ?? k).overLimitCount > 0 && <div className="notice error">{real ? 'Unreal로 돌려 보니 22:00을 넘겨요' : '계산으로는 22:00을 넘겨요'}. 그래도 배포할 수 있어요.</div>}
       {outdated && <div className="notice error">계산 뒤에 생산계획이나 기준정보가 바뀌었어요. 다시 계산해 주세요.</div>}
       <p className="muted small">배포한 뒤 대시보드에서 "운영 시작"을 누르면 이 전략으로 Unreal 공장이 06:00부터 돌아요. 투입 순서는 Unreal이 정해요.</p>
       {fail && <div className="notice error">{fail.code === 'OUTDATED' ? '계산 뒤에 계획이나 기준정보가 바뀌었어요. 다시 계산한 뒤 배포하세요.' : fail.code === 'INVALID_STATE' ? `${fail.message}. 운영 중이면 중지한 뒤, 아니면 다시 계산한 뒤 배포하세요.` : `배포 실패: ${fail.message}`}</div>}

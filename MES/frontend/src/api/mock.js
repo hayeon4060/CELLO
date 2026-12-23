@@ -59,10 +59,21 @@ function calcKpi(id) {
   const k = KPI[id]
   return {
     vehicles: 60, completed: 60, finished: true, makespanSec: (toMin(k.lastCompleteAt) - 360) * 60, minSlackSec: k.minSlackSec,
-    lateCount: k.overLimitCount, setupTotalSec: k.setupSec, setupCount: k.setupCount, completedWithin16h: 60 - k.overLimitCount,
+    lateCount: k.overLimitCount, totalTardinessSec: k.overtimeSec * k.overLimitCount / 2, setupTotalSec: k.setupSec, setupCount: k.setupCount, completedWithin16h: 60 - k.overLimitCount,
     cellUtilSpreadPct: k.cellUtilSpreadPct, computeMillis: 84,
     cellUtil: Object.fromEntries(CELLS.map((c, i) => [`${CALC_CELL[c.slice(0, 2)]}-0${c.slice(2)}`, CELL_UTIL[id][i] / 100])),
   }
+}
+
+// 늦는 안은 뒤쪽 두 주문이 늦는다고 본다
+function lateOrders(id) {
+  const { overLimitCount: n, overtimeSec } = KPI[id]
+  return n ? [{ lineId: 'SO-24121509', vehicles: 4, maxLateSec: overtimeSec }, { lineId: 'SO-24121506', vehicles: n - 4, maxLateSec: overtimeSec / 2 }] : []
+}
+function requiredOf(id, orderIds) {
+  const items = orderIds.map((orderId) => ({ orderId, tardinessSec: lateOrders(id).find((l) => l.lineId === orderId)?.maxLateSec ?? 0 })).map((i) => ({ ...i, status: i.tardinessSec ? 'LATE_NOT_PROVEN_IMPOSSIBLE' : 'MET' }))
+  const late = items.filter((i) => i.tardinessSec)
+  return { status: late.length ? 'BEST_FOUND_NOT_PROVEN' : 'ALL_REQUIRED_MET', lateCount: late.length, totalTardinessSec: late.reduce((s, i) => s + i.tardinessSec, 0), items }
 }
 
 // POST /production-plans/{d}/calculations: { strategies: [{ strategyId, ruleSetVersion?, params? }], requiredOrderIds }
@@ -73,7 +84,7 @@ export function calculate(body = {}) {
   const badVersion = asked.find((x) => x.ruleSetVersion && !RULE_VERSIONS.some((v) => v.value === x.ruleSetVersion))
   if (badVersion) throw apiError(400, 'VALIDATION_FAILED', `규칙 버전이 다릅니다: ${badVersion.ruleSetVersion}`)
   // 가짜 KPI는 규칙 버전에 따라 달라지지 않는다. 버전별 차이는 실제 계산기에서만 볼 수 있다.
-  const rows = asked.map((x) => ({ ...strategyOf(x.strategyId, x.params ?? {}, x.ruleSetVersion), requiredOrderIds: body.requiredOrderIds ?? [], status: 'OK', kpi: calcKpi(x.strategyId), violations: [] }))
+  const rows = asked.map((x) => ({ ...strategyOf(x.strategyId, x.params ?? {}, x.ruleSetVersion), requiredOrderIds: body.requiredOrderIds ?? [], status: 'OK', kpi: calcKpi(x.strategyId), late: lateOrders(x.strategyId), ...(body.requiredOrderIds?.length && { required: requiredOf(x.strategyId, body.requiredOrderIds) }), violations: [] }))
   lastCalc = {
     calcId: `CALC-20261215-${String(calcSeq++).padStart(3, '0')}`, planDate: PLAN_DATE, calculatedAt: '2026-12-15T04:30:00+09:00', outdated: false,
     basis: { masterVersion, planRevision: 1, vehicles: 60 }, rows,
@@ -185,7 +196,8 @@ function statsRun([runId, planDate, key, method, by, at, status, completed, actu
     runId, type: 'operation', planDate, plan: { lines: 10, vehicles: 60 }, status, completed,
     deployment: { strategyId: key, label: LABELS[key], method, deployedBy: by, deployedAt: `${planDate}T${at}:00+09:00` },
     planLastCompleteAt: planLast ?? KPI[key].lastCompleteAt, actualLastCompleteAt: actualLast,
-    overLimitCount: overCount, overtimeSec: overSec,
+    overLimitCount: overCount, overtimeSec: overSec, requiredOrderIds: [], approvedLateCount: null,
+    kpi: { expected: calcKpi(key), executed: actualLast && { ...calcKpi(key), makespanSec: (toMin(actualLast) - 360) * 60, completedWithin16h: 60 - overCount, lateCount: overCount, minSlackSec: (22 * 60 - toMin(actualLast)) * 60, setupCount: KPI[key].setupCount + 2, setupTotalSec: KPI[key].setupSec + 780, cellUtilSpreadPct: KPI[key].cellUtilSpreadPct + 1.6 } },
   }
 }
 
@@ -222,8 +234,10 @@ const routes = [
     if (operation) throw apiError(409, 'INVALID_STATE', '오늘 운영이 이미 시작돼서 배포를 바꿀 수 없어요')
     if (!lastCalc || body.calcId !== lastCalc.calcId) throw apiError(409, 'INVALID_STATE', '최신 계산 결과에서만 배포할 수 있어요')
     if (lastCalc.outdated) throw apiError(409, 'OUTDATED', '계산 뒤에 계획이나 기준정보가 바뀌었어요')
-    if (!lastCalc.rows.some((r) => r.strategyId === body.strategyId)) throw apiError(400, 'VALIDATION_FAILED', '계산에 없는 전략이에요')
-    deployment = { deploymentId: `DP-20261215-00${deployment ? 2 : 1}`, calcId: body.calcId, ...strategyOf(body.strategyId, body.params ?? {}, body.ruleSetVersion), requiredOrderIds: body.requiredOrderIds ?? [], planDate, deployedAt: new Date().toISOString(), deployedBy: '김관리', method: 'MANUAL' }
+    const row = lastCalc.rows.find((r) => r.strategyId === body.strategyId)
+    if (!row) throw apiError(400, 'VALIDATION_FAILED', '계산에 없는 전략이에요')
+    if (row.kpi.lateCount && !body.approved) throw apiError(409, 'APPROVAL_REQUIRED', `납기에 늦는 차가 ${row.kpi.lateCount}대 있어서 승인이 필요해요`)
+    deployment = { deploymentId: `DP-20261215-00${deployment ? 2 : 1}`, calcId: body.calcId, ...strategyOf(body.strategyId, body.params ?? {}, body.ruleSetVersion), requiredOrderIds: body.requiredOrderIds ?? [], planDate, deployedAt: new Date().toISOString(), deployedBy: '김관리', method: 'MANUAL', approvedLateCount: row.kpi.lateCount || null }
     return deployment
   }],
   ['GET', /^\/deployments$/, () => (deployment ? [deployment] : [])],

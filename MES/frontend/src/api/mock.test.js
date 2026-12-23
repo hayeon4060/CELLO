@@ -37,6 +37,18 @@ test('운영 중에는 배포를 바꿀 수 없고, 중지 → 배포 → 시작
   assert.equal(mockFetch('GET', '/operations/current').state, 'RUNNING')
 })
 
+test('납기에 늦는 안은 승인해야 배포되고, 꼭 지킬 주문의 판정이 온다', () => {
+  resetMock()
+  mockFetch('POST', '/operations/OP-20261215-001/stop')
+  const c = calculate({ strategies: [], requiredOrderIds: ['SO-24121509'] })
+  assert.equal(c.rows[0].required.lateCount, 1)
+  assert.equal(c.rows[1].required.status, 'ALL_REQUIRED_MET')
+  const url = '/production-plans/2026-12-15/deployments'
+  const body = { calcId: c.calcId, strategyId: 'FIFO' }
+  assert.throws(() => mockFetch('POST', url, body), { code: 'APPROVAL_REQUIRED' })
+  assert.equal(mockFetch('POST', url, { ...body, approved: true }).approvedLateCount, 7)
+})
+
 test('기준정보 dryRun은 저장하지 않고, 저장하면 버전이 오르고 계산이 오래됨', () => {
   resetMock()
   calculate({ strategies: [] })

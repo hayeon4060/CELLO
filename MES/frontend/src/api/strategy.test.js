@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cellName, failedLimits, ruleVersionText, toRow } from './strategy.js'
+import { bestForRequired, cellName, failedLimits, ruleVersionText, toRow } from './strategy.js'
 
 // 12/22 calc-integration 백엔드가 실제로 돌려준 MAKESPAN 줄(일부)
 const real = {
@@ -31,4 +31,10 @@ test('셀 이름과 한도 검사', () => {
   assert.deepEqual(failedLimits('MAKESPAN', toRow(real).kpi, limits), ['latestCompleteAt'])
   assert.deepEqual(failedLimits('SLACK', { minSlackSec: null }, limits), [])
   assert.deepEqual(failedLimits('FIFO', toRow(real).kpi, limits), [])
+})
+
+test('꼭 지킬 주문을 가장 잘 지키는 안을 고른다', () => {
+  const row = (key, lateCount, tardy, total, status = 'OK') => ({ key, status, required: { lateCount, totalTardinessSec: tardy }, kpi: { totalTardinessSec: total }, raw: { makespanSec: 1 } })
+  assert.equal(bestForRequired([row('FIFO', 1, 50, 0), row('SLACK', 0, 0, 900), row('SETUP', 0, 0, 800), row('BALANCE', 0, 0, 0, 'INVALID')]).key, 'SETUP')
+  assert.equal(bestForRequired([]), undefined)
 })

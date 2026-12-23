@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PLAN_DATE } from '../api/client.js'
+import KpiCompare from '../components/KpiCompare.jsx'
 import PlanCompare from '../components/PlanCompare.jsx'
 import TopbarSlot from '../components/TopbarSlot.jsx'
 import { Loading, Pager, Stat } from '../components/ui.jsx'
@@ -13,7 +14,7 @@ const PAGE = 4
 const shortCell = (id) => id.replace('-0', '')
 const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
 const signed = (n) => `${n > 0 ? '+' : ''}${n}분`
-const byWho = (d) => (d.method === 'AUTO' ? '05:50 자동 배포' : `${d.deployedBy} ${d.deployedAt.slice(11, 16)}`)
+const byWho = (d) => (d.method === 'AUTO' ? `${d.deployedAt.slice(11, 16)} 자동 배포` : `${d.deployedBy} ${d.deployedAt.slice(11, 16)}`)
 const PERIODS = { recent4: ['최근 4일', addDays(PLAN_DATE, -3)], week: ['이번 주', addDays(PLAN_DATE, -6)], month: ['이번 달', `${PLAN_DATE.slice(0, 8)}01`] }
 const diffOf = (r) => (r.actualLastCompleteAt ? toMin(r.actualLastCompleteAt) - toMin(r.planLastCompleteAt) : null)
 const statusText = (r) => (r.status === 'COMPLETED' ? `완료 · ${r.actualLastCompleteAt}` : r.status === 'STOPPED' ? `중지 · ${r.completed}/${r.plan.vehicles}대에서` : `${STATUS[r.status] ?? r.status} · ${r.completed}/${r.plan.vehicles}대`)
@@ -53,7 +54,7 @@ export default function StatsPage() {
               return (
                 <tr key={r.runId} className={r === run ? 'selected' : ''} tabIndex={0} onClick={() => setPicked(r.runId)} onKeyDown={(e) => e.key === 'Enter' && setPicked(r.runId)} aria-selected={r === run}>
                   <td><b>{r.runId}</b></td><td>{shortDate(r.planDate)}</td><td>{r.plan.lines}건 · {r.plan.vehicles}대</td>
-                  <td>{r.deployment.label} <span className="muted small">· {byWho(r.deployment)}</span></td>
+                  <td>{r.deployment.label} <span className="muted small">· {byWho(r.deployment)}{r.approvedLateCount ? ` · 지연 ${r.approvedLateCount}대 승인` : ''}</span></td>
                   <td>{statusText(r)}</td>
                   <td className="num">{r.status === 'COMPLETED' ? `${r.overLimitCount}대 · ${Math.round(r.overtimeSec / 60)}분` : '-'}</td>
                   <td className={`num strong ${diff >= CAUSE_LIMIT ? 'late-text' : ''}`}>{diff == null ? '-' : signed(diff)}</td>
@@ -74,10 +75,11 @@ export default function StatsPage() {
       {run && (
         <div className="sec-row">
           <h2 className="sec-title">{run.runId} · {run.deployment.label}</h2>
-          <div className="view-tabs" role="tablist" aria-label="고른 실행 보기">{[['compare', '어디서 달라졌나'], ['summary', '가동률·정확도']].map(([k, label]) => <button type="button" role="tab" key={k} aria-selected={view === k} onClick={() => setView(k)}>{label}</button>)}</div>
+          <div className="view-tabs" role="tablist" aria-label="고른 실행 보기">{[['compare', '어디서 달라졌나'], ['kpi', '예상과 실제 KPI'], ['summary', '가동률·정확도']].map(([k, label]) => <button type="button" role="tab" key={k} aria-selected={view === k} onClick={() => setView(k)}>{label}</button>)}</div>
         </div>
       )}
       {run && view === 'compare' && <PlanCompare key={run.runId} run={run} />}
+      {run && view === 'kpi' && <KpiCompare key={run.runId} run={run} />}
       {run && view === 'summary' && <RunDetail key={run.runId} run={run} runs={runs.data} accuracy={accuracy.data} avgDiff={avgDiff} avgN={recent3.length} />}
     </div>
   )

@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test src/api/mock.test.js src/api/strategy.test.js src/cellStatus.test.js src/masterDiff.test.js src/planCompare.test.js src/savedRules.test.js src/stream.test.js src/switchLoading.test.js src/unrealLink.test.js scripts/unreal-launcher.test.js"
+    "test": "node --test src/api/mock.test.js src/api/strategy.test.js src/cellStatus.test.js src/kpiCompare.test.js src/masterDiff.test.js src/planCompare.test.js src/savedRules.test.js src/stream.test.js src/switchLoading.test.js src/unrealLink.test.js scripts/unreal-launcher.test.js"
   },
   "dependencies": {
     "@epicgames-ps/lib-pixelstreamingfrontend-ue5.8": "^0.1.5",
