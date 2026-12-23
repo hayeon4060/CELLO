@@ -62,6 +62,19 @@ class AutoDeployTests {
 	}
 
 	@Test
+	void staysQuietWithoutPlanAndKeepsAManualDeployment() throws Exception {
+		int before = alerts.recent(100).size();
+		auto.check(OffsetDateTime.parse("2026-12-20T05:50:00+09:00")); // 계획이 없는 날
+		assertThat(alerts.recent(100)).hasSize(before);
+
+		plans.importPlan(DAY);
+		CalculationService.Calculation calc = calcs.calculate(DAY, null);
+		runs.deploy(DAY, request(calc, calc.rows().getFirst(), true), "김관리");
+		assertThat(runs.autoDeploy(DAY, calc.calcId(), "MAKESPAN")).isNull(); // 자동 계산 중에 사람이 먼저 배포했다
+		assertThat(runs.deployments(DAY)).singleElement().satisfies(d -> assertThat(d.method()).isEqualTo("MANUAL"));
+	}
+
+	@Test
 	void latePlanNeedsApproval() throws Exception {
 		plans.importPlan(DAY);
 		String required = plans.plan(DAY).items().getFirst().lineId();

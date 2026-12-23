@@ -160,7 +160,7 @@ export default function MasterPage() {
               {field('아침 선택 마감', cur.operation.selectDeadline, <input type="time" className="box-input" value={cur.operation.selectDeadline} aria-label="아침 선택 마감" onChange={(e) => setOp({ selectDeadline: e.target.value })} />)}
               {field('기본 목적', OBJECTIVE[cur.operation.defaultObjective], <select className="box-input" value={cur.operation.defaultObjective} aria-label="기본 목적" onChange={(e) => setOp({ defaultObjective: e.target.value })}>{Object.entries(OBJECTIVE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>)}
             </div>
-            <p className="muted small">완료 목표는 근무 끝이에요. 마감까지 안 고르면 <b>기본 목적의 1등 안</b>이 자동으로 배포돼요.</p>
+            <p className="muted small">완료 목표는 근무 끝이에요. 마감까지 안 고르면 <b>기본 목적의 1등 안</b>이 자동으로 배포돼요. 납기에 늦는 차가 있으면 배포하지 않고 대시보드에 알려요.</p>
           </section>
         </div>
       </div>

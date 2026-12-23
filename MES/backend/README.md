@@ -52,7 +52,7 @@ Flyway가 최초 기동 시 `db/migration` 스키마와 기준정보를 자동 �
 다른 PC에서 웹이나 Unreal STOMP를 연결할 때는 서버 실행 전에 해당 PC의 웹 출처를 추가한다. 예:
 
 ```powershell
-$env:CELLO_ALLOWED_ORIGIN_PATTERNS = 'http://localhost:*,http://127.0.0.1:*,http://192.168.0.10:5173'
+$env:CELLO_ALLOWED_ORIGIN_PATTERNS = 'http://localhost,http://localhost:*,http://127.0.0.1,http://127.0.0.1:*,http://192.168.0.10:5173'
 ```
 
 Unreal STOMP 클라이언트는 `/topic/runs/active`를 구독하고 CONNECT에 `x-cello-client:unreal` 및 `heart-beat:5000,5000`을 넣는다. 알림은 `runId`, `kind`, `status`를 담은 변경 신호이며, 수신 직후 `GET /api/runs/active`로 확정된 실행을 다시 읽는다. 운영 시작·미리보기 시작·중지 및 실행 상태 변경 알림은 DB 커밋 뒤 전송된다. 연결 직후와 알림 누락 시에도 같은 GET을 사용하고, 기존 2초 조회 방식도 계속 동작한다. `/api/operations/current`의 `unrealSilentSec`는 마지막 Unreal STOMP heartbeat 이후의 초이며, 웹 접속이나 HTTP 조회로 갱신되지 않는다. 웹은 10초를 넘거나 값이 없으면 연결되지 않은 것으로 표시한다.
@@ -72,7 +72,7 @@ Unreal STOMP 클라이언트는 `/topic/runs/active`를 구독하고 CONNECT에 
 - `GET /api/calculations/{calcId}`, `GET /api/calculations/latest?planDate=...`: 계산 결과와 입력 지문(`inputHash`), 기준정보 버전·계획 revision 및 `outdated` 상태를 조회한다.
 - `GET /api/schedule-rules`: 공장 공통으로 기억한 계산 조건을 조회한다. 저장 전이나 삭제 후에는 404를 반환한다. `PUT /api/schedule-rules`는 `{objectives, limits, ruleVersion}`을 저장하거나 덮어쓰고, `DELETE /api/schedule-rules`는 기억을 끄며 204를 반환한다. 조건은 PostgreSQL에 저장되어 서버 재시작 후에도 남는다.
 
-`selectDeadline` 기본값은 05:50이지만, 이 시각에 자동 배포하는 백엔드 스케줄러는 아직 구현되지 않았다. 현재 화면의 자동 배포 안내 문구만으로 실제 배포가 실행되지는 않는다.
+`selectDeadline`(기본 05:50)까지 배포가 없으면 서버가 오늘 계획을 `defaultObjective` 안으로 자동 배포한다. 납기에 늦는 차가 있으면 배포하지 않고 대시보드 알림만 남긴다. 확인 주기는 `CELLO_AUTO_DEPLOY_CRON`이고 `-`로 두면 끈다.
 
 ERP 파일 기본 위치는 백엔드 실행 디렉터리의 `erp-sample/production-plan-YYYY-MM-DD.json`이다. `CELLO_ERP_SAMPLE_DIR`로 위치를 바꿀 수 있다. 루트 객체는 `{"planDate":"YYYY-MM-DD","lines":[{"lineId":"SO-...","model":"A","options":["ADAS"],"qty":3,"dueDate":"YYYY-MM-DD","dueAt":null}]}` 형태다. 파일이 없으면 `ERP_PLAN_NOT_FOUND`를 반환한다.
 

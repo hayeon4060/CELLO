@@ -51,9 +51,11 @@ public class AutoDeploy {
 		String label = RunService.LABEL.getOrDefault(objective, objective);
 		try {
 			RunService.Deployment d = runs.autoDeploy(today, calcId(today, objective), objective);
+			if (d == null) return;
 			log.info("자동 배포: {} {}", d.deploymentId(), objective);
 			alerts.add("autoDeployed", "%s 자동 배포 · %s".formatted(deadline, label), null);
 		} catch (ApiException e) {
+			if ("PLAN_NOT_FOUND".equals(e.code())) return; // 그날 계획이 없으면 배포할 것도 없다. 못 받은 것은 ERP 수신 알림이 알린다
 			boolean approval = "APPROVAL_REQUIRED".equals(e.code());
 			log.warn("자동 배포 안 함: date={}, reason={}", today, e.getMessage());
 			alerts.add(approval ? "approvalRequired" : "autoDeployFailed",

@@ -84,9 +84,10 @@ public class RunService {
 		return deploy(planDate, req, actor, "MANUAL");
 	}
 
-	/** 선택 마감 자동 배포. 승인할 사람이 없으므로 납기에 늦는 안은 APPROVAL_REQUIRED로 거절된다. */
+	/** 선택 마감 자동 배포. 승인할 사람이 없으므로 납기에 늦는 안은 APPROVAL_REQUIRED로 거절된다. 계산하는 사이 사람이 배포했으면 그대로 두고 null. */
 	@Transactional
 	public synchronized Deployment autoDeploy(LocalDate planDate, String calcId, String strategyId) {
+		if (!deployments(planDate).isEmpty()) return null;
 		return deploy(planDate, new DeployRequest(calcId, strategyId, null, null, null, false), "AUTO", "AUTO");
 	}
 
