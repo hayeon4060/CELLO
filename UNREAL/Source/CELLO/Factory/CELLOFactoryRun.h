@@ -17,6 +17,7 @@ class UTexture2D;
 class UTextureRenderTarget2D;
 class FCELLOMesClient;
 class FCELLORunReporter;
+class UCELLORunFeed;
 class FCELLOSimCore;
 class FCELLOSimRoutes;
 class UStaticMesh;
@@ -229,6 +230,9 @@ private:
 		bool bReturnDue = false;
 		/** 마지막으로 움직이고 있던 시각 */
 		double StoppedAt = 0.0;
+		/** 통로에 서기 시작한 시각과 기록 여부(로그용). 실행마다 새로 시작하도록 AGV 상태에 둔다. */
+		double AisleSince = 0.0;
+		bool bAisleLogged = false;
 		bool bLoaded = false;
 		FPlanCar Car;
 		double SetupSeconds = 0.0;
@@ -285,6 +289,8 @@ private:
 	void PollActive();
 	void OnActiveRun(const FString& ActiveId);
 	void ReopenLevel(const FString& NextRunId);
+	/** 실행이 끝나고 잠시 지나면 레벨을 미리 다시 열어 둔다. 다음 실행은 레벨을 여는 시간 없이 시작한다. */
+	void PrepareNextRun(double RealSeconds);
 	void OnLoadFailed(const FString& Reason);
 	bool SetServerStrategy(const FString& Orders, FCELLOSimInput& Input, FString& OutError);
 	bool LoadPracticePlan();
@@ -376,6 +382,11 @@ private:
 	bool bActiveRequesting = false;
 	bool bActiveFailed = false;
 	double ActivePollDelay = 0.0;
+	/** 실행 변경 알림. 서버의 실행을 따라갈 때만 있다 */
+	UPROPERTY(Transient)
+	TObjectPtr<UCELLORunFeed> Feed;
+	/** 화면과 보고가 모두 끝난 뒤 지난 시간(실제 초) */
+	double FinishedSeconds = 0.0;
 
 	bool bPaused = false;
 	TSet<FKey> HeldKeys;
