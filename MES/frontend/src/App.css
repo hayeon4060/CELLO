@@ -12,7 +12,8 @@
 .nav-icon { display: grid; place-items: center; width: 20px; }
 /* 아래쪽 두 줄: 점·얼굴은 메뉴 아이콘과, 글자는 메뉴 글자와 세로줄을 맞춘다 */
 .sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; font-size: 13px; }
-.connection-status { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; color: #64748b; }
+.connection-status { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; color: #64748b; }
+.connection-status > span:not(.status-dot), .connection-status small { min-width: 0; white-space: nowrap; }
 .status-dot { width: 8px; height: 8px; margin: 0 6px; flex: none; border-radius: 50%; background: #94a3b8; }
 .account-box { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 4px 0 10px; }
 .account-avatar { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; }
