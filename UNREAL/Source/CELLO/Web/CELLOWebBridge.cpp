@@ -172,6 +172,7 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 		{
 			return Fail(TEXT("BAD_MESSAGE"), TEXT("x는 1~1200 또는 \"max\""));
 		}
+		// 1~3배도 받는다(웹은 그대로 1배를 보낸다). 재생기가 최소 4배로 올려 돌린다.
 		Factory->SetSpeed(static_cast<float>(Speed));
 		return true;
 	}

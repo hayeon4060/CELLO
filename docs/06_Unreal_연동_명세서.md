@@ -255,7 +255,7 @@ sequenceDiagram
 | `compare.abort` | `{}` | 실행 중단 (남은 슬롯 완료 요청을 `aborted`로 보냄) |
 | `replay.load` | `{ "compareId": "..." }` | 끝난 비교 실행 **다시 보기** |
 | `sim.pause` / `sim.resume` | `{}` | 일시정지 / 계속 |
-| `sim.speed` | `{ "x": 10 }` | 배속. `1` `5` `10` `30` `60` `"max"` |
+| `sim.speed` | `{ "x": 10 }` | 배속. `1` `5` `10` `30` `60` `"max"`. 공장 가동 화면은 4배보다 작은 값을 4배로 올려 돌리고, 실적 묶음의 `speed`에는 실제 배속(4)을 넣는다 |
 | `sim.seek` | `{ "t": 3600 }` | 구간 이동. **다시 보기에서만** |
 | `camera.preset` | `{ "name": "grid" }` / `{ "name": "overview", "slot": 2 }` | `grid`(4개 공장 한눈에) / 공장별 프리셋. 목록은 레이아웃 확정 후 고정 |
 | `camera.focus` | `{ "slot": 2, "targetType": "cell", "id": "TRIM-02" }` | `cell` / `vehicle` / `agv` |
