@@ -82,8 +82,8 @@ namespace
 	 * 1배속 60프레임에서 한 프레임이 한 걸음이라 움직임도 매끄럽다.
 	 */
 	constexpr double FixedStep = 1.0 / 60.0;
-	constexpr int32 MaxStepsPerFrame = 2400;  // 한 프레임에 따라잡는 한도(40초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
-	constexpr float MaxTimeScale = 1200.f;
+	constexpr int32 MaxStepsPerFrame = 4800;  // 한 프레임에 따라잡는 한도(80초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
+	constexpr float MaxTimeScale = 2400.f;
 	constexpr double ActivePollSeconds = 2.0;
 
 	// 자유 시점이 움직일 수 있는 범위(cm). 건물 안, 바닥 위, 천장 아래
@@ -837,6 +837,7 @@ void ACELLOFactoryRun::RestartCore()
 	CoreToScreen.Reset();
 	PendingRelease.Reset();
 	Completed = 0;
+	LastShipTime = -1.0;
 	for (FAgv& Agv : AgvStates)
 	{
 		Agv.Core.Reset();
@@ -2181,9 +2182,9 @@ void ACELLOFactoryRun::UpdateLift(double Dt)
 		const AActor* Agv = Agvs[LiftOwner];
 		UChildActorComponent* Car = CarComponent(Agv);
 		const bool bUp = Approach(LiftHeight, LiftRaise, 14.0 * Dt);
-		Car->SetRelativeLocation(FVector(0.0, 0.0, CarOnAgvZ + LiftHeight));
 		if (bUp)
 		{
+			Car->SetRelativeLocation(FVector(0.0, 0.0, CarOnAgvZ + LiftHeight));
 			LiftCar = SpawnCar(AgvStates[LiftOwner].Car, FinishedStage, Car->GetComponentTransform());
 			ShowAgvCar(Agv, false);
 			AgvStates[LiftOwner].bLoaded = false;
@@ -2201,7 +2202,6 @@ void ACELLOFactoryRun::UpdateLift(double Dt)
 		break;
 	case 5: // 바닥에 내리기. 마지막 10 cm는 천천히
 		LiftStep = Approach(LiftHeight, LiftRest, (LiftHeight < LiftRest + 10.0 ? 8.0 : 22.0) * Dt) ? 6 : 5;
-		LiftCar->SetActorLocation(FVector(LiftPos, CarOnAgvZ + LiftHeight));
 		LiftTime = Now;
 		break;
 	case 6: // 잠깐 뒤 출발
@@ -2212,6 +2212,10 @@ void ACELLOFactoryRun::UpdateLift(double Dt)
 			LiftStep = 7;
 			++Completed;
 			UE_LOG(LogCELLOFactory, Log, TEXT("%.0f초: %d번째 차 출고"), Now, Completed);
+			if (!bLoopPlan && Completed >= Plan.Num())
+			{
+				LastShipTime = Now;
+			}
 		}
 		break;
 	case 7: // 차가 빠지면 다음 AGV를 받는다.
@@ -2223,7 +2227,19 @@ void ACELLOFactoryRun::UpdateLift(double Dt)
 	default:
 		break;
 	}
+}
 
+void ACELLOFactoryRun::PlaceLift()
+{
+	constexpr double PadThick = 2.0;
+	if (LiftStep == 2 && LiftOwner != INDEX_NONE)
+	{
+		CarComponent(Agvs[LiftOwner])->SetRelativeLocation(FVector(0.0, 0.0, CarOnAgvZ + LiftHeight));
+	}
+	if (LiftCar && (LiftStep == 5 || LiftStep == 6))
+	{
+		LiftCar->SetActorLocation(FVector(LiftPos, CarOnAgvZ + LiftHeight));
+	}
 	if (LiftPads)
 	{
 		// 메시 원점은 바닥. 타이어 밑면은 차 원점보다 2 cm 낮다.
@@ -2256,18 +2272,34 @@ void ACELLOFactoryRun::UpdateLeavingCars(double Dt)
 		const double OldSpeed = Car.Speed;
 		Car.Speed = FMath::Min(Car.Speed + 70.0 * Dt, 280.0);
 		Car.Dist += Car.Speed * Dt;
+		// 가속할 때 앞이 살짝 들린다.
+		Car.Pitch = FMath::FInterpTo(Car.Pitch, Car.Speed > OldSpeed ? 0.5 : 0.0, Dt, 2.0);
+		const bool bTurning = Car.Dist > Straight - 150.0 && Car.Dist < Straight + ArcLength - 150.0;
+		Approach(Car.Steer, bTurning ? 20.0 : 0.0, 25.0 * Dt);
+	}
+}
+
+void ACELLOFactoryRun::PlaceLeavingCars()
+{
+	constexpr double Straight = 1900.0;
+	constexpr double Radius = 800.0;
+	constexpr double ArcLength = Radius * UE_DOUBLE_HALF_PI;
+
+	for (const FLeavingCar& Car : LeavingCars)
+	{
+		AActor* Actor = Car.Actor.Get();
+		if (!Actor)
+		{
+			continue;
+		}
 		const double Yaw = FMath::Clamp(Car.Dist - Straight, 0.0, ArcLength) / Radius;
 		const FVector2D Pos(LiftPos.X + FMath::Min(Car.Dist, Straight) + Radius * FMath::Sin(Yaw),
 			LiftPos.Y + Radius * (1.0 - FMath::Cos(Yaw)) + FMath::Max(0.0, Car.Dist - Straight - ArcLength));
 		// 받침(두께 2 cm)에서 구역 바닥판으로 내려서고, 판이 끝나면 바깥 도로 높이로 내려간다.
 		const double Z = 2.0 + 2.0 * (1.0 - FMath::SmoothStep(20.0, 80.0, Car.Dist))
 			+ OutFloorZ * (1.0 - FMath::SmoothStep(OutFloorEndX - 150.0, OutFloorEndX + 150.0, Pos.X));
-		// 가속할 때 앞이 살짝 들린다.
-		const double Pitch = FMath::FInterpTo(Actor->GetActorRotation().Pitch, Car.Speed > OldSpeed ? 0.5 : 0.0, Dt, 2.0);
-		Actor->SetActorLocationAndRotation(FVector(Pos, Z), FRotator(Pitch, FMath::RadiansToDegrees(Yaw), 0.0));
+		Actor->SetActorLocationAndRotation(FVector(Pos, Z), FRotator(Car.Pitch, FMath::RadiansToDegrees(Yaw), 0.0));
 
-		const bool bTurning = Car.Dist > Straight - 150.0 && Car.Dist < Straight + ArcLength - 150.0;
-		Approach(Car.Steer, bTurning ? 20.0 : 0.0, 25.0 * Dt);
 		for (UActorComponent* Component : Actor->GetComponents())
 		{
 			UStaticMeshComponent* Wheel = Cast<UStaticMeshComponent>(Component);
@@ -2373,7 +2405,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	}
 
 	// 프레임 길이만큼 모아 두었다가 고정 간격으로만 돌린다. 남은 자투리는 다음 프레임으로 넘긴다.
-	// 1200배속처럼 한 프레임이 길 때는 한도까지만 따라잡는다(느려질 뿐 걸음 수와 순서는 같다).
+	// 2400배속처럼 한 프레임이 길 때는 한도까지만 따라잡는다(느려질 뿐 걸음 수와 순서는 같다).
 	StepCarry = FMath::Min(StepCarry + (bPaused ? 0.0 : static_cast<double>(DeltaSeconds)), FixedStep * MaxStepsPerFrame);
 	while (StepCarry >= FixedStep && IsActorTickEnabled())
 	{
@@ -2417,6 +2449,8 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 		}
 	}
 	PlaceHangers();
+	PlaceLift();
+	PlaceLeavingCars();
 	if (Reporter)
 	{
 		Reporter->Tick(RealSeconds, Core ? Core->GetTime() : 0.0, bPaused, TimeScale, Core && Core->IsSettled() && Completed >= Plan.Num());
@@ -2982,7 +3016,8 @@ void ACELLOFactoryRun::ShowStatus() const
 		++Phases[static_cast<int32>(Cell.Phase)];
 	}
 	auto Count = [&Phases](ECellPhase Phase) { return Phases[static_cast<int32>(Phase)]; };
-	const int32 Seconds = FMath::FloorToInt32(Now);
+	// 마지막 차가 나간 뒤에는 시계를 그 시각에 세운다(빈 AGV 복귀는 계속 움직인다).
+	const int32 Seconds = FMath::FloorToInt32(LastShipTime >= 0.0 ? LastShipTime : Now);
 	Show(0, FColor::White, FString::Printf(TEXT("%02d:%02d:%02d   출고 %d/%d대   공정 중 %d대   %.0f배속%s"),
 		Seconds / 3600, Seconds / 60 % 60, Seconds % 60, Completed, Plan.Num(), Loaded, TimeScale, bPaused ? TEXT(" (일시정지)") : TEXT("")));
 	Show(1, FColor::White, FString::Printf(TEXT("셀: 작업 %d(초록)   셋업 %d(노랑)   막힘 %d(빨강)   대기 %d"),

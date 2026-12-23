@@ -52,7 +52,7 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** 배속(1~1200). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
+	/** 배속(1~2400). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
 	void SetSpeed(float NewTimeScale);
 	void SetPaused(bool bNewPaused);
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
@@ -127,7 +127,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	bool bShowPeople = false;
 
-	/** 시작 배속(1~1200). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 절반·두 배. */
+	/** 시작 배속(1~2400). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 절반·두 배. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float TimeScale = 1.f;
 
@@ -277,6 +277,7 @@ private:
 		double Dist = 0.0;
 		double Speed = 0.0;
 		double Steer = 0.0;
+		double Pitch = 0.0;
 	};
 
 	void RequestRun();
@@ -329,6 +330,9 @@ private:
 	void UpdateDrop(double Dt);
 	void UpdateLift(double Dt);
 	void UpdateLeavingCars(double Dt);
+	/** 리프트 받침과 들린 차, 나가는 차를 화면에 놓는다. 걸음마다가 아니라 프레임에 한 번만 부른다. */
+	void PlaceLift();
+	void PlaceLeavingCars();
 	void UpdateKeys();
 	void UpdateCamera(double RealSeconds);
 	void EnterFreeCamera();
@@ -435,6 +439,9 @@ private:
 
 	int32 NextCar = 0;
 	int32 Completed = 0;
+
+	/** 계획의 마지막 차가 출고된 시각(초). 반복하지 않는 실행에서 화면 시계를 여기에 세운다. 아직이면 음수. */
+	double LastShipTime = -1.0;
 	double Now = 0.0;
 	/** 고정 간격에 못 미쳐 다음 프레임으로 넘긴 시간(가상 초) */
 	double StepCarry = 0.0;
