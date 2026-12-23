@@ -10,7 +10,7 @@ public class CELLO : ModuleRules
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "Json", "HTTP", "WebSockets", "UMG", "Slate", "SlateCore" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Json", "HTTP", "WebSockets", "UMG", "Slate", "SlateCore", "PixelStreaming2", "PixelStreaming2Core" });
 
 		// Uncomment if you are using Slate UI
 		// PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
