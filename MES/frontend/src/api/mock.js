@@ -134,6 +134,7 @@ function summary() {
       forecast: { lastCompleteAt: '21:20', planLastCompleteAt: '20:35', planOverLimitCount: 0, overLimitCount: 0 },
       dueRisk: [{ vehicleId: 'SO-24121506-01', dueAt: '2026-12-15T22:00:00+09:00', expectedLateSec: 0, behindPlanSec: 2700 }],
       cells: CELLS.map((c, i) => ({ cellId: cellId(c), state: STATES[i], queue: QUEUE[i], util: RUN_CELL_UTIL['R-20261215-010'][i] / 100, vehicleId: STATES[i] === 'IDLE' ? null : `SO-2412150${5 + (i % 2)}-0${1 + (i % 7)}`, remainingSec: STATES[i] === 'IDLE' ? 0 : 300 + i * 70 })),
+      cellCounts: { working: 8, setup: 1, blocked: 1, idle: 2 },
       cellUtilAvg: 0.81, bottleneckCell: 'CM-01',
     },
     nearestDue: { lineId: 'SO-24121506', dueAt: '2026-12-15T22:00:00+09:00' },

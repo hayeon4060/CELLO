@@ -2,6 +2,8 @@
 
 > **2026-12-21 계약 상태:** 이 파일의 v0.8 상세는 재설계 이전 이력이다. [Confluence 3-4. API 명세서](https://ll51994060.atlassian.net/wiki/spaces/CELLO/pages/7012405)의 상단 목표 계약과 CELLO-46/163을 우선한다. 특히 아래의 `releaseSeq`·`releaseAt`은 Unreal 실행 명령으로 구현하지 않는다. 최종 요청·응답 JSON은 아직 확정되지 않았다.
 
+> **2026-12-23 CELLO-27 구현 반영:** 대시보드·미리보기 응답의 `cellCounts {working, setup, blocked, idle}`와 실제 Unreal 실적 집계 계약은 이 문서의 최신 항목이다. DB에는 집계값을 별도로 저장하지 않고 `run_batch` 원본 사건에서 계산한다.
+
 > 상태: 초안 v0.8 (2026-12-17). 화면설계서·목업 v0.8과 같은 흐름을 기준으로 한다.
 >
 > v0.8 정합: 밤 배치·모든 경우의 수 계산을 없애고 "계산하기" 때 바로 계산(1초 안)한다. 목적별 추천안 4개 + FIFO를 안 비교 표로 보여 준다. 셀 배정 규칙은 백엔드·Unreal 공통 약속(대기 짧은 셀 → 셋업 없는 셀 → 가까운 셀)으로 고정한다. ERP는 납기일이 있는 하루 생산계획을 보낸다. 05:50 선택 마감 후 기본 목적 안을 자동 배포한다. 이 내용은 API 초안 v0.7에 먼저 반영됐으며, v0.8에서 화면설계서와 버전·용어를 맞췄다.
@@ -357,7 +359,14 @@
 | `POST /api/previews/{previewId}/abort` | 중지 |
 
 ```json
-"live": { "t": 13320, "estLastCompleteAt": "20:35", "projectedLastCompleteAt": "20:43", "agvWaitSec": 960, "inProgress": 12 }
+"live": {
+  "t": 13320,
+  "estLastCompleteAt": "20:35",
+  "projectedLastCompleteAt": "20:43",
+  "agvWaitSec": 960,
+  "inProgress": 12,
+  "cellCounts": { "working": 8, "setup": 1, "blocked": 1, "idle": 2 }
+}
 ```
 
 - `estLastCompleteAt`: 계산값(§5). `projectedLastCompleteAt`: 지금까지 실적 속도로 다시 예상한 마지막 완료. `agvWaitSec`: AGV 겹침 대기 누적. 화면 Unreal 위 정보 상자에 쓴다.
@@ -535,7 +544,8 @@
     "progress": { "completed": 26, "inProgress": 9, "waiting": 25, "total": 60 },
     "forecast": { "lastCompleteAt": "21:20", "planLastCompleteAt": "20:35", "overLimitCount": 0 },
     "dueRisk": [{ "vehicleId": "SO-24121506-01", "dueAt": "2026-12-15T22:00:00+09:00", "expectedLateSec": 0, "behindPlanSec": 2700 }],
-    "cells": [{ "cellId": "TR-01", "state": "WORKING", "queue": 1, "util": 0.82 }],
+    "cells": [{ "cellId": "TR-01", "state": "WORKING", "queue": 1, "util": 0.82, "vehicleId": "SO-24121505-01", "remainingSec": 0 }],
+    "cellCounts": { "working": 8, "setup": 1, "blocked": 1, "idle": 2 },
     "bottleneckCell": "CM-01"
   },
   "lastResult": { "onTimeRate": 1.0, "avgCellUtil": 0.74 },
@@ -544,7 +554,9 @@
 ```
 
 - 운영 중이 아니면 `operation`은 `null`이고, `operationState`에 §9의 `state`·`reason`을 준다.
-- 셀 상태 `state`: `IDLE` / `WORKING` / `SETUP` / `BLOCKED`.
+- `cellCounts`: 레이아웃의 모든 셀을 `working` / `setup` / `blocked` / `idle`로 한 번씩 센다. 네 값의 합은 전체 셀 수다. `vehicle.setup`부터 같은 셀의 `vehicle.cellIn` 전까지 `setup`이며, 우선순위는 `blocked → setup → working → idle`이다.
+- `cells[].state`: 기존 화면 호환을 위해 `IDLE` / `WORKING` / `BLOCKED`를 유지한다. 셋업 중인 셀도 여기서는 `WORKING`이고 정확한 셋업 수는 `cellCounts.setup`을 사용한다.
+- 현재 `cells[].remainingSec`는 `0`이다. 표준시간을 이용한 남은 시간 계산은 아직 구현하지 않았으므로 화면은 값 없음으로 표시한다.
 - 알림 종류: `dueRisk`(납기 위험) / `behindPlan`(계획보다 늦음) / `autoDeployed`(05:50 자동 배포) / `cellBlock`(블로킹) / `releaseWait`(투입 대기) / `agvBlock`(긴 정체) / `erpImported`(00시 ERP 자동 수신 성공) / `erpImportFailed`(자동 수신 실패). 지금 실제로 나오는 것은 뒤의 두 가지뿐이다.
 - 알림 항목: `{ "id": "AL-1", "kind": "erpImportFailed", "at": "00:00", "text": "...", "lineId": null }` (`at`은 한국 시간 HH:mm, `lineId`는 관련 계획 줄이 있을 때만).
 - 납기 위험 판단(1차): 남은 공정의 표준시간 합으로 예상 완료를 다시 계산해 납기를 넘으면 위험.

@@ -42,9 +42,11 @@
 
 `operationState.state` / `reason`: `READY·RUNNING·PAUSED`(운영 중) / `IDLE` + `READY`(배포됨, 시작 전)·`NO_DEPLOYED_PLAN`·`LAST_STOPPED`·`LAST_COMPLETED` / `START_FAILED` + `LAST_FAILED`.
 
-`operation`(대시보드): `operationId, runId, status, t, startAt, speed, agvActive, agvCount, lastReportAt, progress{completed,inProgress,waiting,total}, forecast{lastCompleteAt, planLastCompleteAt, overLimitCount, overtimeSec}, dueRisk[], cells[{cellId, state(WORKING/BLOCKED/IDLE), queue, util, vehicleId, remainingSec}], cellUtilAvg, bottleneckCell, agvs[{agvId, vehicleId, from, to, progress}]`. `agvs`는 지금 움직이는 AGV만 준다.
+`operation`(대시보드): `operationId, runId, status, t, startAt, speed, agvActive, agvCount, lastReportAt, progress{completed,inProgress,waiting,total}, forecast{lastCompleteAt, planLastCompleteAt, overLimitCount, overtimeSec}, dueRisk[], cells[{cellId, state(WORKING/BLOCKED/IDLE), queue, util, vehicleId, remainingSec}], cellCounts{working,setup,blocked,idle}, cellUtilAvg, bottleneckCell, agvs[{agvId, vehicleId, from, to, progress}]`. `agvs`는 지금 움직이는 AGV만 준다.
 
-`today`(대시보드): 운영 중이 아닐 때, **오늘 배포안을 끝까지 돌린 기록을 실제 시계의 지금 시각까지만** 본 것. 모양은 `operation`과 같다. 배포안으로 돌린 운영이 먼저고, 없으면 같은 안의 미리보기 중 먼저 끝난 것을 쓴다. 배포안이나 끝난 기록이 없으면 null. 공장의 하루는 06:00에 바뀐다. 이때 알림도 같은 시각까지만 준다. 끝난 기록이라 `forecast`는 예측이 아니라 실제로 끝난 값이다.
+`cellCounts`는 레이아웃의 모든 셀을 한 번씩 세므로 네 값의 합이 전체 셀 수다. 사건이 없는 셀은 `idle`, `vehicle.setup`부터 같은 셀의 `vehicle.cellIn` 전까지는 `setup`이다. 한 셀이 겹치는 경우 `blocked → setup → working → idle` 순으로 센다. 기존 계약을 깨지 않기 위해 셋업 중인 셀도 `cells[].state`에서는 `WORKING`이며, 셋업 여부·수는 `cellCounts`를 기준으로 한다.
+
+`today`(대시보드): 운영 중이 아닐 때, **오늘 배포안을 끝까지 돌린 기록을 실제 시계의 지금 시각까지만** 본 것. 모양과 `cellCounts` 계산 규칙은 `operation`과 같다. 배포안으로 돌린 운영이 먼저고, 없으면 같은 안의 미리보기 중 먼저 끝난 것을 쓴다. 배포안이나 끝난 기록이 없으면 null. 공장의 하루는 06:00에 바뀐다. 이때 알림도 같은 시각까지만 준다. 끝난 기록이라 `forecast`는 예측이 아니라 실제로 끝난 값이다.
 
 - 예상 마지막 완료: 지금까지 k대가 나왔으면 계획의 k번째 완료 시각과의 차이(지연)를 남은 차에 그대로 더한다(간이 추정).
 - 알림: 2분 이상 블로킹·AGV 정체, 계획보다 10분 이상 늦음. 뒤이어 00시 ERP 자동 수신 결과(`erpImported`·`erpImportFailed`).
@@ -63,7 +65,7 @@
 | `GET /api/runs/{runId}/actuals` | 저장된 묶음(다시 보기용) |
 | `GET /api/runs/{runId}/plan-events` | 계산기의 예상 사건(비교·시험용) |
 
-웹소켓(STOMP `/ws`) 알림: `/topic/operations/current`, `/topic/runs/{runId}/kpi` `{t, completed, status}`, `/topic/previews/{previewId}` `{live}`.
+웹소켓(STOMP `/ws`) 알림: `/topic/operations/current`, `/topic/runs/{runId}/kpi` `{t, completed, status}`, `/topic/previews/{previewId}` `{live}`. 미리보기의 `live`에도 `cellCounts`가 포함된다.
 
 ## 3. 테이블 (V3)
 
@@ -74,9 +76,13 @@
 
 운영 실적이 들어오면 `production_plan_line.completed/status`도 맞춰 바꾼다(대시보드 생산 현황 탭의 진행 막대).
 
+셀 상태 집계는 `run_batch.events_json`에서 조회 시 계산하므로 별도 칼럼·테이블과 새 Flyway 마이그레이션이 필요 없다.
+
 ## 4. 시험 (Unreal 없이)
 
 `node MES/backend/scripts/fake-unreal.mjs http://localhost:8080 60 1.05` — `/runs/active`를 보고, 예상 사건을 1.05배 늦춰 60배속으로 실적을 보낸다. 대시보드·통계 화면 점검과 시연 준비용이다(실제 AGV 정체 등은 없다).
+
+프론트 목업 API는 `cellCounts: {working: 8, setup: 1, blocked: 1, idle: 2}`를 사용한다. 실제 연결에서는 Unreal의 `vehicle.setup`·`vehicle.cellIn`·`vehicle.cellOut`·블로킹 사건으로 같은 필드를 만든다.
 
 ## 5. 아직 안 한 것
 

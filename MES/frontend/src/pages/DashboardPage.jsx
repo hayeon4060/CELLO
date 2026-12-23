@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, isMock } from '../api/client.js'
 import { strategyLabel } from '../api/strategy.js'
+import { cellStatusCounts } from '../cellStatus.js'
 import CameraBar from '../components/CameraBar.jsx'
 import PlanBoard from '../components/PlanBoard.jsx'
 import StreamView from '../components/StreamView.jsx'
@@ -126,7 +127,7 @@ export default function DashboardPage() {
   const t = (today ? null : kpi?.t) ?? op.t
   const simClock = `${String(6 + Math.floor(t / 3600)).padStart(2, '0')}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`
   const allDone = p.completed >= p.total
-  const cellCount = (state) => (op.cells ?? []).filter((c) => c.state === state).length
+  const cellCounts = cellStatusCounts(op)
   const cells = Object.fromEntries((op.cells ?? []).map((c) => [shortCell(c.cellId), c]))
 
   return (
@@ -140,7 +141,7 @@ export default function DashboardPage() {
             <div className="live-head"><span className="live-pill">{today ? '기록' : op.status === 'PAUSED' ? '일시정지' : 'LIVE'}</span> {today ? (op.operationId ? '운영 기록' : '미리보기 기록') : '운영 현황'} · {op.runId}</div>
             <div className="small muted">{strategyLabel(pipeline.deployment?.strategyId)} · {today ? (allDone ? `${op.forecast.lastCompleteAt}에 모두 완료` : `지금 시각 ${simClock}까지`) : `공장 시각 ${simClock}`}</div>
             {today && RECORD_NOTE[state.reason] && <div className="small warn-text">{RECORD_NOTE[state.reason]}</div>}
-            <div className="small muted">공정 중 {p.inProgress}대 · 셀 작업 {cellCount('WORKING')} · 막힘 {cellCount('BLOCKED')}</div>
+            <div className="small muted">공정 중 {p.inProgress}대 · 셀 작업 {cellCounts.working} · 전환 {cellCounts.setup} · 막힘 {cellCounts.blocked} · 대기 {cellCounts.idle}</div>
             <div className="live-actions">
               {today ? <StartButton state={state} deployment={pipeline.deployment} onStarted={started} /> : <button type="button" className="link-btn" onClick={() => setDialog('stop')} title="다 만들면 자동으로 완료돼요. 중간에 끝낼 때만 눌러요">운영 중지</button>}
             </div>
