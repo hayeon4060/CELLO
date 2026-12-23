@@ -17,12 +17,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.varion.cello.mes.calculation.CalculationService;
 import com.varion.cello.mes.common.ApiException;
+import com.varion.cello.mes.common.AfterCommitNotifications;
 import com.varion.cello.mes.common.KstTime;
 import com.varion.cello.mes.master.MasterCatalog;
 import com.varion.cello.mes.plans.ProductionPlanService;
@@ -60,15 +60,15 @@ public class RunService {
 	private final JdbcTemplate jdbc;
 	private final CalculationService calcs;
 	private final ProductionPlanService plans;
-	private final SimpMessagingTemplate messaging;
+	private final AfterCommitNotifications notifications;
 	private final ObjectMapper mapper;
 
 	public RunService(JdbcTemplate jdbc, CalculationService calcs, ProductionPlanService plans,
-			SimpMessagingTemplate messaging, ObjectMapper mapper) {
+			AfterCommitNotifications notifications, ObjectMapper mapper) {
 		this.jdbc = jdbc;
 		this.calcs = calcs;
 		this.plans = plans;
-		this.messaging = messaging;
+		this.notifications = notifications;
 		this.mapper = mapper;
 	}
 
@@ -103,7 +103,7 @@ public class RunService {
 				json(vehicles(planDate)), calc.basis().masterVersion(), calc.basis().planRevision(), now, actor, "MANUAL",
 				calc.calculatedAt(), calc.inputHash());
 		Deployment d = deployment(id);
-		messaging.convertAndSend("/topic/operations/current", (Object) Map.of("deploymentId", id));
+		notifications.send("/topic/operations/current", Map.of("deploymentId", id));
 		return d;
 	}
 
@@ -151,7 +151,8 @@ public class RunService {
 				d.ruleSetVersion(), (String) dep.get("params_json"), (String) dep.get("required_order_ids_json"),
 				(String) dep.get("expected_kpi_json"), (String) dep.get("plan_events_json"), (String) dep.get("vehicles_json"),
 				dep.get("calculated_at"), (String) dep.get("input_hash"));
-		messaging.convertAndSend("/topic/operations/current", (Object) Map.of("runId", runId, "status", "READY"));
+		notifications.send("/topic/operations/current", Map.of("runId", runId, "status", "READY"));
+		publishActive(runId, "OPERATION", "READY");
 		return Map.of("operationId", opId, "runId", runId, "deploymentId", deploymentId, "status", "READY");
 	}
 
@@ -181,6 +182,7 @@ public class RunService {
 		out.put("runId", runId);
 		out.put("status", "READY");
 		out.put("live", previewLive(run));
+		publishActive(runId, "PREVIEW", "READY");
 		return out;
 	}
 
@@ -199,7 +201,8 @@ public class RunService {
 		Run run = runByOperation(operationId);
 		if (!ACTIVE.contains(run.status())) throw ApiException.invalidState("운영 중이 아니에요");
 		finish(run, "STOPPED", "USER");
-		messaging.convertAndSend("/topic/operations/current", (Object) Map.of("runId", run.runId(), "status", "STOPPED"));
+		notifications.send("/topic/operations/current", Map.of("runId", run.runId(), "status", "STOPPED"));
+		publishActive(run.runId(), "OPERATION", "STOPPED");
 		return Map.of("status", "STOPPED", "notCompleted", notCompleted(run));
 	}
 
@@ -263,7 +266,7 @@ public class RunService {
 		}
 		jdbc.update("UPDATE sim_run SET status = 'RUNNING', started_at = COALESCE(started_at, ?), last_report_at = ? WHERE run_id = ?",
 				OffsetDateTime.now(KST), OffsetDateTime.now(KST), runId);
-		publish(run(runId));
+		publish(run(runId), !"RUNNING".equals(run.status()));
 		return Map.of("runId", runId, "status", "RUNNING");
 	}
 
@@ -297,7 +300,8 @@ public class RunService {
 		if ("OPERATION".equals(run.kind())) syncPlanProgress(updated, s);
 		// 마지막 차 출고 = 자동 완료. 빠진 묶음이 있으면 다 받을 때까지 기다린다
 		if (s.completedAt.size() >= vehicles(updated).size() && missing(runId).isEmpty()) finish(updated, "COMPLETED", null);
-		publish(run(runId));
+		Run finalRun = run(runId);
+		publish(finalRun, !finalRun.status().equals(run.status()));
 		return Map.of("result", "ACCEPTED", "missing", missing(runId));
 	}
 
@@ -319,7 +323,7 @@ public class RunService {
 		}
 		if (!missing.isEmpty()) return Map.of("result", "GAP", "missing", missing); // 다 받기 전에는 닫지 않는다
 		if (ACTIVE.contains(run.status())) finish(run, mapped, "aborted".equals(status) ? "UNREAL_ABORTED" : null);
-		publish(run(runId));
+		publish(run(runId), ACTIVE.contains(run.status()));
 		return Map.of("result", "ACCEPTED", "status", run(runId).status());
 	}
 
@@ -391,15 +395,21 @@ public class RunService {
 		});
 	}
 
-	private void publish(Run run) {
+	private void publish(Run run, boolean activeChanged) {
 		RunEvents.Summary s = summary(run);
 		Map<String, Object> kpi = Map.of("t", s.lastT, "completed", s.completedAt.size(), "status", run.status());
-		messaging.convertAndSend("/topic/runs/" + run.runId() + "/kpi", (Object) kpi);
+		notifications.send("/topic/runs/" + run.runId() + "/kpi", kpi);
 		if ("OPERATION".equals(run.kind())) {
-			messaging.convertAndSend("/topic/operations/current", (Object) Map.of("runId", run.runId(), "status", run.status()));
+			notifications.send("/topic/operations/current", Map.of("runId", run.runId(), "status", run.status()));
 		} else {
-			messaging.convertAndSend("/topic/previews/" + run.runId(), (Object) Map.of("live", previewLive(run)));
+			notifications.send("/topic/previews/" + run.runId(), Map.of("live", previewLive(run)));
 		}
+		if (activeChanged) publishActive(run.runId(), run.kind(), run.status());
+	}
+
+	private void publishActive(String runId, String kind, String status) {
+		// This is an invalidation hint. Unreal fetches /api/runs/active for the authoritative state.
+		notifications.send("/topic/runs/active", Map.of("runId", runId, "kind", kind, "status", status));
 	}
 
 	// ── 화면 조회 ────────────────────────────────────────
@@ -527,9 +537,29 @@ public class RunService {
 				"overLimitCount", f.overLimit, "overtimeSec", Math.max(0, Math.round(f.projectedLast - SHIFT_SEC))));
 		m.put("dueRisk", f.dueRisk);
 		m.put("cells", cells);
+		m.put("cellCounts", cellCounts(s));
 		m.put("cellUtilAvg", round2(util.values().stream().mapToDouble(Double::doubleValue).average().orElse(0)));
 		m.put("bottleneckCell", bottleneck);
 		return m;
+	}
+
+	/** 현재 공장 레이아웃의 모든 셀을 한 번씩 세며, 사건이 없는 셀은 대기로 둔다. */
+	private Map<String, Integer> cellCounts(RunEvents.Summary summary) {
+		int working = 0, setup = 0, blocked = 0, idle = 0;
+		for (Object entry : (List<?>) calcs.layoutFor().get("cells")) {
+			String id = RunEvents.cell((String) ((Map<?, ?>) entry).get("cellId"));
+			RunEvents.Cell cell = summary.cells.get(id);
+			if (cell != null && "BLOCKED".equals(cell.state)) blocked++;
+			else if (cell != null && cell.inSetup) setup++;
+			else if (cell != null && "WORKING".equals(cell.state)) working++;
+			else idle++;
+		}
+		Map<String, Integer> counts = new LinkedHashMap<>();
+		counts.put("working", working);
+		counts.put("setup", setup);
+		counts.put("blocked", blocked);
+		counts.put("idle", idle);
+		return counts;
 	}
 
 	public List<Map<String, Object>> alerts(int limit, OffsetDateTime now) {
@@ -719,6 +749,7 @@ public class RunService {
 		m.put("projectedLastCompleteAt", hm(f.projectedLast));
 		m.put("agvWaitSec", Math.round(agvWait));
 		m.put("inProgress", s.inProgress());
+		m.put("cellCounts", cellCounts(s));
 		return m;
 	}
 

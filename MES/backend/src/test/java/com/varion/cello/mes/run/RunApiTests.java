@@ -2,6 +2,10 @@ package com.varion.cello.mes.run;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -15,7 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -36,6 +42,7 @@ class RunApiTests {
 	@Autowired MasterCatalog master;
 	@Autowired JdbcTemplate jdbc;
 	@Autowired TransactionTemplate tx;
+	@MockitoSpyBean SimpMessagingTemplate messaging;
 
 	/** 배포 → 운영 시작 → Unreal이 계산과 똑같이 실행해 보고 → 대시보드·통계가 계획과 같게 나온다. */
 	@Test
@@ -45,6 +52,14 @@ class RunApiTests {
 		Map<?, ?> calc = api.post().uri("/api/production-plans/2026-12-15/calculations").body(Map.of()).retrieve().body(Map.class);
 		String calcId = (String) calc.get("calcId");
 		int vehicles = (int) ((Map<?, ?>) calc.get("basis")).get("vehicles");
+
+		Map<?, ?> preview = api.post().uri("/api/previews")
+				.body(Map.of("calcId", calcId, "strategyId", "FIFO")).retrieve().body(Map.class);
+		assertThat(((Map<?, ?>) preview.get("live")).get("cellCounts"))
+				.isEqualTo(Map.of("working", 0, "setup", 0, "blocked", 0, "idle", 12));
+		assertThat(api.get().uri("/api/runs/active").retrieve().body(Map.class).get("runId"))
+				.isEqualTo(preview.get("runId"));
+		verifyActiveNotice(preview.get("runId"), "PREVIEW", "READY");
 
 		assertThatThrownBy(() -> api.post().uri("/api/production-plans/2026-12-15/deployments")
 				.body(Map.of("calcId", calcId, "strategyId", "NOPE")).retrieve().body(Map.class))
@@ -58,6 +73,12 @@ class RunApiTests {
 
 		Map<?, ?> op = api.post().uri("/api/operations").body(Map.of("deploymentId", dep.get("deploymentId"))).retrieve().body(Map.class);
 		String runId = (String) op.get("runId");
+		verifyActiveNotice(runId, "OPERATION", "READY");
+		Map<?, ?> dashboard = api.get().uri("/api/dashboard/summary").retrieve().body(Map.class);
+		Map<?, ?> operationLive = (Map<?, ?>) dashboard.get("operation");
+		assertThat(operationLive.get("cellCounts"))
+				.isEqualTo(Map.of("working", 0, "setup", 0, "blocked", 0, "idle", 12));
+		assertThat(dashboard.get("today")).isNull(); // 이 테스트의 생산일은 실제 오늘이 아니다
 		assertThatThrownBy(() -> api.post().uri("/api/production-plans/2026-12-15/deployments")
 				.body(Map.of("calcId", calcId, "strategyId", "FIFO")).retrieve().body(Map.class))
 				.isInstanceOf(HttpClientErrorException.Conflict.class);
@@ -65,7 +86,7 @@ class RunApiTests {
 		assertThat(api.get().uri("/api/operations/current").retrieve().body(Map.class).get("unrealSilentSec")).isNull();
 		Map<?, ?> active = api.get().uri("/api/runs/active").retrieve().body(Map.class);
 		assertThat(active.get("runId")).isEqualTo(runId);
-		assertThat(api.get().uri("/api/operations/current").retrieve().body(Map.class).get("unrealSilentSec")).isNotNull();
+		assertThat(api.get().uri("/api/operations/current").retrieve().body(Map.class).get("unrealSilentSec")).isNull();
 		assertThat(((Map<?, ?>) active.get("strategy")).get("strategyId")).isEqualTo("SLACK");
 		List<?> orders = (List<?>) api.get().uri("/api/runs/" + runId + "/work-orders").retrieve().body(Map.class).get("vehicles");
 		assertThat(orders).hasSize(vehicles);
@@ -99,6 +120,7 @@ class RunApiTests {
 
 		// 다 나와서 자동 완료
 		assertThat(api.get().uri("/api/operations/current").retrieve().body(Map.class).get("operation")).isNull();
+		verifyActiveNotice(runId, "OPERATION", "COMPLETED");
 		List<?> pva = api.get().uri("/api/runs/" + runId + "/plan-vs-actual?limit=10").retrieve().body(List.class);
 		assertThat(pva).hasSize(Math.min(10, vehicles));
 		assertThat(((Map<?, ?>) pva.get(0)).get("diffSec")).isEqualTo(0);
@@ -119,10 +141,10 @@ class RunApiTests {
 		// 안별 시뮬레이션(미리보기)은 따로 조회되고 운영 목록과 섞이지 않는다. 안 켜 보고 바뀐 미리보기는 목록에서 뺀다
 		Map<String, Object> pick = Map.of("calcId", calcId, "strategyId", "MAKESPAN");
 		api.post().uri("/api/previews").body(pick).retrieve().toBodilessEntity();
-		Object preview = api.post().uri("/api/previews").body(pick).retrieve().body(Map.class).get("runId");
+		Object laterPreview = api.post().uri("/api/previews").body(pick).retrieve().body(Map.class).get("runId");
 		List<?> previews = api.get().uri("/api/stats/runs?from=2026-12-15&to=2026-12-15&type=preview").retrieve().body(List.class);
 		assertThat(previews).hasSize(1);
-		assertThat(((Map<?, ?>) previews.get(0)).get("runId")).isEqualTo(preview);
+		assertThat(((Map<?, ?>) previews.get(0)).get("runId")).isEqualTo(laterPreview);
 		assertThat(((Map<?, ?>) previews.get(0)).get("speed")).isNull(); // 아직 실적이 없다
 		List<?> operations = api.get().uri("/api/stats/runs?from=2026-12-15&to=2026-12-15").retrieve().body(List.class);
 		assertThat(operations).hasSize(1);
@@ -131,6 +153,7 @@ class RunApiTests {
 		// 대시보드 "오늘": 끝난 운영 기록을 08:30까지만 본다. 시험 실행을 새로 열어도 그대로다
 		Map<?, ?> mid = today("2026-12-15T08:30:00+09:00");
 		assertThat(mid.get("runId")).isEqualTo(runId);
+		assertThat(((Map<?, ?>) mid.get("cellCounts")).values().stream().mapToInt(v -> ((Number) v).intValue()).sum()).isEqualTo(12);
 		assertThat(mid.get("t")).isEqualTo(2.5 * 3600);
 		long done = all.stream().filter(e -> e.get("kind").asString().equals("vehicle.completed") && e.get("t").asDouble() <= 2.5 * 3600).count();
 		assertThat(done).isBetween(1L, vehicles - 1L);
@@ -167,6 +190,22 @@ class RunApiTests {
 		assertThatThrownBy(late::join).hasCauseInstanceOf(HttpClientErrorException.Conflict.class);
 		assertThat(jdbc.queryForObject("SELECT status FROM sim_run WHERE run_id = ?", String.class, lastRun)).isEqualTo("STOPPED");
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM run_batch WHERE run_id = ?", Integer.class, lastRun)).isZero();
+		verifyActiveNotice(stopped, "OPERATION", "STOPPED");
+		assertThat(api.get().uri("/api/runs/active").retrieve().toBodilessEntity().getStatusCode().value()).isEqualTo(204);
+
+		Map<?, ?> cellPreview = api.post().uri("/api/previews")
+				.body(Map.of("calcId", calcId, "strategyId", "FIFO")).retrieve().body(Map.class);
+		String previewId = (String) cellPreview.get("runId");
+		api.post().uri("/api/runs/" + previewId + "/actuals").body(Map.of("seq", 1, "events", List.of(
+				Map.of("t", 10, "kind", "vehicle.setup", "vehicleId", "v1", "cellId", "TRIM-01", "durationSec", 10),
+				Map.of("t", 10, "kind", "vehicle.setup", "vehicleId", "v2", "cellId", "TRIM-02", "durationSec", 10),
+				Map.of("t", 20, "kind", "vehicle.cellIn", "vehicleId", "v2", "cellId", "TRIM-02"),
+				Map.of("t", 30, "kind", "vehicle.blockStart", "vehicleId", "v3", "cellId", "TRIM-03")
+		))).retrieve().toBodilessEntity();
+		verify(messaging).convertAndSend(eq("/topic/previews/" + previewId),
+				(Object) argThat(payload -> payload instanceof Map<?, ?> notice
+						&& notice.get("live") instanceof Map<?, ?> live
+						&& Map.of("working", 1, "setup", 1, "blocked", 1, "idle", 9).equals(live.get("cellCounts"))));
 	}
 
 	/** 운영을 시작해 실적을 보내고 중지한다. changePlan이면 중지 직전에 그날 계획의 납기를 바꾼다. */
@@ -192,6 +231,14 @@ class RunApiTests {
 		return (Map<?, ?>) runs.dashboard(master.operation(), OffsetDateTime.parse(now)).get("today");
 	}
 
+	private void verifyActiveNotice(Object runId, String kind, String status) {
+		verify(messaging, atLeastOnce()).convertAndSend(eq("/topic/runs/active"),
+				(Object) argThat(payload -> payload instanceof Map<?, ?> notice
+						&& runId.equals(notice.get("runId"))
+						&& kind.equals(notice.get("kind"))
+				&& status.equals(notice.get("status"))));
+	}
+
 	@Test
 	void cellIdsAreShownInScreenForm() {
 		assertThat(RunEvents.cell("TRIM-02")).isEqualTo("TR-02");
@@ -199,5 +246,19 @@ class RunApiTests {
 		assertThat(RunEvents.cell("CM-01")).isEqualTo("CM-01");
 		assertThat(RunService.hm(0)).isEqualTo("06:00");
 		assertThat(RunService.hm(16 * 3600 + 30)).isEqualTo("22:01");
+	}
+
+	@Test
+	void setupIsCountedSeparatelyWithoutChangingExistingCellState() {
+		RunEvents.Summary setup = RunEvents.summarize(List.of(
+				new RunEvents.Ev(10, "vehicle.setup", "v1", "TR-01", null, 30, null, null, 0)));
+		assertThat(setup.cells.get("TR-01").state).isEqualTo("WORKING");
+		assertThat(setup.cells.get("TR-01").inSetup).isTrue();
+
+		RunEvents.Summary working = RunEvents.summarize(List.of(
+				new RunEvents.Ev(10, "vehicle.setup", "v1", "TR-01", null, 30, null, null, 0),
+				new RunEvents.Ev(40, "vehicle.cellIn", "v1", "TR-01", null, 0, null, null, 0)));
+		assertThat(working.cells.get("TR-01").state).isEqualTo("WORKING");
+		assertThat(working.cells.get("TR-01").inSetup).isFalse();
 	}
 }

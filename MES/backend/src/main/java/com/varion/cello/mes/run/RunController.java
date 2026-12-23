@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.varion.cello.mes.dashboard.DashboardAlerts;
+import com.varion.cello.mes.common.UnrealHeartbeatTracker;
 import com.varion.cello.mes.master.MasterCatalog;
 
 /** 배포·운영·미리보기(웹), 실행 지시·실적(Unreal), 대시보드·통계(웹). 모양은 docs/05 §2.6~2.11. */
@@ -29,12 +30,14 @@ public class RunController {
 	private final RunService runs;
 	private final MasterCatalog master;
 	private final DashboardAlerts erpAlerts;
-	private volatile Long unrealSeenAt; // Unreal 쪽 요청을 마지막으로 받은 때(System.nanoTime). 재시작하면 다시 센다
+	private final UnrealHeartbeatTracker unrealHeartbeat;
 
-	public RunController(RunService runs, MasterCatalog master, DashboardAlerts erpAlerts) {
+	public RunController(RunService runs, MasterCatalog master, DashboardAlerts erpAlerts,
+			UnrealHeartbeatTracker unrealHeartbeat) {
 		this.runs = runs;
 		this.master = master;
 		this.erpAlerts = erpAlerts;
+		this.unrealHeartbeat = unrealHeartbeat;
 	}
 
 	// 웹: 배포·운영·미리보기
@@ -65,8 +68,7 @@ public class RunController {
 	@GetMapping("/operations/current")
 	public Map<String, Object> current() {
 		Map<String, Object> out = runs.current();
-		Long seen = unrealSeenAt;
-		out.put("unrealSilentSec", seen == null ? null : (System.nanoTime() - seen) / 1_000_000_000L);
+		out.put("unrealSilentSec", unrealHeartbeat.silentSec());
 		return out;
 	}
 
@@ -125,20 +127,17 @@ public class RunController {
 	/** 지금 돌릴 실행(운영 우선, 없으면 미리보기). 없으면 204. Unreal이 몇 초마다 물어본다. */
 	@GetMapping("/runs/active")
 	public ResponseEntity<Map<String, Object>> active() {
-		unrealSeenAt = System.nanoTime();
 		Map<String, Object> run = runs.active();
 		return run == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(run);
 	}
 
 	@GetMapping("/runs/{runId}/work-orders")
 	public Map<String, Object> workOrders(@PathVariable String runId) {
-		unrealSeenAt = System.nanoTime();
 		return runs.workOrders(runId);
 	}
 
 	@GetMapping("/runs/{runId}/layout")
 	public Map<String, Object> layout(@PathVariable String runId) {
-		unrealSeenAt = System.nanoTime();
 		return runs.layout(runId);
 	}
 
@@ -150,13 +149,11 @@ public class RunController {
 
 	@PostMapping("/runs/{runId}/start")
 	public Map<String, Object> start(@PathVariable String runId) {
-		unrealSeenAt = System.nanoTime();
 		return runs.started(runId);
 	}
 
 	@PostMapping("/runs/{runId}/actuals")
 	public Map<String, Object> actuals(@PathVariable String runId, @RequestBody RunService.ActualsBatch body) {
-		unrealSeenAt = System.nanoTime();
 		return runs.actuals(runId, body);
 	}
 
@@ -167,7 +164,6 @@ public class RunController {
 
 	@PostMapping("/runs/{runId}/complete")
 	public Map<String, Object> complete(@PathVariable String runId, @RequestBody(required = false) RunService.CompleteRequest body) {
-		unrealSeenAt = System.nanoTime();
 		return runs.complete(runId, body);
 	}
 

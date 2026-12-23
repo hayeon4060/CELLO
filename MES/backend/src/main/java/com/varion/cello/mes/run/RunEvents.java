@@ -36,6 +36,7 @@ final class RunEvents {
 		double busySec;
 		double since = -1; // 작업·셋업 시작 시각(진행 중일 때만)
 		double expectedEnd = -1;
+		boolean inSetup; // cellCounts용. 기존 state=WORKING 계약은 유지한다.
 	}
 
 	static final class Summary {
@@ -125,12 +126,14 @@ final class RunEvents {
 				case "vehicle.setup" -> {
 					if (c != null) {
 						c.state = "WORKING";
+						c.inSetup = true;
 						c.busySec += e.durationSec();
 						add(s, e.vehicleId(), "setup", e.cellId(), e.durationSec());
 					}
 				}
 				case "vehicle.cellIn" -> {
 					if (c != null) {
+						c.inSetup = false;
 						Double q = queuedAt.remove(e.vehicleId() + "|" + e.cellId());
 						if (q != null) { c.queue = Math.max(0, c.queue - 1); add(s, e.vehicleId(), "queue", e.cellId(), e.t() - q); }
 						c.state = "WORKING";

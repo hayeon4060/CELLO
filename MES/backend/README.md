@@ -49,6 +49,14 @@ Flyway가 최초 기동 시 `db/migration` 스키마와 기준정보를 자동 �
 - 다른 프론트 출처가 필요하면 CELLO_ALLOWED_ORIGIN_PATTERNS 환경 변수에 쉼표로 구분해 지정한다. REST와 STOMP에 함께 적용된다.
 - 서비스 예외 응답: { "code": "...", "message": "...", "details": {} }
 
+다른 PC에서 웹이나 Unreal STOMP를 연결할 때는 서버 실행 전에 해당 PC의 웹 출처를 추가한다. 예:
+
+```powershell
+$env:CELLO_ALLOWED_ORIGIN_PATTERNS = 'http://localhost:*,http://127.0.0.1:*,http://192.168.0.10:5173'
+```
+
+Unreal STOMP 클라이언트는 `/topic/runs/active`를 구독하고 CONNECT에 `x-cello-client:unreal` 및 `heart-beat:5000,5000`을 넣는다. 알림은 `runId`, `kind`, `status`를 담은 변경 신호이며, 수신 직후 `GET /api/runs/active`로 확정된 실행을 다시 읽는다. 운영 시작·미리보기 시작·중지 및 실행 상태 변경 알림은 DB 커밋 뒤 전송된다. 연결 직후와 알림 누락 시에도 같은 GET을 사용하고, 기존 2초 조회 방식도 계속 동작한다. `/api/operations/current`의 `unrealSilentSec`는 마지막 Unreal STOMP heartbeat 이후의 초이며, 웹 접속이나 HTTP 조회로 갱신되지 않는다. 웹은 10초를 넘거나 값이 없으면 연결되지 않은 것으로 표시한다.
+
 ## 계약 상태
 
 현재 Jira의 전략·규칙 버전·주문 풀 기반 계약이 기존 docs/05_API_명세서.md의 확정 투입 순서·시각 계약보다 최신이다. 기존 로컬 초안의 estimate.model은 오래된 계약을 전제로 해서 이 브랜치에 포함하지 않았다.
@@ -72,5 +80,7 @@ ERP 파일 기본 위치는 백엔드 실행 디렉터리의 `erp-sample/product
 기준정보와 수신한 계획은 PostgreSQL에 영속 저장된다. 계산 결과는 아직 **서버 메모리**에 보관되어 재시작 시 초기화된다. 배포·실행·실적은 PostgreSQL에 남는다.
 
 배포·운영·Unreal 실적·대시보드·통계 API는 [docs/19](../../docs/19_운영_실적_대시보드_API.md)에 있다. Unreal 없이 시험하려면 `node scripts/fake-unreal.mjs http://localhost:8080 300`을 켜 둔다. 00시 ERP 자동 수신 알림은 서버 메모리에만 남아 재시작하면 사라진다.
+
+`GET /api/dashboard/summary`의 현재 운영 `operation`과 오늘 실행 기록 `today`, 그리고 `/topic/previews/{runId}`의 `live`에 `cellCounts: {working, setup, blocked, idle}`이 있다. 네 값의 합은 레이아웃의 전체 셀 수이며, 아직 사건이 없는 셀은 `idle`이다. `vehicle.setup`부터 해당 셀의 `vehicle.cellIn` 전까지는 `setup`으로 센다. 기존 `cells[].state`는 유지한다.
 
 팀 공통 주문서는 `production-plan-2026-12-22.json`(24줄 60대)이고 웹도 이 날짜로 열린다(docs/20 공통 기준). 샘플 화면용 ERP 계획 `production-plan-2026-12-15.json`(10줄 60대, 프론트 목업과 같은 줄)은 `src/main/resources/erp-sample`에 들어 있어 `CELLO_ERP_SAMPLE_DIR`에 파일이 없을 때 쓰인다. 웹에서 생산계획 화면을 열기 전에 `POST /api/production-plans/import {"planDate":"2026-12-22"}`로 한 번 받아 둔다.
