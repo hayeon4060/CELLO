@@ -7,11 +7,13 @@
 #include "CELLOSimRoutes.h"
 #include "CELLOSimTraffic.h"
 #include "CELLOSimStrategy.h"
+#include "CELLOSimBottleneckPlan.h"
 
 class FCELLOSimCore : private ICELLOSimStrategyView
 {
 public:
-	explicit FCELLOSimCore(const FCELLOSimInput& InInput);
+	/** PlanMemo를 주면 같은 조건의 병목 계획(v0.5 MAKESPAN)을 다시 계산하지 않는다. 생성할 때만 쓴다. */
+	explicit FCELLOSimCore(const FCELLOSimInput& InInput, FCELLOSimBottleneckPlan::FMemo* PlanMemo = nullptr);
 
 	/** 한 스텝(StepSec) 진행한다. */
 	void Step();
@@ -128,7 +130,7 @@ private:
 	bool IsRequired(int32 VehicleIndex) const;
 	void FindBottleneck();
 	/** v0.5 병목 계획. 병목 셀이 2개가 아니거나 두 셀의 셋업이 다르면 nullptr(Java PlanSim.buildPlan) */
-	TSharedPtr<FCELLOSimBottleneckPlan> BuildPlan() const;
+	TSharedPtr<FCELLOSimBottleneckPlan> BuildPlan(FCELLOSimBottleneckPlan::FMemo* PlanMemo) const;
 	/** 종류 FromType 셀(비어 있으면 입고)에서 종류 ToType 셀로 가는 가장 짧은 이동 시간 */
 	double MinMoveTime(const FString& FromType, const FString& ToType) const;
 	/** v0.4 납기 보호: 투입 대기 차량 중 병목 기준 예상 완료 + margin이 납기를 넘는 차량(docs/14 §2.2, Java PlanSim.dueRisk) */

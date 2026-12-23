@@ -1,6 +1,6 @@
 #include "CELLOSimCore.h"
 
-FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput)
+FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput, FCELLOSimBottleneckPlan::FMemo* PlanMemo)
 	: Input(InInput)
 	, Random(InInput.Seed)
 {
@@ -47,7 +47,7 @@ FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput)
 		FindBottleneck();
 		if (Strategy->WantsPlan())
 		{
-			Strategy->SetPlan(BuildPlan());
+			Strategy->SetPlan(BuildPlan(PlanMemo));
 		}
 	}
 }
@@ -818,7 +818,7 @@ void FCELLOSimCore::FindBottleneck()
 	}
 }
 
-TSharedPtr<FCELLOSimBottleneckPlan> FCELLOSimCore::BuildPlan() const
+TSharedPtr<FCELLOSimBottleneckPlan> FCELLOSimCore::BuildPlan(FCELLOSimBottleneckPlan::FMemo* PlanMemo) const
 {
 	TArray<int32> BottleneckCellIndexes;
 	for (int32 C = 0; C < Cells.Num(); ++C)
@@ -886,7 +886,10 @@ TSharedPtr<FCELLOSimBottleneckPlan> FCELLOSimCore::BuildPlan() const
 		}
 	}
 	// 나눔 범위 3%, 후보 300개는 Java와 같은 상수다.
-	return FCELLOSimBottleneckPlan::Make(Jobs, Setup, BottleneckCellIndexes, Vehicles.Num(), Strategy->Param(TEXT("planMarginSec"), 3600), 0.03, 300);
+	const double Margin = Strategy->Param(TEXT("planMarginSec"), 3600);
+	return PlanMemo
+		? FCELLOSimBottleneckPlan::MakeOnce(*PlanMemo, Jobs, Setup, BottleneckCellIndexes, Vehicles.Num(), Margin, 0.03, 300)
+		: FCELLOSimBottleneckPlan::Make(Jobs, Setup, BottleneckCellIndexes, Vehicles.Num(), Margin, 0.03, 300);
 }
 
 double FCELLOSimCore::MinMoveTime(const FString& FromType, const FString& ToType) const
