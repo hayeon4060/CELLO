@@ -168,18 +168,19 @@ export default function SchedulePage() {
     sendStreamCommand('sim.speed', { x: speed })
     launch([result.calcId, r.strategy, speed], oldRunId)
   }
-  // 접은 상태의 목적 버튼: 영상을 보던 중이면 그 안으로 바로 바꿔 돌린다. 다른 안이 돌고 있으면 멈춰도 되는지 먼저 묻는다
+  // 다른 안이 돌고 있으면 멈춰도 되는지 먼저 묻는다
+  const play = (r) => (running ? setDialog({ swap: r }) : start(r))
+  // 접은 상태의 목적 버튼: 영상을 보던 중이면 그 안으로 바로 바꿔 돌린다
   const pickInRail = (r) => {
     setSelectedKey(r.key)
     if (tab !== 'video' || running?.deployment.strategyId === r.key || launching || isWaiting(loading)) return
     if (needCalc) return setFolded(false) // 계산부터 해야 해서 카드를 펼쳐 보여 준다
     if (r.status === 'INVALID') return setRunError({ message: '계산 규칙을 어긴 안이라 돌릴 수 없어요' })
-    if (running) return setDialog({ swap: r })
-    start(r)
+    play(r)
   }
   // 이 계산 그대로 Unreal에서 끝까지 돌린 가장 최근 실행. 계산이 바뀌기 전에 돌린 것은 예상 완료가 달라서 빠진다
   const realRun = (r) => runs?.find((x) => x.status === 'COMPLETED' && x.deployment.strategyId === r.key && x.plan.vehicles === r.kpi.vehicles && x.planLastCompleteAt === r.kpi.lastCompleteAt && String(x.requiredOrderIds) === String(r.strategy.requiredOrderIds))
-  const runButton = (r) => <RunButton row={r} running={running} needCalc={needCalc} disabled={launching || isWaiting(loading) || needCalc || r.status === 'INVALID'} onStart={() => start(r)} />
+  const runButton = (r) => <RunButton row={r} running={running} needCalc={needCalc} disabled={launching || isWaiting(loading) || needCalc || r.status === 'INVALID'} onStart={() => play(r)} />
 
   return (
     <div className="page schedule">
@@ -308,7 +309,7 @@ function RunButton({ row, running, needCalc, disabled, onStart }) {
     ? <span className="run-live wait" role="img" aria-label="Unreal이 받기를 기다리는 중" title="Unreal이 받기를 기다리는 중"><span className="spin" /></span>
     : <span className="run-live" role="img" aria-label="Unreal이 이 안을 돌리는 중" title="Unreal이 이 안을 돌리는 중"><i /><i /><i /></span>
   const label = `${row.label} Unreal로 돌리기`
-  return <button type="button" className={"run-btn"} disabled={disabled || Boolean(running)} onClick={(e) => { e.stopPropagation(); onStart() }} onKeyDown={(e) => e.stopPropagation()} aria-label={label} title={running ? '다른 안이 도는 중이에요' : needCalc ? '먼저 계산해 주세요' : label}>▶</button>
+  return <button type="button" className={"run-btn"} disabled={disabled} onClick={(e) => { e.stopPropagation(); onStart() }} onKeyDown={(e) => e.stopPropagation()} aria-label={label} title={needCalc ? '먼저 계산해 주세요' : running ? '도는 안을 멈추고 이 안으로 바꿔요' : label}>▶</button>
 }
 
 const DEFAULT_SPEED = 30 // ▶를 누를 때 고른 배속이 없으면 쓴다

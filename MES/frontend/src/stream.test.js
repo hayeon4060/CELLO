@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, lastSpeed, moveStreamCamera, noteSpeed, onCameraLock, onSpeed, sendStreamCommand, setStreamPlayer } from './stream.js'
 
 test('운영 중 선택 가능한 배속에 600, 1200, 2400이 있다', () => {
-  assert.deepEqual(SIM_SPEEDS, [4, 10, 30, 60, 300, 600, 1200, 2400]) // Unreal의 최소 배속이 4배다
+  assert.deepEqual(SIM_SPEEDS, [1, 10, 30, 60, 300, 600, 1200, 2400])
 })
 
 test('영상이 없으면 보내지 않고 false', () => {

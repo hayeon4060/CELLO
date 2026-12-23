@@ -1,8 +1,8 @@
 // Unreal에 보내는 명령. Pixel Streaming 데이터 채널(emitUIInteraction)로 간다.
 // 모양은 docs/06 §6.1: { type: 'camera.preset', payload: { name: 'overview' } }
-// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound·top), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 4~2400 })
+// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound·top), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~2400 })
 let player = null
-export const SIM_SPEEDS = [4, 10, 30, 60, 300, 600, 1200, 2400]
+export const SIM_SPEEDS = [1, 10, 30, 60, 300, 600, 1200, 2400]
 // 이 배속부터는 시점을 위에서 보기(top)로 고정한다. Unreal이 아니라 웹에서 막는다.
 export const TOP_VIEW_SPEED = 1200
 // 배속이 빠를수록 영상 프레임을 낮춰 받는다. 빠르면 장면이 어차피 건너뛰어서, 영상을 압축하고 보내는 일을 줄여 밀리지 않게 하는 편이 낫다.
