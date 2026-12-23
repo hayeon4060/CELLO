@@ -588,7 +588,7 @@ bool ACELLOFactoryRun::BuildPlan(FCELLOSimInput& Input, bool bFromServer, FStrin
 	// 화면이 따르는 순서·배정·시각은 아래에서 따로 돌리는 코어의 사건이다.
 	// 화면 지연을 코어에 알리면(bConfirmToCore) 배정이 이 계산과 달라질 수 있다. 작업 시간은 공정 종류가 같으면 같다.
 	Input.bExternalCompletion = false;
-	FCELLOSimCore Preview(Input);
+	FCELLOSimCore Preview(Input, &PlanMemo);
 	if (!Preview.RunToEnd())
 	{
 		OutError = TEXT("계획이 시간 안에 끝나지 않습니다");
@@ -825,7 +825,7 @@ void ACELLOFactoryRun::PlaceAgvs()
 
 void ACELLOFactoryRun::RestartCore()
 {
-	Core = MakeShared<FCELLOSimCore>(CoreInput);
+	Core = MakeShared<FCELLOSimCore>(CoreInput, &PlanMemo);
 	// 다시 시작할 때마다 실행 코어가 어떤 전략으로 도는지 남긴다(웹에서 고른 값과 맞는지 확인용).
 	UE_LOG(LogCELLOFactory, Log, TEXT("실행 코어: 전략 %s, 규칙 %s, 계획 %s"),
 		CoreInput.bHasStrategy ? *CoreInput.Strategy.StrategyId : TEXT("없음(고정 순서)"),
