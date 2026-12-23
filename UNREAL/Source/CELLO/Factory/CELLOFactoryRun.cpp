@@ -138,6 +138,8 @@ namespace
 	const FVector FreeMax(15500.0, 6800.0, 1900.0);
 	// 카메라가 지붕 위에 있으면 이 높이(cm)보다 위는 그리지 않는다. 셀 카드(CardRoofMaxZ)보다 높고 천장 구조물보다 낮다.
 	constexpr double RoofCutZ = 1000.0;
+	// 위에서 보기로 가장 가까이 내려갈 수 있는 높이(cm). 가로 약 23 m가 보인다.
+	constexpr double TopMinZ = 2500.0;
 
 	// 셀 카드를 얹을 천장 찾기
 	constexpr double CardRoofFallback = 300.0; // 둘레에서 아무것도 못 찾았을 때
@@ -2761,6 +2763,7 @@ bool ACELLOFactoryRun::SetCameraPreset(FName Name)
 	// 지금 보는 자리에서 출발해 부드럽게 옮겨 간다.
 	EnterFreeCamera();
 	CameraIndex = Found;
+	TopLoc = CameraPresets[Found].Location;
 	return true;
 }
 
@@ -2803,6 +2806,29 @@ void ACELLOFactoryRun::MoveFreeCamera(const FVector& Move, double YawDeg, double
 	const FRotationMatrix Axes(FreeRot);
 	FreeLoc += (Axes.GetUnitAxis(EAxis::X) * Move.X + Axes.GetUnitAxis(EAxis::Y) * Move.Y + FVector::UpVector * Move.Z) * Reach;
 	FreeLoc = FreeLoc.BoundToBox(FreeMin, FreeMax);
+}
+
+void ACELLOFactoryRun::MoveTopCamera(const FVector2D& Pan, double Zoom)
+{
+	static const FName TopName(TEXT("top"));
+	if (!CameraPresets.IsValidIndex(CameraIndex) || CameraPresets[CameraIndex].Name != TopName)
+	{
+		if (!SetCameraPreset(TopName))
+		{
+			return;
+		}
+	}
+	const FCELLOCameraPreset& Preset = CameraPresets[CameraIndex];
+	int32 Width = 0, Height = 0;
+	GetWorld()->GetFirstPlayerController()->GetViewportSize(Width, Height);
+	const double Aspect = Width > 0 && Height > 0 ? static_cast<double>(Height) / Width : 9.0 / 16.0;
+	// 끈 만큼 바닥이 그대로 따라오게, 지금 화면에 보이는 바닥의 폭으로 옮긴다.
+	const double Span = 2.0 * TopLoc.Z * FMath::Tan(FMath::DegreesToRadians(Preset.FieldOfView * 0.5));
+	const FRotationMatrix Axes(Preset.Rotation);
+	TopLoc += (Axes.GetUnitAxis(EAxis::Y) * Pan.X + Axes.GetUnitAxis(EAxis::Z) * Pan.Y * Aspect) * Span;
+	TopLoc.X = FMath::Clamp(TopLoc.X, FreeMin.X, FreeMax.X);
+	TopLoc.Y = FMath::Clamp(TopLoc.Y, FreeMin.Y, FreeMax.Y);
+	TopLoc.Z = FMath::Clamp(TopLoc.Z * FMath::Exp(-Zoom), TopMinZ, Preset.Location.Z);
 }
 
 void ACELLOFactoryRun::SetFreeCamera(const FVector& Location, double YawDeg, double PitchDeg)
@@ -2848,6 +2874,10 @@ void ACELLOFactoryRun::UpdateCamera(double RealSeconds)
 			FreeRot = Rotation;
 			Camera->SetActorLocationAndRotation(FreeLoc, FreeRot);
 			CameraIndex = CameraPresets.IsValidIndex(Restored) ? Restored : INDEX_NONE;
+			if (CameraIndex != INDEX_NONE)
+			{
+				TopLoc = Location.Z > FreeMax.Z ? Location : CameraPresets[CameraIndex].Location;
+			}
 		}
 	}
 	// 배속·일시정지와 상관없이 같은 빠르기로 움직인다.
@@ -2856,13 +2886,16 @@ void ACELLOFactoryRun::UpdateCamera(double RealSeconds)
 		const FCELLOCameraPreset& Preset = CameraPresets[CameraIndex];
 		const bool bAboveRoof = Preset.Location.Z > FreeMax.Z;
 		Camera->SetFieldOfView(Preset.FieldOfView);
-		Camera->NearClip = bAboveRoof ? Preset.Location.Z - RoofCutZ : 0.f;
 		if (bAboveRoof)
 		{
-			// 지붕을 뚫고 올라가는 모습이 보이지 않게 바로 옮긴다.
-			Camera->SetActorLocationAndRotation(Preset.Location, Preset.Rotation);
+			// 지붕을 뚫고 올라가는 모습이 보이지 않게 처음에는 바로 옮기고, 그 뒤 끌기와 확대는 부드럽게 따라간다.
+			const FVector From = Camera->GetActorLocation();
+			const FVector To = From.Z > FreeMax.Z ? FMath::VInterpTo(From, TopLoc, RealSeconds, 12.f) : TopLoc;
+			Camera->SetActorLocationAndRotation(To, Preset.Rotation);
+			Camera->NearClip = To.Z - RoofCutZ;
 			return;
 		}
+		Camera->NearClip = 0.f;
 		Camera->SetActorLocationAndRotation(
 			FMath::VInterpTo(Camera->GetActorLocation(), Preset.Location, RealSeconds, 4.f),
 			FMath::RInterpTo(Camera->GetActorRotation(), Preset.Rotation, RealSeconds, 4.f));

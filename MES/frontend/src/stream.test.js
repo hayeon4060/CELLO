@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, lastSpeed, lastView, isFastChosen, isFastOn, moveStreamCamera, nextSpeed, noteSpeed, onCameraLock, onSpeed, pickFast, pickStreamSpeed, readStreamMessage, sendStreamCommand, startFast, setStreamPlayer, startSpeed } from './stream.js'
+import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, lastSpeed, lastView, isFastChosen, isFastOn, isTopView, moveStreamCamera, nextSpeed, noteSpeed, onCameraLock, onFreeCamera, onSpeed, pickFast, pickStreamSpeed, readStreamMessage, sendStreamCommand, startFast, setStreamPlayer, startSpeed } from './stream.js'
 
 test('운영 중 선택 가능한 배속에 600, 1200, 2400이 있다', () => {
   assert.deepEqual(SIM_SPEEDS, [1, 10, 30, 60, 300, 600, 1200, 2400])
@@ -56,6 +56,25 @@ test('서버가 다른 배속을 알려 주면 배속 버튼에 알린다', (t) 
   stop()
   assert.deepEqual(seen, [30, 1200])
   noteSpeed(60)
+  setStreamPlayer(null)
+})
+
+test('위에서 보기에서는 끌기와 휠이 시점을 바꾸지 않고, 다른 시점에서는 자유 시점으로 바꾼다', () => {
+  const sent = []
+  let freed = 0
+  const stop = onFreeCamera(() => { freed += 1 })
+  setStreamPlayer({ emitUIInteraction: (d) => { sent.push(d); return true } })
+  sendStreamCommand('camera.preset', { name: 'top' })
+  assert.equal(moveStreamCamera({ forward: 0.12 }, { x: 0, y: 0, zoom: 0.12 }), true)
+  assert.deepEqual(sent.at(-1), { type: 'camera.pan', payload: { x: 0, y: 0, zoom: 0.12 } })
+  assert.equal(isTopView(), true)
+  assert.equal(freed, 0)
+  sendStreamCommand('camera.preset', { name: 'cells' })
+  moveStreamCamera({ forward: 0.12 }, { x: 0, y: 0, zoom: 0.12 })
+  assert.deepEqual(sent.at(-1), { type: 'camera.move', payload: { forward: 0.12 } })
+  assert.equal(isTopView(), false)
+  assert.equal(freed, 1)
+  stop()
   setStreamPlayer(null)
 })
 

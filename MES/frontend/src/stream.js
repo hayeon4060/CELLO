@@ -1,6 +1,6 @@
 // Unreal에 보내는 명령. Pixel Streaming 데이터 채널(emitUIInteraction)로 간다.
 // 모양은 docs/06 §6.1: { type: 'camera.preset', payload: { name: 'overview' } }
-// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound·top), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~2400 }), sim.fastForward({ on })
+// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound·top), camera.free, camera.move, camera.pan({ x, y, zoom }), camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~2400 }), sim.fastForward({ on })
 // Unreal이 보내는 것: sim.state({ fastForward }) — 바뀔 때와 1초마다
 let player = null
 export const SIM_SPEEDS = [1, 10, 30, 60, 300, 600, 1200, 2400]
@@ -88,8 +88,17 @@ const VIEW_KEY = 'cello.view'
 let view = store?.getItem(VIEW_KEY) || 'overview'
 export const lastView = () => view
 function noteView(name) {
+  if (name === view) return
   view = name
   store?.setItem(VIEW_KEY, name)
+  viewListeners.forEach((f) => f())
+}
+// 위에서 보기(top)를 보는 중인가. 이때 끌기와 휠은 자유 시점으로 바꾸지 않고 위에서 본 채로 옮기고 확대한다
+const viewListeners = new Set()
+export const isTopView = () => cameraLocked || view === 'top'
+export function onTopView(listener) {
+  viewListeners.add(listener)
+  return () => viewListeners.delete(listener)
 }
 
 const sendTopView = () => player?.emitUIInteraction({ type: 'camera.preset', payload: { name: 'top' } })
@@ -137,6 +146,7 @@ export function sendStreamCommand(type, payload = {}) {
   if (cameraLocked && type.startsWith('camera.')) return false // 어느 화면에서 보내든 1200배속 이상에서는 시점을 바꾸지 않는다
   if (player.emitUIInteraction({ type, payload }) === false) return false
   if (type === 'camera.preset') noteView(payload.name)
+  else if (type === 'camera.pan') noteView('top')
   else if (type.startsWith('camera.') && view !== 'free') noteView('free')
   if (type === 'sim.speed') {
     clickedAt = Date.now()
@@ -156,7 +166,9 @@ export function onFreeCamera(listener) {
   return () => freeListeners.delete(listener)
 }
 
-export function moveStreamCamera(delta) {
+// 위에서 보기를 보는 중이면 그 시점 그대로 옮긴다. camera.pan: x·y는 화면 폭·높이의 배수, zoom은 0보다 크면 확대.
+export function moveStreamCamera(delta, pan = {}) {
+  if (isTopView()) return sendStreamCommand('camera.pan', pan)
   if (!sendStreamCommand('camera.move', delta)) return false
   freeListeners.forEach((f) => f())
   return true

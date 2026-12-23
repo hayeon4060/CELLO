@@ -6,6 +6,8 @@ import { isCameraLocked, lastView, onCameraLock, onFreeCamera, sendStreamCommand
 const CAMERA = [['overview', '공장 전체', '전체'], ['inbound', '입고', '입고'], ['outbound', '출고', '출고'], ['top', '위에서 보기', '천장'], ['free', '자유 시점', '자유']]
 const LOCK_HELP = '1200× 이상: 천장 고정'
 const FREE_HELP = '끌기 회전 · 오른쪽 끌기 이동 · 휠 확대 · WASD·QE 이동'
+const TOP_HELP = '끌기 이동 · 휠 확대 · WASD 이동 · 다시 누르면 처음 자리'
+const helpOf = (name) => ({ free: FREE_HELP, top: TOP_HELP })[name]
 
 // Unreal 화면 안 아래의 조작 줄: 시점 · (화면이 더 넣는 것, 예: 배속) · 전체 화면. fast = 화면이 아는 배속이 1200 이상
 export default function CameraBar({ fast, full, onFull, children }) {
@@ -28,7 +30,7 @@ export default function CameraBar({ fast, full, onFull, children }) {
     <div className="stream-bar">
     <div className={`ctl ${locked ? 'locked' : ''}`} role="toolbar" aria-label="3D 카메라 시점" title={locked ? LOCK_HELP : note || undefined}>
       <span className="muted">시점</span>
-      {CAMERA.map(([name, label, small]) => <button type="button" key={name} className={view === name ? 'on' : ''} aria-pressed={view === name} aria-label={label} title={locked ? LOCK_HELP : name === 'free' ? FREE_HELP : label} onClick={() => send(name)} disabled={locked}>{small}</button>)}
+      {CAMERA.map(([name, label, small]) => <button type="button" key={name} className={view === name ? 'on' : ''} aria-pressed={view === name} aria-label={label} title={locked ? LOCK_HELP : helpOf(name) ?? label} onClick={() => send(name)} disabled={locked}>{small}</button>)}
       {locked && <em>🔒</em>}
     </div>
     {children}

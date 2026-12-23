@@ -73,6 +73,13 @@ public:
 	 */
 	void MoveFreeCamera(const FVector& Move, double YawDeg, double PitchDeg);
 
+	/**
+	 * 위에서 보기를 그대로 둔 채 옆으로 옮기고 확대·축소한다(웹 명령 camera.pan). 다른 시점을 보고 있었으면 위에서 보기로 바뀐다.
+	 * @param Pan 오른쪽·위로 옮길 거리. 1이면 화면 한 폭(한 높이)만큼 간다.
+	 * @param Zoom 0보다 크면 확대, 작으면 축소
+	 */
+	void MoveTopCamera(const FVector2D& Pan, double Zoom);
+
 	/** 자유 시점을 정한 자리와 방향으로 옮긴다(공장 안으로 제한). */
 	void SetFreeCamera(const FVector& Location, double YawDeg, double PitchDeg);
 
@@ -416,6 +423,8 @@ private:
 	/** 자유 시점이 가려는 자리. Camera가 부드럽게 따라간다. */
 	FVector FreeLoc = FVector::ZeroVector;
 	FRotator FreeRot = FRotator::ZeroRotator;
+	/** 위에서 보기가 가려는 자리. 시점 버튼을 누르면 공장 전체가 보이는 처음 자리로 돌아간다. */
+	FVector TopLoc = FVector::ZeroVector;
 	bool bFreeReady = false;
 	/** 레벨을 다시 열기 전에 보던 시점으로 시작한다 */
 	bool bRestoreCamera = false;

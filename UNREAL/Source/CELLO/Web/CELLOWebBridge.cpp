@@ -109,7 +109,7 @@ void UCELLOWebBridge::OnWebMessage(const FString& Descriptor)
 	if (Code.IsEmpty())
 	{
 		// 시점 끌기는 한 번 끌 때 수십 개가 온다. 로그는 다른 명령만 남긴다.
-		if (Type != TEXT("camera.move"))
+		if (Type != TEXT("camera.move") && Type != TEXT("camera.pan"))
 		{
 			UE_LOG(LogCELLOWeb, Log, TEXT("웹 명령 %s 처리"), *Type);
 		}
@@ -167,6 +167,18 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 		};
 		const FVector Move = FVector(Number(TEXT("forward")), Number(TEXT("right")), Number(TEXT("up"))).GetClampedToMaxSize(2.0);
 		Factory->MoveFreeCamera(Move, FMath::Clamp(Number(TEXT("yaw")), -90.0, 90.0), FMath::Clamp(Number(TEXT("pitch")), -90.0, 90.0));
+		return true;
+	}
+	if (Type == TEXT("camera.pan"))
+	{
+		// 위에서 보기를 그대로 둔 채 옮기기. x·y는 화면 폭·높이의 배수, zoom은 0보다 크면 확대. 없는 값은 0이다.
+		auto Number = [&Payload](const TCHAR* Name)
+		{
+			double Value = 0.0;
+			Payload.TryGetNumberField(Name, Value);
+			return FMath::IsFinite(Value) ? FMath::Clamp(Value, -2.0, 2.0) : 0.0;
+		};
+		Factory->MoveTopCamera(FVector2D(Number(TEXT("x")), Number(TEXT("y"))), Number(TEXT("zoom")));
 		return true;
 	}
 	if (Type == TEXT("camera.set"))

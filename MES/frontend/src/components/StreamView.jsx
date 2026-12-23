@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CELL_COLOR, CELL_STATE, cellLook } from '../format.js'
-import { isCameraLocked, moveStreamCamera, onCameraLock, readStreamMessage, sendFps, setStreamPlayer } from '../stream.js'
+import { isCameraLocked, isTopView, moveStreamCamera, onCameraLock, onTopView, readStreamMessage, sendFps, setStreamPlayer } from '../stream.js'
 
 // 시그널링 서버의 플레이어 주소(예: ws://시연PC:80). 없으면 영상 없이 공장 그림만 보여 준다.
 const PS_URL = import.meta.env.VITE_PS_URL
@@ -25,6 +25,7 @@ function Cell({ code, x, y, cell, onClick }) {
 
 // 영상 위에서 자유 시점을 움직인다: 왼쪽 끌기 = 둘러보기, 오른쪽·가운데 끌기(또는 Shift+끌기) = 이동, 휠 = 확대·축소,
 // 마우스를 영상에 올린 채 WASD = 앞뒤좌우, Q·E = 아래·위. 움직임은 모아서 30 ms마다 한 번 보낸다.
+// 위에서 보기를 보는 중이면 어느 단추로 끌든 옆으로 움직이고, 휠과 Q·E는 확대·축소다.
 // 돌려주는 값: 눌린 키(pressed)와, 조작 패널이 키를 누르고 떼는 함수(press)
 function useFreeCamera(ref, on) {
   const keysRef = useRef(new Set())
@@ -38,6 +39,7 @@ function useFreeCamera(ref, on) {
     const el = ref.current
     if (!on || !el) return undefined
     const sum = { forward: 0, right: 0, up: 0, yaw: 0, pitch: 0 }
+    const pan = { x: 0, y: 0, zoom: 0 } // 위에서 보기일 때 쓰는 값
     const keys = keysRef.current
     // 패널 위에 있을 때도 키보드가 되게 영상과 그 위 상자를 함께 본다
     const area = el.parentElement
@@ -49,9 +51,12 @@ function useFreeCamera(ref, on) {
       sum.forward += axis('W', 'S')
       sum.right += axis('D', 'A')
       sum.up += axis('E', 'Q')
-      if (!Object.values(sum).some((v) => v !== 0)) return
-      moveStreamCamera({ ...sum })
-      Object.keys(sum).forEach((k) => { sum[k] = 0 })
+      pan.x += axis('D', 'A') / 2
+      pan.y += axis('W', 'S') / 2
+      pan.zoom += axis('Q', 'E')
+      if (![...Object.values(sum), ...Object.values(pan)].some((v) => v !== 0)) return
+      moveStreamCamera({ ...sum }, { ...pan })
+      for (const o of [sum, pan]) Object.keys(o).forEach((k) => { o[k] = 0 })
     }
     const timer = setInterval(flush, 30)
     const down = (e) => {
@@ -65,6 +70,10 @@ function useFreeCamera(ref, on) {
       const dy = e.clientY - drag.y
       drag.x = e.clientX
       drag.y = e.clientY
+      // 영상은 칸보다 크거나 작게 그려질 수 있어 영상 크기로 나눈다. 잡은 곳이 손을 그대로 따라온다
+      const view = el.querySelector('video') ?? el
+      pan.x -= dx / view.clientWidth
+      pan.y += dy / view.clientHeight
       if (drag.pan) {
         // 잡고 끄는 느낌: 오른쪽으로 끌면 장면이 오른쪽으로 온다
         sum.right -= (dx / el.clientWidth) * 1.4
@@ -77,7 +86,9 @@ function useFreeCamera(ref, on) {
     const up = () => { drag = null }
     const wheel = (e) => {
       e.preventDefault()
-      sum.forward += e.deltaY < 0 ? 0.12 : -0.12
+      const zoom = e.deltaY < 0 ? 0.12 : -0.12
+      sum.forward += zoom
+      pan.zoom += zoom
     }
     const menu = (e) => e.preventDefault()
     const enter = () => { hover = true }
@@ -120,12 +131,14 @@ function useFreeCamera(ref, on) {
 
 // 영상 위 조작 패널. 키보드로 누르면 같은 키가 눌려 보이고, 마우스·터치로 누르고 있어도 움직인다.
 const PAD = [['Q', '아래'], ['W', '앞'], ['E', '위'], ['A', '왼쪽'], ['S', '뒤'], ['D', '오른쪽']]
+const TOP_PAD = [['Q', '확대'], ['W', '위'], ['E', '축소'], ['A', '왼쪽'], ['S', '아래'], ['D', '오른쪽']]
 function CameraPad({ pressed, press }) {
   const locked = useSyncExternalStore(onCameraLock, isCameraLocked)
+  const top = useSyncExternalStore(onTopView, isTopView)
   return (
     <div className={`overlay cam-pad ${locked ? 'locked' : ''}`} role="group" aria-label="시점 조작">
       <div className="cam-keys">
-        {PAD.map(([key, label]) => (
+        {(top ? TOP_PAD : PAD).map(([key, label]) => (
           <button type="button" key={key} className={`keycap ${!locked && pressed.includes(key) ? 'on' : ''}`} disabled={locked} aria-label={`시점 이동: ${label} (${key})`}
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); press(key, true) }}
             onLostPointerCapture={() => press(key, false)}
@@ -135,7 +148,7 @@ function CameraPad({ pressed, press }) {
             onContextMenu={(e) => e.preventDefault()}><b>{key}</b><small>{label}</small></button>
         ))}
       </div>
-      <span className="cam-hint">{locked ? '🔒 1200×부터 천장 고정' : '끌기 회전 · 휠 확대'}</span>
+      <span className="cam-hint">{locked ? '🔒 1200×부터 천장 고정' : top ? '끌기 이동 · 휠 확대' : '끌기 회전 · 휠 확대'}</span>
     </div>
   )
 }
