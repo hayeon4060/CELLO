@@ -21,7 +21,7 @@
 
 | 요청 | 본문 / 쿼리 | 응답 | 오류 |
 |---|---|---|---|
-| `POST /api/production-plans/{d}/deployments` | `{calcId, strategyId, ruleSetVersion?, params?, requiredOrderIds?}` · 헤더 `X-User`(URL 인코딩) | `{deploymentId, calcId, strategyId, label, ruleSetVersion, params, requiredOrderIds, planDate, deployedAt, deployedBy, method}` | 409 INVALID_STATE(운영 중·규칙 위반 전략), 409 OUTDATED, 400(계산에 없는 전략·버전 다름) |
+| `POST /api/production-plans/{d}/deployments` | `{calcId, strategyId, ruleSetVersion?, params?, requiredOrderIds?, approved?}` · 헤더 `X-User`(URL 인코딩) | `{deploymentId, calcId, strategyId, label, ruleSetVersion, params, requiredOrderIds, planDate, deployedAt, deployedBy, method, approvedLateCount}` | 409 INVALID_STATE(운영 중·규칙 위반 전략), 409 APPROVAL_REQUIRED(납기에 늦는 차가 있는데 `approved: true`가 없음), 409 OUTDATED, 400(계산에 없는 전략·버전 다름) |
 | `GET /api/deployments?planDate=` | | 배포 목록(오래된 순, 마지막이 현재) | |
 | `POST /api/previews` | `{calcId, strategyId, …}` | `{previewId, runId, status:"READY", live:{t, estLastCompleteAt, projectedLastCompleteAt, agvWaitSec}}` | 409 BUSY(운영 중) |
 | `POST /api/operations` | `{deploymentId}` | `{operationId, runId, deploymentId, status:"READY"}` | 409 INVALID_STATE(최신 배포 아님), 409 BUSY(이미 운영 중) |
@@ -39,6 +39,14 @@
 `stats/cell-util`과 `stats/lead-time`은 `runId`를 주면 그 실행, 없으면 기간 안의 가장 최근 운영을 본다(하루에 운영이 여러 번일 수 있다).
 
 `GET /api/production-plans/{date}`의 `forecast`: 배포가 없으면 null, 있으면 `{source, planLastCompleteAt, planOverLimitCount, lastCompleteAt, overLimitCount}`. `source` = `OPERATION`(이 배포의 운영 실적) / `PREVIEW`(같은 안을 끝까지 돌린 미리보기 기록) / `CALCULATION`(계산값) / `STOPPED`(운영 중지, 뒤 두 값은 null). 줄마다 `planCompleteAt`, `forecastCompleteAt`이 같은 기준으로 붙는다. 운영이 중지되면 만들던 줄의 `status`는 `STOPPED`로 나온다. 줄 상세(`/lines/{lineId}`)의 `vehicles`는 `[{vehicleId, state}]`이고 `state` = `DONE/IN_PROGRESS/STOPPED/WAITING`.
+
+예외 승인: 납기에 늦는 차가 있는 안은 `approved: true`를 보내야 배포된다. 승인한 사람과 시각은 `deployedBy`·`deployedAt`, 그때 예상한 지연 대수는 `approvedLateCount`에 남는다(승인이 필요 없었으면 null). 22:00만 넘고 납기는 지키는 안은 승인 대상이 아니다.
+
+자동 배포: 기준정보의 `selectDeadline`(기본 05:50)까지 그날 배포가 없으면 `defaultObjective` 안을 `method: "AUTO"`로 배포한다. 그날 마지막 계산을 쓰고, 없거나 오래됐으면 다시 계산한다. 납기에 늦는 안은 배포하지 않고 `approvalRequired` 알림을, 다른 이유로 못 하면 `autoDeployFailed` 알림을 남긴다. 마감 뒤 10분 안에 서버가 켜져 있어야 한다. 끄려면 `CELLO_AUTO_DEPLOY_CRON=-`.
+
+`stats/runs`의 `kpi`: `{expected, executed}`. 둘 다 docs/11 §5의 KPI이고 `executed`는 완료한 실행에만 있다. `requiredOrderIds`, `approvedLateCount`도 함께 준다.
+
+계산 응답 `rows[].late`: 납기에 늦는 주문 `[{lineId, vehicles, maxLateSec}]`. `rows[].required`는 필수 주문을 골랐을 때만 있다(docs/11 §5).
 
 `operationState.state` / `reason`: `READY·RUNNING·PAUSED`(운영 중) / `IDLE` + `READY`(배포됨, 시작 전)·`NO_DEPLOYED_PLAN`·`LAST_STOPPED`·`LAST_COMPLETED` / `START_FAILED` + `LAST_FAILED`.
 
@@ -86,7 +94,5 @@
 
 ## 5. 아직 안 한 것
 
-- 05:50 자동 배포(기본 전략) — 스케줄러 없음.
-- 셀 `remainingSec`(표준시간 표로 계산 필요) — 지금 0.
 - 생산 현황 탭 `forecast`(예상 마지막 완료) — 대시보드와 같은 계산을 붙이면 된다.
 - 실행 일시정지·배속을 웹에서 바꾸는 API — 지금은 Pixel Streaming 명령(`sim.pause`/`sim.speed`)으로만.

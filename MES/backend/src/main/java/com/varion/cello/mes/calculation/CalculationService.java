@@ -3,11 +3,13 @@ package com.varion.cello.mes.calculation;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -27,6 +29,7 @@ import cello.plan.ActualsLedger;
 import cello.plan.Strategies;
 import cello.plan.MesBridge;
 import cello.plan.StrategySpec;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 
@@ -35,7 +38,9 @@ public class CalculationService {
     public record Basis(long masterVersion, int planRevision, int vehicles) {}
     public record Row(String strategyId, String ruleSetVersion, Map<String, Double> params,
             List<String> requiredOrderIds, String status, Map<String, Object> kpi,
-            Map<String, Object> required, List<String> violations) {}
+            Map<String, Object> required, List<LateOrder> late, List<String> violations) {}
+    /** 이 안대로면 납기에 늦는 주문. vehicles = 늦는 차 수, maxLateSec = 가장 늦는 차가 늦는 시간. */
+    public record LateOrder(String lineId, int vehicles, long maxLateSec) {}
     public record Calculation(String calcId, LocalDate planDate, OffsetDateTime calculatedAt,
             Basis basis, String inputHash, boolean outdated, List<Row> rows) {}
 
@@ -108,7 +113,7 @@ public class CalculationService {
             List<String> requiredIds = (List<String>) strategy.get("requiredOrderIds");
             rows.add(new Row((String) strategy.get("strategyId"), (String) strategy.get("ruleSetVersion"),
                     params, requiredIds, violations.isEmpty() ? "OK" : "INVALID", kpi,
-                    requiredReport, violations));
+                    requiredReport, lateOrders(plan, plannedEvents.get(calcId + "/" + strategy.get("strategyId"))), violations));
         }
         Calculation value = new Calculation(calcId, date, OffsetDateTime.now(KST),
                 new Basis(master.version().masterVersion(), plan.revision(), plan.total().vehicles()),
@@ -119,6 +124,25 @@ public class CalculationService {
         latestIds.put(date, value.calcId());
         if (calculations.size() > KEEP_CALCULATIONS) forget(calculations.keySet().iterator().next());
         return value;
+    }
+
+    private List<LateOrder> lateOrders(ProductionPlanService.PlanView plan, String eventsJson) {
+        Map<String, Double> doneAt = new HashMap<>();
+        for (JsonNode e : mapper.readTree(eventsJson).get("events")) {
+            if ("vehicle.completed".equals(e.get("kind").asString())) doneAt.put(e.get("vehicleId").asString(), e.get("t").asDouble());
+        }
+        List<LateOrder> late = new ArrayList<>();
+        for (ProductionPlanService.PlanLine line : plan.items()) {
+            double dueSec = Duration.between(plan.planDate().atTime(6, 0).atOffset(KST), dueAt(line)).getSeconds();
+            List<Double> over = line.vehicles().stream().map(v -> doneAt.get(v) - dueSec).filter(sec -> sec > 0).toList();
+            if (!over.isEmpty()) late.add(new LateOrder(line.lineId(), over.size(), Math.round(Collections.max(over))));
+        }
+        return late;
+    }
+
+    /** 납기. ERP가 시각을 안 주면 그날 22:00이다. */
+    private static OffsetDateTime dueAt(ProductionPlanService.PlanLine line) {
+        return line.dueAt() == null ? line.dueDate().atTime(22, 0).atOffset(KST) : line.dueAt();
     }
 
     private void forget(String id) {
@@ -234,8 +258,7 @@ public class CalculationService {
         int seq = 0;
         for (ProductionPlanService.PlanLine line : plan.items()) {
             Map<String, Double> stdSec = standardTimes(line);
-            OffsetDateTime dueAt = line.dueAt() == null
-                    ? line.dueDate().atTime(22, 0).atOffset(KST) : line.dueAt();
+            OffsetDateTime dueAt = dueAt(line);
             for (String vehicleId : line.vehicles()) {
                 Map<String, Object> vehicle = new LinkedHashMap<>();
                 vehicle.put("vehicleId", vehicleId);

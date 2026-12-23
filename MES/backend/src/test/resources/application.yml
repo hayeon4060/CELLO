@@ -13,4 +13,5 @@ cello:
     sample-dir: erp-sample
     import-cron: '-'
   plan:
+    auto-deploy-cron: '-'
     map-dir: ../../UNREAL/TestData/map_hong_factoryrun

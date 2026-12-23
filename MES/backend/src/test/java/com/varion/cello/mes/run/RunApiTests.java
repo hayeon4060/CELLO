@@ -141,6 +141,8 @@ class RunApiTests {
 		assertThat(((Number) run.get("speed")).doubleValue()).isEqualTo(10);
 		assertThat(run.get("actualLastCompleteAt")).isEqualTo(run.get("planLastCompleteAt"));
 		assertThat(run.get("planOverLimitCount")).isEqualTo(run.get("overLimitCount"));
+		Map<?, ?> kpi = (Map<?, ?>) run.get("kpi");
+		assertThat(((Map<?, ?>) kpi.get("executed")).get("setupCount")).isNotNull().isEqualTo(((Map<?, ?>) kpi.get("expected")).get("setupCount"));
 		Map<?, ?> acc = (Map<?, ?>) api.get().uri("/api/stats/estimate-accuracy?from=2026-12-01&to=2026-12-31").retrieve().body(List.class).get(0);
 		assertThat(acc.get("completeDiffMin")).isEqualTo(0);
 		List<?> cells = (List<?>) api.get().uri("/api/stats/cell-util?from=2026-12-15&to=2026-12-15").retrieve().body(Map.class).get("cells");
@@ -164,6 +166,7 @@ class RunApiTests {
 		assertThat(((Map<?, ?>) previews.get(0)).get("speed")).isNull(); // 아직 실적이 없다
 		List<?> operations = api.get().uri("/api/stats/runs?from=2026-12-15&to=2026-12-15").retrieve().body(List.class);
 		assertThat(operations).hasSize(1);
+		assertThat(((Map<?, ?>) ((Map<?, ?>) previews.get(0)).get("kpi")).get("executed")).isNull(); // 끝나기 전
 		assertThat(((Map<?, ?>) operations.get(0)).get("runId")).isEqualTo(runId);
 
 		// 대시보드 "오늘": 끝난 운영 기록을 08:30까지만 본다. 시험 실행을 새로 열어도 그대로다
@@ -333,7 +336,8 @@ class RunApiTests {
 
 		RunEvents.Summary working = RunEvents.summarize(List.of(
 				new RunEvents.Ev(10, "vehicle.setup", "v1", "TR-01", null, 30, null, null, 0),
-				new RunEvents.Ev(40, "vehicle.cellIn", "v1", "TR-01", null, 0, null, null, 0)));
+				new RunEvents.Ev(40, "vehicle.cellIn", "v1", "TR-01", null, 60, null, null, 0)));
+		assertThat(working.cells.get("TR-01").expectedEnd).isEqualTo(100);
 		assertThat(working.cells.get("TR-01").state).isEqualTo("WORKING");
 		assertThat(working.cells.get("TR-01").inSetup).isFalse();
 	}

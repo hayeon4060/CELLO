@@ -348,6 +348,7 @@
 - 매일 선택 마감(기본 05:50, §3.3 `selectDeadline`)까지 배포된 안이 없으면 백엔드가 **기본 목적(§3.3 `defaultObjective`, 기본 `MAKESPAN`) 안을 자동 배포**한다(§8, `deployedBy: "AUTO"`).
 - 자동 배포는 그날 마지막 계산 결과를 쓴다. 계산이 없거나 `outdated`면 기본 조건으로 먼저 계산한다.
 - 자동 배포 사실은 대시보드 알림과 통계(배포 방식)에 남는다.
+- 기본 목적 안에 납기에 늦는 차가 있으면 자동 배포하지 않고 `approvalRequired` 알림을 남긴다. 사람이 승인하고 배포한다.
 
 ## 6. 안 실행 미리보기 (Unreal 공장 1개)
 
@@ -440,7 +441,7 @@
 ```
 
 - `deployedBy`는 헤더 `X-User`. 자동 배포(§5.5)는 `deployedBy: "AUTO"`, `method: "AUTO"`.
-- FIFO 기준안도 배포할 수 있다. 22:00 넘김 차가 있으면 확인창에 빨간 경고만 띄우고 막지는 않는다.
+- FIFO 기준안도 배포할 수 있다. 22:00 넘김 차가 있으면 확인창에 빨간 경고만 띄우고 막지는 않는다. 납기에 늦는 차가 있으면 승인해야 배포된다(`APPROVAL_REQUIRED`, docs/19 §1).
 - 그날 이미 배포한 안이 있고 운영이 시작 전이면 새 배포로 바꿀 수 있다(이전 배포는 `REPLACED`). 운영이 시작됐으면 `409 INVALID_STATE`.
 - **배포와 운영 실행은 별개 단계다.** 배포 = 작업지시 확정까지. 운영은 근무 시작(06:00)에 §9로 시작한다.
 
@@ -558,7 +559,7 @@
 - `cellCounts`: 레이아웃의 모든 셀을 `working` / `setup` / `blocked` / `idle`로 한 번씩 센다. 네 값의 합은 전체 셀 수다. `vehicle.setup`부터 같은 셀의 `vehicle.cellIn` 전까지 `setup`이며, 우선순위는 `blocked → setup → working → idle`이다.
 - `cells[].state`: 기존 화면 호환을 위해 `IDLE` / `WORKING` / `BLOCKED`를 유지한다. 셋업 중인 셀도 여기서는 `WORKING`이고 정확한 셋업 수는 `cellCounts.setup`을 사용한다.
 - 현재 `cells[].remainingSec`는 `0`이다. 표준시간을 이용한 남은 시간 계산은 아직 구현하지 않았으므로 화면은 값 없음으로 표시한다.
-- 알림 종류: `dueRisk`(납기 위험) / `behindPlan`(계획보다 늦음) / `autoDeployed`(05:50 자동 배포) / `cellBlock`(블로킹) / `releaseWait`(투입 대기) / `agvBlock`(긴 정체) / `erpImported`(00시 ERP 자동 수신 성공) / `erpImportFailed`(자동 수신 실패). 지금 실제로 나오는 것은 뒤의 두 가지뿐이다.
+- 알림 종류: `dueRisk`(납기 위험) / `behindPlan`(계획보다 늦음) / `autoDeployed`(05:50 자동 배포) / `cellBlock`(블로킹) / `releaseWait`(투입 대기) / `agvBlock`(긴 정체) / `erpImported`(00시 ERP 자동 수신 성공) / `erpImportFailed`(자동 수신 실패) / `approvalRequired`(자동 배포 안 함, 승인 필요) / `autoDeployFailed`(자동 배포 실패).
 - 알림 항목: `{ "id": "AL-1", "kind": "erpImportFailed", "at": "00:00", "text": "...", "lineId": null }` (`at`은 한국 시간 HH:mm, `lineId`는 관련 계획 줄이 있을 때만).
 - 납기 위험 판단(1차): 남은 공정의 표준시간 합으로 예상 완료를 다시 계산해 납기를 넘으면 위험.
 

@@ -35,7 +35,7 @@ final class RunEvents {
 		int queue;
 		double busySec;
 		double since = -1; // 작업·셋업 시작 시각(진행 중일 때만)
-		double expectedEnd = -1;
+		double expectedEnd = -1; // 작업이 끝날 시각. 셋업 중에는 아직 모른다
 		boolean inSetup; // cellCounts용. 기존 state=WORKING 계약은 유지한다.
 	}
 
@@ -139,6 +139,7 @@ final class RunEvents {
 						c.state = "WORKING";
 						c.vehicleId = e.vehicleId();
 						c.since = e.t();
+						c.expectedEnd = e.t() + e.durationSec();
 					}
 				}
 				case "vehicle.cellOut" -> {

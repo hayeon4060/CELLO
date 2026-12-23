@@ -22,6 +22,7 @@ cello:
     sample-dir: ${CELLO_ERP_SAMPLE_DIR:erp-sample}
     import-cron: ${CELLO_ERP_IMPORT_CRON:0 0 0 * * *}
   plan:
+    auto-deploy-cron: ${CELLO_AUTO_DEPLOY_CRON:0 * * * * *}   # 1분마다 선택 마감이 됐는지 본다. 끄려면 -
     map-dir: ${CELLO_PLAN_MAP_DIR:../../UNREAL/TestData/map_hong_factoryrun}
 
 management:

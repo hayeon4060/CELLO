@@ -46,12 +46,12 @@ public class RunService {
 
 	public record Deployment(String deploymentId, String calcId, String strategyId, String label, String ruleSetVersion,
 			Map<String, Object> params, List<String> requiredOrderIds, LocalDate planDate, OffsetDateTime deployedAt,
-			String deployedBy, String method) {}
+			String deployedBy, String method, Integer approvedLateCount) {}
 
 	/** 실행 한 건(운영 또는 미리보기). JSON 열은 필요할 때 읽는다. */
 	record Run(String runId, String kind, String operationId, String deploymentId, String calcId, LocalDate planDate,
 			String strategyId, String ruleSetVersion, String paramsJson, String requiredJson, String expectedKpiJson,
-			String planEventsJson, String vehiclesJson, String status, String stopReason, OffsetDateTime createdAt,
+			String executedKpiJson, String planEventsJson, String vehiclesJson, String status, String stopReason, OffsetDateTime createdAt,
 			OffsetDateTime startedAt, OffsetDateTime endedAt, double speed, double lastT, int lastSeq,
 			OffsetDateTime lastReportAt) {}
 
@@ -75,11 +75,22 @@ public class RunService {
 
 	// ── 배포 ─────────────────────────────────────────────
 
+	/** approved = 납기에 늦는 차가 있는 안을 사람이 알고 승인했다. */
 	public record DeployRequest(String calcId, String strategyId, String ruleSetVersion, Map<String, Object> params,
-			List<String> requiredOrderIds) {}
+			List<String> requiredOrderIds, Boolean approved) {}
 
 	@Transactional
 	public synchronized Deployment deploy(LocalDate planDate, DeployRequest req, String actor) {
+		return deploy(planDate, req, actor, "MANUAL");
+	}
+
+	/** 선택 마감 자동 배포. 승인할 사람이 없으므로 납기에 늦는 안은 APPROVAL_REQUIRED로 거절된다. */
+	@Transactional
+	public synchronized Deployment autoDeploy(LocalDate planDate, String calcId, String strategyId) {
+		return deploy(planDate, new DeployRequest(calcId, strategyId, null, null, null, false), "AUTO", "AUTO");
+	}
+
+	private Deployment deploy(LocalDate planDate, DeployRequest req, String actor, String method) {
 		if (req == null || req.calcId() == null || req.strategyId() == null) {
 			throw new IllegalArgumentException("calcId와 strategyId는 필수입니다");
 		}
@@ -94,16 +105,20 @@ public class RunService {
 		if (req.ruleSetVersion() != null && !req.ruleSetVersion().equals(row.ruleSetVersion())) {
 			throw new IllegalArgumentException("규칙 버전이 계산 결과와 다릅니다");
 		}
+		int late = ((Number) row.kpi().get("lateCount")).intValue();
+		if (late > 0 && !Boolean.TRUE.equals(req.approved())) {
+			throw new ApiException(HttpStatus.CONFLICT, "APPROVAL_REQUIRED", "납기에 늦는 차가 " + late + "대 있어서 승인이 필요해요");
+		}
 		CalculationService.Inputs input = calcs.inputs(calc.calcId());
 		String id = nextId("DP", "deployment", "deployment_id", planDate);
 		OffsetDateTime now = OffsetDateTime.now(KST);
 		jdbc.update("INSERT INTO deployment(deployment_id, plan_date, calc_id, strategy_id, rule_set_version, params_json, "
 				+ "required_order_ids_json, expected_kpi_json, plan_events_json, vehicles_json, master_version, plan_revision, "
-				+ "deployed_at, deployed_by, method, calculated_at, input_hash, workorder_json, layout_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+				+ "deployed_at, deployed_by, method, calculated_at, input_hash, workorder_json, layout_json, approved_late_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
 				id, Date.valueOf(planDate), calc.calcId(), row.strategyId(), row.ruleSetVersion(), json(row.params()),
 				json(row.requiredOrderIds()), json(row.kpi()), calcs.plannedEvents(calc.calcId(), row.strategyId()),
-				json(vehicles(planDate)), calc.basis().masterVersion(), calc.basis().planRevision(), now, actor, "MANUAL",
-				calc.calculatedAt(), calc.inputHash(), input.workorder(), input.layout());
+				json(vehicles(planDate)), calc.basis().masterVersion(), calc.basis().planRevision(), now, actor, method,
+				calc.calculatedAt(), calc.inputHash(), input.workorder(), input.layout(), late > 0 ? late : null);
 		Deployment d = deployment(id);
 		notifications.send("/topic/operations/current", Map.of("deploymentId", id));
 		return d;
@@ -537,7 +552,7 @@ public class RunService {
 			m.put("queue", c.queue);
 			m.put("util", round2(util.get(e.getKey())));
 			m.put("vehicleId", c.vehicleId);
-			m.put("remainingSec", 0); // shortcut: 남은 작업시간은 표준시간 표가 필요. 셀 상세에 쓸 때 기준정보로 계산한다
+			m.put("remainingSec", "WORKING".equals(c.state) && !c.inSetup ? Math.max(0, Math.round(c.expectedEnd - s.lastT)) : 0);
 			cells.add(m);
 			if (util.get(e.getKey()) > top) { top = util.get(e.getKey()); bottleneck = e.getKey(); }
 		}
@@ -799,6 +814,13 @@ public class RunService {
 			m.put("planOverLimitCount", planSummary(run).completedAt.values().stream().filter(t -> t > SHIFT_SEC).count());
 			m.put("overLimitCount", over);
 			m.put("overtimeSec", done ? Math.max(0, Math.round(lastDone(s) - SHIFT_SEC)) : 0);
+			// 같은 계산기로 낸 예상과 실제. 끝까지 안 돈 실행은 하루 전체와 견줄 수 없어 실제를 비운다
+			Map<String, Object> kpi = new LinkedHashMap<>();
+			kpi.put("expected", read(run.expectedKpiJson()));
+			kpi.put("executed", done && run.executedKpiJson() != null ? read(run.executedKpiJson()) : null);
+			m.put("kpi", kpi);
+			m.put("requiredOrderIds", read(run.requiredJson()));
+			m.put("approvedLateCount", d == null ? null : d.approvedLateCount());
 			out.add(m);
 		}
 		return out;
@@ -1020,7 +1042,7 @@ public class RunService {
 		return new Run(rs.getString("run_id"), rs.getString("kind"), rs.getString("operation_id"), rs.getString("deployment_id"),
 				rs.getString("calc_id"), rs.getObject("plan_date", LocalDate.class), rs.getString("strategy_id"),
 				rs.getString("rule_set_version"), rs.getString("params_json"), rs.getString("required_order_ids_json"),
-				rs.getString("expected_kpi_json"), rs.getString("plan_events_json"), rs.getString("vehicles_json"),
+				rs.getString("expected_kpi_json"), rs.getString("executed_kpi_json"), rs.getString("plan_events_json"), rs.getString("vehicles_json"),
 				rs.getString("status"), rs.getString("stop_reason"), KstTime.read(rs, "created_at"),
 				KstTime.read(rs, "started_at"), KstTime.read(rs, "ended_at"),
 				rs.getDouble("speed"), rs.getDouble("last_t"), rs.getInt("last_seq"),
@@ -1034,7 +1056,7 @@ public class RunService {
 				LABEL.getOrDefault(strategy, strategy), rs.getString("rule_set_version"),
 				(Map<String, Object>) read(rs.getString("params_json")), (List<String>) read(rs.getString("required_order_ids_json")),
 				rs.getObject("plan_date", LocalDate.class), KstTime.read(rs, "deployed_at"),
-				rs.getString("deployed_by"), rs.getString("method"));
+				rs.getString("deployed_by"), rs.getString("method"), rs.getObject("approved_late_count", Integer.class));
 	}
 
 	private String json(Object value) {
