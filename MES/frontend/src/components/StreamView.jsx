@@ -135,7 +135,7 @@ function CameraPad({ pressed, press }) {
             onContextMenu={(e) => e.preventDefault()}><b>{key}</b><small>{label}</small></button>
         ))}
       </div>
-      <span className="cam-hint">{locked ? '🔒 1200×는 천장 시점 고정' : '끌기 회전 · 휠 확대'}</span>
+      <span className="cam-hint">{locked ? '🔒 1200×부터 천장 고정' : '끌기 회전 · 휠 확대'}</span>
     </div>
   )
 }
@@ -208,8 +208,8 @@ export default function StreamView({ children, cells, agvs, record, onCellClick,
           <div className="f-zone kitting">PARTS KITTING</div>
         </div>
       </div>}
-      {video !== 'on' && <span className="stream-badge">{{ record, off: 'Unreal 영상 자리 · Pixel Streaming 주소 없음', connecting: 'Unreal 영상 연결 중…', lost: 'Unreal 영상 연결 안 됨 · 시연 PC와 시그널링 서버를 확인하세요' }[video]}</span>}
-      {video === 'on' && <CameraPad pressed={pressed} press={press} />}
+      {video !== 'on' && <span className="stream-badge">{{ record, off: 'Unreal 영상 없음', connecting: 'Unreal 영상 연결 중…', lost: 'Unreal 영상 연결 안 됨' }[video]}</span>}
+      {!record && <CameraPad pressed={pressed} press={press} />}
       {children}
     </div>
   )

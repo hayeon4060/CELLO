@@ -113,13 +113,15 @@ public class RunController {
 	}
 
 	@GetMapping("/stats/cell-util")
-	public Map<String, Object> cellUtil(@RequestParam LocalDate from, @RequestParam LocalDate to) {
-		return runs.cellUtil(from, to);
+	public Map<String, Object> cellUtil(@RequestParam LocalDate from, @RequestParam LocalDate to,
+			@RequestParam(required = false) String runId) {
+		return runs.cellUtil(from, to, runId);
 	}
 
 	@GetMapping("/stats/lead-time")
-	public List<Map<String, Object>> leadTime(@RequestParam LocalDate from, @RequestParam LocalDate to) {
-		return runs.leadTime(from, to);
+	public List<Map<String, Object>> leadTime(@RequestParam LocalDate from, @RequestParam LocalDate to,
+			@RequestParam(required = false) String runId) {
+		return runs.leadTime(from, to, runId);
 	}
 
 	// Unreal: 지시 받기·실적 보내기 (docs/06 §4~5)

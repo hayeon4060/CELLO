@@ -52,7 +52,7 @@ public class ProductionPlanRepository {
 		return new ProductionPlanService.PlanLine(lineId, date, rs.getString("model"), options, qty,
 				rs.getObject("due_date", LocalDate.class), KstTime.read(rs, "due_at"),
 				rs.getString("status"), new ProductionPlanService.Progress(completed, qty), vehicles,
-				rs.getBoolean("needs_replan"));
+				rs.getBoolean("needs_replan"), null, null);
 	}
 
 	public LocalDate latestPlanDate() {

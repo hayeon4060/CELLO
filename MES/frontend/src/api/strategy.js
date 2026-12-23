@@ -6,7 +6,7 @@ export const strategyLabel = (id) => STRATEGY_LABEL[id] ?? id
 // 계산기와 Unreal이 받는 규칙 버전(docs/09 §5). 기본은 서버의 공통 기본 버전(StrategySpec.OPERATION_VERSION)과 같다.
 export const DEFAULT_RULE_VERSION = '0.5.0-draft'
 export const RULE_VERSIONS = [
-  { value: '0.5.0-draft', label: 'v0.5 (기본)', note: '생산성 최대만 v0.5 병목 계획을 쓰고, 나머지 안은 v0.4 규칙과 같아요' },
+  { value: '0.5.0-draft', label: 'v0.5 (기본)', note: '생산성 최대만 v0.5, 나머지 안은 v0.4 규칙이에요' },
   { value: '0.4.0-draft', label: 'v0.4', note: '납기 위험 차량을 먼저 투입하는 규칙이에요' },
   { value: '0.3.0-draft', label: 'v0.3', note: '납기 보호가 없는 이전 규칙이에요' },
 ]

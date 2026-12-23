@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { comparePlan } from './planCompare.js'
 
-// 차 하나가 의장 → 샤시 메리지를 지나는 사건. inout = 셀에 드나드는 시간
+// 차 하나가 트림 → 샤시를 지나는 사건. inout = 셀에 드나드는 시간
 function run(order, { inout = 0, rule = 'FIFO' } = {}) {
   const events = order.map((vehicleId) => ({ t: 0, kind: 'vehicle.released', vehicleId }))
   let trim = 0

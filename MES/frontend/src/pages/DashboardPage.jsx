@@ -1,30 +1,57 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, isMock } from '../api/client.js'
 import { strategyLabel } from '../api/strategy.js'
 import CameraBar from '../components/CameraBar.jsx'
+import PlanBoard from '../components/PlanBoard.jsx'
 import StreamView from '../components/StreamView.jsx'
 import SwitchLoading from '../components/SwitchLoading.jsx'
-import WorkOrdersDialog from '../components/WorkOrdersDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_STATE, minText, toMin } from '../format.js'
 import { TOP_VIEW_SPEED, followSpeed, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
+import { useFull } from '../useFull.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
 import { useSwitchLoading } from '../useSwitchLoading.js'
 
 const ALERT_KIND = { behindPlan: '계획보다 늦음', dueRisk: '납기 위험', autoDeployed: '05:50 자동 배포', cellBlock: '블로킹', releaseWait: '투입 대기', agvBlock: 'AGV 정체', erpImported: 'ERP 계획 수신', erpImportFailed: 'ERP 수신 실패' }
+const NOT_PROBLEM = ['autoDeployed', 'erpImported'] // 알려 주기만 하는 소식은 빨갛게 하지 않는다
 const IDLE_TEXT = {
   NO_DEPLOYED_PLAN: '운영 중인 계획이 없어요',
   READY: '배포된 안이 운영 시작을 기다리고 있어요',
   LAST_STOPPED: '운영이 중지됐어요',
   LAST_COMPLETED: '오늘 운영이 끝났어요',
 }
+// 기록을 보여 줄 때 실제 운영은 어떤 상태인지
+const RECORD_NOTE = {
+  READY: '실제 운영은 아직 시작 전이에요',
+  LAST_STOPPED: '실제 운영은 중지됐어요. 다시 하려면 스케줄 최적화에서 배포해 주세요',
+}
 const REPORT_LOST_SEC = 10
 const CLOCK_MS = 5000
 const REAL_TIME_RUN = 'cello.realTimeRun'
 const shortCell = (id) => id.replace('-0', '') // CM-01 → CM1
 
+// 탭 두 개. 생산 현황은 영상 위에 덮는다. 영상을 떼면 다시 연결하느라 기다려야 한다
+// view = useFull에 넘긴 ref와 전체 화면 여부
+function Tabs({ board, setBoard, view, children }) {
+  return (
+    <div className="page dashboard">
+      <div className="view-tabs" role="tablist" aria-label="대시보드 화면">
+        <button type="button" role="tab" aria-selected={!board} onClick={() => setBoard(null)}>공장 화면</button>
+        <button type="button" role="tab" aria-selected={Boolean(board)} onClick={() => setBoard({})}>생산 현황</button>
+      </div>
+      <div className={`view ${view?.full ? 'full' : ''}`} ref={view?.ref}>
+        {board && <div className="view-board page plans"><PlanBoard selected={board.lineId} onSelect={(lineId) => setBoard({ lineId })} /></div>}
+        {children}
+      </div>
+    </div>
+  )
+}
+
 export default function DashboardPage() {
+  const [board, setBoard] = useState(null) // null = 공장 화면, { lineId } = 생산 현황과 고른 계획
+  const viewRef = useRef(null)
+  const [full, toggleFull] = useFull(viewRef) // 전체 화면에는 Unreal과 조작 줄만 남긴다
   const summary = useApi('/dashboard/summary')
   const alerts = useApi('/dashboard/alerts?limit=20')
   const [dialog, setDialog] = useState(null)
@@ -53,7 +80,7 @@ export default function DashboardPage() {
   useTopic('/topic/alerts', () => alerts.reload())
   useTopic(op && !today && `/topic/runs/${op.runId}/kpi`, (m) => { setKpi(m); setLastReport(Date.now()) })
 
-  // 다른 창이나 Unreal 쪽에서 바꾼 배속도 따라가 1200배속이면 여기서도 시점을 막는다
+  // 다른 창이나 Unreal 쪽에서 바꾼 배속도 따라가 1200배속 이상이면 여기서도 시점을 막는다
   const liveSpeed = today || !op?.t ? undefined : op.speed // 첫 실적이 오기 전에는 실제 배속이 아니다
   useEffect(() => followSpeed(liveSpeed), [liveSpeed])
 
@@ -78,16 +105,16 @@ export default function DashboardPage() {
     return () => clearInterval(id)
   }, [operating, switching, reload, reloadAlerts])
 
-  if (!summary.data) return <div className="page dashboard"><StreamView record="불러오는 중"><div className="overlay top-left"><Loading error={summary.error} onRetry={summary.reload} /></div></StreamView></div>
+  if (!summary.data) return <Tabs board={board} setBoard={setBoard}><StreamView record="불러오는 중"><div className="overlay top-left"><Loading error={summary.error} onRetry={summary.reload} /></div></StreamView></Tabs>
   const { pipeline, operationState: state } = summary.data
 
   if (!op) {
     return (
-      <div className="page dashboard">
+      <Tabs board={board} setBoard={setBoard}>
         <StreamView record="운영 중이 아니에요">
           {loading ? cover : <IdleCard state={state} deployment={pipeline.deployment} onStarted={started} />}
         </StreamView>
-      </div>
+      </Tabs>
     )
   }
 
@@ -103,44 +130,38 @@ export default function DashboardPage() {
   const cells = Object.fromEntries((op.cells ?? []).map((c) => [shortCell(c.cellId), c]))
 
   return (
-    <div className="page dashboard">
+    <Tabs board={board} setBoard={setBoard} view={{ ref: viewRef, full }}>
       <StreamView key={video.key} onFrame={video.onFrame} cells={cells} agvs={op.agvs} record={today && '저장된 Unreal 기록으로 그린 공장'} onCellClick={(code) => setDialog({ cell: code })}>
         {cover}
         {live === 'closed' && <div className="band warn">실시간 연결이 끊겼어요 · 3초마다 다시 연결 중</div>}
         {silentSec > REPORT_LOST_SEC && <div className="band bad">Unreal 보고가 {silentSec}초째 없어요 · 계속되면 "연결 끊김"으로 기록돼요</div>}
         <div className="dash-left">
           <section className="overlay live-card" aria-label="운영 현황">
-            <div className="live-head"><span className="live-pill">{today ? '지금' : op.status === 'PAUSED' ? '일시정지' : 'LIVE'}</span> {today ? '오늘 공장' : '운영 현황'} · {op.runId}</div>
-            <div className="small muted">배포안 {strategyLabel(pipeline.deployment?.strategyId)} · {pipeline.planDate.slice(5).replace('-', '/')} {today ? (allDone ? `${op.forecast.lastCompleteAt}에 모두 완료` : simClock) : `· 공장 시각 ${simClock}`}</div>
+            <div className="live-head"><span className="live-pill">{today ? '기록' : op.status === 'PAUSED' ? '일시정지' : 'LIVE'}</span> {today ? (op.operationId ? '운영 기록' : '미리보기 기록') : '운영 현황'} · {op.runId}</div>
+            <div className="small muted">{strategyLabel(pipeline.deployment?.strategyId)} · {today ? (allDone ? `${op.forecast.lastCompleteAt}에 모두 완료` : `지금 시각 ${simClock}까지`) : `공장 시각 ${simClock}`}</div>
+            {today && RECORD_NOTE[state.reason] && <div className="small warn-text">{RECORD_NOTE[state.reason]}</div>}
             <div className="small muted">공정 중 {p.inProgress}대 · 셀 작업 {cellCount('WORKING')} · 막힘 {cellCount('BLOCKED')}</div>
-            <div className="small muted">AGV {op.agvCount}대 중 운행 {op.agvActive} · 복귀 {op.agvCount - op.agvActive}</div>
             <div className="live-actions">
-              <button type="button" className="btn small outline" onClick={() => setDialog('orders')}>작업 대상 보기</button>
-              {today ? <StartButton state={state} deployment={pipeline.deployment} onStarted={started} /> : <>
-                <span className="muted small">다 만들면 자동 완료</span>
-                <button type="button" className="link-btn" onClick={() => setDialog('stop')}>운영 중지</button>
-              </>}
+              {today ? <StartButton state={state} deployment={pipeline.deployment} onStarted={started} /> : <button type="button" className="link-btn" onClick={() => setDialog('stop')} title="다 만들면 자동으로 완료돼요. 중간에 끝낼 때만 눌러요">운영 중지</button>}
             </div>
           </section>
-          <Alerts alerts={alerts} />
+          <Alerts alerts={alerts} onLine={(lineId) => setBoard({ lineId })} />
         </div>
         <div className="overlay legend small" aria-label="셀 색 범례">
-          <span className="muted">테두리 = 공정 · 안쪽 색 = 상태 · 셀을 누르면 상세</span>
+          <span className="muted">셀을 누르면 상세</span>
           {Object.values(CELL_STATE).map((s) => <span key={s.label}><i style={{ background: s.color }} />{s.label}</span>)}
         </div>
         <div className="dash-stats">
           <div className="overlay dstat"><span>완료</span><b>{p.completed} <small>/ {p.total}</small></b></div>
-          <div className={`overlay dstat ${late > 0 ? 'late' : ''}`}><span>{allDone ? '마지막 완료' : '예상 마지막 완료'} · 계획 {op.forecast.planLastCompleteAt}</span><b className={late > 0 ? 'warn-text' : ''}>{op.forecast.lastCompleteAt} {late > 0 && <small className="warn-text">+{late}분</small>}</b></div>
-          <a href="#plans" className="overlay dstat"><span>22:00 넘김 예상</span><b className={op.forecast.overLimitCount ? 'bad-text' : 'good-text'}>{op.forecast.overLimitCount}대 <small>{op.forecast.overLimitCount ? `연장 ${minText(op.forecast.overtimeSec ?? 0)}` : `여유 ${22 * 60 - toMin(op.forecast.lastCompleteAt)}분`}</small></b><em>생산계획 보기 ›</em></a>
-          <div className="overlay dstat"><span>셀 가동률</span><b>{Math.round(op.cellUtilAvg * 100)}%</b></div>
+          <div className="overlay dstat main"><span>{today || allDone ? '마지막 완료' : '예상 마지막 완료'} · 계획 {op.forecast.planLastCompleteAt}</span><b className={late > 0 ? 'late-text' : ''}>{op.forecast.lastCompleteAt} {late > 0 && <small>+{late}분</small>}</b></div>
+          <button type="button" className="overlay dstat main" onClick={() => setBoard({})} title="생산 현황 보기"><span>22:00 넘김{!today && ' 예상'} ›</span><b className={op.forecast.overLimitCount ? 'bad-text' : ''}>{op.forecast.overLimitCount}대 <small>{op.forecast.overLimitCount ? `연장 ${minText(op.forecast.overtimeSec ?? 0)}` : `여유 ${22 * 60 - toMin(op.forecast.lastCompleteAt)}분`}</small></b></button>
         </div>
-        {!today && <CameraBar fast={op.speed >= TOP_VIEW_SPEED} />}
+        {!today && <CameraBar fast={op.speed >= TOP_VIEW_SPEED} full={full} onFull={toggleFull} />}
         {dialog?.cell && <CellDetail cell={(op.cells ?? []).find((c) => shortCell(c.cellId) === dialog.cell)} code={dialog.cell} onClose={() => setDialog(null)} />}
       </StreamView>
 
-      {dialog === 'orders' && <WorkOrdersDialog planDate={pipeline.planDate} label={strategyLabel(pipeline.deployment?.strategyId)} onClose={() => setDialog(null)} />}
       {dialog === 'stop' && <StopDialog op={op} onClose={() => setDialog(null)} onDone={() => { setDialog(null); summary.reload() }} />}
-    </div>
+    </Tabs>
   )
 }
 
@@ -184,7 +205,7 @@ function IdleCard({ state, deployment, onStarted }) {
   )
 }
 
-function Alerts({ alerts }) {
+function Alerts({ alerts, onLine }) {
   const [open, setOpen] = useState(true)
   if (!alerts.data) return <div className="overlay"><Loading error={alerts.error} onRetry={alerts.reload} /></div>
   return (
@@ -196,9 +217,9 @@ function Alerts({ alerts }) {
         <ul className="alerts">
           {alerts.data.map((a) => (
             <li key={a.id}>
-              <b className="bad-text">{a.at} {ALERT_KIND[a.kind] ?? '알림'}</b>
+              <b className={NOT_PROBLEM.includes(a.kind) ? '' : 'bad-text'}>{a.at} {ALERT_KIND[a.kind] ?? '알림'}</b>
               <span>{a.text}</span>
-              {a.lineId && <a href="#plans">차량 보기 ›</a>}
+              {a.lineId && <button type="button" className="link" onClick={() => onLine(a.lineId)}>차량 보기 ›</button>}
             </li>
           ))}
           {!alerts.data.length && <li className="muted">알림 없음</li>}

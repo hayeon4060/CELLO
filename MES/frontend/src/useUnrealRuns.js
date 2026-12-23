@@ -13,7 +13,9 @@ const REMOTE = import.meta.env?.VITE_UNREAL_REMOTE === 'true'
 
 // 이 PC의 Unreal을 켜고 끄는 곳(scripts/unreal-launcher.js)
 async function unreal(method, body) {
-  if (isMock || REMOTE) return { runId: null, alive: false, other: REMOTE, up: false, ready: false, openingSec: null, error: null }
+  // 따로 켠 Unreal은 서버에 온 마지막 연락으로만 알 수 있다. 10초 넘게 없으면 꺼진 것으로 본다(왼쪽 메뉴와 같은 기준)
+  const sec = isMock || !REMOTE ? 0 : (await api('/operations/current')).unrealSilentSec
+  if (isMock || REMOTE) return { silent: sec == null || sec > 10, runId: null, alive: false, other: REMOTE, up: false, ready: false, openingSec: null, error: null }
   const res = await fetch('/local/unreal', { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, 'UNREAL', data?.message ?? 'Unreal을 켜는 서버에 연결하지 못했어요')

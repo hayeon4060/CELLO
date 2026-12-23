@@ -3,7 +3,7 @@ import { PLAN_DATE } from '../api/client.js'
 import PlanCompare from '../components/PlanCompare.jsx'
 import TopbarSlot from '../components/TopbarSlot.jsx'
 import { Loading, Pager, Stat } from '../components/ui.jsx'
-import { minText, toMin } from '../format.js'
+import { minText, shortDate, toMin } from '../format.js'
 import { useApi } from '../useApi.js'
 
 const STATUS = { RUNNING: '실행 중', COMPLETED: '완료', STOPPED: '중지', FAILED: '실패' }
@@ -14,8 +14,7 @@ const shortCell = (id) => id.replace('-0', '')
 const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
 const signed = (n) => `${n > 0 ? '+' : ''}${n}분`
 const byWho = (d) => (d.method === 'AUTO' ? '05:50 자동 배포' : `${d.deployedBy} ${d.deployedAt.slice(11, 16)}`)
-// 기간: 하루 1회 운영이라 "최근 4회" = 최근 4일
-const PERIODS = { recent4: ['최근 4회', addDays(PLAN_DATE, -3)], week: ['이번 주', addDays(PLAN_DATE, -6)], month: ['이번 달', `${PLAN_DATE.slice(0, 8)}01`] }
+const PERIODS = { recent4: ['최근 4일', addDays(PLAN_DATE, -3)], week: ['이번 주', addDays(PLAN_DATE, -6)], month: ['이번 달', `${PLAN_DATE.slice(0, 8)}01`] }
 const diffOf = (r) => (r.actualLastCompleteAt ? toMin(r.actualLastCompleteAt) - toMin(r.planLastCompleteAt) : null)
 const statusText = (r) => (r.status === 'COMPLETED' ? `완료 · ${r.actualLastCompleteAt}` : r.status === 'STOPPED' ? `중지 · ${r.completed}/${r.plan.vehicles}대에서` : `${STATUS[r.status] ?? r.status} · ${r.completed}/${r.plan.vehicles}대`)
 
@@ -45,15 +44,15 @@ export default function StatsPage() {
     <div className="page stats">
       {top}
       <section className="card">
-        <div className="card-head"><h2>실행 이력</h2><span className="muted small">완료 시각 차이 = Unreal 실적 완료 − 백엔드 계획 완료 (분)</span></div>
+        <div className="card-head"><h2>실행 이력</h2></div>
         <table className="table roomy">
-          <thead><tr><th>실행</th><th>생산일</th><th>계획</th><th>배포안 · 고른 방식</th><th>상태</th><th className="num">22:00 넘김 · 연장</th><th className="num">완료 시각 차이</th></tr></thead>
+          <thead><tr><th>실행</th><th>생산일</th><th>계획</th><th>배포안 · 고른 방식</th><th>상태</th><th className="num">22:00 넘김 · 연장</th><th className="num" title="Unreal 실적 완료 − 백엔드 계획 완료">완료 시각 차이</th></tr></thead>
           <tbody>
             {shown.map((r) => {
               const diff = diffOf(r)
               return (
-                <tr key={r.runId} className={r === run ? 'selected' : ''} style={r === run ? { boxShadow: 'inset 3px 0 0 #2563eb' } : undefined} tabIndex={0} onClick={() => setPicked(r.runId)} onKeyDown={(e) => e.key === 'Enter' && setPicked(r.runId)} aria-selected={r === run}>
-                  <td><b>{r.runId}</b></td><td>{r.planDate.slice(5)}{r.planDate === PLAN_DATE && ' (D1)'}</td><td>{r.plan.lines}건 · {r.plan.vehicles}대</td>
+                <tr key={r.runId} className={r === run ? 'selected' : ''} tabIndex={0} onClick={() => setPicked(r.runId)} onKeyDown={(e) => e.key === 'Enter' && setPicked(r.runId)} aria-selected={r === run}>
+                  <td><b>{r.runId}</b></td><td>{shortDate(r.planDate)}</td><td>{r.plan.lines}건 · {r.plan.vehicles}대</td>
                   <td>{r.deployment.label} <span className="muted small">· {byWho(r.deployment)}</span></td>
                   <td>{statusText(r)}</td>
                   <td className="num">{r.status === 'COMPLETED' ? `${r.overLimitCount}대 · ${Math.round(r.overtimeSec / 60)}분` : '-'}</td>
@@ -64,16 +63,18 @@ export default function StatsPage() {
             {!runs.data.length && <tr><td colSpan={7} className="muted center">이 기간에 운영 기록이 없어요</td></tr>}
           </tbody>
         </table>
-        <div className="card-foot">
-          <span className="muted small">{runs.data.length ? `${page * PAGE + 1}–${Math.min(runs.data.length, (page + 1) * PAGE)}` : 0} / {runs.data.length}회 · 행을 누르면 아래가 그 실행으로 바뀌어요</span>
-          <Pager page={page} pages={pages} onPage={setPage} />
-        </div>
+        {pages > 1 && (
+          <div className="card-foot">
+            <span className="muted small">{page * PAGE + 1}–{Math.min(runs.data.length, (page + 1) * PAGE)} / {runs.data.length}회</span>
+            <Pager page={page} pages={pages} onPage={setPage} />
+          </div>
+        )}
       </section>
 
       {run && (
         <div className="sec-row">
-          <h2 className="sec-title">계획 vs 실적 · {run.runId} · {run.deployment.label} <small className="muted">{run.planDate.slice(5)}{run.planDate === PLAN_DATE && ' (D1)'} · {run.plan.lines}건 · {run.plan.vehicles}대 · {statusText(run)}</small></h2>
-          <div>{[['compare', '어디서 달라졌나'], ['summary', '가동률·정확도']].map(([k, label]) => <button type="button" key={k} className={`btn small ${view === k ? 'primary' : ''}`} aria-pressed={view === k} onClick={() => setView(k)}>{label}</button>)}</div>
+          <h2 className="sec-title">{run.runId} · {run.deployment.label}</h2>
+          <div className="view-tabs" role="tablist" aria-label="고른 실행 보기">{[['compare', '어디서 달라졌나'], ['summary', '가동률·정확도']].map(([k, label]) => <button type="button" role="tab" key={k} aria-selected={view === k} onClick={() => setView(k)}>{label}</button>)}</div>
         </div>
       )}
       {run && view === 'compare' && <PlanCompare key={run.runId} run={run} />}
@@ -83,48 +84,43 @@ export default function StatsPage() {
 }
 
 function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
-  const cells = useApi(`/stats/cell-util?from=${run.planDate}&to=${run.planDate}`)
-  const lead = useApi(`/stats/lead-time?from=${run.planDate}&to=${run.planDate}&groupBy=model`)
-  const pva = useApi(`/runs/${run.runId}/plan-vs-actual?sort=diff&limit=100`)
-  const models = useApi('/master/models')
-  if (!cells.data || !lead.data || !pva.data || !models.data) return <Loading error={cells.error ?? lead.error ?? pva.error ?? models.error} onRetry={() => { cells.reload(); lead.reload(); pva.reload(); models.reload() }} />
+  const cells = useApi(`/stats/cell-util?from=${run.planDate}&to=${run.planDate}&runId=${run.runId}`)
+  const lead = useApi(`/stats/lead-time?from=${run.planDate}&to=${run.planDate}&groupBy=model&runId=${run.runId}`)
+  if (!cells.data || !lead.data) return <Loading error={cells.error ?? lead.error} onRetry={() => { cells.reload(); lead.reload() }} />
 
+  const stopped = run.status === 'STOPPED' // 끝까지 안 돌아서 하루 전체와 견주는 값은 뺀다
   const util = cells.data.cells
   const avgUtil = util.reduce((s, c) => s + c.actualUtil, 0) / util.length
-  const best = util.reduce((m, c) => (c.actualUtil > m.actualUtil ? c : m), util[0])
   const count = lead.data.reduce((s, l) => s + l.count, 0)
-  const avg = (k) => (count ? Math.round(lead.data.reduce((s, l) => s + l[k] * l.count, 0) / count) : 0)
-  const agvSec = pva.data.reduce((s, v) => s + v.causes.filter((c) => c.kind === 'agvBlock').reduce((a, c) => a + c.sec, 0), 0)
+  const avg = (k) => Math.round(lead.data.reduce((s, l) => s + l[k] * l.count, 0) / count)
   const maxAbs = Math.max(30, ...accuracy.map((a) => Math.abs(a.completeDiffMin ?? 0)))
   const dep = (id) => runs.find((r) => r.runId === id)?.deployment
-  const leadOf = Object.fromEntries(lead.data.map((l) => [l.model, l]))
 
   return (
     <>
-      <div className="stat-row five">
-        <Stat label="22:00 넘김 (계획 → 실적)" value={`${run.planOverLimitCount ?? 0}대 → ${run.overLimitCount}대${run.status === 'RUNNING' ? ' (예상)' : ''}`} sub={run.status === 'RUNNING' ? `실행 중 · 계획 마지막 완료 ${run.planLastCompleteAt}` : run.overtimeSec ? `연장 ${minText(run.overtimeSec)}` : '연장 없음'} />
-        <Stat label={`계산 정확도 · 최근 ${avgN || 3}회 평균`} value={avgDiff == null ? '-' : signed(avgDiff)} tone={avgDiff >= CAUSE_LIMIT ? 'warn' : ''} sub={avgDiff == null ? '완료된 실행이 없어요' : avgDiff === 0 ? '계획과 같은 시각에 끝나요' : `계획보다 ${avgDiff > 0 ? '늦게' : '빨리'} 끝나요`} />
-        <Stat label="평균 리드타임" value={`${avg('actualMin')}분`} sub={`계획 대비 ${signed(avg('actualMin') - avg('planMin'))}`} />
-        <Stat label="셀 평균 가동률" value={`${Math.round(avgUtil * 100)}%`} sub={`최고 ${shortCell(best.cellId)} ${Math.round(best.actualUtil * 100)}%`} />
-        <Stat label="AGV 정체 시간" value={agvSec >= 3600 ? `${(agvSec / 3600).toFixed(1)}시간` : minText(agvSec)} sub="AGV 겹침 대기 합" />
-      </div>
+      {(!stopped || avgDiff != null) && (
+        <div className="stat-row fit">
+          {!stopped && <Stat label="22:00 넘김 (계획 → 실적)" value={`${run.planOverLimitCount ?? 0}대 → ${run.overLimitCount}대${run.status === 'RUNNING' ? ' (예상)' : ''}`} tone={run.overLimitCount ? 'bad' : ''} sub={run.status === 'RUNNING' ? `실행 중 · 계획 마지막 완료 ${run.planLastCompleteAt}` : run.overtimeSec ? `연장 ${minText(run.overtimeSec)}` : '연장 없음'} />}
+          {avgDiff != null && <Stat label={`계산 정확도 · 최근 ${avgN}회 평균`} value={signed(avgDiff)} tone={avgDiff >= CAUSE_LIMIT ? 'warn' : ''} sub={avgDiff >= CAUSE_LIMIT ? '기준정보의 작업 시간이 짧게 잡혀 있을 수 있어요' : avgDiff === 0 ? '계획과 같은 시각에 끝나요' : `계획보다 ${avgDiff > 0 ? '늦게' : '빨리'} 끝나요`} />}
+        </div>
+      )}
 
       <div className="stats-grid">
         <section className="card">
-          <div className="card-head"><h2>셀별 가동률 · {run.runId}</h2><span className="legend-mini"><i style={{ background: '#93c5fd' }} />계획 <i style={{ background: '#1d4ed8' }} />실적</span></div>
+          <div className="card-head"><h2>셀별 가동률 <small className="muted">평균 {Math.round(avgUtil * 100)}%</small></h2><span className="legend-mini"><i style={{ background: '#cbd5e1' }} />계획 <i style={{ background: '#64748b' }} />실적</span></div>
           <ul className="hbars">
             {util.map((c) => (
               <li key={c.cellId}>
                 <b>{shortCell(c.cellId)}</b>
                 <span className="pair">
-                  <span style={{ width: `${c.planUtil * 100}%`, background: '#93c5fd' }} />
-                  <span style={{ width: `${c.actualUtil * 100}%`, background: c.actualUtil >= BOTTLENECK ? '#b91c1c' : '#1d4ed8' }} />
+                  <span style={{ width: `${c.planUtil * 100}%`, background: '#cbd5e1' }} />
+                  <span style={{ width: `${c.actualUtil * 100}%`, background: !stopped && c.actualUtil >= BOTTLENECK ? '#dc2626' : '#64748b' }} />
                 </span>
                 <span className="muted small">{Math.round(c.actualUtil * 100)}%</span>
               </li>
             ))}
           </ul>
-          <p className="muted small">병목 의심 기준 90% · 빨간 막대 = 실적 가동률 90% 이상</p>
+          <p className="muted small">{stopped ? '중지할 때까지의 가동률이에요' : '빨간 막대 = 90% 이상, 병목일 수 있어요'}</p>
         </section>
 
         <section className="card">
@@ -137,31 +133,25 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
                   <span><b>{a.runId}</b><small className="muted">{d ? `${d.label} · ${byWho(d)}` : ''}</small></span>
                   {a.completeDiffMin == null
                     ? <><span /><span className="muted small">{STATUS[a.status] ?? a.status}</span></>
-                    : <><span className="bar-track"><span style={{ width: `${(Math.abs(a.completeDiffMin) / maxAbs) * 100}%`, background: a.completeDiffMin >= CAUSE_LIMIT ? '#c2410c' : '#3b82f6' }} /></span><b className={a.completeDiffMin >= CAUSE_LIMIT ? 'late-text' : ''}>{signed(a.completeDiffMin)}</b></>}
+                    : <><span className="bar-track"><span style={{ width: `${(Math.abs(a.completeDiffMin) / maxAbs) * 100}%`, background: a.completeDiffMin >= CAUSE_LIMIT ? '#ea580c' : '#64748b' }} /></span><b className={a.completeDiffMin >= CAUSE_LIMIT ? 'late-text' : ''}>{signed(a.completeDiffMin)}</b></>}
                 </li>
               )
             })}
           </ul>
-          {avgDiff != null && (
-            <div className={`callout ${avgDiff >= CAUSE_LIMIT ? 'warn' : ''}`}>
-              {avgDiff >= CAUSE_LIMIT ? '기준정보의 작업 시간이 실제보다 짧게 잡혀 있을 수 있어요. CM 셀 시간부터 보면 좋아요.' : '계산이 실적과 꽤 맞아요.'}
-            </div>
-          )}
-          <p className="muted small">계획 = 백엔드가 평균 작업시간으로 계산한 값, 실적 = Unreal이 편차를 넣어 돌린 결과예요.</p>
         </section>
 
         <section className="card">
-          <div className="card-head"><h2>차종별 리드타임 · {run.runId} (투입 → 생산 완료)</h2></div>
-          <table className="table roomy">
-            <thead><tr><th>차종</th><th className="num">대수</th><th className="num">계획 평균</th><th className="num">실적 평균</th><th className="num">차이</th></tr></thead>
-            <tbody>
-              {models.data.map(({ model }) => {
-                const l = leadOf[model]
-                return <tr key={model}><td><b>차종 {model}</b></td><td className="num">{l?.count ?? 0}</td><td className="num">{l ? `${l.planMin}분` : '-'}</td><td className="num">{l ? `${l.actualMin}분` : '-'}</td><td className={`num ${l && l.actualMin - l.planMin >= 10 ? 'late-text' : ''}`}>{l ? signed(l.actualMin - l.planMin) : '-'}</td></tr>
-              })}
-              <tr className="total"><td><b>합계</b></td><td className="num"><b>{count}대</b></td><td colSpan={3} className="muted small">{run.status === 'COMPLETED' ? `생산 완료한 차량 (계획 ${run.plan.vehicles}대)` : `지금까지 생산 완료한 차량 (계획 ${run.plan.vehicles}대)`}</td></tr>
-            </tbody>
-          </table>
+          <div className="card-head"><h2>차종별 리드타임 {count > 0 && <small className="muted">평균 {avg('actualMin')}분 (계획 대비 {signed(avg('actualMin') - avg('planMin'))})</small>}</h2><span className="muted small">투입 → 생산 완료</span></div>
+          {!count ? <p className="muted">생산 완료한 차가 없어요</p> : (
+            <table className="table roomy">
+              <thead><tr><th>차종</th><th className="num">대수</th><th className="num">계획 평균</th><th className="num">실적 평균</th><th className="num">차이</th></tr></thead>
+              <tbody>
+                {lead.data.filter((l) => l.count).sort((x, y) => x.model.localeCompare(y.model)).map((l) => (
+                  <tr key={l.model}><td>차종 {l.model}</td><td className="num">{l.count}</td><td className="num">{l.planMin}분</td><td className="num">{l.actualMin}분</td><td className={`num ${l.actualMin - l.planMin >= 10 ? 'late-text' : ''}`}>{signed(l.actualMin - l.planMin)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </section>
       </div>
     </>

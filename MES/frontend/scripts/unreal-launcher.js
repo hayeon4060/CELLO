@@ -19,13 +19,13 @@ const HOLD_MS = 4000 // Unreal은 5초 안에 답이 없으면 실패로 본다
 const KEEP = false
 const KEEP_MS = 5000
 const RESET_MS = 30_000 // 맵이 이 안에 다시 안 뜨면 Unreal을 새로 켠다
-export const MAX_SPEED = 1200 // ACELLOFactoryRun의 MaxTimeScale
+export const MAX_SPEED = 2400 // ACELLOFactoryRun의 MaxTimeScale
 
 export const validRunId = (id) => typeof id === 'string' && RUN_ID.test(id)
 /** 이 PC에서 연 이 웹만 켜고 끌 수 있다. 다른 사이트가 보낸 요청은 Origin이 다르다. */
 export const sameOrigin = ({ host, origin }) => LOCAL_HOST.test(host ?? '') && origin === `http://${host}`
 
-export const speedArg = (speed) => (Number.isFinite(speed) ? Math.min(MAX_SPEED, Math.max(1, speed)) : 60)
+export const speedArg = (speed) => (Number.isFinite(speed) ? Math.min(MAX_SPEED, Math.max(1, speed)) : 30)
 
 const alive = () => state.child != null && state.child.exitCode === null && state.child.signalCode === null
 

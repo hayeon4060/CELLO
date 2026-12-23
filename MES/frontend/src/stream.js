@@ -1,20 +1,21 @@
 // Unreal에 보내는 명령. Pixel Streaming 데이터 채널(emitUIInteraction)로 간다.
 // 모양은 docs/06 §6.1: { type: 'camera.preset', payload: { name: 'overview' } }
-// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound·top), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~1200 })
+// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound·top), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~2400 })
 let player = null
-export const SIM_SPEEDS = [1, 10, 60, 300, 600, 1200]
+export const SIM_SPEEDS = [1, 10, 30, 60, 300, 600, 1200, 2400]
 // 이 배속부터는 시점을 위에서 보기(top)로 고정한다. Unreal이 아니라 웹에서 막는다.
 export const TOP_VIEW_SPEED = 1200
 // 배속이 빠를수록 영상 프레임을 낮춰 받는다. 빠르면 장면이 어차피 건너뛰어서, 영상을 압축하고 보내는 일을 줄여 밀리지 않게 하는 편이 낫다.
 export const fpsFor = (speed) => (speed >= TOP_VIEW_SPEED ? 15 : speed >= 300 ? 30 : 60)
 
-// 마지막으로 안 배속. 새로고침해도 1200배속 잠금이 풀리지 않게 이 탭에 적어 둔다. 모르면 0
+// 마지막으로 안 배속. 새로고침해도 1200배속 이상의 잠금이 풀리지 않게 이 탭에 적어 둔다. 모르면 0
 const SPEED_KEY = 'cello.simSpeed'
 const store = globalThis.sessionStorage
 let speed = Number(store?.getItem(SPEED_KEY)) || 0
 let cameraLocked = speed >= TOP_VIEW_SPEED
 const lockListeners = new Set()
 export const isCameraLocked = () => cameraLocked
+export const lastSpeed = () => speed
 export function onCameraLock(listener) {
   lockListeners.add(listener)
   return () => lockListeners.delete(listener)
@@ -66,11 +67,11 @@ export function followSpeed(x) {
 // 보냈으면 true. 영상이 아직 없으면 false (화면에서 "영상이 연결되면…" 안내)
 export function sendStreamCommand(type, payload = {}) {
   if (!player) return false
-  if (cameraLocked && type.startsWith('camera.')) return false // 어느 화면에서 보내든 1200배속에서는 시점을 바꾸지 않는다
+  if (cameraLocked && type.startsWith('camera.')) return false // 어느 화면에서 보내든 1200배속 이상에서는 시점을 바꾸지 않는다
   if (player.emitUIInteraction({ type, payload }) === false) return false
   if (type === 'sim.speed') {
     clickedAt = Date.now()
-    if (cameraLocked && payload.x === speed) sendTopView() // 1200을 다시 누르면 어긋난 시점을 되돌린다
+    if (cameraLocked && payload.x === speed) sendTopView() // 같은 배속을 다시 누르면 어긋난 시점을 되돌린다
     noteSpeed(payload.x)
   }
   return true

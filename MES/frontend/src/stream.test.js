@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, moveStreamCamera, noteSpeed, onCameraLock, sendStreamCommand, setStreamPlayer } from './stream.js'
+import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, lastSpeed, moveStreamCamera, noteSpeed, onCameraLock, sendStreamCommand, setStreamPlayer } from './stream.js'
 
-test('운영 중 선택 가능한 배속에 600과 1200이 있다', () => {
-  assert.deepEqual(SIM_SPEEDS, [1, 10, 60, 300, 600, 1200])
+test('운영 중 선택 가능한 배속에 600, 1200, 2400이 있다', () => {
+  assert.deepEqual(SIM_SPEEDS, [1, 10, 30, 60, 300, 600, 1200, 2400])
 })
 
 test('영상이 없으면 보내지 않고 false', () => {
@@ -45,7 +45,7 @@ test('1200배속으로 잠기고 풀릴 때 조작 패널에 알린다', () => {
 })
 
 test('배속이 빠를수록 영상 프레임을 낮춘다', () => {
-  assert.deepEqual(SIM_SPEEDS.map(fpsFor), [60, 60, 60, 30, 30, 15])
+  assert.deepEqual(SIM_SPEEDS.map(fpsFor), [60, 60, 60, 60, 30, 30, 15, 15])
   const fps = []
   setStreamPlayer({ emitUIInteraction: () => true, emitCommand: (d) => { fps.push(d['WebRTC.Fps']) } })
   fps.length = 0 // 붙을 때 보낸 것은 빼고 본다
@@ -81,5 +81,17 @@ test('1200배속에서는 어떤 시점 명령도 나가지 않고, 영상에 �
   assert.deepEqual(sent, ['top', 'top'])
   noteSpeed(60)
   assert.equal(sendStreamCommand('camera.preset', { name: 'cells' }), true)
+  setStreamPlayer(null)
+})
+
+test('2400배속도 시점을 막고, 1200배속으로 낮춰도 그대로 막힌다', () => {
+  setStreamPlayer({ emitUIInteraction: () => true })
+  sendStreamCommand('sim.speed', { x: 2400 })
+  assert.equal(isCameraLocked(), true)
+  assert.equal(lastSpeed(), 2400)
+  sendStreamCommand('sim.speed', { x: 1200 })
+  assert.equal(isCameraLocked(), true)
+  sendStreamCommand('sim.speed', { x: 60 })
+  assert.equal(isCameraLocked(), false)
   setStreamPlayer(null)
 })

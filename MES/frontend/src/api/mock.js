@@ -24,6 +24,7 @@ const firstDeployment = () => ({ deploymentId: 'DP-20261215-001', calcId: 'CALC-
 let deployment = firstDeployment()
 let operation = { operationId: 'OP-20261215-001', runId: 'R-20261215-010', deploymentId: deployment.deploymentId, status: 'RUNNING' }
 let lastState = null // 운영이 없을 때 IDLE 이유
+let scheduleRules = null // 스케줄에서 기억한 조건
 
 export function resetMock() {
   calcSeq = 3
@@ -33,6 +34,7 @@ export function resetMock() {
   deployment = firstDeployment()
   operation = { operationId: 'OP-20261215-001', runId: 'R-20261215-010', deploymentId: deployment.deploymentId, status: 'RUNNING' }
   lastState = null
+  scheduleRules = null
 }
 
 function freshMaster() {
@@ -107,7 +109,7 @@ function linesResponse(planDate) {
   return {
     planDate, revision: 1, receivedAt: `${planDate}T00:00:00+09:00`, items,
     total: { lines: items.length, vehicles: items.reduce((s, l) => s + l.qty, 0), completed },
-    forecast: past ? { lastCompleteAt: '21:05', planLastCompleteAt: '21:05', overLimitCount: 0 } : { lastCompleteAt: '21:20', planLastCompleteAt: '20:35', overLimitCount: 0 },
+    forecast: past ? { lastCompleteAt: '21:05', planLastCompleteAt: '21:05', planOverLimitCount: 0, overLimitCount: 0 } : { lastCompleteAt: '21:20', planLastCompleteAt: '20:35', planOverLimitCount: 0, overLimitCount: 0 },
   }
 }
 
@@ -129,7 +131,7 @@ function summary() {
       operationId: operation.operationId, runId: operation.runId, status: operation.status, t: 14400, startAt: '2026-12-15T06:00:00+09:00', speed: 10, agvActive: 11, agvCount: 12,
       lastReportAt: new Date().toISOString(),
       progress: { completed: 26, inProgress: 9, waiting: 25, total: 60 },
-      forecast: { lastCompleteAt: '21:20', planLastCompleteAt: '20:35', overLimitCount: 0 },
+      forecast: { lastCompleteAt: '21:20', planLastCompleteAt: '20:35', planOverLimitCount: 0, overLimitCount: 0 },
       dueRisk: [{ vehicleId: 'SO-24121506-01', dueAt: '2026-12-15T22:00:00+09:00', expectedLateSec: 0, behindPlanSec: 2700 }],
       cells: CELLS.map((c, i) => ({ cellId: cellId(c), state: STATES[i], queue: QUEUE[i], util: RUN_CELL_UTIL['R-20261215-010'][i] / 100, vehicleId: STATES[i] === 'IDLE' ? null : `SO-2412150${5 + (i % 2)}-0${1 + (i % 7)}`, remainingSec: STATES[i] === 'IDLE' ? 0 : 300 + i * 70 })),
       cellUtilAvg: 0.81, bottleneckCell: 'CM-01',
@@ -269,6 +271,13 @@ const routes = [
   ['GET', /^\/master\/operation$/, () => master.operation],
   ['PUT', /^\/master\/operation$/, (_, body, path) => masterPut('operation', body, path)],
   ['GET', /^\/master\/version$/, () => ({ masterVersion, savedAt: '2026-12-14T17:20:00+09:00', savedBy: '하연' })],
+  // 스케줄 조건 기억하기
+  ['GET', /^\/schedule-rules$/, () => {
+    if (!scheduleRules) throw apiError(404, 'SCHEDULE_RULES_NOT_FOUND', '저장된 스케줄 조건이 없어요')
+    return scheduleRules
+  }],
+  ['PUT', /^\/schedule-rules$/, (_, body) => { scheduleRules = body; return body }],
+  ['DELETE', /^\/schedule-rules$/, () => { scheduleRules = null; return null }],
   // 통계 (§11)
   ['GET', /^\/runs\/([\w-]+)\/plan-events$/, ([id]) => ({ runId: id, events: sampleEvents(id, 0) })],
   ['GET', /^\/runs\/([\w-]+)\/actuals$/, ([id]) => [{ seq: 1, events: sampleEvents(id, 30) }]],

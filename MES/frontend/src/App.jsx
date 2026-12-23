@@ -3,11 +3,9 @@ import './App.css'
 import './pages.css'
 import { currentUser, isMock, logout } from './api/client.js'
 import Icon from './components/Icon.jsx'
-import ComparePage from './pages/ComparePage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MasterPage from './pages/MasterPage.jsx'
-import PlansPage from './pages/PlansPage.jsx'
 import SchedulePage from './pages/SchedulePage.jsx'
 import StatsPage from './pages/StatsPage.jsx'
 import { TopbarContext } from './topbarContext.js'
@@ -15,9 +13,7 @@ import { useApi } from './useApi.js'
 
 const pages = [
   { id: 'dashboard', label: '대시보드', title: '대시보드 · 운영 현황', View: DashboardPage },
-  { id: 'plans', label: '생산계획', title: '생산계획', View: PlansPage },
   { id: 'schedule', label: '스케줄 최적화', title: '스케줄 최적화', View: SchedulePage },
-  { id: 'compare', label: '계산·실제 비교', title: '목적별 백엔드 계산과 Unreal 실제', View: ComparePage },
   { id: 'reports', label: '통계·리포트', title: '통계·리포트', View: StatsPage },
   { id: 'master', label: '기준정보', title: '기준정보', View: MasterPage },
 ]
@@ -89,15 +85,13 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="connection-list" aria-label="연결 상태">
-            {/* shortcut: ERP 수신 상태 API가 없어 00:00 자동 수신으로 적는다. 수신 실패를 받게 되면 여기서 바꾼다 */}
-            <Status name="가상 ERP" state="정상" detail="00:00 수신" tone="ok" />
             <UnrealStatus />
           </div>
           <div className="account-box">
             <span className="account-avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>
-            <span><strong>{user.name} <small className="inline">{user.role}</small></strong><small>{user.id} · {new Date(user.loginAt).toTimeString().slice(0, 5)} 로그인</small></span>
+            <span className="account-name" title={`${user.id} · ${new Date(user.loginAt).toTimeString().slice(0, 5)} 로그인`}><strong>{user.name}</strong> <small>{user.role}</small></span>
+            <button type="button" className="logout" onClick={() => { logout(); setUser(null) }} aria-label="로그아웃" title="로그아웃"><Icon name="logout" size={16} /></button>
           </div>
-          <button type="button" className="btn logout" onClick={() => { logout(); setUser(null) }}><Icon name="logout" size={16} /> 로그아웃</button>
         </div>
       </aside>
 

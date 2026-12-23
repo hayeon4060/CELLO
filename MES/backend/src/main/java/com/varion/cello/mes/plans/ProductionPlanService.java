@@ -22,7 +22,8 @@ public class ProductionPlanService {
 	public record Progress(int completed, int total) {}
 	public record PlanLine(String lineId, LocalDate planDate, String model, List<String> options,
 			int qty, LocalDate dueDate, OffsetDateTime dueAt, String status,
-			Progress progress, List<String> vehicles, boolean needsReplan) {}
+			Progress progress, List<String> vehicles, boolean needsReplan,
+			String forecastCompleteAt, String planCompleteAt) {}
 	public record Total(int lines, int vehicles, int completed) {}
 	public record PlanView(LocalDate planDate, int revision, OffsetDateTime receivedAt,
 			List<PlanLine> items, Total total, Object forecast) {}
@@ -58,11 +59,6 @@ public class ProductionPlanService {
 		return repository.latestPlanDate();
 	}
 
-	public PlanLine line(LocalDate date, String lineId) {
-		return plan(date).items().stream().filter(x -> x.lineId().equals(lineId))
-				.findFirst().orElseThrow(() -> ApiException.notFound("PLAN_LINE", lineId));
-	}
-
 	@Transactional
 	public ImportResult importPlan(LocalDate date) {
 		ErpPlanSource.SourcePlan external = source.load(date);
@@ -81,7 +77,7 @@ public class ProductionPlanService {
 				for (int i = 1; i <= row.qty(); i++) vehicles.add(row.lineId() + "-" + String.format("%02d", i));
 				valid.add(new PlanLine(row.lineId(), date, row.model(), List.copyOf(row.options()),
 						row.qty(), row.dueDate(), row.dueAt(), "PLANNED",
-						new Progress(0, row.qty()), List.copyOf(vehicles), false));
+						new Progress(0, row.qty()), List.copyOf(vehicles), false, null, null));
 			} catch (IllegalArgumentException | ApiException e) {
 				errors.add(new ImportError(id, e.getMessage()));
 			}

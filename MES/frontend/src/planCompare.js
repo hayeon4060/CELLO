@@ -24,7 +24,8 @@ export function toOps(events) {
     if (e.kind === 'vehicle.cellIn') { op.in = e.t; op.work = e.durationSec }
     if (e.kind === 'vehicle.cellOut') op.out = e.t
   }
-  return { released, agvOf, rules: [...rules], ops: [...ops.values()].filter((o) => o.in != null).sort((a, b) => a.in - b.in) }
+  // end = 마지막 사건 시각. 중지한 실행의 안 끝난 작업은 여기까지만 그린다
+  return { released, agvOf, rules: [...rules], end: events.reduce((m, e) => Math.max(m, e.t), 0), ops: [...ops.values()].filter((o) => o.in != null).sort((a, b) => a.in - b.in) }
 }
 
 /**

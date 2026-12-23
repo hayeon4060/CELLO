@@ -39,6 +39,7 @@ public class RunService {
 	private static final Logger log = LoggerFactory.getLogger(RunService.class);
 	static final ZoneOffset KST = ZoneOffset.ofHours(9);
 	static final double SHIFT_SEC = 16 * 3600; // 06:00 시작, 22:00 마감
+	private static final double BEHIND_SEC = 600; // 계획보다 이만큼 늦으면 알린다
 	static final Map<String, String> LABEL = Map.of("FIFO", "FIFO 기준안", "MAKESPAN", "생산성 최대",
 			"SLACK", "납기 여유 최대", "SETUP", "공정 전환 최소", "BALANCE", "자원 부하 균형");
 	private static final List<String> ACTIVE = List.of("READY", "RUNNING", "PAUSED");
@@ -151,6 +152,8 @@ public class RunService {
 				d.ruleSetVersion(), (String) dep.get("params_json"), (String) dep.get("required_order_ids_json"),
 				(String) dep.get("expected_kpi_json"), (String) dep.get("plan_events_json"), (String) dep.get("vehicles_json"),
 				dep.get("calculated_at"), (String) dep.get("input_hash"));
+		// 운영은 처음부터 다시 만든다. 앞서 중지한 운영의 진행이 남지 않게 비운다
+		jdbc.update("UPDATE production_plan_line SET completed = 0, status = 'PLANNED' WHERE plan_date = ?", Date.valueOf(d.planDate()));
 		notifications.send("/topic/operations/current", Map.of("runId", runId, "status", "READY"));
 		publishActive(runId, "OPERATION", "READY");
 		return Map.of("operationId", opId, "runId", runId, "deploymentId", deploymentId, "status", "READY");
@@ -453,8 +456,10 @@ public class RunService {
 		Map<String, Object> out = new LinkedHashMap<>();
 		out.put("pipeline", pipeline);
 		out.put("operationState", operationState());
-		out.put("operation", op == null ? null : live(op, summary(op), config));
-		out.put("today", today == null ? null : live(today, summaryAt(today, now), config));
+		RunEvents.Summary s = op == null ? null : summary(op);
+		out.put("operation", op == null ? null : live(op, s, forecast(op, s), config));
+		// 끝난 기록이라 마지막 완료는 예측하지 않고 실제로 끝난 시각을 쓴다
+		out.put("today", today == null ? null : live(today, summaryAt(today, now), forecast(today, summary(today)), config));
 		return out;
 	}
 
@@ -470,7 +475,10 @@ public class RunService {
 	 * 가장 먼저 끝난 것을 써서, 스케줄 화면에서 또 돌려도 대시보드가 바뀌지 않는다. 배포안이 없으면 null.
 	 */
 	private Run todayRecord(OffsetDateTime now) {
-		Deployment d = latestDeployment(productionDay(now));
+		return completedRecord(latestDeployment(productionDay(now)));
+	}
+
+	private Run completedRecord(Deployment d) {
 		if (d == null) return null;
 		Object vehicles = read(jdbc.queryForObject("SELECT vehicles_json FROM deployment WHERE deployment_id = ?", String.class, d.deploymentId()));
 		return jdbc.query("SELECT * FROM sim_run WHERE plan_date = ? AND strategy_id = ? AND rule_set_version = ? AND status = 'COMPLETED' "
@@ -489,9 +497,8 @@ public class RunService {
 		return s;
 	}
 
-	private Map<String, Object> live(Run run, RunEvents.Summary s, MasterCatalog.Operation config) {
+	private Map<String, Object> live(Run run, RunEvents.Summary s, Forecast f, MasterCatalog.Operation config) {
 		List<Vehicle> vehicles = vehicles(run);
-		Forecast f = forecast(run, s);
 		Map<String, Double> util = s.cellUtil();
 		List<Map<String, Object>> cells = new ArrayList<>();
 		String bottleneck = null;
@@ -583,17 +590,108 @@ public class RunService {
 			m.put("text", text);
 			out.add(m);
 		}
-		Forecast f = forecast(op, s);
-		if (f.lagSec >= 600) {
+		Forecast f = forecast(op, today != null ? summary(op) : s);
+		Double behindAt = behindSince(op, s);
+		if (f.lagSec >= BEHIND_SEC && behindAt != null) {
 			Map<String, Object> m = new LinkedHashMap<>();
 			m.put("id", "AL-" + (++n));
 			m.put("kind", "behindPlan");
-			m.put("at", hm(s.lastT));
-			m.put("text", "계획보다 " + Math.round(f.lagSec / 60) + "분 늦어요 · 예상 마지막 완료 " + hm(f.projectedLast));
+			m.put("at", hm(behindAt));
+			m.put("text", "계획보다 " + Math.round(f.lagSec / 60) + "분 늦어요 · " + (today != null ? "" : "예상 ") + "마지막 완료 " + hm(f.projectedLast));
 			out.add(m);
 		}
-		java.util.Collections.reverse(out); // 최근 것이 위로
+		out.sort(java.util.Comparator.comparing((Map<String, Object> m) -> (String) m.get("at")).reversed()); // 최근 것이 위로
 		return out.subList(0, Math.min(limit, out.size()));
+	}
+
+	/** 계획보다 10분 넘게 늦은 상태가 시작된 시각. 지금 늦지 않으면 null. */
+	private Double behindSince(Run run, RunEvents.Summary act) {
+		List<Double> plan = planSummary(run).completedAt.values().stream().sorted().toList();
+		List<Double> actual = act.completedAt.values().stream().sorted().toList();
+		if (plan.isEmpty()) return null;
+		if (actual.isEmpty()) return act.lastT >= plan.getFirst() + BEHIND_SEC ? plan.getFirst() + BEHIND_SEC : null;
+		Double since = null;
+		for (int i = 0; i < Math.min(plan.size(), actual.size()); i++) {
+			if (actual.get(i) - plan.get(i) < BEHIND_SEC) since = null;
+			else if (since == null) since = actual.get(i);
+		}
+		return since;
+	}
+
+	// ── 생산계획 화면 ────────────────────────────────────
+
+	/**
+	 * ERP 계획에 배포안의 예상 완료를 붙인다. 예상은 이 배포의 운영 실적, 없으면 같은 안을 끝까지 돌린 미리보기 기록, 그것도 없으면 계산값이다.
+	 * 운영을 중지했으면 예상이 없다(계획 시각만 준다).
+	 */
+	public ProductionPlanService.PlanView planView(LocalDate date) {
+		ProductionPlanService.PlanView plan = plans.plan(date);
+		Run last = lastRun("OPERATION", date);
+		boolean operating = last != null && ACTIVE.contains(last.status());
+		Deployment d = latestDeployment(date);
+		Map<String, Double> planned = Map.of();
+		Map<String, Double> expected = Map.of();
+		Map<String, Object> forecast = null;
+		if (d != null) {
+			planned = RunEvents.summarize(RunEvents.parse(mapper.readTree(jdbc.queryForObject(
+					"SELECT plan_events_json FROM deployment WHERE deployment_id = ?", String.class, d.deploymentId())).get("events"))).completedAt;
+			Run op = last != null && d.deploymentId().equals(last.deploymentId()) ? last : null;
+			Run basis = op != null ? op : completedRecord(d);
+			String source = op == null ? (basis == null ? "CALCULATION" : "PREVIEW")
+					: operating || "COMPLETED".equals(op.status()) ? "OPERATION" : "STOPPED";
+			double planLast = planned.values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
+			forecast = new LinkedHashMap<>();
+			forecast.put("source", source);
+			long planOver = planned.values().stream().filter(t -> t > SHIFT_SEC).count();
+			forecast.put("planLastCompleteAt", hm(planLast));
+			forecast.put("planOverLimitCount", planOver);
+			forecast.put("lastCompleteAt", null);
+			forecast.put("overLimitCount", null);
+			if ("CALCULATION".equals(source)) {
+				expected = planned;
+				forecast.put("lastCompleteAt", hm(planLast));
+				forecast.put("overLimitCount", planOver);
+			} else if (!"STOPPED".equals(source)) {
+				RunEvents.Summary act = summary(basis);
+				Forecast f = forecast(basis, act);
+				expected = new HashMap<>();
+				for (var e : planned.entrySet()) expected.put(e.getKey(), act.completedAt.getOrDefault(e.getKey(), e.getValue() + f.lagSec));
+				forecast.put("lastCompleteAt", hm(f.projectedLast));
+				forecast.put("overLimitCount", f.overLimit);
+			}
+		}
+		List<ProductionPlanService.PlanLine> items = new ArrayList<>();
+		for (ProductionPlanService.PlanLine l : plan.items()) {
+			String status = "IN_PRODUCTION".equals(l.status()) && !operating ? "STOPPED" : l.status();
+			items.add(new ProductionPlanService.PlanLine(l.lineId(), l.planDate(), l.model(), l.options(), l.qty(), l.dueDate(),
+					l.dueAt(), status, l.progress(), l.vehicles(), l.needsReplan(), lastOf(l, expected), lastOf(l, planned)));
+		}
+		return new ProductionPlanService.PlanView(plan.planDate(), plan.revision(), plan.receivedAt(), items, plan.total(), forecast);
+	}
+
+	/** 그 줄의 마지막 차가 끝나는 시각. 배포 뒤에 계획이 바뀌어 모르는 차가 있으면 null. */
+	private static String lastOf(ProductionPlanService.PlanLine line, Map<String, Double> times) {
+		if (!times.keySet().containsAll(line.vehicles())) return null;
+		return hm(line.vehicles().stream().mapToDouble(times::get).max().orElse(0));
+	}
+
+	/** 생산계획 한 줄과 차마다의 상태(DONE / IN_PROGRESS / STOPPED / WAITING). */
+	@SuppressWarnings("unchecked")
+	public Map<String, Object> planLine(LocalDate date, String lineId) {
+		ProductionPlanService.PlanLine line = planView(date).items().stream().filter(x -> x.lineId().equals(lineId))
+				.findFirst().orElseThrow(() -> ApiException.notFound("PLAN_LINE", lineId));
+		Run last = lastRun("OPERATION", date);
+		// 운영 뒤에 ERP 계획을 다시 받았으면 줄이 처음 상태(PLANNED)라 예전 운영을 보지 않는다
+		RunEvents.Summary s = last == null || "PLANNED".equals(line.status()) ? new RunEvents.Summary() : summary(last);
+		List<Map<String, Object>> vehicles = new ArrayList<>();
+		for (String v : line.vehicles()) {
+			String state = s.completedAt.containsKey(v) ? "DONE" : !s.releasedAt.containsKey(v) ? "WAITING"
+					: "STOPPED".equals(line.status()) ? "STOPPED" : "IN_PROGRESS";
+			vehicles.add(Map.of("vehicleId", v, "state", state));
+		}
+		Map<String, Object> out = new LinkedHashMap<>(mapper.convertValue(line, Map.class));
+		out.put("vehicles", vehicles);
+		return out;
 	}
 
 	/** 계획 대비 실적: 차마다 계획 완료 vs 실제 완료와 늦어진 원인. 늦은 순. */
@@ -704,10 +802,14 @@ public class RunService {
 		return out;
 	}
 
-	public Map<String, Object> cellUtil(LocalDate from, LocalDate to) {
-		List<Run> runs = operationRuns(from, to);
-		if (runs.isEmpty()) return Map.of("cells", List.of());
-		Run run = runs.getFirst(); // 하루 1회 운영이라 from=to면 실행 하나
+	/** runId가 있으면 그 실행, 없으면 기간 안의 가장 최근 운영. 하루에 운영이 여러 번일 수 있다. */
+	private Run statsRun(LocalDate from, LocalDate to, String runId) {
+		return runId != null ? run(runId) : operationRuns(from, to).stream().findFirst().orElse(null);
+	}
+
+	public Map<String, Object> cellUtil(LocalDate from, LocalDate to, String runId) {
+		Run run = statsRun(from, to, runId);
+		if (run == null) return Map.of("cells", List.of());
 		Map<String, Double> plan = planSummary(run).cellUtil();
 		Map<String, Double> act = summary(run).cellUtil();
 		List<Map<String, Object>> cells = new ArrayList<>();
@@ -715,10 +817,9 @@ public class RunService {
 		return Map.of("cells", cells);
 	}
 
-	public List<Map<String, Object>> leadTime(LocalDate from, LocalDate to) {
-		List<Run> runs = operationRuns(from, to);
-		if (runs.isEmpty()) return List.of();
-		Run run = runs.getFirst();
+	public List<Map<String, Object>> leadTime(LocalDate from, LocalDate to, String runId) {
+		Run run = statsRun(from, to, runId);
+		if (run == null) return List.of();
 		RunEvents.Summary plan = planSummary(run);
 		RunEvents.Summary act = summary(run);
 		Map<String, double[]> byModel = new java.util.TreeMap<>(); // model → [대수, 계획 합, 실제 합]

@@ -69,6 +69,14 @@ class RunApiTests {
 				.retrieve().body(Map.class);
 		assertThat(dep.get("deploymentId")).isEqualTo("DP-20261215-001");
 		assertThat(dep.get("deployedBy")).isEqualTo("김관리");
+		// 생산계획: 배포하면 예상 완료가 나오고, 돌려 본 기록이 없으면 계산값이다
+		assertThat(forecast(api).get("source")).isEqualTo("CALCULATION");
+		assertThat(forecast(api).get("lastCompleteAt")).isEqualTo(forecast(api).get("planLastCompleteAt"));
+		assertThat(forecast(api).get("planOverLimitCount")).isNotNull().isEqualTo(forecast(api).get("overLimitCount"));
+		assertThat(lines(api)).allSatisfy(l -> {
+			assertThat(l.get("planCompleteAt")).isNotNull();
+			assertThat(l.get("forecastCompleteAt")).isEqualTo(l.get("planCompleteAt"));
+		});
 		assertThat(api.get().uri("/api/operations/current").retrieve().body(Map.class).get("reason")).isEqualTo("READY");
 
 		Map<?, ?> op = api.post().uri("/api/operations").body(Map.of("deploymentId", dep.get("deploymentId"))).retrieve().body(Map.class);
@@ -119,6 +127,9 @@ class RunApiTests {
 		assertThat(executed).isEqualTo(expected);
 
 		// 다 나와서 자동 완료
+		assertThat(forecast(api).get("source")).isEqualTo("OPERATION");
+		assertThat(lines(api)).allSatisfy(l -> assertThat(l.get("status")).isEqualTo("DONE"));
+		assertThat(states(api, lines(api).get(0))).containsOnly("DONE");
 		assertThat(api.get().uri("/api/operations/current").retrieve().body(Map.class).get("operation")).isNull();
 		verifyActiveNotice(runId, "OPERATION", "COMPLETED");
 		List<?> pva = api.get().uri("/api/runs/" + runId + "/plan-vs-actual?limit=10").retrieve().body(List.class);
@@ -172,6 +183,17 @@ class RunApiTests {
 		Map<String, Object> partial = mapper.readValue((String) row.get("executed_kpi_json"), Map.class);
 		assertThat(partial.get("finished")).isEqualTo(false);
 		assertThat(partial.get("vehicles")).isEqualTo(vehicles);
+		// 중지한 운영은 생산계획에 "생산 중"으로 남지 않고 예상 완료도 없다
+		assertThat(forecast(api).get("source")).isEqualTo("STOPPED");
+		assertThat(forecast(api).get("planOverLimitCount")).isNotNull();
+		assertThat(forecast(api).get("lastCompleteAt")).isNull();
+		assertThat(lines(api)).noneSatisfy(l -> assertThat(l.get("status")).isEqualTo("IN_PRODUCTION"));
+		assertThat(lines(api)).anySatisfy(l -> {
+			assertThat(l.get("status")).isEqualTo("STOPPED");
+			assertThat(states(api, l)).contains("STOPPED").doesNotContain("IN_PROGRESS");
+		});
+		// 하루에 운영이 여러 번이면 고른 실행의 값을 준다
+		assertThat(util(api, runId)).isNotEqualTo(util(api, stopped));
 
 		// 실적이 없거나, 계산 뒤에 계획이 바뀌었으면 실행 KPI를 저장하지 않는다
 		assertThat(executedKpi(runThenStop(api, dep.get("deploymentId"), List.of(), false))).isNull();
@@ -221,6 +243,27 @@ class RunApiTests {
 		}
 		api.post().uri("/api/operations/" + op.get("operationId") + "/stop").retrieve().toBodilessEntity();
 		return runId;
+	}
+
+	private static final String PLAN = "/api/production-plans/2026-12-15";
+
+	private static Map<?, ?> forecast(RestClient api) {
+		return (Map<?, ?>) api.get().uri(PLAN).retrieve().body(Map.class).get("forecast");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> lines(RestClient api) {
+		return (List<Map<String, Object>>) api.get().uri(PLAN).retrieve().body(Map.class).get("items");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<Object> states(RestClient api, Map<String, Object> line) {
+		List<Map<String, Object>> vehicles = (List<Map<String, Object>>) api.get().uri(PLAN + "/lines/" + line.get("lineId")).retrieve().body(Map.class).get("vehicles");
+		return vehicles.stream().map(v -> v.get("state")).toList();
+	}
+
+	private static Object util(RestClient api, String runId) {
+		return api.get().uri("/api/stats/cell-util?from=2026-12-15&to=2026-12-15&runId=" + runId).retrieve().body(Map.class);
 	}
 
 	private String executedKpi(String runId) {

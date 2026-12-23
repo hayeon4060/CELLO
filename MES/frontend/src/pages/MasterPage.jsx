@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { api } from '../api/client.js'
 import TopbarSlot from '../components/TopbarSlot.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
-import { CELL_COLOR } from '../format.js'
 import { describeChanges, min, OBJECTIVE, TYPE_NAME, TYPES } from '../masterDiff.js'
 import { useApi } from '../useApi.js'
 
@@ -76,11 +75,13 @@ export default function MasterPage() {
     : <span>{value}</span>
   const shown = (v) => (Number.isNaN(v) ? '' : v)
 
-  const field = (label, control) => <><span className="f-label">{label}</span>{control}</>
-  const box = (value, onChange, label, step = 1) => <input type="number" min="0" step={step} className={`box-input ${Number.isNaN(value) || value < 0 ? 'invalid' : ''}`} value={shown(value)} disabled={!editing} aria-label={label} onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))} />
+  // 편집 중이 아니면 입력칸 대신 글자로 보여 준다
+  const field = (label, text, control) => <><span className="f-label">{label}</span>{editing && control ? control : <b>{text}</b>}</>
+  const box = (value, onChange, label, step = 1) => <input type="number" min="0" step={step} className={`box-input ${Number.isNaN(value) || value < 0 ? 'invalid' : ''}`} value={shown(value)} aria-label={label} onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))} />
+  const { shifts } = cur.operation
 
   return (
-    <div className="page master">
+    <div className={`page master ${editing ? 'editing' : ''}`}>
       <TopbarSlot>
         {editing ? (
           <>
@@ -89,20 +90,18 @@ export default function MasterPage() {
           </>
         ) : <button type="button" className="btn primary" onClick={() => { setMessage(''); setDraft(structuredClone(saved)) }}>편집</button>}
       </TopbarSlot>
-      <div className="card info-line">
-        <span><b>공장 설정값</b>을 적어 두는 곳이에요. 스케줄 계산(백엔드)과 Unreal 가상 공장이 둘 다 이 값을 읽어요.</span>
-        <span className="late-text">숫자는 모두 임시값</span>
-        <span>현재 <b>v{version.data.masterVersion}</b> · 이미 끝난 계산·운영은 그때의 버전을 그대로 써요</span>
-        {editing && <span className="badge warn">편집 중</span>}
-        {message && <span className={message.includes('실패') ? 'bad-text' : 'good-text'} role="status">{message}</span>}
+      <div className="info-line">
+        <span className="muted">v{version.data.masterVersion} · 스케줄 계산과 Unreal 공장이 함께 쓰는 값이에요 (모두 임시값)</span>
+        {editing && <b>편집 중</b>}
+        {message && <span className={message.includes('실패') ? 'bad-text' : ''} role="status">{message}</span>}
       </div>
 
       <div className="master-grid">
         <div className="master-col">
           <section className="card">
             <div className="card-head">
-              <h2>차종 {models.data.length}종 · 공정별 표준 작업시간 (분) <button type="button" className="btn small" onClick={() => setAdding(true)}>+ 새 차종</button></h2>
-              <span className="muted small">모든 차종이 트림 → 샤시 → 유연 → 파이널 → 검차를 거쳐요. 옵션을 뺀 기본값</span>
+              <h2>차종 {models.data.length}종 · 공정별 표준 작업시간 (분) {!editing && <button type="button" className="btn small" onClick={() => setAdding(true)}>+ 새 차종</button>}</h2>
+              <span className="muted small">옵션을 뺀 기본값</span>
             </div>
             <div className="table-wrap">
               <table className="table roomy">
@@ -110,9 +109,9 @@ export default function MasterPage() {
                 <tbody>
                   {models.data.map((m) => (
                     <tr key={m.model}>
-                      <td>{m.model}</td><td>{m.name}</td><td><span className={`pill ${m.powertrain}`}>{m.powertrain}</span></td>
+                      <td>{m.model}</td><td>{m.name}</td><td>{m.powertrain}</td>
                       {TYPES.map((t) => <td key={t} className="num">{num(shown(min(baseOf(m.model, t))), (v) => setBase(m.model, t, v), `${m.model} ${TYPE_NAME[t]} 분`)}</td>)}
-                      <td className="num strong">{TYPES.reduce((s, t) => s + min(baseOf(m.model, t)), 0) || '—'}분</td>
+                      <td className="num">{TYPES.reduce((s, t) => s + min(baseOf(m.model, t)), 0) || '—'}분</td>
                     </tr>
                   ))}
                 </tbody>
@@ -121,20 +120,19 @@ export default function MasterPage() {
           </section>
 
           <section className="card">
-            <div className="card-head"><h2>옵션 {OPTIONS.length}개 · 가산 시간</h2><span className="muted small">공정 시간 = 차종 기본 시간 + 붙은 옵션의 가산 시간. 옵션이 없으면 그 작업을 건너뛰어요</span></div>
+            <div className="card-head"><h2>옵션 {OPTIONS.length}개 · 가산 시간</h2><span className="muted small">차종 기본 시간에 더해요</span></div>
             <table className="table roomy">
-              <thead><tr><th>옵션</th><th>코드</th><th>적용 차종</th><th>가산 시간 (공정별)</th><th>내용</th></tr></thead>
+              <thead><tr><th>옵션</th><th>코드</th><th>가산 시간 (공정별)</th><th>내용</th></tr></thead>
               <tbody>
                 {OPTIONS.map(([o, name, text]) => (
                   <tr key={o}>
-                    <td><b>{name}</b></td><td className="mono muted">{o}</td><td>전 차종</td>
-                    <td className="adds">{TYPES.filter((t) => editing || addOf(o, t)).map((t, i) => <span key={t}>{i > 0 && ' · '}<b>{TYPE_NAME[t]} +</b> {num(shown(min(addOf(o, t))), (v) => setAdd(o, t, v), `${o} ${TYPE_NAME[t]} 가산 분`)} 분</span>)}</td>
+                    <td><b>{name}</b></td><td className="mono muted">{o}</td>
+                    <td className="adds">{TYPES.filter((t) => editing || addOf(o, t)).map((t, i) => <span key={t}>{i > 0 && !editing && '\u00a0· '}{TYPE_NAME[t]} +{num(shown(min(addOf(o, t))), (v) => setAdd(o, t, v), `${o} ${TYPE_NAME[t]} 가산 분`)}분</span>)}</td>
                     <td className="wrap">{text}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="muted small foot-note">생산계획 1줄 = 옵션 조합 1개 (여러 개 가능, 없으면 기본). 옵션 하나가 두 공정에 붙을 수 있어요.</p>
           </section>
         </div>
 
@@ -147,9 +145,9 @@ export default function MasterPage() {
                 {cur.cellTypes.map((c) => (
                   <tr key={c.cellType}>
                     <td><b>{c.cellType}1~{c.cellType}{c.count}</b></td><td>{c.name}</td><td className="num">{c.count}</td>
-                    <td className="small">
-                      {c.cellType === 'CM' && <>HEV↔EV {num(shown(min(c.setup.diffPowertrainSec)), (v) => setSetup('CM', 'diffPowertrainSec', v), '샤시 HEV↔EV 셋업 분')} 분 · 같은 PT {num(shown(min(c.setup.samePowertrainSec)), (v) => setSetup('CM', 'samePowertrainSec', v), '샤시 같은 파워트레인 셋업 분')} 분</>}
-                      {c.cellType === 'FX' && <>차종 바뀌면 {num(shown(min(c.setup.diffPowertrainSec)), (v) => setSetup('FX', 'diffPowertrainSec', v), '유연 셋업 분')} 분</>}
+                    <td>
+                      {c.cellType === 'CM' && <>HEV↔EV {num(shown(min(c.setup.diffPowertrainSec)), (v) => setSetup('CM', 'diffPowertrainSec', v), '샤시 HEV↔EV 셋업 분')}분 · 같은 PT {num(shown(min(c.setup.samePowertrainSec)), (v) => setSetup('CM', 'samePowertrainSec', v), '샤시 같은 파워트레인 셋업 분')}분</>}
+                      {c.cellType === 'FX' && <>차종 바뀌면 {num(shown(min(c.setup.diffPowertrainSec)), (v) => setSetup('FX', 'diffPowertrainSec', v), '유연 셋업 분')}분</>}
                       {!['CM', 'FX'].includes(c.cellType) && <span className="muted">없음</span>}
                     </td>
                     <td className="num">{cur.operation.bufferSize}칸</td><td className="num">{c.column}열</td>
@@ -162,25 +160,14 @@ export default function MasterPage() {
           <section className="card">
             <div className="card-head"><h2>AGV·운영·아침 선택</h2></div>
             <div className="form-2">
-              {field('AGV 대수', <b className="f-fixed">{cur.operation.agvCount}대 · 맵 고정</b>)}
-              {field('AGV 속도 (m/s)', box(cur.operation.agvSpeedMps, (v) => setOp({ agvSpeedMps: v }), 'AGV 속도', 0.1))}
-              {field('근무 시간', <span className="box-pair"><input type="time" className="box-input" disabled={!editing} value={cur.operation.shifts[0].start} aria-label="근무 시작" onChange={(e) => setOp({ shifts: [{ ...cur.operation.shifts[0], start: e.target.value }, cur.operation.shifts[1]] })} /> ~ <input type="time" className="box-input" disabled={!editing} value={cur.operation.shifts.at(-1).end} aria-label="근무 끝" onChange={(e) => setOp({ shifts: [cur.operation.shifts[0], { ...cur.operation.shifts[1], end: e.target.value }] })} /></span>)}
-              {field('작업시간 편차 (Unreal, %)', box(cur.operation.workTimeVariationPct, (v) => setOp({ workTimeVariationPct: v }), '작업시간 편차 %'))}
-              {field('아침 선택 마감', <input type="time" className="box-input" disabled={!editing} value={cur.operation.selectDeadline} aria-label="아침 선택 마감" onChange={(e) => setOp({ selectDeadline: e.target.value })} />)}
-              {field('기본 목적', <select className="box-input" disabled={!editing} value={cur.operation.defaultObjective} aria-label="기본 목적" onChange={(e) => setOp({ defaultObjective: e.target.value })}>{Object.entries(OBJECTIVE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>)}
+              {field('AGV 대수', `${cur.operation.agvCount}대 (맵 고정)`)}
+              {field('AGV 속도 (m/s)', cur.operation.agvSpeedMps, box(cur.operation.agvSpeedMps, (v) => setOp({ agvSpeedMps: v }), 'AGV 속도', 0.1))}
+              {field('근무 시간', `${shifts[0].start} ~ ${shifts.at(-1).end}`, <span className="box-pair"><input type="time" className="box-input" value={shifts[0].start} aria-label="근무 시작" onChange={(e) => setOp({ shifts: [{ ...shifts[0], start: e.target.value }, shifts[1]] })} /> ~ <input type="time" className="box-input" value={shifts.at(-1).end} aria-label="근무 끝" onChange={(e) => setOp({ shifts: [shifts[0], { ...shifts[1], end: e.target.value }] })} /></span>)}
+              {field('작업시간 편차 (Unreal, %)', cur.operation.workTimeVariationPct, box(cur.operation.workTimeVariationPct, (v) => setOp({ workTimeVariationPct: v }), '작업시간 편차 %'))}
+              {field('아침 선택 마감', cur.operation.selectDeadline, <input type="time" className="box-input" value={cur.operation.selectDeadline} aria-label="아침 선택 마감" onChange={(e) => setOp({ selectDeadline: e.target.value })} />)}
+              {field('기본 목적', OBJECTIVE[cur.operation.defaultObjective], <select className="box-input" value={cur.operation.defaultObjective} aria-label="기본 목적" onChange={(e) => setOp({ defaultObjective: e.target.value })}>{Object.entries(OBJECTIVE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>)}
             </div>
-            <p className="muted small">AGV 1대가 차 1대를 투입부터 출고까지 싣고 다녀요. AGV 대수와 셀 앞 버퍼 {cur.operation.bufferSize}칸은 Unreal 맵에 맞춘 고정값이라 편집할 수 없어요. 완료 목표는 근무 끝({cur.operation.shifts.at(-1).end})이에요. 아침 선택 마감까지 아무도 안 고르면 <b>기본 목적의 1등 안</b>이 자동으로 배포돼요.</p>
-            <details className="layout-preview">
-              <summary><b>셀 배치 미리보기</b><span className="muted small">5열 공정별 격자 · 임시</span></summary>
-              <div className="layout-grid">
-                {cur.cellTypes.map((c) => (
-                  <div key={c.cellType}>
-                    <small className="muted">{c.column}열 · {c.name}</small>
-                    {Array.from({ length: c.count }, (_, i) => <span key={i} style={{ borderColor: CELL_COLOR[c.cellType] }}>{c.cellType}{i + 1}</span>)}
-                  </div>
-                ))}
-              </div>
-            </details>
+            <p className="muted small">완료 목표는 근무 끝이에요. 마감까지 안 고르면 <b>기본 목적의 1등 안</b>이 자동으로 배포돼요.</p>
           </section>
         </div>
       </div>
@@ -190,7 +177,7 @@ export default function MasterPage() {
           <ul className="small">
             <li>오늘 계산 결과 {confirm.affected.calculations}건에는 "기준정보 바뀜" 표시만 붙어요</li>
             <li>운영 중이거나 배포된 작업지시 {confirm.affected.deployments}건은 이전 버전 그대로 끝까지 가요</li>
-            <li>새 값은 스케줄 화면에서 다음 "계산하기"부터 반영돼요</li>
+            <li>새 값은 스케줄 화면에서 다음 계산부터 반영돼요</li>
           </ul>
           <h3 className="sub-title">바뀐 값 {confirm.changes.length}개</h3>
           <ul className="small">{confirm.changes.map((c) => <li key={c}>{c}</li>)}</ul>

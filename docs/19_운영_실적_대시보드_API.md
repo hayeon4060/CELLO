@@ -33,14 +33,18 @@
 | `GET /api/runs/{runId}/plan-vs-actual?limit=` | | `[{vehicleId, model, planCompleteT, actualCompleteT, diffSec, causes:[{kind, cellId?, sec}], unexplainedSec}]` 늦은 순 | |
 | `GET /api/stats/runs?from=&to=&type=` | | 실행 목록. `type` = `operation`(기본, 운영) / `preview`(안별 시뮬레이션) | |
 | `GET /api/stats/estimate-accuracy?from=&to=` | | `[{runId, planDate, status, completeDiffMin, lateCountDiff, vehicleCompleteDiffAvgMin}]` | |
-| `GET /api/stats/cell-util?from=&to=` | | `{cells:[{cellId, planUtil, actualUtil}]}` | |
-| `GET /api/stats/lead-time?from=&to=` | | `[{model, count, planMin, actualMin}]` | |
+| `GET /api/stats/cell-util?from=&to=&runId=` | | `{cells:[{cellId, planUtil, actualUtil}]}` | |
+| `GET /api/stats/lead-time?from=&to=&runId=` | | `[{model, count, planMin, actualMin}]` | |
+
+`stats/cell-util`과 `stats/lead-time`은 `runId`를 주면 그 실행, 없으면 기간 안의 가장 최근 운영을 본다(하루에 운영이 여러 번일 수 있다).
+
+`GET /api/production-plans/{date}`의 `forecast`: 배포가 없으면 null, 있으면 `{source, planLastCompleteAt, planOverLimitCount, lastCompleteAt, overLimitCount}`. `source` = `OPERATION`(이 배포의 운영 실적) / `PREVIEW`(같은 안을 끝까지 돌린 미리보기 기록) / `CALCULATION`(계산값) / `STOPPED`(운영 중지, 뒤 두 값은 null). 줄마다 `planCompleteAt`, `forecastCompleteAt`이 같은 기준으로 붙는다. 운영이 중지되면 만들던 줄의 `status`는 `STOPPED`로 나온다. 줄 상세(`/lines/{lineId}`)의 `vehicles`는 `[{vehicleId, state}]`이고 `state` = `DONE/IN_PROGRESS/STOPPED/WAITING`.
 
 `operationState.state` / `reason`: `READY·RUNNING·PAUSED`(운영 중) / `IDLE` + `READY`(배포됨, 시작 전)·`NO_DEPLOYED_PLAN`·`LAST_STOPPED`·`LAST_COMPLETED` / `START_FAILED` + `LAST_FAILED`.
 
 `operation`(대시보드): `operationId, runId, status, t, startAt, speed, agvActive, agvCount, lastReportAt, progress{completed,inProgress,waiting,total}, forecast{lastCompleteAt, planLastCompleteAt, overLimitCount, overtimeSec}, dueRisk[], cells[{cellId, state(WORKING/BLOCKED/IDLE), queue, util, vehicleId, remainingSec}], cellUtilAvg, bottleneckCell, agvs[{agvId, vehicleId, from, to, progress}]`. `agvs`는 지금 움직이는 AGV만 준다.
 
-`today`(대시보드): 운영 중이 아닐 때, **오늘 배포안을 끝까지 돌린 기록을 실제 시계의 지금 시각까지만** 본 것. 모양은 `operation`과 같다. 배포안으로 돌린 운영이 먼저고, 없으면 같은 안의 미리보기 중 먼저 끝난 것을 쓴다. 배포안이나 끝난 기록이 없으면 null. 공장의 하루는 06:00에 바뀐다. 이때 알림도 같은 시각까지만 준다.
+`today`(대시보드): 운영 중이 아닐 때, **오늘 배포안을 끝까지 돌린 기록을 실제 시계의 지금 시각까지만** 본 것. 모양은 `operation`과 같다. 배포안으로 돌린 운영이 먼저고, 없으면 같은 안의 미리보기 중 먼저 끝난 것을 쓴다. 배포안이나 끝난 기록이 없으면 null. 공장의 하루는 06:00에 바뀐다. 이때 알림도 같은 시각까지만 준다. 끝난 기록이라 `forecast`는 예측이 아니라 실제로 끝난 값이다.
 
 - 예상 마지막 완료: 지금까지 k대가 나왔으면 계획의 k번째 완료 시각과의 차이(지연)를 남은 차에 그대로 더한다(간이 추정).
 - 알림: 2분 이상 블로킹·AGV 정체, 계획보다 10분 이상 늦음. 뒤이어 00시 ERP 자동 수신 결과(`erpImported`·`erpImportFailed`).
@@ -68,7 +72,7 @@
 - `run_batch`: Unreal 실적 묶음 원본(`run_id, seq` 기본키, 사건 JSON). 집계는 읽을 때 다시 계산한다.
 - V4 추가 칸: `deployment`와 `sim_run`에 `calculated_at`(예상 KPI를 계산한 시각), `input_hash`(계산 입력의 지문), `sim_run`에 `executed_kpi_json`(실행 KPI). 실행 KPI는 실행이 끝나거나 중지될 때 예상 KPI와 같은 계산기로 만들고 필드 이름도 같다. 중간에 중지한 실행은 `finished`가 false다. 실적이 없거나, 계산 뒤에 계획·기준정보가 바뀌어 지문이 `input_hash`와 다르면 비워 둔다. V4 전에 만든 행은 비어 있다. API 응답은 바뀌지 않는다.
 
-운영 실적이 들어오면 `production_plan_line.completed/status`도 맞춰 바꾼다(생산계획 화면 진행 막대).
+운영 실적이 들어오면 `production_plan_line.completed/status`도 맞춰 바꾼다(대시보드 생산 현황 탭의 진행 막대).
 
 ## 4. 시험 (Unreal 없이)
 
@@ -78,5 +82,5 @@
 
 - 05:50 자동 배포(기본 전략) — 스케줄러 없음.
 - 셀 `remainingSec`(표준시간 표로 계산 필요) — 지금 0.
-- 생산계획 화면 `forecast`(예상 마지막 완료) — 대시보드와 같은 계산을 붙이면 된다.
+- 생산 현황 탭 `forecast`(예상 마지막 완료) — 대시보드와 같은 계산을 붙이면 된다.
 - 실행 일시정지·배속을 웹에서 바꾸는 API — 지금은 Pixel Streaming 명령(`sim.pause`/`sim.speed`)으로만.
