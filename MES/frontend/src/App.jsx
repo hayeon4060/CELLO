@@ -9,7 +9,9 @@ import MasterPage from './pages/MasterPage.jsx'
 import SchedulePage from './pages/SchedulePage.jsx'
 import StatsPage from './pages/StatsPage.jsx'
 import { TopbarContext } from './topbarContext.js'
+import { isUnrealLinked, noteUnrealReport } from './unrealLink.js'
 import { useApi } from './useApi.js'
+import { useTopic } from './useLive.js'
 
 const pages = [
   { id: 'dashboard', label: '대시보드', title: '대시보드 · 운영 현황', View: DashboardPage },
@@ -17,21 +19,23 @@ const pages = [
   { id: 'reports', label: '통계·리포트', title: '통계·리포트', View: StatsPage },
   { id: 'master', label: '기준정보', title: '기준정보', View: MasterPage },
 ]
-// Unreal은 실행 지시를 몇 초마다 물어보거나 실적을 보낸다. 그 마지막 연락이 10초 안이면 연결된 것으로 본다.
 function unrealStatus({ data, error }) {
   if (isMock) return ['정상', '1초 전 수신', 'ok']
   if (error) return ['확인 불가', '서버 연결 끊김', 'bad']
   if (!data) return ['확인 중', '', 'warn']
-  return data.unrealSilentSec != null && data.unrealSilentSec <= 10 ? ['연결됨', '', 'ok'] : ['연결 안 됨', '', 'warn']
+  return isUnrealLinked(data.unrealSilentSec) ? ['연결됨', '', 'ok'] : ['연결 안 됨', '', 'warn']
 }
 function UnrealStatus() {
   const current = useApi('/operations/current')
+  const active = useApi('/runs/active')
   const { reload } = current
+  const { reload: reloadActive } = active
+  useTopic(active.data && `/topic/runs/${active.data.runId}/kpi`, (m) => { if (m.status === 'RUNNING') noteUnrealReport() }) // 끝내기는 웹에서도 보내므로 뺀다
   useEffect(() => {
     if (isMock) return undefined
-    const id = setInterval(reload, 5000)
+    const id = setInterval(() => { reload(); reloadActive() }, 5000)
     return () => clearInterval(id)
-  }, [reload])
+  }, [reload, reloadActive])
   const [state, detail, tone] = unrealStatus(current)
   return <Status name="Unreal" state={state} detail={detail} tone={tone} />
 }

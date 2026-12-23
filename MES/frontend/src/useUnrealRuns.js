@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError, isMock, PLAN_DATE } from './api/client.js'
 import { resetFactory, streamOn } from './stream.js'
+import { isUnrealLinked } from './unrealLink.js'
 import { useApi } from './useApi.js'
 
 // 안별 시뮬레이션: 백엔드 미리보기(PREVIEW)로 만들어서 운영 실적·생산계획 진행과 섞이지 않는다.
@@ -13,9 +14,9 @@ const REMOTE = import.meta.env?.VITE_UNREAL_REMOTE === 'true'
 
 // 이 PC의 Unreal을 켜고 끄는 곳(scripts/unreal-launcher.js)
 async function unreal(method, body) {
-  // 따로 켠 Unreal은 서버에 온 마지막 연락으로만 알 수 있다. 10초 넘게 없으면 꺼진 것으로 본다(왼쪽 메뉴와 같은 기준)
+  // 따로 켠 Unreal은 직접 볼 수 없어서 영상·실행 보고·서버 신호로 안다(왼쪽 메뉴와 같은 기준)
   const sec = isMock || !REMOTE ? 0 : (await api('/operations/current')).unrealSilentSec
-  if (isMock || REMOTE) return { silent: sec == null || sec > 10, runId: null, alive: false, other: REMOTE, up: false, ready: false, openingSec: null, error: null }
+  if (isMock || REMOTE) return { silent: !isMock && !isUnrealLinked(sec), runId: null, alive: false, other: REMOTE, up: false, ready: false, openingSec: null, error: null }
   const res = await fetch('/local/unreal', { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, 'UNREAL', data?.message ?? 'Unreal을 켜는 서버에 연결하지 못했어요')

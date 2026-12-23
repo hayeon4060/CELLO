@@ -227,7 +227,7 @@ export default function SchedulePage() {
           <CameraBar full={full} onFull={toggleFull}>
             <div className="ctl" role="group" aria-label="배속">
               <span className="muted">배속</span>
-              {SIM_SPEEDS.map((s) => <button type="button" key={s} className={shownSpeed === s ? 'on' : ''} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setPickedSpeed(s) }} aria-pressed={shownSpeed === s}>{s}×</button>)}
+              {SIM_SPEEDS.map((s) => <button type="button" key={s} className={shownSpeed === s ? 'on' : ''} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setPickedSpeed(s) }} aria-pressed={shownSpeed === s} aria-label={`${s}배속`}>{s}<i>×</i></button>)}
             </div>
           </CameraBar>
         </StreamView>

@@ -401,6 +401,11 @@ button.dstat:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, .25); }
 .stream-bar .ctl { background: rgba(255, 255, 255, .94); box-shadow: 0 2px 8px rgba(15, 23, 42, .12); }
 .stream-bar .ctl button.on { background: #eff6ff; box-shadow: none; }
 .cam-pad { bottom: 26px; }
+/* 영상 칸이 좁으면 배속 줄이 시점 키를 덮지 않게 고른 배속에만 ×를 붙인다. 그래도 모자라면 두 줄로 */
+.stream { container-type: inline-size; }
+.stream-bar .ctl i { font-style: normal; }
+@container (max-width: 620px) { .stream-bar .ctl button:not(.on) i { display: none; } }
+.stream-bar .ctl { flex: 0 1 auto; flex-wrap: wrap; height: auto; min-height: 34px; }
 .view.full { position: fixed; inset: 0; z-index: 20; background: #0f172a; }
 .view.full .stream { border-radius: 0; background: #0f172a; }
 .view.full .dash-left, .view.full .dash-stats, .view.full .legend { display: none; }
