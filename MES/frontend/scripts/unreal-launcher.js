@@ -53,11 +53,12 @@ async function stop() {
 async function open(speed) {
   const exe = join(engineDir(), 'Engine/Binaries/Win64/UnrealEditor.exe')
   await stop() // 끝난 실행의 창을 닫는다. 그래픽 메모리 때문에 하나만 켠다
-  const child = spawn(exe, [PROJECT, '/Game/Maps/Dev/hong/L_Dev_hong_FactoryRun', '-game', '-windowed', '-ResX=1280', '-ResY=720',
+  const child = spawn(exe, [PROJECT, '/Game/Maps/Dev/hong/L_Dev_hong_FactoryRun', '-game', '-RenderOffScreen', '-ForceRes', '-ResX=1920', '-ResY=1080', // 창을 띄우면 화면 배율 때문에 1280×720으로 떨어진다. 창 없이 그려야 1080p로 나간다
     `-CELLOMesUrl=http://localhost:${state.port}/local/mes`, `-CELLORunId=${WAIT}`, `-CELLOTimeScale=${speedArg(speed)}`,
     '-ini:Game:[/Script/CELLO.CELLOFactoryRun]:MesLoadAttempts=1000000', // 안을 고를 때까지 계속 묻게
     // 기본값 H264는 UE 5.8이 NVIDIA 인코더(D3D12)를 쓰는데, 영상을 보는 동안 메모리가 1분에 2GB쯤 늘고 돌아오지 않는다. VP8은 CPU로 압축해 늘지 않는다
     '-PixelStreamingEncoderCodec=VP8',
+    '-PixelStreamingEncoderMaxQuality=70', // 없으면 1080p가 30 Mbps를 넘어 웹이 초당 20장쯤만 받는다. 70이면 3.5 Mbps쯤으로 55장 넘게 받는다(RTX 4050 노트북에서 잰 값)
     '-PixelStreamingDecoupleFramerate=true', // 없으면 그린 장면을 전부 보내서 웹이 정한 프레임(src/stream.js fpsFor)을 무시한다
     ...(process.env.CELLO_UNREAL_TEXT ? [] : ['-ExecCmds=DisableAllScreenMessages']), // Unreal 왼쪽 위 글자는 웹에 나오니 숨긴다. 보려면 CELLO_UNREAL_TEXT=1로 웹을 켠다
     '-PixelStreamingConnectionURL=ws://127.0.0.1:8888'], { detached: true, stdio: 'ignore' })
