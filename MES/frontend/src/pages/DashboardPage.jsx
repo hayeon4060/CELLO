@@ -7,20 +7,20 @@ import PlanBoard from '../components/PlanBoard.jsx'
 import StreamView from '../components/StreamView.jsx'
 import SwitchLoading from '../components/SwitchLoading.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
-import { CELL_STATE, minText, toMin } from '../format.js'
+import { CELL_STATE, minText, shortDate, toMin } from '../format.js'
 import { TOP_VIEW_SPEED, followSpeed, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useFull } from '../useFull.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
 import { useSwitchLoading } from '../useSwitchLoading.js'
 
-const ALERT_KIND = { behindPlan: '계획보다 늦음', dueRisk: '납기 위험', autoDeployed: '05:50 자동 배포', cellBlock: '블로킹', releaseWait: '투입 대기', agvBlock: 'AGV 정체', erpImported: 'ERP 계획 수신', erpImportFailed: 'ERP 수신 실패' }
+const ALERT_KIND = { behindPlan: '계획보다 늦음', dueRisk: '납기 위험', autoDeployed: '자동 배포', approvalRequired: '승인 필요', autoDeployFailed: '자동 배포 실패', cellBlock: '블로킹', releaseWait: '투입 대기', agvBlock: 'AGV 정체', erpImported: 'ERP 계획 수신', erpImportFailed: 'ERP 수신 실패' }
 const NOT_PROBLEM = ['autoDeployed', 'erpImported'] // 알려 주기만 하는 소식은 빨갛게 하지 않는다
 const IDLE_TEXT = {
   NO_DEPLOYED_PLAN: '운영 중인 계획이 없어요',
   READY: '배포된 안이 운영 시작을 기다리고 있어요',
   LAST_STOPPED: '운영이 중지됐어요',
-  LAST_COMPLETED: '오늘 운영이 끝났어요',
+  LAST_COMPLETED: '운영이 끝났어요',
 }
 // 기록을 보여 줄 때 실제 운영은 어떤 상태인지
 const RECORD_NOTE = {
@@ -30,6 +30,7 @@ const RECORD_NOTE = {
 const REPORT_LOST_SEC = 10
 const CLOCK_MS = 5000
 const REAL_TIME_RUN = 'cello.realTimeRun'
+const minSec = (sec) => (sec < 60 ? `${sec}초` : `${Math.floor(sec / 60)}분`)
 const shortCell = (id) => id.replace('-0', '') // CM-01 → CM1
 
 // 탭 두 개. 생산 현황은 영상 위에 덮는다. 영상을 떼면 다시 연결하느라 기다려야 한다
@@ -113,14 +114,15 @@ export default function DashboardPage() {
     return (
       <Tabs board={board} setBoard={setBoard}>
         <StreamView record="운영 중이 아니에요">
-          {loading ? cover : <IdleCard state={state} deployment={pipeline.deployment} onStarted={started} />}
+          {loading ? cover : <IdleCard state={state} deployment={pipeline.deployment} last={summary.data.last} onStarted={started} />}
         </StreamView>
       </Tabs>
     )
   }
 
   const reportAt = Math.max(lastReport ?? 0, Date.parse(op.lastReportAt ?? '') || 0)
-  const silentSec = isMock || today || !reportAt ? 0 : Math.floor((now - reportAt) / 1000)
+  const waitingFirst = !reportAt // 운영을 시작했는데 Unreal이 아직 한 번도 보고하지 않았다
+  const silentSec = isMock || today ? 0 : Math.floor((now - (reportAt || Date.parse(op.createdAt ?? '') || now)) / 1000)
   const completed = (today ? null : kpi?.completed) ?? op.progress.completed
   const p = { ...op.progress, completed, waiting: Math.max(0, op.progress.total - completed - op.progress.inProgress) }
   const late = toMin(op.forecast.lastCompleteAt) - toMin(op.forecast.planLastCompleteAt)
@@ -135,10 +137,10 @@ export default function DashboardPage() {
       <StreamView key={video.key} onFrame={video.onFrame} cells={cells} agvs={op.agvs} record={today && '저장된 Unreal 기록으로 그린 공장'} onCellClick={(code) => setDialog({ cell: code })}>
         {cover}
         {live === 'closed' && <div className="band warn">실시간 연결이 끊겼어요 · 3초마다 다시 연결 중</div>}
-        {silentSec > REPORT_LOST_SEC && <div className="band bad">Unreal 보고가 {silentSec}초째 없어요 · 계속되면 "연결 끊김"으로 기록돼요</div>}
+        {!loading && silentSec > REPORT_LOST_SEC && <div className="band bad">{waitingFirst ? `Unreal이 아직 시작하지 않았어요 · ${minSec(silentSec)}째 기다리는 중 · Unreal이 켜져 있는지 봐 주세요` : `Unreal 보고가 ${minSec(silentSec)}째 없어요 · 연결을 확인해 주세요`}</div>}
         <div className="dash-left">
           <section className="overlay live-card" aria-label="운영 현황">
-            <div className="live-head"><span className="live-pill">{today ? '기록' : op.status === 'PAUSED' ? '일시정지' : 'LIVE'}</span> {today ? (op.operationId ? '운영 기록' : '미리보기 기록') : '운영 현황'} · {op.runId}</div>
+            <div className="live-head"><span className="live-pill">{today ? '기록' : op.status === 'PAUSED' ? '일시정지' : waitingFirst && !isMock ? '시작 대기' : 'LIVE'}</span> {today ? (op.operationId ? '운영 기록' : '미리보기 기록') : '운영 현황'} · {op.runId}</div>
             <div className="small muted">{strategyLabel(pipeline.deployment?.strategyId)} · {today ? (allDone ? `${op.forecast.lastCompleteAt}에 모두 완료` : `지금 시각 ${simClock}까지`) : `공장 시각 ${simClock}`}</div>
             {today && RECORD_NOTE[state.reason] && <div className="small warn-text">{RECORD_NOTE[state.reason]}</div>}
             <div className="small muted">공정 중 {p.inProgress}대 · 셀 작업 {cellCounts.working} · 전환 {cellCounts.setup} · 막힘 {cellCounts.blocked} · 대기 {cellCounts.idle}</div>
@@ -190,17 +192,19 @@ function StartButton({ state, deployment, onStarted }) {
   )
 }
 
-function IdleCard({ state, deployment, onStarted }) {
+function IdleCard({ state, deployment, last, onStarted }) {
   const startable = canStart(state, deployment)
   const title = state.state === 'START_FAILED' ? 'Unreal이 운영을 시작하지 못했어요' : state.state === 'STARTING' ? 'Unreal 시작을 기다리는 중…' : IDLE_TEXT[state.reason] ?? '운영 대기 중'
   return (
     <div className="overlay center idle">
       <h2>{title}</h2>
-      {deployment && <p className="muted">배포된 안: {strategyLabel(deployment.strategyId)} · {deployment.method === 'AUTO' ? '05:50 자동 배포' : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}</p>}
-      {startable && <p className="muted small">보통은 06:00에 자동으로 시작해요. 지금 바로 시작하려면 아래 버튼을 누르세요.</p>}
+      {deployment && <p className="muted">배포된 안: {strategyLabel(deployment.strategyId)} · {deployment.method === 'AUTO' ? `${deployment.deployedAt.slice(11, 16)} 자동 배포` : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}{deployment.approvedLateCount ? ` · 납기 ${deployment.approvedLateCount}대 지연 승인` : ''}</p>}
+      {last && <p>{shortDate(last.planDate)} 계획 <b>{last.completed} / {last.total}대</b> 완료 · 마지막 완료 <b>{last.lastCompleteAt}</b> (계획 {last.planLastCompleteAt}) · 22:00 넘김 <b>{last.overLimitCount}대</b></p>}
+      {startable && <p className="muted small">아래 버튼을 누르면 Unreal 공장이 06:00부터 돌아요.</p>}
       <div className="row-gap">
         <StartButton state={state} deployment={deployment} onStarted={onStarted} />
-        <a className={`btn ${startable ? '' : 'primary'}`} href="#schedule">스케줄 최적화로</a>
+        {last && <a className="btn primary" href="#reports">계획과 실적 비교</a>}
+        <a className={`btn ${startable || last ? '' : 'primary'}`} href="#schedule">스케줄 최적화로</a>
       </div>
     </div>
   )
@@ -238,7 +242,7 @@ function CellDetail({ cell, code, onClose }) {
         <ul className="kv small">
           <li><span>상태</span><b>{CELL_STATE[cell.state]?.label ?? cell.state}</b></li>
           <li><span>작업 차량</span><b className="mono">{cell.vehicleId ?? '—'}</b></li>
-          <li><span>남은 시간</span><b>{cell.remainingSec ? minText(cell.remainingSec) : '—'}</b></li>
+          {cell.remainingSec > 0 && <li><span>남은 시간</span><b>{minText(cell.remainingSec)}</b></li>}
           <li><span>버퍼</span><b>{cell.queue} / 3칸</b></li>
           <li><span>가동률</span><b>{Math.round(cell.util * 100)}%</b></li>
         </ul>

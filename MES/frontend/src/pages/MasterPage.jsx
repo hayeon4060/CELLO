@@ -6,7 +6,7 @@ import { describeChanges, min, OBJECTIVE, TYPE_NAME, TYPES } from '../masterDiff
 import { useApi } from '../useApi.js'
 
 const OPTIONS = [['ADAS', 'ADAS 패키지', '레이더·카메라 추가, 검차에서 캘리브레이션'], ['SUNROOF', '파노라마 선루프', '트림 셀에서 장착'], ['SEAT', '프리미엄 시트', '전동·통풍 시트']]
-const SECTIONS = { stdTimes: ['std-times', '표준 작업시간·옵션 가산'], cellTypes: ['cell-types', '셀 셋업'], operation: ['operation', 'AGV·운영·아침 선택'] }
+const SECTIONS = ['stdTimes', 'cellTypes', 'operation']
 
 // 숫자 칸: 0 이상 정수만 받는다(빈칸·음수는 저장 못 하게 표시)
 const valid = (v) => Number.isInteger(v) && v >= 0
@@ -31,7 +31,7 @@ export default function MasterPage() {
   const editing = draft !== null
   const baseOf = (m, t) => cur.stdTimes.base.find((b) => b.model === m && b.cellType === t)?.sec ?? 0
   const addOf = (o, t) => cur.stdTimes.optionAdd.find((a) => a.option === o && a.cellType === t && a.model == null)?.sec ?? 0
-  const changedKeys = Object.keys(SECTIONS).filter((k) => JSON.stringify(cur[k]) !== JSON.stringify(saved[k]))
+  const changedKeys = SECTIONS.filter((k) => JSON.stringify(cur[k]) !== JSON.stringify(saved[k]))
 
   const setBase = (m, t, v) => setDraft({ ...cur, stdTimes: { ...cur.stdTimes, base: cur.stdTimes.base.map((b) => (b.model === m && b.cellType === t ? { ...b, sec: v * 60 } : b)) } })
   const setAdd = (o, t, v) => {
@@ -44,22 +44,15 @@ export default function MasterPage() {
   const allValid = cur.stdTimes.base.every((b) => valid(b.sec)) && cur.stdTimes.optionAdd.every((a) => valid(a.sec))
     && cur.cellTypes.every((c) => valid(c.setup.samePowertrainSec) && valid(c.setup.diffPowertrainSec)) && cur.operation.agvSpeedMps > 0
 
-  async function askSave() {
+  function askSave() {
     setMessage('')
-    try {
-      const [path] = SECTIONS[changedKeys[0]]
-      const { affected } = await api(`/master/${path}?dryRun=true`, { method: 'PUT', body: cur[changedKeys[0]] })
-      setConfirm({ affected, changes: describeChanges(saved, cur, models.data) })
-    } catch (e) {
-      setMessage(`저장 준비 실패: ${e.message}`)
-    }
+    setConfirm({ changes: describeChanges(saved, cur, models.data) })
   }
 
   async function save() {
     try {
-      let v = version.data.masterVersion
-      // shortcut: 섹션마다 PUT 하나라 두 군데를 고치면 버전이 2 오른다. 백엔드에 한 번에 저장하는 API가 생기면 하나로 묶는다
-      for (const k of changedKeys) v = (await api(`/master/${SECTIONS[k][0]}`, { method: 'PUT', body: cur[k] })).masterVersion
+      // 바뀐 항목을 한 번에 보낸다. 서버는 전부 저장하거나 하나도 저장하지 않는다
+      const { masterVersion: v } = await api('/master', { method: 'PUT', body: Object.fromEntries(changedKeys.map((k) => [k, cur[k]])) })
       setConfirm(null)
       setDraft(null)
       setMessage(`v${v}로 저장했어요. 오늘 계산 결과에는 "기준정보 바뀜" 표시가 붙어요.`)
@@ -162,12 +155,12 @@ export default function MasterPage() {
             <div className="form-2">
               {field('AGV 대수', `${cur.operation.agvCount}대 (맵 고정)`)}
               {field('AGV 속도 (m/s)', cur.operation.agvSpeedMps, box(cur.operation.agvSpeedMps, (v) => setOp({ agvSpeedMps: v }), 'AGV 속도', 0.1))}
-              {field('근무 시간', `${shifts[0].start} ~ ${shifts.at(-1).end}`, <span className="box-pair"><input type="time" className="box-input" value={shifts[0].start} aria-label="근무 시작" onChange={(e) => setOp({ shifts: [{ ...shifts[0], start: e.target.value }, shifts[1]] })} /> ~ <input type="time" className="box-input" value={shifts.at(-1).end} aria-label="근무 끝" onChange={(e) => setOp({ shifts: [shifts[0], { ...shifts[1], end: e.target.value }] })} /></span>)}
-              {field('작업시간 편차 (Unreal, %)', cur.operation.workTimeVariationPct, box(cur.operation.workTimeVariationPct, (v) => setOp({ workTimeVariationPct: v }), '작업시간 편차 %'))}
+              {field('근무 시간', `${shifts[0].start} ~ ${shifts.at(-1).end} (고정)`)}
+              {field('작업시간 편차 (Unreal, %)', `${cur.operation.workTimeVariationPct} (고정)`)}
               {field('아침 선택 마감', cur.operation.selectDeadline, <input type="time" className="box-input" value={cur.operation.selectDeadline} aria-label="아침 선택 마감" onChange={(e) => setOp({ selectDeadline: e.target.value })} />)}
               {field('기본 목적', OBJECTIVE[cur.operation.defaultObjective], <select className="box-input" value={cur.operation.defaultObjective} aria-label="기본 목적" onChange={(e) => setOp({ defaultObjective: e.target.value })}>{Object.entries(OBJECTIVE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>)}
             </div>
-            <p className="muted small">완료 목표는 근무 끝이에요. 05:50은 선택 권장 마감이며, 자동 배포는 아직 준비 중이에요.</p>
+            <p className="muted small">완료 목표는 근무 끝이에요. 마감까지 안 고르면 <b>기본 목적의 1등 안</b>이 자동으로 배포돼요.</p>
           </section>
         </div>
       </div>
@@ -175,8 +168,8 @@ export default function MasterPage() {
       {confirm && (
         <Dialog title="기준정보를 저장할까요?" onClose={() => setConfirm(null)} footer={<><button type="button" className="btn" onClick={() => setConfirm(null)}>취소</button><button type="button" className="btn primary" onClick={save}>저장</button></>}>
           <ul className="small">
-            <li>오늘 계산 결과 {confirm.affected.calculations}건에는 "기준정보 바뀜" 표시만 붙어요</li>
-            <li>운영 중이거나 배포된 작업지시 {confirm.affected.deployments}건은 이전 버전 그대로 끝까지 가요</li>
+            <li>이미 계산한 결과에는 "기준정보 바뀜" 표시만 붙어요</li>
+            <li>운영 중이거나 배포된 작업지시는 이전 버전 그대로 끝까지 가요</li>
             <li>새 값은 스케줄 화면에서 다음 계산부터 반영돼요</li>
           </ul>
           <h3 className="sub-title">바뀐 값 {confirm.changes.length}개</h3>
@@ -201,9 +194,11 @@ function NewModel({ models, stdTimes, onClose, onDone }) {
     setBusy(true)
     setFail('')
     try {
-      await api('/master/models', { method: 'POST', body: { model: code, name: f.name.trim(), powertrain: f.powertrain, processFlow: TYPES } })
-      // 표준시간은 기존 표에 새 차종 줄을 더해 통째로 저장(§3.2 PUT은 전체 교체)
-      await api('/master/std-times', { method: 'PUT', body: { ...stdTimes, base: [...stdTimes.base, ...TYPES.map((t, i) => ({ model: code, cellType: t, sec: Number(f.mins[i]) * 60 }))] } })
+      // 차종과 시간을 한 번에 저장한다. 표준시간은 기존 표에 새 차종 줄을 더해 통째로 보낸다(전체 교체)
+      await api('/master', { method: 'PUT', body: {
+        newModel: { model: code, name: f.name.trim(), powertrain: f.powertrain, processFlow: TYPES },
+        stdTimes: { ...stdTimes, base: [...stdTimes.base, ...TYPES.map((t, i) => ({ model: code, cellType: t, sec: Number(f.mins[i]) * 60 }))] },
+      } })
       onDone(code)
     } catch (e) {
       setFail(e.message)

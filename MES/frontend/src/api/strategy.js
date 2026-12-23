@@ -34,6 +34,9 @@ export function toRow(r) {
     label: strategyLabel(r.strategyId),
     status: r.status, // OK / INVALID(violations 있음, 쓰면 안 됨)
     violations: r.violations ?? [],
+    late: r.late ?? [], // 납기에 늦는 주문 [{ lineId, vehicles, maxLateSec }]
+    required: r.required ?? null, // 꼭 지킬 주문을 골랐을 때의 판정(docs/11 §5)
+    raw: k, // 계산기 이름 그대로. 실행 KPI와 견줄 때 쓴다
     strategy: { strategyId: r.strategyId, ruleSetVersion: r.ruleSetVersion, params: r.params ?? {}, requiredOrderIds: r.requiredOrderIds ?? [] },
     kpi: {
       vehicles: k.vehicles,
@@ -42,12 +45,23 @@ export function toRow(r) {
       lastCompleteAt: hm(lastMin),
       minSlackSec: k.minSlackSec, // 납기가 없는 입력이면 null
       lateCount: k.lateCount,
+      totalTardinessSec: k.totalTardinessSec,
       setupCount: k.setupCount,
       cellUtilSpreadPct: Math.round(k.cellUtilSpreadPct * 10) / 10,
       computeMillis: k.computeMillis,
     },
     cellUtil: Object.fromEntries(Object.entries(k.cellUtil ?? {}).map(([id, u]) => [cellName(id), u]).sort(([a], [b]) => cellOrder(a) - cellOrder(b))),
   }
+}
+
+// 꼭 지킬 주문을 먼저 지키고, 그다음 전체 지연이 작은 안(docs/09 §6의 4단계와 같은 순서)
+const requiredScore = (r) => [r.required.lateCount, r.required.totalTardinessSec, r.kpi.totalTardinessSec, r.raw.makespanSec]
+export function bestForRequired(rows) {
+  return rows.filter((r) => r.status !== 'INVALID' && r.required).sort((a, b) => {
+    const [x, y] = [requiredScore(a), requiredScore(b)]
+    const i = x.findIndex((v, n) => v !== y[n])
+    return i < 0 ? 0 : x[i] - y[i]
+  })[0]
 }
 
 const ORDER = ['TR', 'CM', 'FX', 'FN', 'IN']

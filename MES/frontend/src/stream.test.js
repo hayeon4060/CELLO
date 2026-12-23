@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, lastSpeed, moveStreamCamera, noteSpeed, onCameraLock, sendStreamCommand, setStreamPlayer } from './stream.js'
+import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, lastSpeed, moveStreamCamera, noteSpeed, onCameraLock, onSpeed, sendStreamCommand, setStreamPlayer } from './stream.js'
 
 test('운영 중 선택 가능한 배속에 600, 1200, 2400이 있다', () => {
-  assert.deepEqual(SIM_SPEEDS, [1, 10, 30, 60, 300, 600, 1200, 2400])
+  assert.deepEqual(SIM_SPEEDS, [4, 10, 30, 60, 300, 600, 1200, 2400]) // Unreal의 최소 배속이 4배다
 })
 
 test('영상이 없으면 보내지 않고 false', () => {
@@ -41,6 +41,21 @@ test('1200배속으로 잠기고 풀릴 때 조작 패널에 알린다', () => {
   sendStreamCommand('sim.speed', { x: 60 })
   stop()
   assert.deepEqual(seen, [true, false])
+  setStreamPlayer(null)
+})
+
+test('서버가 다른 배속을 알려 주면 배속 버튼에 알린다', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 2e12 })
+  setStreamPlayer({ emitUIInteraction: () => true })
+  const seen = []
+  const stop = onSpeed(() => seen.push(lastSpeed()))
+  sendStreamCommand('sim.speed', { x: 30 })
+  followSpeed(1200) // 방금 골라서 아직 무시
+  t.mock.timers.tick(9000)
+  followSpeed(1200)
+  stop()
+  assert.deepEqual(seen, [30, 1200])
+  noteSpeed(60)
   setStreamPlayer(null)
 })
 

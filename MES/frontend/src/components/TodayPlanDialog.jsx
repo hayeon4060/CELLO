@@ -13,7 +13,7 @@ export default function TodayPlanDialog({ plan, onClose }) {
     setMessage(null)
     try {
       const r = await api('/production-plans/import', { method: 'POST', body: { planDate: PLAN_DATE } })
-      setMessage({ text: `ERP에서 ${r.lines}건 · ${r.vehicles}대를 받았어요${r.errors.length ? ` (오류 ${r.errors.length}건)` : ''}. 내용이 바뀌었으면 "계산하기"를 다시 눌러 주세요.` })
+      setMessage({ text: `ERP에서 ${r.lines}건 · ${r.vehicles}대를 받았어요${r.errors.length ? ` (오류 ${r.errors.length}건)` : ''}. 닫고 "다시 계산"을 눌러 주세요.` })
       reload()
     } catch (e) {
       setMessage({ bad: true, text: `다시 받기 실패: ${e.message}` })

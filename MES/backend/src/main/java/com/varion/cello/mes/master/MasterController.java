@@ -22,6 +22,13 @@ public class MasterController {
 		this.catalog = catalog;
 	}
 
+	/** 기준정보 화면의 저장: 바뀐 항목을 한 번에. 전부 저장되거나 하나도 저장되지 않는다. */
+	@PutMapping
+	public MasterCatalog.SaveResult updateAll(@RequestBody MasterCatalog.Changes value,
+			@RequestHeader(value = "X-User", required = false) String user) {
+		return catalog.updateAll(value, user);
+	}
+
 	@GetMapping("/models")
 	public List<MasterCatalog.Model> models() {
 		return catalog.models();

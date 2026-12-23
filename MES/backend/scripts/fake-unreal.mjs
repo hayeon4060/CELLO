@@ -18,7 +18,7 @@ async function call(method, path, body) {
 async function play(run) {
   console.log(`실행 ${run.runId} (${run.kind}, ${run.strategy.strategyId}) 시작 · ${speed}배속 · 지연 ${slow}배`)
   const plan = await call('GET', `/api/runs/${run.runId}/plan-events`)
-  const events = plan.events.map((e) => ({ ...e, t: Math.round(e.t * slow) })).sort((a, b) => a.t - b.t)
+  const events = plan.events.map((e) => { const t = Math.round(e.t * slow); return { ...e, t, ...(e.dueSec != null && { marginSec: e.dueSec - t }) } }).sort((a, b) => a.t - b.t)
   await call('POST', `/api/runs/${run.runId}/start`, {})
   let seq = 0
   let i = 0

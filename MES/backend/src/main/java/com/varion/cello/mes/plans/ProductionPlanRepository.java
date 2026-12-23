@@ -61,6 +61,12 @@ public class ProductionPlanRepository {
 		return rows.isEmpty() ? null : rows.getFirst();
 	}
 
+	/** 이 생산일의 계획으로 운영 중인지. 그때 계획을 갈아 끼우면 진행 대수가 0으로 돌아간다. */
+	public boolean operating(LocalDate date) {
+		return jdbc.queryForObject("SELECT COUNT(*) FROM sim_run WHERE plan_date = ? AND kind = 'OPERATION' "
+				+ "AND status IN ('READY','RUNNING','PAUSED')", Integer.class, Date.valueOf(date)) > 0;
+	}
+
 	public int nextRevision(LocalDate date) {
 		Integer current = jdbc.queryForObject("SELECT COALESCE(MAX(revision), 0) FROM production_plan WHERE plan_date = ?",
 				Integer.class, Date.valueOf(date));

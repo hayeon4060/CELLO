@@ -37,6 +37,18 @@ test('운영 중에는 배포를 바꿀 수 없고, 중지 → 배포 → 시작
   assert.equal(mockFetch('GET', '/operations/current').state, 'RUNNING')
 })
 
+test('납기에 늦는 안은 승인해야 배포되고, 꼭 지킬 주문의 판정이 온다', () => {
+  resetMock()
+  mockFetch('POST', '/operations/OP-20261215-001/stop')
+  const c = calculate({ strategies: [], requiredOrderIds: ['SO-24121509'] })
+  assert.equal(c.rows[0].required.lateCount, 1)
+  assert.equal(c.rows[1].required.status, 'ALL_REQUIRED_MET')
+  const url = '/production-plans/2026-12-15/deployments'
+  const body = { calcId: c.calcId, strategyId: 'FIFO' }
+  assert.throws(() => mockFetch('POST', url, body), { code: 'APPROVAL_REQUIRED' })
+  assert.equal(mockFetch('POST', url, { ...body, approved: true }).approvedLateCount, 7)
+})
+
 test('기준정보 dryRun은 저장하지 않고, 저장하면 버전이 오르고 계산이 오래됨', () => {
   resetMock()
   calculate({ strategies: [] })
@@ -45,6 +57,16 @@ test('기준정보 dryRun은 저장하지 않고, 저장하면 버전이 오르�
   assert.equal(mockFetch('GET', '/master/version').masterVersion, 3)
   assert.equal(mockFetch('PUT', '/master/std-times', st).masterVersion, 4)
   assert.equal(mockFetch('GET', '/calculations/latest').outdated, true)
+})
+
+test('기준정보 여러 항목과 새 차종을 한 번에 저장하면 버전이 한 번만 오른다', () => {
+  resetMock()
+  const operation = { ...mockFetch('GET', '/master/operation'), agvSpeedMps: 0.5 }
+  const newModel = { model: 'I', name: '시험', powertrain: 'EV', processFlow: ['TR', 'CM', 'FX', 'FN', 'IN'] }
+  assert.equal(mockFetch('PUT', '/master', { newModel, stdTimes: mockFetch('GET', '/master/std-times'), operation }).masterVersion, 4)
+  assert.equal(mockFetch('GET', '/master/operation').agvSpeedMps, 0.5)
+  assert.ok(mockFetch('GET', '/master/models').some((m) => m.model === 'I'))
+  assert.throws(() => mockFetch('PUT', '/master', { newModel }), { status: 409 })
 })
 
 test('지난 날 계획은 모두 완료, 안 받은 날짜는 404', () => {

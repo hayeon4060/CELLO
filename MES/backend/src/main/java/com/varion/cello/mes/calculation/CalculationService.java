@@ -3,11 +3,13 @@ package com.varion.cello.mes.calculation;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -27,6 +29,7 @@ import cello.plan.ActualsLedger;
 import cello.plan.Strategies;
 import cello.plan.MesBridge;
 import cello.plan.StrategySpec;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 
@@ -35,10 +38,16 @@ public class CalculationService {
     public record Basis(long masterVersion, int planRevision, int vehicles) {}
     public record Row(String strategyId, String ruleSetVersion, Map<String, Double> params,
             List<String> requiredOrderIds, String status, Map<String, Object> kpi,
-            Map<String, Object> required, List<String> violations) {}
+            Map<String, Object> required, List<LateOrder> late, List<String> violations) {}
+    /** 이 안대로면 납기에 늦는 주문. vehicles = 늦는 차 수, maxLateSec = 가장 늦는 차가 늦는 시간. */
+    public record LateOrder(String lineId, int vehicles, long maxLateSec) {}
     public record Calculation(String calcId, LocalDate planDate, OffsetDateTime calculatedAt,
             Basis basis, String inputHash, boolean outdated, List<Row> rows) {}
 
+    /** 계산에 넣은 작업지시·레이아웃 JSON. 배포·실행이 복사해 가서 그 뒤 기준정보가 바뀌어도 그대로 쓴다. */
+    public record Inputs(String workorder, String layout) {}
+
+    private static final int KEEP_CALCULATIONS = 20; // 메모리에 두는 최근 계산 수
     private static final ZoneOffset KST = ZoneOffset.ofHours(9);
     private static final Map<String, String> TYPES = Map.of("TR", "TRIM", "CM", "MRG",
             "FX", "FLEX", "FN", "FINAL", "IN", "INSP");
@@ -60,10 +69,11 @@ public class CalculationService {
     private final MasterCatalog master;
     private final ObjectMapper mapper;
     private final Path mapDir;
-    private final Map<String, Calculation> calculations = new HashMap<>();
+    private final Map<String, Calculation> calculations = new LinkedHashMap<>();
     private final Map<LocalDate, String> latestIds = new HashMap<>();
     // 전략별 예상 사건(docs/06 §5 형식). 배포·실행이 계획 대비 실적을 비교할 때 복사해 간다. 응답에는 넣지 않는다(크다).
     private final Map<String, String> plannedEvents = new HashMap<>();
+    private final Map<String, Inputs> inputs = new HashMap<>();
 
     public CalculationService(ProductionPlanService plans, MasterCatalog master, ObjectMapper mapper,
             @Value("${cello.plan.map-dir}") String mapDir) {
@@ -79,11 +89,10 @@ public class CalculationService {
             throw new IllegalStateException("계산기 지도 파일이 없습니다: " + mapDir);
         }
         List<StrategySpec> specs = specs(request, plan);
-        String workorder = inputJson(workorder(plan));
-        String layout = inputJson(layout());
+        Inputs input = new Inputs(inputJson(workorder(plan)), inputJson(layout()));
         String calcId = "CALC-" + UUID.randomUUID();
         @SuppressWarnings("unchecked")
-        Map<String, Object> bridge = mapper.readValue(MesBridge.calculate(workorder, layout, mapDir,
+        Map<String, Object> bridge = mapper.readValue(MesBridge.calculate(input.workorder(), input.layout(), mapDir,
                 null, specs.stream().map(StrategySpec::toJson).toList(),
                 (strategyId, events) -> plannedEvents.put(calcId + "/" + strategyId, events)), Map.class);
         @SuppressWarnings("unchecked")
@@ -104,15 +113,43 @@ public class CalculationService {
             List<String> requiredIds = (List<String>) strategy.get("requiredOrderIds");
             rows.add(new Row((String) strategy.get("strategyId"), (String) strategy.get("ruleSetVersion"),
                     params, requiredIds, violations.isEmpty() ? "OK" : "INVALID", kpi,
-                    requiredReport, violations));
+                    requiredReport, lateOrders(plan, plannedEvents.get(calcId + "/" + strategy.get("strategyId"))), violations));
         }
         Calculation value = new Calculation(calcId, date, OffsetDateTime.now(KST),
                 new Basis(master.version().masterVersion(), plan.revision(), plan.total().vehicles()),
                 (String) bridge.get("inputHash"), false,
                 List.copyOf(rows));
         calculations.put(value.calcId(), value);
+        inputs.put(value.calcId(), input);
         latestIds.put(date, value.calcId());
+        if (calculations.size() > KEEP_CALCULATIONS) forget(calculations.keySet().iterator().next());
         return value;
+    }
+
+    private List<LateOrder> lateOrders(ProductionPlanService.PlanView plan, String eventsJson) {
+        Map<String, Double> doneAt = new HashMap<>();
+        for (JsonNode e : mapper.readTree(eventsJson).get("events")) {
+            if ("vehicle.completed".equals(e.get("kind").asString())) doneAt.put(e.get("vehicleId").asString(), e.get("t").asDouble());
+        }
+        List<LateOrder> late = new ArrayList<>();
+        for (ProductionPlanService.PlanLine line : plan.items()) {
+            double dueSec = Duration.between(plan.planDate().atTime(6, 0).atOffset(KST), dueAt(line)).getSeconds();
+            List<Double> over = line.vehicles().stream().map(v -> doneAt.get(v) - dueSec).filter(sec -> sec > 0).toList();
+            if (!over.isEmpty()) late.add(new LateOrder(line.lineId(), over.size(), Math.round(Collections.max(over))));
+        }
+        return late;
+    }
+
+    /** 납기. ERP가 시각을 안 주면 그날 22:00이다. */
+    private static OffsetDateTime dueAt(ProductionPlanService.PlanLine line) {
+        return line.dueAt() == null ? line.dueDate().atTime(22, 0).atOffset(KST) : line.dueAt();
+    }
+
+    private void forget(String id) {
+        calculations.remove(id);
+        inputs.remove(id);
+        plannedEvents.keySet().removeIf(key -> key.startsWith(id + "/"));
+        latestIds.values().remove(id);
     }
 
     public synchronized Calculation get(String id) {
@@ -141,19 +178,25 @@ public class CalculationService {
 
     /**
      * 실적 묶음(seq 순서)으로 실행 KPI를 계산한다. 예상 KPI와 같은 계산기를 쓴다.
-     * 지금 계획·기준정보의 지문이 예상 KPI를 계산할 때(inputHash)와 다르면 대수와 납기가 어긋나므로 null.
+     * 입력의 지문이 예상 KPI를 계산할 때(inputHash)와 다르면 대수와 납기가 어긋나므로 null.
      */
-    public String executedKpi(LocalDate date, String inputHash, String strategyJson, List<String> batches) {
-        ActualsLedger ledger = MesBridge.newLedger(inputJson(workOrders(date)), inputJson(layout()), mapDir, null, strategyJson);
+    public String executedKpi(Inputs input, String inputHash, String strategyJson, List<String> batches) {
+        ActualsLedger ledger = MesBridge.newLedger(input.workorder(), input.layout(), mapDir, null, strategyJson);
         if (!ledger.inputHash.equals(inputHash)) return null;
         int seq = 0;
         for (String events : batches) ledger.accept(++seq, events);
         return ledger.executedKpi().toJson();
     }
 
-    /** Unreal에 줄 주문 풀(docs/06 §4 모양). releaseSeq는 계획 줄 순서일 뿐 지시가 아니다: 투입 순서는 Unreal이 전략으로 정한다. */
-    public Map<String, Object> workOrders(LocalDate date) {
-        return workorder(plans.plan(date));
+    public synchronized Inputs inputs(String calcId) {
+        Inputs input = inputs.get(calcId);
+        if (input == null) throw ApiException.notFound("CALCULATION", calcId);
+        return input;
+    }
+
+    /** 지금 계획·기준정보로 만든 입력. 입력을 저장하기 전에 만든 예전 실행에만 쓴다. */
+    public Inputs currentInputs(LocalDate date) {
+        return new Inputs(inputJson(workorder(plans.plan(date))), inputJson(layout()));
     }
 
     public Map<String, Object> layoutFor() {
@@ -209,13 +252,13 @@ public class CalculationService {
                 || StrategySpec.V05.equals(version) && EXTRA_PARAMS_V05.getOrDefault(strategyId, Set.of()).contains(name);
     }
 
+    /** Unreal에 줄 주문 풀(docs/06 §4 모양). releaseSeq는 계획 줄 순서일 뿐 지시가 아니다: 투입 순서는 Unreal이 전략으로 정한다. */
     private Map<String, Object> workorder(ProductionPlanService.PlanView plan) {
         List<Map<String, Object>> vehicles = new ArrayList<>();
         int seq = 0;
         for (ProductionPlanService.PlanLine line : plan.items()) {
             Map<String, Double> stdSec = standardTimes(line);
-            OffsetDateTime dueAt = line.dueAt() == null
-                    ? line.dueDate().atTime(22, 0).atOffset(KST) : line.dueAt();
+            OffsetDateTime dueAt = dueAt(line);
             for (String vehicleId : line.vehicles()) {
                 Map<String, Object> vehicle = new LinkedHashMap<>();
                 vehicle.put("vehicleId", vehicleId);

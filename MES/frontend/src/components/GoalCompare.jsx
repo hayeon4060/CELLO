@@ -4,6 +4,7 @@ import { STRATEGY_LABEL } from '../api/strategy.js'
 import { shortDate } from '../format.js'
 import { hours, signed, usePlanCompare } from '../planCompareView.js'
 import { pickRun } from '../useUnrealRuns.js'
+import KpiCompare from './KpiCompare.jsx'
 import PlanCompare from './PlanCompare.jsx'
 
 // 목적마다 백엔드 계산과 Unreal 실제를 견주는 표와, 고른 목적이 어디서 달라졌는지. 스케줄 화면의 비교 탭이 쓴다.
@@ -32,7 +33,7 @@ export default function GoalCompare({ runs, running, calc, first }) {
         </table>
       </section>
       {shown
-        ? <><h2 className="sec-title">어디서 달라졌나 · {STRATEGY_LABEL[shown.key]} <small className="muted">{shown.run.runId} · {shown.run.plan.vehicles}대</small></h2><PlanCompare key={shown.run.runId} run={shown.run} totalAbove /></>
+        ? <><h2 className="sec-title">어디서 달라졌나 · {STRATEGY_LABEL[shown.key]} <small className="muted">{shown.run.runId} · {shown.run.plan.vehicles}대</small></h2><PlanCompare key={shown.run.runId} run={shown.run} totalAbove /><KpiCompare run={shown.run} /></>
         : <div className="notice">아직 끝까지 돌린 목적이 없어요. 안 비교 표에서 ▶를 누르고, 끝나면 여기에 어디서 달라졌는지 나와요.</div>}
     </>
   )
