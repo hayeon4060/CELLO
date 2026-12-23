@@ -147,7 +147,12 @@ class RunApiTests {
 		assertThat(cells).isNotEmpty();
 		assertThat(((Map<?, ?>) cells.get(0)).get("cellId").toString()).matches("[A-Z]{2}-\\d\\d");
 		assertThat(api.get().uri("/api/stats/lead-time?from=2026-12-15&to=2026-12-15").retrieve().body(List.class)).isNotEmpty();
-		assertThat(api.get().uri("/api/dashboard/summary").retrieve().body(Map.class).get("operationState")).isNotNull();
+		// 생산일이 지난 뒤에 끝나도 대시보드가 비지 않고 마지막 결과를 준다
+		Map<?, ?> after = api.get().uri("/api/dashboard/summary").retrieve().body(Map.class);
+		assertThat(((Map<?, ?>) after.get("operationState")).get("reason")).isEqualTo("LAST_COMPLETED");
+		assertThat(((Map<?, ?>) after.get("last")).get("runId")).isEqualTo(runId);
+		assertThat(((Map<?, ?>) after.get("last")).get("completed")).isEqualTo(vehicles);
+		assertThat(((Map<?, ?>) after.get("last")).get("lastCompleteAt")).isEqualTo(run.get("actualLastCompleteAt"));
 
 		// 안별 시뮬레이션(미리보기)은 따로 조회되고 운영 목록과 섞이지 않는다. 안 켜 보고 바뀐 미리보기는 목록에서 뺀다
 		Map<String, Object> pick = Map.of("calcId", calcId, "strategyId", "MAKESPAN");
@@ -195,9 +200,9 @@ class RunApiTests {
 		// 하루에 운영이 여러 번이면 고른 실행의 값을 준다
 		assertThat(util(api, runId)).isNotEqualTo(util(api, stopped));
 
-		// 실적이 없거나, 계산 뒤에 계획이 바뀌었으면 실행 KPI를 저장하지 않는다
+		// 실적이 없으면 실행 KPI가 없다. 배포 뒤에 계획이 바뀌어도 배포 때의 입력으로 계산해 남긴다
 		assertThat(executedKpi(runThenStop(api, dep.get("deploymentId"), List.of(), false))).isNull();
-		assertThat(executedKpi(runThenStop(api, dep.get("deploymentId"), all.subList(0, half), true))).isNull();
+		assertThat(executedKpi(runThenStop(api, dep.get("deploymentId"), all.subList(0, half), true))).isNotNull();
 
 		// 중지가 저장되는 도중에 실적이 와도 다시 운영 중으로 돌아가지 않는다
 		Map<?, ?> last = api.post().uri("/api/operations").body(Map.of("deploymentId", dep.get("deploymentId"))).retrieve().body(Map.class);
@@ -228,6 +233,28 @@ class RunApiTests {
 				(Object) argThat(payload -> payload instanceof Map<?, ?> notice
 						&& notice.get("live") instanceof Map<?, ?> live
 						&& Map.of("working", 1, "setup", 1, "blocked", 1, "idle", 9).equals(live.get("cellCounts"))));
+
+		// 운영 중에 기준정보를 바꿔도 이미 시작한 실행의 작업지시·레이아웃은 그대로다
+		Map<?, ?> fixed = api.post().uri("/api/operations").body(Map.of("deploymentId", dep.get("deploymentId"))).retrieve().body(Map.class);
+		String fixedRun = "/api/runs/" + fixed.get("runId");
+		Map<?, ?> ordersBefore = api.get().uri(fixedRun + "/work-orders").retrieve().body(Map.class);
+		Map<?, ?> layoutBefore = api.get().uri(fixedRun + "/layout").retrieve().body(Map.class);
+		MasterCatalog.StdTimes original = master.stdTimes();
+		List<MasterCatalog.BaseTime> longer = original.base().stream()
+				.map(b -> new MasterCatalog.BaseTime(b.model(), b.cellType(), b.sec() + 600)).toList();
+		master.updateAll(new MasterCatalog.Changes(null, new MasterCatalog.StdTimes(longer, original.optionAdd()), null, null), "시험");
+		assertThat(api.get().uri(fixedRun + "/work-orders").retrieve().body(Map.class)).isEqualTo(ordersBefore);
+		assertThat(api.get().uri(fixedRun + "/layout").retrieve().body(Map.class)).isEqualTo(layoutBefore);
+
+		// 운영 중에는 계획을 갈아 끼우지 못한다. 끝나면 받을 수 있다
+		assertThatThrownBy(() -> api.post().uri("/api/production-plans/import").body(Map.of("planDate", "2026-12-15")).retrieve().toBodilessEntity())
+				.isInstanceOf(HttpClientErrorException.Conflict.class);
+		api.post().uri("/api/operations/" + fixed.get("operationId") + "/stop").retrieve().toBodilessEntity();
+		// 오래된 계산으로는 미리보기도 만들지 않는다
+		assertThatThrownBy(() -> api.post().uri("/api/previews").body(pick).retrieve().toBodilessEntity())
+				.isInstanceOf(HttpClientErrorException.Conflict.class).hasMessageContaining("OUTDATED");
+		master.updateAll(new MasterCatalog.Changes(null, original, null, null), "시험");
+		api.post().uri("/api/production-plans/import").body(Map.of("planDate", "2026-12-15")).retrieve().toBodilessEntity();
 	}
 
 	/** 운영을 시작해 실적을 보내고 중지한다. changePlan이면 중지 직전에 그날 계획의 납기를 바꾼다. */

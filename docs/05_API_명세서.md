@@ -105,6 +105,7 @@
 }
 ```
 
+- 화면의 저장: `PUT /api/master`에 바뀐 항목만 한 번에 보낸다(`newModel`, `stdTimes`, `cellTypes`, `operation`). 전부 저장되거나 하나도 저장되지 않고 버전은 한 번만 오른다.
 - 새 차종 추가: `POST /api/master/models` (기준정보 화면의 "새 차종 추가"). 차종을 지우는 기능은 1차에 없다.
 
 ### 3.2 표준 작업시간 — 차종 × 옵션 × 셀 종류

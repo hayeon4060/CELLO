@@ -9,7 +9,7 @@ const CELL_NAME = { TR: '트림', CM: '샤시', FX: '유연', FN: '파이널', I
 const VEHICLE_STATE = { DONE: '생산 완료', IN_PROGRESS: '생산 중', STOPPED: '중지', WAITING: '투입 전' }
 // 예상 완료가 어디서 온 값인지(서버 forecast.source)
 const FORECAST_FROM = { PREVIEW: '같은 안을 Unreal로 미리 돌린 결과', CALCULATION: '아직 안 돌려 본 계산값', STOPPED: '운영이 중지돼서 예상이 없어요' }
-const MODELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+const LATE_MIN = 10 // 이만큼 늦어야 "지금 볼 계획"에 올린다. 서버의 지연 알림과 같은 기준
 const PAGE = 10
 const REFRESH_MS = 5000
 
@@ -32,10 +32,12 @@ export default function PlanBoard({ selected, onSelect }) {
   useTopic('/topic/operations/current', plans.reload)
 
   const setF = (patch) => { setFilter({ ...filter, ...patch }); setPage(0) }
+  const items = plans.data?.items ?? []
+  const models = [...new Set(items.map((l) => l.model))].sort()
   const filters = (
     <div className="filter-row">
       <label>검색<input type="search" placeholder="계획 번호" value={filter.q} onChange={(e) => setF({ q: e.target.value })} /></label>
-      <label>차종<select value={filter.model} onChange={(e) => setF({ model: e.target.value })}><option value="">전체 (8종)</option>{MODELS.map((m) => <option key={m} value={m}>차종 {m}</option>)}</select></label>
+      <label>차종<select value={filter.model} onChange={(e) => setF({ model: e.target.value })}><option value="">전체 ({models.length}종)</option>{models.map((m) => <option key={m} value={m}>차종 {m}</option>)}</select></label>
       <label>상태<select value={filter.status} onChange={(e) => setF({ status: e.target.value })}><option value="">전체</option>{Object.entries(LINE_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
     </div>
   )
@@ -51,16 +53,16 @@ export default function PlanBoard({ selected, onSelect }) {
     </Card>
   )
 
-  const { items, forecast } = plans.data
+  const { forecast } = plans.data
   const rows = items.filter((l) => l.lineId.includes(filter.q.trim()) && (!filter.model || l.model === filter.model) && (!filter.status || l.status === filter.status))
   const pages = Math.max(1, Math.ceil(rows.length / PAGE))
-  const behind = items.filter((l) => l.status === 'IN_PRODUCTION' && l.forecastCompleteAt && toMin(l.forecastCompleteAt) > toMin(l.planCompleteAt))
-  const byModel = MODELS.map((m) => [m, items.filter((l) => l.model === m).reduce((s, l) => s + l.qty, 0)])
+  const behind = items.filter((l) => l.status === 'IN_PRODUCTION' && l.forecastCompleteAt && toMin(l.forecastCompleteAt) - toMin(l.planCompleteAt) >= LATE_MIN)
+  const byModel = models.map((m) => [m, items.filter((l) => l.model === m).reduce((s, l) => s + l.qty, 0)])
   const maxQty = Math.max(1, ...byModel.map(([, q]) => q))
 
   return (
     <>
-      <Lead forecast={forecast} />
+      <Lead forecast={forecast} done={items.every((l) => l.status === 'DONE')} />
       <div className="split">
         <Card className="grow">
           {filters}
@@ -124,9 +126,9 @@ export default function PlanBoard({ selected, onSelect }) {
 
 // 이 화면에서 제일 먼저 볼 두 가지: 몇 시에 끝나는지, 22:00을 몇 대 넘기는지.
 // 운영을 중지했으면 예상이 없어서 계획 값을 보여 준다
-function Lead({ forecast }) {
+function Lead({ forecast, done }) {
   const known = forecast.lastCompleteAt // 운영을 중지했으면 계획 시각만 있고 예상은 없다
-  const basis = known ? '예상' : '계획'
+  const basis = !known ? '계획' : done ? '실제' : '예상'
   const end = known ?? forecast.planLastCompleteAt
   const over = known ? forecast.overLimitCount : forecast.planOverLimitCount
   const late = known ? toMin(known) - toMin(forecast.planLastCompleteAt) : 0

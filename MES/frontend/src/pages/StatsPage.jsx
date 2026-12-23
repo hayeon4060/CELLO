@@ -6,7 +6,7 @@ import { Loading, Pager, Stat } from '../components/ui.jsx'
 import { minText, shortDate, toMin } from '../format.js'
 import { useApi } from '../useApi.js'
 
-const STATUS = { RUNNING: '실행 중', COMPLETED: '완료', STOPPED: '중지', FAILED: '실패' }
+const STATUS = { READY: '시작 대기', PAUSED: '일시정지', RUNNING: '실행 중', COMPLETED: '완료', STOPPED: '중지', FAILED: '실패' }
 const CAUSE_LIMIT = 30 // 완료 시각 차이가 30분 이상이면 주황
 const BOTTLENECK = 0.9
 const PAGE = 4

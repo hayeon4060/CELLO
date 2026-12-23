@@ -172,6 +172,12 @@ button.f-cell:focus-visible { outline: 3px solid #0f172a; }
 button.dstat { border: 0; font: inherit; text-align: left; cursor: pointer; }
 button.dstat:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, .25); }
 .cell-detail { width: min(260px, 26%); }
+/* 셀 상세는 영상이 없을 때만 열려서, 그동안 쓸 수 없는 시점 키를 치운다 */
+.stream:has(.cell-detail) .cam-pad { display: none; }
+/* 경고 띠가 뜨면 카드 윗줄이 가리지 않게 내린다 */
+.stream:has(> .band) :is(.dash-left, .dash-stats, .legend, .stream-badge) { margin-top: 26px; }
+/* 영상이 켜지면 셀 그림이 없어서 셀을 누르라는 안내와 색 설명도 뺀다 */
+.ps-video.on ~ .legend { display: none; }
 
 /* 대화상자 */
 .dialog-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(15, 23, 42, .35); }
@@ -404,7 +410,7 @@ button.dstat:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, .25); }
 /* 영상 칸이 좁으면 배속 줄이 시점 키를 덮지 않게 고른 배속에만 ×를 붙인다. 그래도 모자라면 두 줄로 */
 .stream { container-type: inline-size; }
 .stream-bar .ctl i { font-style: normal; }
-@container (max-width: 620px) { .stream-bar .ctl button:not(.on) i { display: none; } }
+@container (max-width: 800px) { .stream-bar .ctl button:not(.on) i { display: none; } }
 .stream-bar .ctl { flex: 0 1 auto; flex-wrap: wrap; height: auto; min-height: 34px; }
 .view.full { position: fixed; inset: 0; z-index: 20; background: #0f172a; }
 .view.full .stream { border-radius: 0; background: #0f172a; }

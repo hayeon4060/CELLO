@@ -39,6 +39,10 @@ public class CalculationService {
     public record Calculation(String calcId, LocalDate planDate, OffsetDateTime calculatedAt,
             Basis basis, String inputHash, boolean outdated, List<Row> rows) {}
 
+    /** 계산에 넣은 작업지시·레이아웃 JSON. 배포·실행이 복사해 가서 그 뒤 기준정보가 바뀌어도 그대로 쓴다. */
+    public record Inputs(String workorder, String layout) {}
+
+    private static final int KEEP_CALCULATIONS = 20; // 메모리에 두는 최근 계산 수
     private static final ZoneOffset KST = ZoneOffset.ofHours(9);
     private static final Map<String, String> TYPES = Map.of("TR", "TRIM", "CM", "MRG",
             "FX", "FLEX", "FN", "FINAL", "IN", "INSP");
@@ -60,10 +64,11 @@ public class CalculationService {
     private final MasterCatalog master;
     private final ObjectMapper mapper;
     private final Path mapDir;
-    private final Map<String, Calculation> calculations = new HashMap<>();
+    private final Map<String, Calculation> calculations = new LinkedHashMap<>();
     private final Map<LocalDate, String> latestIds = new HashMap<>();
     // 전략별 예상 사건(docs/06 §5 형식). 배포·실행이 계획 대비 실적을 비교할 때 복사해 간다. 응답에는 넣지 않는다(크다).
     private final Map<String, String> plannedEvents = new HashMap<>();
+    private final Map<String, Inputs> inputs = new HashMap<>();
 
     public CalculationService(ProductionPlanService plans, MasterCatalog master, ObjectMapper mapper,
             @Value("${cello.plan.map-dir}") String mapDir) {
@@ -79,11 +84,10 @@ public class CalculationService {
             throw new IllegalStateException("계산기 지도 파일이 없습니다: " + mapDir);
         }
         List<StrategySpec> specs = specs(request, plan);
-        String workorder = inputJson(workorder(plan));
-        String layout = inputJson(layout());
+        Inputs input = new Inputs(inputJson(workorder(plan)), inputJson(layout()));
         String calcId = "CALC-" + UUID.randomUUID();
         @SuppressWarnings("unchecked")
-        Map<String, Object> bridge = mapper.readValue(MesBridge.calculate(workorder, layout, mapDir,
+        Map<String, Object> bridge = mapper.readValue(MesBridge.calculate(input.workorder(), input.layout(), mapDir,
                 null, specs.stream().map(StrategySpec::toJson).toList(),
                 (strategyId, events) -> plannedEvents.put(calcId + "/" + strategyId, events)), Map.class);
         @SuppressWarnings("unchecked")
@@ -111,8 +115,17 @@ public class CalculationService {
                 (String) bridge.get("inputHash"), false,
                 List.copyOf(rows));
         calculations.put(value.calcId(), value);
+        inputs.put(value.calcId(), input);
         latestIds.put(date, value.calcId());
+        if (calculations.size() > KEEP_CALCULATIONS) forget(calculations.keySet().iterator().next());
         return value;
+    }
+
+    private void forget(String id) {
+        calculations.remove(id);
+        inputs.remove(id);
+        plannedEvents.keySet().removeIf(key -> key.startsWith(id + "/"));
+        latestIds.values().remove(id);
     }
 
     public synchronized Calculation get(String id) {
@@ -141,19 +154,25 @@ public class CalculationService {
 
     /**
      * 실적 묶음(seq 순서)으로 실행 KPI를 계산한다. 예상 KPI와 같은 계산기를 쓴다.
-     * 지금 계획·기준정보의 지문이 예상 KPI를 계산할 때(inputHash)와 다르면 대수와 납기가 어긋나므로 null.
+     * 입력의 지문이 예상 KPI를 계산할 때(inputHash)와 다르면 대수와 납기가 어긋나므로 null.
      */
-    public String executedKpi(LocalDate date, String inputHash, String strategyJson, List<String> batches) {
-        ActualsLedger ledger = MesBridge.newLedger(inputJson(workOrders(date)), inputJson(layout()), mapDir, null, strategyJson);
+    public String executedKpi(Inputs input, String inputHash, String strategyJson, List<String> batches) {
+        ActualsLedger ledger = MesBridge.newLedger(input.workorder(), input.layout(), mapDir, null, strategyJson);
         if (!ledger.inputHash.equals(inputHash)) return null;
         int seq = 0;
         for (String events : batches) ledger.accept(++seq, events);
         return ledger.executedKpi().toJson();
     }
 
-    /** Unreal에 줄 주문 풀(docs/06 §4 모양). releaseSeq는 계획 줄 순서일 뿐 지시가 아니다: 투입 순서는 Unreal이 전략으로 정한다. */
-    public Map<String, Object> workOrders(LocalDate date) {
-        return workorder(plans.plan(date));
+    public synchronized Inputs inputs(String calcId) {
+        Inputs input = inputs.get(calcId);
+        if (input == null) throw ApiException.notFound("CALCULATION", calcId);
+        return input;
+    }
+
+    /** 지금 계획·기준정보로 만든 입력. 입력을 저장하기 전에 만든 예전 실행에만 쓴다. */
+    public Inputs currentInputs(LocalDate date) {
+        return new Inputs(inputJson(workorder(plans.plan(date))), inputJson(layout()));
     }
 
     public Map<String, Object> layoutFor() {
@@ -209,6 +228,7 @@ public class CalculationService {
                 || StrategySpec.V05.equals(version) && EXTRA_PARAMS_V05.getOrDefault(strategyId, Set.of()).contains(name);
     }
 
+    /** Unreal에 줄 주문 풀(docs/06 §4 모양). releaseSeq는 계획 줄 순서일 뿐 지시가 아니다: 투입 순서는 Unreal이 전략으로 정한다. */
     private Map<String, Object> workorder(ProductionPlanService.PlanView plan) {
         List<Map<String, Object>> vehicles = new ArrayList<>();
         int seq = 0;

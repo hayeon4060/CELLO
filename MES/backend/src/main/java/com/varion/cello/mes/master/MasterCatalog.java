@@ -34,6 +34,8 @@ public class MasterCatalog {
 	public record Operation(int agvCount, double agvSpeedMps, List<Shift> shifts,
 			int workTimeVariationPct, long seed, int bufferSize, String selectDeadline,
 			String defaultObjective, ScoreWeights scoreWeights) {}
+	/** 한 번에 저장할 것들. 안 바꾼 것은 null. 새 차종은 그 차종까지 넣은 stdTimes와 함께 온다. */
+	public record Changes(Model newModel, StdTimes stdTimes, List<CellType> cellTypes, Operation operation) {}
 	public record Version(long masterVersion, OffsetDateTime savedAt, String savedBy) {}
 	public record Impact(int calculations, int deployments) {}
 	public record Preview(Impact affected, Object before, Object after) {}
@@ -115,6 +117,34 @@ public class MasterCatalog {
 		validateOperation(value);
 		if (dryRun) return preview(operation(), value);
 		repository.updateOperation(value);
+		return save(user);
+	}
+
+	/** 여러 항목을 한 트랜잭션으로 저장한다. 하나라도 잘못되면 아무것도 저장하지 않고, 버전은 한 번만 오른다. */
+	@Transactional
+	public SaveResult updateAll(Changes value, String user) {
+		if (value == null || value.newModel() == null && value.stdTimes() == null && value.cellTypes() == null && value.operation() == null) {
+			throw new IllegalArgumentException("바뀐 값이 없습니다");
+		}
+		if (value.newModel() != null) {
+			validateModel(value.newModel());
+			if (repository.model(value.newModel().model()) != null) throw ApiException.invalidState("이미 있는 차종: " + value.newModel().model());
+			repository.insertModel(copy(value.newModel()));
+		}
+		if (value.stdTimes() != null) {
+			validateStdTimes(value.stdTimes());
+			repository.replaceStdTimes(value.stdTimes());
+		} else if (value.newModel() != null) {
+			throw new IllegalArgumentException("새 차종은 표준시간과 함께 저장해야 합니다");
+		}
+		if (value.cellTypes() != null) {
+			validateCellTypes(value.cellTypes());
+			repository.replaceCellTypes(value.cellTypes());
+		}
+		if (value.operation() != null) {
+			validateOperation(value.operation());
+			repository.updateOperation(value.operation());
+		}
 		return save(user);
 	}
 

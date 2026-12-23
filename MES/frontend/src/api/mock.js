@@ -256,6 +256,15 @@ const routes = [
   ]],
   ['GET', /^\/runs\/([\w-]+)\/plan-vs-actual$/, ([id], _, path) => planVsActual(id, Number(query(path).limit ?? 20))],
   // 기준정보 (§3)
+  // 바뀐 항목을 한 번에 저장
+  ['PUT', /^\/master$/, (_, { newModel, ...changes }) => {
+    if (newModel && master.models.some((m) => m.model === newModel.model)) throw apiError(409, 'INVALID_STATE', `이미 있는 차종: ${newModel.model}`)
+    if (newModel) master.models.push({ options: ['ADAS', 'SUNROOF', 'SEAT'], ...newModel })
+    Object.assign(master, changes)
+    masterVersion += 1
+    if (lastCalc) lastCalc.outdated = true
+    return { masterVersion, savedAt: new Date().toISOString() }
+  }],
   ['GET', /^\/master\/models$/, () => master.models],
   ['POST', /^\/master\/models$/, (_, body) => {
     if (!/^[A-Z]$/.test(body?.model ?? '')) throw apiError(400, 'VALIDATION', '차종 코드는 영문 대문자 한 글자예요')

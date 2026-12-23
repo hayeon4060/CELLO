@@ -94,15 +94,16 @@ public class RunService {
 		if (req.ruleSetVersion() != null && !req.ruleSetVersion().equals(row.ruleSetVersion())) {
 			throw new IllegalArgumentException("규칙 버전이 계산 결과와 다릅니다");
 		}
+		CalculationService.Inputs input = calcs.inputs(calc.calcId());
 		String id = nextId("DP", "deployment", "deployment_id", planDate);
 		OffsetDateTime now = OffsetDateTime.now(KST);
 		jdbc.update("INSERT INTO deployment(deployment_id, plan_date, calc_id, strategy_id, rule_set_version, params_json, "
 				+ "required_order_ids_json, expected_kpi_json, plan_events_json, vehicles_json, master_version, plan_revision, "
-				+ "deployed_at, deployed_by, method, calculated_at, input_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+				+ "deployed_at, deployed_by, method, calculated_at, input_hash, workorder_json, layout_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
 				id, Date.valueOf(planDate), calc.calcId(), row.strategyId(), row.ruleSetVersion(), json(row.params()),
 				json(row.requiredOrderIds()), json(row.kpi()), calcs.plannedEvents(calc.calcId(), row.strategyId()),
 				json(vehicles(planDate)), calc.basis().masterVersion(), calc.basis().planRevision(), now, actor, "MANUAL",
-				calc.calculatedAt(), calc.inputHash());
+				calc.calculatedAt(), calc.inputHash(), input.workorder(), input.layout());
 		Deployment d = deployment(id);
 		notifications.send("/topic/operations/current", Map.of("deploymentId", id));
 		return d;
@@ -151,7 +152,8 @@ public class RunService {
 		insertRun(runId, "OPERATION", opId, deploymentId, (String) dep.get("calc_id"), d.planDate(), d.strategyId(),
 				d.ruleSetVersion(), (String) dep.get("params_json"), (String) dep.get("required_order_ids_json"),
 				(String) dep.get("expected_kpi_json"), (String) dep.get("plan_events_json"), (String) dep.get("vehicles_json"),
-				dep.get("calculated_at"), (String) dep.get("input_hash"));
+				dep.get("calculated_at"), (String) dep.get("input_hash"),
+				new CalculationService.Inputs((String) dep.get("workorder_json"), (String) dep.get("layout_json")));
 		// 운영은 처음부터 다시 만든다. 앞서 중지한 운영의 진행이 남지 않게 비운다
 		jdbc.update("UPDATE production_plan_line SET completed = 0, status = 'PLANNED' WHERE plan_date = ?", Date.valueOf(d.planDate()));
 		notifications.send("/topic/operations/current", Map.of("runId", runId, "status", "READY"));
@@ -169,6 +171,7 @@ public class RunService {
 		}
 		if (activeRun("OPERATION") != null) throw ApiException.busy("Unreal이 운영 실행 중이라 미리보기를 할 수 없어요");
 		CalculationService.Calculation calc = calcs.get(req.calcId());
+		if (calc.outdated()) throw new ApiException(HttpStatus.CONFLICT, "OUTDATED", "계산 뒤에 계획이나 기준정보가 바뀌었어요. 다시 계산해 주세요");
 		CalculationService.Row row = calc.rows().stream().filter(r -> r.strategyId().equals(req.strategyId()))
 				.findFirst().orElseThrow(() -> new IllegalArgumentException("계산에 없는 전략이에요: " + req.strategyId()));
 		// 새 미리보기를 열면 이전 미리보기는 끝낸다
@@ -178,7 +181,7 @@ public class RunService {
 		insertRun(runId, "PREVIEW", null, null, calc.calcId(), calc.planDate(), row.strategyId(), row.ruleSetVersion(),
 				json(row.params()), json(row.requiredOrderIds()), json(row.kpi()),
 				calcs.plannedEvents(calc.calcId(), row.strategyId()), json(vehicles(calc.planDate())),
-				calc.calculatedAt(), calc.inputHash());
+				calc.calculatedAt(), calc.inputHash(), calcs.inputs(calc.calcId()));
 		Run run = run(runId);
 		Map<String, Object> out = new LinkedHashMap<>();
 		out.put("previewId", runId);
@@ -191,10 +194,10 @@ public class RunService {
 
 	private void insertRun(String runId, String kind, String opId, String deploymentId, String calcId, LocalDate date,
 			String strategyId, String version, String params, String required, String kpi, String events, String vehicles,
-			Object calculatedAt, String inputHash) {
-		jdbc.update("INSERT INTO sim_run(run_id, kind, operation_id, deployment_id, calc_id, plan_date, strategy_id, "
+			Object calculatedAt, String inputHash, CalculationService.Inputs input) {
+		jdbc.update("INSERT INTO sim_run(workorder_json, layout_json, run_id, kind, operation_id, deployment_id, calc_id, plan_date, strategy_id, "
 				+ "rule_set_version, params_json, required_order_ids_json, expected_kpi_json, plan_events_json, vehicles_json, "
-				+ "status, created_at, calculated_at, input_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'READY',?,?,?)", runId, kind, opId, deploymentId, calcId,
+				+ "status, created_at, calculated_at, input_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'READY',?,?,?)", input.workorder(), input.layout(), runId, kind, opId, deploymentId, calcId,
 				Date.valueOf(date), strategyId, version, params, required, kpi, events, vehicles, OffsetDateTime.now(KST),
 				calculatedAt, inputHash);
 	}
@@ -248,17 +251,24 @@ public class RunService {
 		return out;
 	}
 
+	/** 실행을 만들 때 저장한 계산 입력. 저장하기 전에 만든 예전 실행이면 지금 값. */
+	private CalculationService.Inputs inputs(Run run) {
+		return jdbc.queryForObject("SELECT workorder_json, layout_json FROM sim_run WHERE run_id = ?", (rs, i) -> rs.getString(1) == null
+				? calcs.currentInputs(run.planDate()) : new CalculationService.Inputs(rs.getString(1), rs.getString(2)), run.runId());
+	}
+
+	@SuppressWarnings("unchecked")
 	public Map<String, Object> workOrders(String runId) {
 		Run run = run(runId);
-		Map<String, Object> out = new LinkedHashMap<>(calcs.workOrders(run.planDate()));
+		Map<String, Object> out = new LinkedHashMap<>((Map<String, Object>) read(inputs(run).workorder()));
 		out.put("runId", runId);
 		out.put("strategy", instruction(run).get("strategy"));
 		return out;
 	}
 
+	@SuppressWarnings("unchecked")
 	public Map<String, Object> layout(String runId) {
-		run(runId);
-		return calcs.layoutFor();
+		return (Map<String, Object>) read(inputs(run(runId)).layout());
 	}
 
 	@Transactional
@@ -359,7 +369,7 @@ public class RunService {
 					String.class, run.runId(), missing.isEmpty() ? Integer.MAX_VALUE : missing.get(0));
 			if (batches.isEmpty()) return; // 실적이 없으면 KPI도 없다
 			String inputHash = jdbc.queryForObject("SELECT input_hash FROM sim_run WHERE run_id = ?", String.class, run.runId());
-			String kpi = calcs.executedKpi(run.planDate(), inputHash, json(instruction(run).get("strategy")), batches);
+			String kpi = calcs.executedKpi(inputs(run), inputHash, json(instruction(run).get("strategy")), batches);
 			if (kpi == null) {
 				log.warn("계산 뒤에 계획이나 기준정보가 바뀌어 실행 KPI를 저장하지 않습니다: {}", run.runId());
 				return;
@@ -421,12 +431,11 @@ public class RunService {
 		Run op = activeRun("OPERATION");
 		if (op != null) return state(op.status(), null);
 		Run last = lastRun("OPERATION", null);
-		LocalDate today = LocalDate.now(KST);
 		Deployment d = latestDeploymentAny();
 		if (d != null && (last == null || last.createdAt().isBefore(d.deployedAt()))) return state("IDLE", "READY");
 		if (last != null && "STOPPED".equals(last.status())) return state("IDLE", "LAST_STOPPED");
 		if (last != null && "FAILED".equals(last.status())) return state("START_FAILED", "LAST_FAILED");
-		if (last != null && "COMPLETED".equals(last.status()) && !last.planDate().isBefore(today)) return state("IDLE", "LAST_COMPLETED");
+		if (last != null && "COMPLETED".equals(last.status())) return state("IDLE", "LAST_COMPLETED");
 		return state("IDLE", "NO_DEPLOYED_PLAN");
 	}
 
@@ -460,7 +469,24 @@ public class RunService {
 		out.put("operation", op == null ? null : live(op, s, forecast(op, s), config));
 		// 끝난 기록이라 마지막 완료는 예측하지 않고 실제로 끝난 시각을 쓴다
 		out.put("today", today == null ? null : live(today, summaryAt(today, now), forecast(today, summary(today)), config));
+		out.put("last", op == null && today == null && "LAST_COMPLETED".equals(operationState().get("reason")) ? lastResult() : null);
 		return out;
+	}
+
+	/** 마지막으로 끝까지 돌린 운영의 결과. 생산일이 지나 today로 못 보여 줄 때 쓴다. */
+	private Map<String, Object> lastResult() {
+		Run run = lastRun("OPERATION", null);
+		RunEvents.Summary s = summary(run);
+		Forecast f = forecast(run, s);
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put("runId", run.runId());
+		m.put("planDate", run.planDate().toString());
+		m.put("completed", s.completedAt.size());
+		m.put("total", vehicles(run).size());
+		m.put("lastCompleteAt", hm(f.projectedLast));
+		m.put("planLastCompleteAt", hm(f.planLast));
+		m.put("overLimitCount", f.overLimit);
+		return m;
 	}
 
 	// ── 오늘 지금 시각의 공장 (끝난 실행 기록을 실제 시계에 맞춰 본다) ──
@@ -536,6 +562,7 @@ public class RunService {
 		m.put("agvActive", s.carryingAgvs.size());
 		m.put("agvCount", config.agvCount());
 		m.put("agvs", agvs);
+		m.put("createdAt", run.createdAt());
 		m.put("lastReportAt", run.lastReportAt());
 		int total = vehicles.size();
 		m.put("progress", Map.of("completed", s.completedAt.size(), "inProgress", s.inProgress(), "waiting",

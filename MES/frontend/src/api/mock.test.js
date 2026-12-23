@@ -47,6 +47,16 @@ test('기준정보 dryRun은 저장하지 않고, 저장하면 버전이 오르�
   assert.equal(mockFetch('GET', '/calculations/latest').outdated, true)
 })
 
+test('기준정보 여러 항목과 새 차종을 한 번에 저장하면 버전이 한 번만 오른다', () => {
+  resetMock()
+  const operation = { ...mockFetch('GET', '/master/operation'), agvSpeedMps: 0.5 }
+  const newModel = { model: 'I', name: '시험', powertrain: 'EV', processFlow: ['TR', 'CM', 'FX', 'FN', 'IN'] }
+  assert.equal(mockFetch('PUT', '/master', { newModel, stdTimes: mockFetch('GET', '/master/std-times'), operation }).masterVersion, 4)
+  assert.equal(mockFetch('GET', '/master/operation').agvSpeedMps, 0.5)
+  assert.ok(mockFetch('GET', '/master/models').some((m) => m.model === 'I'))
+  assert.throws(() => mockFetch('PUT', '/master', { newModel }), { status: 409 })
+})
+
 test('지난 날 계획은 모두 완료, 안 받은 날짜는 404', () => {
   assert.ok(mockFetch('GET', '/production-plans/2026-12-13').items.every((l) => l.status === 'DONE'))
   assert.throws(() => mockFetch('GET', '/production-plans/2026-12-20'), { status: 404 })

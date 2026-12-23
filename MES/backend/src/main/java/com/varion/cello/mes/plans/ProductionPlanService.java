@@ -9,10 +9,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.varion.cello.mes.common.AfterCommitNotifications;
 import com.varion.cello.mes.common.ApiException;
 import com.varion.cello.mes.master.MasterCatalog;
 
@@ -33,14 +33,14 @@ public class ProductionPlanService {
 
 	private final ErpPlanSource source;
 	private final MasterCatalog master;
-	private final SimpMessagingTemplate messaging;
+	private final AfterCommitNotifications notifications;
 	private final ProductionPlanRepository repository;
 
-	public ProductionPlanService(ErpPlanSource source, MasterCatalog master, SimpMessagingTemplate messaging,
+	public ProductionPlanService(ErpPlanSource source, MasterCatalog master, AfterCommitNotifications notifications,
 			ProductionPlanRepository repository) {
 		this.source = source;
 		this.master = master;
-		this.messaging = messaging;
+		this.notifications = notifications;
 		this.repository = repository;
 	}
 
@@ -61,6 +61,7 @@ public class ProductionPlanService {
 
 	@Transactional
 	public ImportResult importPlan(LocalDate date) {
+		if (repository.operating(date)) throw ApiException.invalidState("운영 중에는 계획을 다시 받을 수 없어요. 운영이 끝난 뒤 받아 주세요");
 		ErpPlanSource.SourcePlan external = source.load(date);
 		if (external == null || !date.equals(external.planDate()) || external.lines() == null) {
 			throw new IllegalArgumentException("ERP 계획 날짜 또는 줄 목록이 잘못되었습니다");
@@ -86,8 +87,8 @@ public class ProductionPlanService {
 		int vehicleCount = valid.stream().mapToInt(PlanLine::qty).sum();
 		int revision = repository.nextRevision(date);
 		repository.replace(date, revision, OffsetDateTime.now(ZoneOffset.ofHours(9)), List.copyOf(valid));
-		messaging.convertAndSend("/topic/production-plans/" + date,
-				(Object) Map.of("planDate", date.toString(), "revision", revision, "outdated", revision > 1));
+		notifications.send("/topic/production-plans/" + date,
+				Map.of("planDate", date.toString(), "revision", revision, "outdated", revision > 1));
 		return new ImportResult(date, valid.size(), vehicleCount, revision, List.copyOf(errors));
 	}
 

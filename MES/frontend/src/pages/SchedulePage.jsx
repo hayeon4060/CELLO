@@ -12,7 +12,7 @@ import { GOAL_SHORT, hm, minText, shortDate, toMin } from '../format.js'
 import { usePlanCompare } from '../planCompareView.js'
 import { useApi } from '../useApi.js'
 import { DEFAULT_LIMITS, GOALS, readRules } from '../savedRules.js'
-import { SIM_SPEEDS, followSpeed, isCameraLocked, lastSpeed, onCameraLock, sendStreamCommand } from '../stream.js'
+import { SIM_SPEEDS, followSpeed, isCameraLocked, lastSpeed, onCameraLock, onSpeed, sendStreamCommand } from '../stream.js'
 import { useTopic } from '../useLive.js'
 import { isWaiting } from '../switchLoading.js'
 import { useSwitchLoading } from '../useSwitchLoading.js'
@@ -54,9 +54,16 @@ export default function SchedulePage() {
   const speed = pickedSpeed ?? DEFAULT_SPEED
   const { runs, all, running, local, reload: reloadRuns } = useUnrealRuns(true)
   const liveSpeed = running?.speed
-  useEffect(() => followSpeed(liveSpeed), [liveSpeed])
+  useEffect(() => followSpeed(liveSpeed), [liveSpeed, all]) // 목록을 다시 받을 때마다 본다. 방금 고른 배속이 안 먹었으면 몇 초 뒤 실제 값으로 돌아온다
+  const knownSpeed = useSyncExternalStore(onSpeed, lastSpeed)
+  const [speedNote, setSpeedNote] = useState('')
   const { loading, send: sendLoading, video, reconnect } = useSwitchLoading(all, local)
-  const shownSpeed = pickedSpeed ?? (running ? liveSpeed : DEFAULT_SPEED) // 도는 중에 여기서 고르지 않았으면 Unreal이 알려 준 배속. 아직 모르면 표시하지 않는다
+  const shownSpeed = !running ? speed : liveSpeed ? knownSpeed : pickedSpeed // 도는 중에는 Unreal의 실제 배속. 아직 모르면 고른 배속만 표시한다
+  const pickSpeed = (x) => {
+    const sent = sendStreamCommand('sim.speed', { x })
+    setSpeedNote(sent || !running ? '' : '영상이 연결되면 바꿀 수 있어요')
+    if (sent || !running) setPickedSpeed(x)
+  }
   const [launching, setLaunching] = useState(false)
   const [runError, setRunError] = useState(null)
   // ERP가 계획을 다시 보내면(§12) 지금 결과가 오래됐다고 알린다
@@ -227,7 +234,8 @@ export default function SchedulePage() {
           <CameraBar full={full} onFull={toggleFull}>
             <div className="ctl" role="group" aria-label="배속">
               <span className="muted">배속</span>
-              {SIM_SPEEDS.map((s) => <button type="button" key={s} className={shownSpeed === s ? 'on' : ''} onClick={() => { sendStreamCommand('sim.speed', { x: s }); setPickedSpeed(s) }} aria-pressed={shownSpeed === s} aria-label={`${s}배속`}>{s}<i>×</i></button>)}
+              {SIM_SPEEDS.map((s) => <button type="button" key={s} className={shownSpeed === s ? 'on' : ''} onClick={() => pickSpeed(s)} aria-pressed={shownSpeed === s} aria-label={`${s}배속`}>{s}<i>×</i></button>)}
+              {speedNote && <em role="status">{speedNote}</em>}
             </div>
           </CameraBar>
         </StreamView>
@@ -284,7 +292,19 @@ function unrealText(local, launching) {
 function Preview({ run, local, busy, onStop }) {
   const [live, setLive] = useState(null)
   useTopic(`/topic/previews/${run.runId}`, (m) => setLive(m.live))
-  const [playing, setPlaying] = useState(true)
+  const paused = run.status === 'PAUSED'
+  const [playing, setPlaying] = useState(!paused)
+  const [seen, setSeen] = useState(paused)
+  if (seen !== paused) { // 새로고침했거나 다른 창에서 멈췄어도 서버가 아는 상태를 따른다
+    setSeen(paused)
+    setPlaying(!paused)
+  }
+  const [note, setNote] = useState('')
+  const toggle = () => {
+    const sent = sendStreamCommand(playing ? 'sim.pause' : 'sim.resume')
+    setNote(sent ? '' : '영상이 연결돼야 멈추거나 이어서 돌릴 수 있어요')
+    if (sent) setPlaying(!playing)
+  }
   const t = live?.t ?? 0
   const span = (toMin(run.planLastCompleteAt) - 6 * 60) * 60
   const pct = Math.min(1, t / span) * 100
@@ -298,9 +318,10 @@ function Preview({ run, local, busy, onStop }) {
       <div className="overlay top-right player">
         <span className="muted" title="Unreal 공장 안의 시각이에요. 06:00에 시작해요">공장 시각 <b className="mono">{hm(6 * 60 + Math.floor(t / 60))}</b></span>
         <div>
-          <button type="button" className="pbtn" title={playing ? '잠깐 멈췄다가 이어서 돌릴 수 있어요' : '멈춘 데서 이어서 돌려요'} onClick={() => { sendStreamCommand(playing ? 'sim.pause' : 'sim.resume'); setPlaying(!playing) }}>{playing ? '❚❚ 일시정지' : '▶ 이어서'}</button>
+          <button type="button" className="pbtn" title={playing ? '잠깐 멈췄다가 이어서 돌릴 수 있어요' : '멈춘 데서 이어서 돌려요'} onClick={toggle}>{playing ? '❚❚ 일시정지' : '▶ 이어서'}</button>
           <button type="button" className="pbtn" title="여기서 끝내요. 이어서 돌릴 수 없어요" disabled={busy} onClick={onStop}>끝내기</button>
         </div>
+        {note && <span className="small warn-text" role="status">{note}</span>}
       </div>
       <div className="play-progress" role="progressbar" aria-label="진행" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><span style={{ width: `${pct}%` }} /></div>
     </>
@@ -356,7 +377,7 @@ function DeployDialog({ row, real, result, outdated, current, onClose, onDone })
       {same && <div className="notice">이 안은 이미 배포돼 있어요. 다시 배포하면 작업 대상을 새로 확정해요.</div>}
       {(real ?? k).overLimitCount > 0 && <div className="notice error">{real ? 'Unreal로 돌려 보니 22:00을 넘겨요' : '계산으로는 22:00을 넘겨요'}. 그래도 배포할 수 있어요.</div>}
       {outdated && <div className="notice error">계산 뒤에 생산계획이나 기준정보가 바뀌었어요. 다시 계산해 주세요.</div>}
-      <p className="muted small">배포하면 이 전략으로 Unreal 공장에서 06:00부터 운영을 시작해요. 투입 순서는 Unreal이 정해요.</p>
+      <p className="muted small">배포한 뒤 대시보드에서 "운영 시작"을 누르면 이 전략으로 Unreal 공장이 06:00부터 돌아요. 투입 순서는 Unreal이 정해요.</p>
       {fail && <div className="notice error">{fail.code === 'OUTDATED' ? '계산 뒤에 계획이나 기준정보가 바뀌었어요. 다시 계산한 뒤 배포하세요.' : fail.code === 'INVALID_STATE' ? `${fail.message}. 운영 중이면 중지한 뒤, 아니면 다시 계산한 뒤 배포하세요.` : `배포 실패: ${fail.message}`}</div>}
     </Dialog>
   )
