@@ -213,11 +213,26 @@ def comparison(runs, item, schema):
     return out + [""]
 
 
+def dataset_quality():
+    """데이터셋 품질 점검 요약. 실행 결과가 아니라서 Experiment Master와 다른 파일에 둔다."""
+    with open(RESULTS / "dataset_quality.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    lines = ["## 데이터셋 품질 점검", "", "알고리즘 성능이 아니라 주문서 데이터의 점검이다. 항목별 값은 `results/dataset_quality.csv`, 과정과 한계는 `docs/portfolio_p26.md`에 있다.", "",
+             "| 데이터셋 | 생성본 | 상태 | 항목 | 통과 | 조건부 | 미달 |", "|---|---|---|---|---|---|---|"]
+    builds = list(dict.fromkeys((row["dataset_version"], row["build"], row["state"]) for row in rows))
+    for key in builds:
+        results = [row["result"] for row in rows if (row["dataset_version"], row["build"], row["state"]) == key]
+        counts = " | ".join(str(results.count(name)) for name in ("통과", "조건부", "미달"))
+        lines.append(f"| {' | '.join(key)} | {len(results)} | {counts} |")
+    return lines + [""]
+
+
 def build():
     runs, configs, schema, compare = load()
     lines = [INTRO, "## 개선 전후 비교", ""]
     for item in compare["comparisons"]:
         lines += comparison(runs, item, schema)
+    lines += dataset_quality()
     lines += ["## 전체 실험", "", "`브랜치 미기록`은 커밋이 어느 브랜치에서 나왔는지 적어 두지 않은 실험이고, `미기록`은 당시 기록에 없는 항목이다. 지표의 뜻과 단위는 `results/experiment_schema.json`에 있다.", ""]
     lines += index(runs, configs, compare)
     return "\n".join(lines) + "\n"

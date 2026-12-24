@@ -1,0 +1,81 @@
+dataset_version,build,state,criterion,item,value,limit,result,evidence_ref
+orders-v1,초안 1,폐기,유효성,입력 오류가 있는 주문서,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,유효성,제약 위반이나 미완료(754회 실행),0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,유효성,독립 시간 검사기 오류(194개 일정),0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,일관성,주문 안의 차종·옵션·납기 불일치,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,일관성,대수 합과 규모 불일치,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,일관성,차 한 대의 작업시간보다 이른 납기,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,일관성,기록된 특성과 다시 계산한 특성이 다른 주문서,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,일관성,정상 세트의 가장 적은 주문 건수,10,10 이상,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,일관성,정상 세트의 가장 큰 주문 비중,0.1,0.1 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,현실성,변수별 출처 등급 기록,전부,전부,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,현실성,Renault 범위 안(63/68),0.9265,0.8 이상,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,현실성,납기 종류의 최솟값(48개),11,8 이상,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,현실성,주문 작업량과 납기의 순위상관 평균,0.0716,0.34 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,현실성,정상 세트에서 준수 불가가 증명된 주문서,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,현실성,납기 초과 4개 중 준수 가능,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,다양성,같은 주문서,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,다양성,서로 다른 차종·옵션 구성(정상),1.0,0.9 이상,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,다양성,development 전체의 차종 비중(최소~최대),0.077~0.195,0.05~0.25,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,다양성,validation 전체의 차종 비중(최소~최대),0.066~0.209,0.05~0.25,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,커버리지,development 두 조건 조합(2번 이상),257/257,전부,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,커버리지,development 수준별 수의 차이,"{""mix"": 1.11, ""option"": 1.0, ""relation"": 1.0, ""batch"": 1.6, ""due"": 1.0, ""order"": 1.0}","관계·주문 크기 2, 나머지 1.5 이하",통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,커버리지,validation 두 조건 조합(1번 이상),257/257,전부,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,커버리지,validation 수준별 수의 차이,"{""mix"": 1.2, ""option"": 1.0, ""relation"": 1.08, ""batch"": 1.33, ""due"": 1.17, ""order"": 1.0}","관계·주문 크기 2, 나머지 1.5 이하",통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,커버리지,연관 주문서 중 우연과 구별됨,35/37,전부,미달,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,커버리지,독립 주문서 38개 중 우연 확률 5% 미만,0,4 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,커버리지,극단 세트의 FINAL 병목,4,4,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,독립성,서로 다른 시드,97/97,전부,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,독립성,기존 주문서 213개와 같은 것(옮겨 온 극단 12개 제외),0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,독립성,"구성 유사도 최댓값(d47_n120, g27_n120)",0.7167,0.9 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,독립성,개발용과 검증용의 Renault 공장 겹침,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,재현성,다시 만든 파일(해시 시드 0),97개 가운데 다른 파일 0개,다른 파일 0개,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,재현성,다시 만든 파일(해시 시드 1),97개 가운데 다른 파일 0개,다른 파일 0개,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,재현성,다시 만든 파일(해시 시드 12345),97개 가운데 다른 파일 0개,다른 파일 0개,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,편향,development 입력 순서 3종의 수,"{""clustered"": 18, ""random"": 18, ""urgent_last"": 17}",차이 1.5배 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,편향,validation 입력 순서 3종의 수,"{""clustered"": 10, ""urgent_last"": 10, ""random"": 10}",차이 1.5배 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,편향,무작위 순서와 납기의 순위상관 평균(28개),0.0097,±0.1 안,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,편향,"다시 섞었을 때 개선율 차이의 평균(28개, %p)",-0.163,±1 안,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,편향,위 평균의 95% 구간(%p),-0.63~0.30,±1 안,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,초안 1,폐기,편향,성능을 이유로 뺀 주문서,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality_draft1_failed.json
+orders-v1,최종 후보,동결 전,유효성,입력 오류가 있는 주문서,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,유효성,제약 위반이나 미완료(754회 실행),0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,유효성,독립 시간 검사기 오류(194개 일정),0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,일관성,주문 안의 차종·옵션·납기 불일치,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,일관성,대수 합과 규모 불일치,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,일관성,차 한 대의 작업시간보다 이른 납기,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,일관성,기록된 특성과 다시 계산한 특성이 다른 주문서,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,일관성,정상 세트의 가장 적은 주문 건수,10,10 이상,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,일관성,정상 세트의 가장 큰 주문 비중,0.1,0.1 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,현실성,변수별 출처 등급 기록,전부,전부,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,현실성,Renault 범위 안(63/68),0.9265,0.8 이상,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,현실성,납기 종류의 최솟값(48개),11,8 이상,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,현실성,주문 작업량과 납기의 순위상관 평균,0.0603,0.34 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,현실성,정상 세트에서 준수 불가가 증명된 주문서,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,현실성,여유 납기 21개 중 준수 가능,0.8571,0.8 이상,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,현실성,여유 납기 중 FIFO로도 전혀 늦지 않는 주문서,0,10 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,현실성,납기 초과 4개 중 준수 가능,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,다양성,같은 주문서,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,다양성,서로 다른 차종·옵션 구성(정상),1.0,0.9 이상,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,다양성,development 전체의 차종 비중(최소~최대),0.080~0.198,0.05~0.25,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,다양성,validation 전체의 차종 비중(최소~최대),0.072~0.197,0.05~0.25,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,커버리지,development 두 조건 조합(2번 이상),257/257,전부,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,커버리지,development 수준별 수의 차이,"{""mix"": 1.11, ""option"": 1.0, ""relation"": 1.0, ""batch"": 1.6, ""due"": 1.0, ""order"": 1.0}","관계·주문 크기 2, 나머지 1.5 이하",통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,커버리지,validation 두 조건 조합(1번 이상),257/257,전부,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,커버리지,validation 수준별 수의 차이,"{""mix"": 1.2, ""option"": 1.0, ""relation"": 1.08, ""batch"": 1.33, ""due"": 1.17, ""order"": 1.0}","관계·주문 크기 2, 나머지 1.5 이하",통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,커버리지,연관 주문서 중 우연과 구별됨,37/37,전부,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,커버리지,독립 주문서 38개 중 우연 확률 5% 미만,0,4 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,커버리지,극단 세트의 FINAL 병목,4,4,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,독립성,서로 다른 시드,97/97,전부,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,독립성,기존 주문서 213개와 같은 것(옮겨 온 극단 12개 제외),0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,독립성,"구성 유사도 최댓값(dev47_n120, g27_n120)",0.7167,0.9 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,독립성,개발용과 검증용의 Renault 공장 겹침,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,재현성,다시 만든 파일(해시 시드 0),97개 가운데 다른 파일 0개,다른 파일 0개,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,재현성,다시 만든 파일(해시 시드 1),97개 가운데 다른 파일 0개,다른 파일 0개,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,재현성,다시 만든 파일(해시 시드 12345),97개 가운데 다른 파일 0개,다른 파일 0개,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,편향,development 입력 순서 3종의 수,"{""clustered"": 18, ""random"": 18, ""urgent_last"": 17}",차이 1.5배 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,편향,validation 입력 순서 3종의 수,"{""clustered"": 10, ""urgent_last"": 10, ""random"": 10}",차이 1.5배 이하,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,편향,무작위 순서와 납기의 순위상관 평균(28개),0.0122,±0.1 안,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,편향,"다시 섞었을 때 개선율 차이의 평균(28개, %p)",-0.804,±1 안,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,편향,위 평균의 95% 구간(%p),-1.52~-0.08,±1 안,조건부,MES/backend/plan/results/raw/P26-orders-v1/quality.json
+orders-v1,최종 후보,동결 전,편향,성능을 이유로 뺀 주문서,0,0,통과,MES/backend/plan/results/raw/P26-orders-v1/quality.json
