@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 480" width="1200" height="480" role="img" aria-label="생산 규모별 v0.7의 계산시간과 해 품질 (orders-v1 최종 Holdout 60개)" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="480" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">생산 규모별 v0.7의 계산시간과 해 품질 (orders-v1 최종 Holdout 60개)</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">점 하나가 시나리오 하나, 굵은 선은 중앙값. 합성 주문의 Java 예측이며 실제 공장의 결과가 아님</text>
+<text x="0" y="106" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">계산시간(5회 중앙값, 초)</text>
+<path d="M60 406L550 406" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="410" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">0초</text>
+<path d="M60 350L550 350" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="354" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">1초</text>
+<path d="M60 294L550 294" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="298" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">2초</text>
+<path d="M60 238L550 238" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="242" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">3초</text>
+<path d="M60 182L550 182" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="186" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">4초</text>
+<path d="M60 126L550 126" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="130" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">5초</text>
+<circle cx="103.2" cy="356.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="112.2" cy="355.3" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="121.2" cy="354.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="130.2" cy="353.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="139.2" cy="352.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="103.2" cy="351.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="112.2" cy="351.3" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="121.2" cy="350.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="130.2" cy="349.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="87.25" y="351.348" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="161.25" y="356.548" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.95</text>
+<text x="121.25" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">10대 (9개)</text>
+<circle cx="225.8" cy="337.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="234.8" cy="333.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="243.8" cy="329.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="252.8" cy="327.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="261.8" cy="325.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="225.8" cy="324.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="234.8" cy="323.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="243.8" cy="319.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="252.8" cy="317.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="261.8" cy="317.3" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="225.8" cy="313.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="234.8" cy="308.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="209.75" y="323.118" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="283.75" y="328.318" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1.46</text>
+<text x="243.75" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">30대 (12개)</text>
+<circle cx="348.2" cy="394.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="357.2" cy="394.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="366.2" cy="393.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="375.2" cy="392.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="384.2" cy="391.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="348.2" cy="390.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="357.2" cy="389.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="366.2" cy="389.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="375.2" cy="386.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="384.2" cy="385.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="348.2" cy="383.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="357.2" cy="381.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="366.2" cy="381.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="375.2" cy="379.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="384.2" cy="379.3" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="348.2" cy="378.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="357.2" cy="360.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="366.2" cy="359.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="375.2" cy="353.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="384.2" cy="346.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="348.2" cy="345.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="357.2" cy="343.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="366.2" cy="331.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="332.25" y="380.194" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="406.25" y="385.394" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.44</text>
+<text x="366.25" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">60대 (23개)</text>
+<circle cx="470.8" cy="367.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="479.8" cy="366.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="488.8" cy="357.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="497.8" cy="357.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="506.8" cy="334.3" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="470.8" cy="328.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="479.8" cy="311.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="488.8" cy="293.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="497.8" cy="289.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="506.8" cy="217.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="470.8" cy="210.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="479.8" cy="206.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="488.8" cy="205.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="497.8" cy="175.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="506.8" cy="164.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="470.8" cy="155.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="454.75" y="290.16" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="528.75" y="295.36" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">2.05</text>
+<text x="488.75" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">120대 (16개)</text>
+<text x="600" y="106" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">하한 대비 격차(문제 M)</text>
+<path d="M660 406L1150 406" stroke="#d9dcdf" fill="none"/>
+<text x="652" y="410" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">0%</text>
+<path d="M660 359.333L1150 359.333" stroke="#d9dcdf" fill="none"/>
+<text x="652" y="363.333" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">2%</text>
+<path d="M660 312.667L1150 312.667" stroke="#d9dcdf" fill="none"/>
+<text x="652" y="316.667" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">4%</text>
+<path d="M660 266L1150 266" stroke="#d9dcdf" fill="none"/>
+<text x="652" y="270" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">6%</text>
+<path d="M660 219.333L1150 219.333" stroke="#d9dcdf" fill="none"/>
+<text x="652" y="223.333" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">8%</text>
+<path d="M660 172.667L1150 172.667" stroke="#d9dcdf" fill="none"/>
+<text x="652" y="176.667" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">10%</text>
+<path d="M660 126L1150 126" stroke="#d9dcdf" fill="none"/>
+<text x="652" y="130" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">12%</text>
+<circle cx="703.2" cy="406.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="712.2" cy="350.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="721.2" cy="350.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="730.2" cy="302.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="739.2" cy="255.3" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="703.2" cy="253.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="712.2" cy="196.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="721.2" cy="172.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="730.2" cy="171.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="687.25" y="254.138" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="761.25" y="259.338" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">6.46</text>
+<text x="721.25" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">10대 (9개)</text>
+<circle cx="825.8" cy="396.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="834.8" cy="375.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="843.8" cy="365.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="852.8" cy="351.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="861.8" cy="342.3" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="825.8" cy="320.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="834.8" cy="312.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="843.8" cy="293.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="852.8" cy="292.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="861.8" cy="270.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="825.8" cy="239.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="834.8" cy="214.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="809.75" y="315.408" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="883.75" y="320.608" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.83</text>
+<text x="843.75" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">30대 (12개)</text>
+<circle cx="948.2" cy="403.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="957.2" cy="390.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="966.2" cy="388.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="975.2" cy="386.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="984.2" cy="381.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="948.2" cy="370.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="957.2" cy="370.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="966.2" cy="367.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="975.2" cy="352.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="984.2" cy="352.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="948.2" cy="347.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="957.2" cy="346.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="966.2" cy="341.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="975.2" cy="341.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="984.2" cy="340.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="948.2" cy="335.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="957.2" cy="334.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="966.2" cy="327.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="975.2" cy="325.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="984.2" cy="323.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="948.2" cy="315.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="957.2" cy="312.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="966.2" cy="308.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="932.25" y="345.009" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="1006.25" y="350.209" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">2.56</text>
+<text x="966.25" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">60대 (23개)</text>
+<circle cx="1070.8" cy="395.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1079.8" cy="388.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1088.8" cy="388.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1097.8" cy="383.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1106.8" cy="382.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1070.8" cy="376.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1079.8" cy="370.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1088.8" cy="370.3" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1097.8" cy="369.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1106.8" cy="368.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1070.8" cy="363.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1079.8" cy="362.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1088.8" cy="359.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1097.8" cy="357.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1106.8" cy="348.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="1070.8" cy="325.4" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="1054.75" y="368.89" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="1128.75" y="374.09" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1.54</text>
+<text x="1088.75" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">120대 (16개)</text>
+<text x="0" y="456" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">계산시간은 계산 부분만이며 입력 읽기와 검증은 빠져 있음. 작은 주문은 하한이 느슨해 격차가 실제보다 크게 보일 수 있음.</text>
+</svg>

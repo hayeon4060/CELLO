@@ -23,7 +23,9 @@
   "f13b502": "exp/opt-v0.6",
   "f28e3fd": "exp/opt-v0.6",
   "0a5b7b2": "exp/exact-engine",
-  "9ede14a": "exp/core-blocked-wait"
+  "9ede14a": "exp/core-blocked-wait",
+  "33ff22c": "exp/opt-final",
+  "0a33e1d": "exp/opt-final"
  },
  "comparisons": [
   {

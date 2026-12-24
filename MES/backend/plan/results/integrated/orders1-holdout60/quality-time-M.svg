@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 555" width="1200" height="555" role="img" aria-label="CP-SAT와 v0.7의 해 품질과 계산시간, 문제 M (orders-v1 최종 Holdout 60개)" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="555" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">CP-SAT와 v0.7의 해 품질과 계산시간, 문제 M (orders-v1 최종 Holdout 60개)</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">둘 다 결과가 있는 시나리오 9개. 아래일수록 좋은 해, 왼쪽일수록 빠름. 합성 주문의 Java 예측이며 실제 공장의 결과가 아님</text>
+<rect x="0" y="69" width="13" height="13" rx="2" fill="#257de0" stroke="none"/>
+<text x="19" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">v0.7</text>
+<rect x="98" y="69" width="13" height="13" rx="2" fill="#d9480f" stroke="none"/>
+<text x="117" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">CP-SAT 최선 해</text>
+<path d="M70 112L70 442" stroke="#d9dcdf" fill="none"/>
+<text x="70" y="460" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0.1초</text>
+<path d="M595 112L595 442" stroke="#d9dcdf" fill="none"/>
+<text x="595" y="460" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">1초</text>
+<path d="M1120 112L1120 442" stroke="#d9dcdf" fill="none"/>
+<text x="1120" y="460" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">10초</text>
+<path d="M70 442L1120 442" stroke="#d9dcdf" fill="none"/>
+<text x="62" y="446" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">0%</text>
+<path d="M70 387L1120 387" stroke="#d9dcdf" fill="none"/>
+<text x="62" y="391" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">2%</text>
+<path d="M70 332L1120 332" stroke="#d9dcdf" fill="none"/>
+<text x="62" y="336" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">4%</text>
+<path d="M70 277L1120 277" stroke="#d9dcdf" fill="none"/>
+<text x="62" y="281" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">6%</text>
+<path d="M70 222L1120 222" stroke="#d9dcdf" fill="none"/>
+<text x="62" y="226" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">8%</text>
+<path d="M70 167L1120 167" stroke="#d9dcdf" fill="none"/>
+<text x="62" y="171" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">10%</text>
+<path d="M70 112L1120 112" stroke="#d9dcdf" fill="none"/>
+<text x="62" y="116" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">12%</text>
+<path d="M572.392 376.597L544.122 442" stroke="#d9dcdf" fill="none"/>
+<path d="M596.183 264.435L1095.98 442" stroke="#d9dcdf" fill="none"/>
+<path d="M589.555 165.77L794.611 442" stroke="#d9dcdf" fill="none"/>
+<path d="M584.382 442L937.937 442" stroke="#d9dcdf" fill="none"/>
+<path d="M565.568 167.311L702.163 442" stroke="#d9dcdf" fill="none"/>
+<path d="M578.012 377.069L1095.98 442" stroke="#d9dcdf" fill="none"/>
+<path d="M591.485 319.941L987.799 442" stroke="#d9dcdf" fill="none"/>
+<path d="M582.656 262.092L1090.85 442" stroke="#d9dcdf" fill="none"/>
+<path d="M588.806 195.18L947.851 442" stroke="#d9dcdf" fill="none"/>
+<circle cx="572.392" cy="376.597" r="5" fill="#257de0" stroke="none"/>
+<circle cx="544.122" cy="442" r="5" fill="#d9480f" stroke="none"/>
+<circle cx="596.183" cy="264.435" r="5" fill="#257de0" stroke="none"/>
+<circle cx="1095.98" cy="442" r="5" fill="#d9480f" stroke="none"/>
+<circle cx="589.555" cy="165.77" r="5" fill="#257de0" stroke="none"/>
+<circle cx="794.611" cy="442" r="5" fill="#d9480f" stroke="none"/>
+<circle cx="584.382" cy="442" r="5" fill="#257de0" stroke="none"/>
+<circle cx="937.937" cy="442" r="5" fill="#d9480f" stroke="none"/>
+<circle cx="565.568" cy="167.311" r="5" fill="#257de0" stroke="none"/>
+<circle cx="702.163" cy="442" r="5" fill="#d9480f" stroke="none"/>
+<circle cx="578.012" cy="377.069" r="5" fill="#257de0" stroke="none"/>
+<circle cx="1095.98" cy="442" r="5" fill="#d9480f" stroke="none"/>
+<circle cx="591.485" cy="319.941" r="5" fill="#257de0" stroke="none"/>
+<circle cx="987.799" cy="442" r="5" fill="#d9480f" stroke="none"/>
+<circle cx="582.656" cy="262.092" r="5" fill="#257de0" stroke="none"/>
+<circle cx="1090.85" cy="442" r="5" fill="#d9480f" stroke="none"/>
+<circle cx="588.806" cy="195.18" r="5" fill="#257de0" stroke="none"/>
+<circle cx="947.851" cy="442" r="5" fill="#d9480f" stroke="none"/>
+<text x="70" y="484" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">가로: 계산시간(로그 눈금)   세로: 하한 대비 격차</text>
+<text x="0" y="510" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">CP-SAT의 시간은 최선 해를 찾은 시점이며, 최적을 증명하려면 더 걸림. 시점 기록이 없으면 전체 시간을 씀.</text>
+<text x="0" y="531" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">두 엔진의 종료 조건과 사용한 코어 수가 달라 속도 배수로 바꿔 말하지 않음.</text>
+</svg>

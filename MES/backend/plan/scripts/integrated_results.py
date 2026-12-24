@@ -4,11 +4,12 @@
 문제 M은 완료시간만 줄이는 문제, 문제 D는 지연 대수와 총 지연을 v0.5 이하로 묶은 문제다. 둘의 Gap은 섞지 않는다.
 """
 import json
+import os
 import statistics
 from collections import defaultdict
 from pathlib import Path
 
-CELLO = "v0.6"
+CELLO = os.environ.get("CELLO_VERSION", "v0.6")  # 비교할 알고리즘 버전
 GAPS = {"exact": "Exact Gap", "best": "Best-Known Gap", "bound": "Lower-Bound Gap"}
 
 

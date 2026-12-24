@@ -13,6 +13,7 @@ from build_portfolio_charts import BLUE, GRAY, GRID, INK, ORANGE, SOFT, WIDTH, D
 from integrated_results import CELLO, late, median, read, stats, table, uph, usable
 
 FACTORS = ["입력 순서", "규모", "차종 구성", "옵션 비율", "차종·옵션 관계", "주문 묶음", "납기"]
+LIMIT = 2 if CELLO == "v0.6" else 3  # 채택 기준 Gap(%). docs/evaluation_criteria.md
 SCOPE = "합성 주문의 Java 예측이며 실제 공장의 결과가 아님"
 
 
@@ -50,7 +51,7 @@ def columns():
                 (f"{problem} Best-Known Gap(%)", get("best_gap")), (f"{problem} Lower-Bound Gap(%)", get("bound"))]
     # 기준은 Holdout에만 대입했다. 개발용과 극단은 빈칸으로 둔다.
     verdict = {True: "충족", False: "미충족"}
-    out += [("Gap 2% 등 기준 충족", lambda row: verdict.get(row["info"].get("holdout_pass"))), ("미충족 이유", lambda row: row["info"].get("fail_reason"))]
+    out += [("Gap 등 채택 기준 충족", lambda row: verdict.get(row["info"].get("holdout_pass"))), ("미충족 이유", lambda row: row["info"].get("fail_reason"))]
     out.append(("커밋", lambda row: (row["cello"] or {}).get("commit")))
     out.append(("원시", lambda row: "; ".join(dict.fromkeys(filter(None, (run.get("raw") for run in (row["fifo"], row["cello"], *row["M"]["runs"], *row["D"]["runs"]) if run))))))
     return out
@@ -222,12 +223,12 @@ def optimal(name, rows, problem):
     d = Drawing(f"최적해 대비 {CELLO}의 격차, 문제 {problem} ({name})", f"하한이 있는 {len(rows)}개 중 최적해가 증명된 것은 {proven}개. {SCOPE}")
     d.legend(0, 80, [(BLUE, "Exact Gap(증명된 최적해 대비)"), (GRAY, "실제 격차가 있을 수 있는 범위")])
     span = lambda row: ((row["cello"]["makespan_sec"] / row[problem]["best"] - 1) * 100, row[problem]["bound"])
-    high = max(2.5, max(row[problem]["bound"] for row in rows))
+    high = max(LIMIT + 0.5, max(row[problem]["bound"] for row in rows))
     step = nice(high)
     top, height = 112, 22 * len(rows)
     place = axis(d, 110, top, WIDTH - 200, height, 0, math.ceil(high / step) * step, step, lambda v: f"{v:g}%")
-    d.line(place(2), top - 6, place(2), top + height, ORANGE)
-    d.text(place(2), top - 11, "2%", 13, ORANGE, "middle")
+    d.line(place(LIMIT), top - 6, place(LIMIT), top + height, ORANGE)
+    d.text(place(LIMIT), top - 11, f"{LIMIT}%", 13, ORANGE, "middle")
     for i, row in enumerate(rows):
         y = top + 22 * i
         d.text(98, y + 15, row["id"], 13, INK, "end")
