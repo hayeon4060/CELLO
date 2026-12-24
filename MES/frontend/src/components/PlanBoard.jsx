@@ -108,7 +108,7 @@ export default function PlanBoard({ selected, onSelect }) {
                     <span className="late-text small strong">계획보다 늦음</span>
                     <strong>{l.lineId} · 차종 {l.model} {l.qty}대</strong>
                     <span className="small">{where ? `${where.text.split(' · ').slice(-1)[0]} 중 · ` : ''}예상 완료 {l.forecastCompleteAt} (계획 {l.planCompleteAt}, <b className="late-text">+{d}분</b>)</span>
-                    <span className={`small ${toMin(l.forecastCompleteAt) <= 22 * 60 ? 'muted' : 'bad-text'}`}>{toMin(l.forecastCompleteAt) <= 22 * 60 ? `22:00 내 완료 (여유 ${22 * 60 - toMin(l.forecastCompleteAt)}분)` : '22:00 넘김'}</span>
+                    <span className={`small ${toMin(l.forecastCompleteAt) <= 22 * 60 ? 'muted' : 'bad-text'}`}>{toMin(l.forecastCompleteAt) <= 22 * 60 ? `22:00 내 완료 (여유 ${22 * 60 - toMin(l.forecastCompleteAt)}분)` : '22시 이후'}</span>
                   </button>
                 )
               })}
@@ -141,7 +141,7 @@ function Lead({ forecast, done }) {
         {!known && <a className="btn primary" href="#schedule">다시 배포하기</a>}
       </div>
       <div className={`stat ${over ? 'bad' : ''}`}>
-        <span className="stat-label">22:00 넘김 ({basis})</span>
+        <span className="stat-label">22시 이후 ({basis})</span>
         <strong className="stat-value">{over}대</strong>
         <span className="stat-sub">{over ? (known ? `계획 ${forecast.planOverLimitCount}대` : '계획 기준') : `22:00까지 여유 ${22 * 60 - toMin(end)}분`}</span>
       </div>

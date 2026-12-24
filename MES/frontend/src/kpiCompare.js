@@ -7,7 +7,7 @@ const pp = (n) => `${Math.round(n * 10) / 10}%p`
 // better: 작을수록 좋으면 -1, 클수록 좋으면 1
 const ITEMS = [
   { key: 'last', label: '마지막 완료', get: (k) => k.makespanSec, text: clock, gap: min, better: -1 },
-  { key: 'over', label: '22:00 넘김', get: (k) => k.vehicles - k.completedWithin16h, text: count('대'), better: -1 },
+  { key: 'over', label: '22시 이후', get: (k) => k.vehicles - k.completedWithin16h, text: count('대'), better: -1 },
   { key: 'late', label: '납기 지연', get: (k) => k.lateCount, text: count('대'), better: -1 },
   { key: 'slack', label: '최소 납기 여유', get: (k) => k.minSlackSec, text: min, better: 1 },
   { key: 'setups', label: '공정 전환', get: (k) => k.setupCount, text: count('회'), better: -1 },

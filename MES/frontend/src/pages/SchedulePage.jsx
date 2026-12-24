@@ -199,7 +199,7 @@ export default function SchedulePage() {
         <nav className="rail" aria-label="안 고르기">
           {busy && <span className="spin" role="status" aria-label="계산 중" title="계산 중" />}
           {rows.map((r) => (
-            <button type="button" key={r.key} className={`rail-pick ${r === picked ? 'on' : ''}`} onClick={() => pickInRail(r)} title={`${tab === 'video' ? '클릭: 이 안으로 변경\n' : ''}${r.label} · 넘김 ${r.kpi.overLimitCount}대 · 완료 ${r.kpi.lastCompleteAt}`} aria-pressed={r === picked}>{GOAL_SHORT[r.key]}</button>
+            <button type="button" key={r.key} className={`rail-pick ${r === picked ? 'on' : ''}`} onClick={() => pickInRail(r)} title={`${tab === 'video' ? '클릭: 이 안으로 변경\n' : ''}${r.label} · 22시 이후 ${r.kpi.overLimitCount}대 · 완료 ${r.kpi.lastCompleteAt}`} aria-pressed={r === picked}>{GOAL_SHORT[r.key]}</button>
           ))}
         </nav>
       ) : (
@@ -215,7 +215,7 @@ export default function SchedulePage() {
           {saveError && <div className="notice error">조건 저장 실패: {saveError.message}</div>}
           {result && calcError && dialog !== 'rules' && dialog !== 'required' && <div className="notice error">계산 실패: {calcError.message}</div>}
           {result && <table className={`table cmp ${busy ? 'stale' : ''}`} aria-busy={busy}>
-            <thead><tr><th aria-label="실행" /><th>안</th><th className="num" title="납기에 늦는 차">지연</th><th className="num" title="22:00을 넘기는 차">넘김</th><th className="num">완료</th></tr></thead>
+            <thead><tr><th aria-label="실행" /><th>안</th><th className="num" title="납기에 늦는 차">납기 지연</th><th className="num" title="22:00을 넘기는 차">22시 이후</th><th className="num">완료</th></tr></thead>
             <tbody>
               {rows.map((r) => {
                 const missed = r.status === 'LIMIT_FAILED'
@@ -310,7 +310,7 @@ function Deadline({ settings }) {
   // shortcut: 브라우저 시계로 남은 시간을 센다. 서버 시각이 필요하면 summary에 now를 받는다
   const left = toMin(settings.selectDeadline) - (new Date().getHours() * 60 + new Date().getMinutes())
   const label = GOALS.find((g) => g.key === settings.defaultObjective)?.label ?? settings.defaultObjective
-  return <span className="small late-text" title={`미선택 시 ${label} 자동 배포 · 지연 있으면 승인 필요`}>{settings.selectDeadline} 마감 · {left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 남음` : '지남'}</span>
+  return <span className="small late-text" title={`미선택 시 ${label} 자동 배포 · 납기 지연 있으면 승인 필요`}>{settings.selectDeadline} 마감 · {left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 남음` : '지남'}</span>
 }
 
 function RunButton({ row, running, needCalc, operating, disabled, onStart }) {
@@ -417,7 +417,7 @@ function DeployDialog({ row, real, result, outdated, current, onClose, onDone })
         <thead><tr><th>결과</th><th className="num">계산</th><th className="num">Unreal 실제</th></tr></thead>
         <tbody>
           <tr><td>마지막 완료</td><td className="num">{k.lastCompleteAt}</td><td className="num strong">{real?.actualLastCompleteAt ?? '-'}</td></tr>
-          <tr><td>22:00 넘김</td><td className="num">{k.overLimitCount}대</td><td className={`num strong ${real?.overLimitCount ? 'bad-text' : ''}`}>{real ? `${real.overLimitCount}대` : '-'}</td></tr>
+          <tr><td>22시 이후</td><td className="num">{k.overLimitCount}대</td><td className={`num strong ${real?.overLimitCount ? 'bad-text' : ''}`}>{real ? `${real.overLimitCount}대` : '-'}</td></tr>
           <tr><td>납기 지연</td><td className="num">{k.lateCount}대</td><td className="num strong">{real?.kpi?.executed ? `${real.kpi.executed.lateCount}대` : '-'}</td></tr>
         </tbody>
       </table>

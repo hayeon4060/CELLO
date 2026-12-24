@@ -395,7 +395,7 @@ button.dstat:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, .25); }
 .schedule .left { padding: 16px; gap: 12px; }
 .sch-head { display: flex; align-items: center; gap: 6px; font-size: 15px; white-space: nowrap; }
 .calc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.table.cmp th, .table.cmp td { padding: 0 0 0 7px; font-size: 13px; }
+.table.cmp th, .table.cmp td { padding: 0 0 0 6px; font-size: 13px; }
 .table.cmp th { height: 32px; font-size: 12px; }
 .table.cmp td { height: 52px; }
 .table.cmp th:first-child, .table.cmp td:first-child { width: 1px; padding-left: 8px; }

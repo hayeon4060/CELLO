@@ -160,7 +160,7 @@ export default function DashboardPage() {
         <div className="dash-stats">
           <div className="overlay dstat"><span>완료</span><b>{p.completed} <small>/ {p.total}</small></b></div>
           <div className="overlay dstat main"><span>{today || allDone ? '마지막 완료' : '예상 마지막 완료'} · 계획 {op.forecast.planLastCompleteAt}</span><b className={late > 0 ? 'late-text' : ''}>{op.forecast.lastCompleteAt} {late > 0 && <small>+{late}분</small>}</b></div>
-          <button type="button" className="overlay dstat main" onClick={() => setBoard({})} title="생산 현황 보기"><span>22:00 넘김{!today && ' 예상'} ›</span><b className={op.forecast.overLimitCount ? 'bad-text' : ''}>{op.forecast.overLimitCount}대 <small>{op.forecast.overLimitCount ? `연장 ${minText(op.forecast.overtimeSec ?? 0)}` : `여유 ${22 * 60 - toMin(op.forecast.lastCompleteAt)}분`}</small></b></button>
+          <button type="button" className="overlay dstat main" onClick={() => setBoard({})} title="생산 현황 보기"><span>22시 이후{!today && ' 예상'} ›</span><b className={op.forecast.overLimitCount ? 'bad-text' : ''}>{op.forecast.overLimitCount}대 <small>{op.forecast.overLimitCount ? `연장 ${minText(op.forecast.overtimeSec ?? 0)}` : `여유 ${22 * 60 - toMin(op.forecast.lastCompleteAt)}분`}</small></b></button>
         </div>
         {!today && <CameraBar fast={op.speed >= TOP_VIEW_SPEED} full={full} onFull={toggleFull} />}
         {dialog?.cell && <CellDetail cell={(op.cells ?? []).find((c) => shortCell(c.cellId) === dialog.cell)} code={dialog.cell} onClose={() => setDialog(null)} />}
@@ -201,8 +201,8 @@ function IdleCard({ state, deployment, last, onStarted }) {
   return (
     <div className="overlay center idle">
       <h2>{title}</h2>
-      {deployment && <p className="muted">배포: {strategyLabel(deployment.strategyId)} · {deployment.method === 'AUTO' ? `${deployment.deployedAt.slice(11, 16)} 자동 배포` : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}{deployment.approvedLateCount ? ` · 지연 ${deployment.approvedLateCount}대 승인` : ''}</p>}
-      {last && <p>{shortDate(last.planDate)} <b>{last.completed} / {last.total}대</b> 완료 · 마지막 <b>{last.lastCompleteAt}</b> (계획 {last.planLastCompleteAt}) · 22:00 넘김 <b>{last.overLimitCount}대</b></p>}
+      {deployment && <p className="muted">배포: {strategyLabel(deployment.strategyId)} · {deployment.method === 'AUTO' ? `${deployment.deployedAt.slice(11, 16)} 자동 배포` : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}{deployment.approvedLateCount ? ` · 납기 지연 ${deployment.approvedLateCount}대 승인` : ''}</p>}
+      {last && <p>{shortDate(last.planDate)} <b>{last.completed} / {last.total}대</b> 완료 · 마지막 <b>{last.lastCompleteAt}</b> (계획 {last.planLastCompleteAt}) · 22시 이후 <b>{last.overLimitCount}대</b></p>}
       <div className="row-gap">
         <StartButton state={state} deployment={deployment} onStarted={onStarted} />
         {last && <a className="btn primary" href="#reports">계획과 실적 비교</a>}
