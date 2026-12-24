@@ -36,7 +36,7 @@ public final class GoalSearchTests {
             Json.object(strategy.get("params")).forEach((key, value) -> fixed.with(key, Scenario.num(value)));
             var fixedEvents = new HashMap<String, String>();
             var rerun = Json.object(rows(MesBridge.calculate(orders, layout, map, null,
-                    List.of(fixed.toJson()), fixedEvents::put)).getFirst());
+                    List.of(fixed.toJson()), fixedEvents::put)).get(0));
             check(events.get(fixed.strategyId).equals(fixedEvents.get(fixed.strategyId)), "winner event consistency");
             check(kpi.get("makespanSec").equals(Json.object(rerun.get("kpi")).get("makespanSec")), "winner KPI consistency");
         }
@@ -48,13 +48,13 @@ public final class GoalSearchTests {
                     "zero and conflicting deadlines evaluated");
         }
 
-        String orderId = Scenario.parse(orders, layout, map).vehicles.getFirst().orderId;
+        String orderId = Scenario.parse(orders, layout, map).vehicles.get(0).orderId;
         String required = new StrategySpec("SLACK", StrategySpec.OPERATION_VERSION).with("priority", 1)
                 .required(orderId).toJson();
         String possibleOrders = orders.replaceAll("\"dueAt\"\\s*:\\s*\"[^\"]+\"", "\"dueAt\":\"" + start.plusDays(4) + "\"");
         String impossibleOrders = orders.replaceAll("\"dueAt\"\\s*:\\s*\"[^\"]+\"", "\"dueAt\":\"" + start.plusSeconds(1) + "\"");
-        var possible = Json.object(rows(MesBridge.calculate(possibleOrders, layout, map, null, List.of(required))).getFirst());
-        var impossible = Json.object(rows(MesBridge.calculate(impossibleOrders, layout, map, null, List.of(required))).getFirst());
+        var possible = Json.object(rows(MesBridge.calculate(possibleOrders, layout, map, null, List.of(required))).get(0));
+        var impossible = Json.object(rows(MesBridge.calculate(impossibleOrders, layout, map, null, List.of(required))).get(0));
         var possibleReport = Json.object(possible.get("required"));
         var impossibleReport = Json.object(impossible.get("required"));
         check(possibleReport.get("status").equals("ALL_REQUIRED_MET"), "feasible required order");
@@ -63,7 +63,7 @@ public final class GoalSearchTests {
                 && Scenario.num(impossibleReport.get("totalTardinessSec")) > 0, "required order tardiness");
         var truncated = new StrategyRunner.Options();
         truncated.maxSimSec = 0;
-        var incomplete = Json.object(rows(MesBridge.calculate(orders, layout, map, truncated, List.of(required))).getFirst());
+        var incomplete = Json.object(rows(MesBridge.calculate(orders, layout, map, truncated, List.of(required))).get(0));
         check("INCOMPLETE".equals(Json.object(incomplete.get("required")).get("status")), "unfinished order is inconclusive");
 
         Kpi kpi = new Kpi();
@@ -73,7 +73,7 @@ public final class GoalSearchTests {
         kpi.setupCount = 2;
         var evaluation = new GoalLimits(Map.of("latestCompleteAt", "21:30", "maxSetupCount", 0)).evaluate(kpi, start);
         check(evaluation.score() == 23, "next-day completion and setup gaps");
-        check(evaluation.details().getFirst().actual().contains(start.toLocalDate().plusDays(1).toString()), "next-day date");
+        check(evaluation.details().get(0).actual().contains(start.toLocalDate().plusDays(1).toString()), "next-day date");
         check(new GoalLimits(Map.of("maxSetupCount", 3)).evaluate(kpi, start).met(), "goal change affects evaluation");
         check(CandidateRanking.key("FIFO", new Kpi(), List.of(), null, 0, evaluation) == null, "incomplete excluded");
         check(CandidateRanking.key("FIFO", kpi, List.of("broken"), null, 0, evaluation) == null, "invalid excluded");
