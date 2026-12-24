@@ -46,6 +46,18 @@ public:
 	/** 차량 VehicleId의 셀 작업(팔 동작)이 ActualTime에 끝났다. 작업 중이 아니면 false. */
 	bool ConfirmWorkDone(const FString& VehicleId, double ActualTime);
 
+	// ---- 셀 고장·복구 (docs/21) ----
+	/**
+	 * 셀 상태 변화를 지금 시각에 적용한다. 시나리오·수동 조작·외부 신호가 모두 이 함수를 지난다.
+	 * 모르는 셀이거나 이미 그 상태면 아무것도 하지 않고 false.
+	 */
+	bool ApplyCellStatus(const FCELLOSimCellStatusChange& Change);
+	bool IsCellDown(const FString& CellId) const;
+	/** 스스로 복구할 시각. 고장이 아니거나 복구 신호를 기다리는 중이면 음수. */
+	double GetCellRecoverAt(const FString& CellId) const;
+	/** 끝나지 못한 이유(고장 난 셀과 거기 묶인 차). 다 끝났으면 빈 문자열. */
+	FString DescribeUnfinished() const;
+
 	bool IsFinished() const;
 	/** 모든 차가 끝났고 빈 AGV도 모두 복귀했다. 더 진행할 일이 없다. */
 	bool IsSettled() const;
@@ -72,6 +84,11 @@ private:
 		bool bArrivalConfirmed = false;
 		/** 바깥이 작업 완료를 확인했다(bExternalCompletion). */
 		bool bWorkConfirmed = false;
+		/** 마지막 셀 배정이 누적에 더한 값. 고장으로 배정을 바꿀 때 되돌린다. */
+		int32 AssignedCell = INDEX_NONE;
+		double AssignedWork = 0.0;
+		double AssignedSetup = 0.0;
+		bool bReportedRecoveryWait = false;
 	};
 
 	struct FCell
@@ -86,6 +103,13 @@ private:
 		/** v0.4: 배정 대수와 배정한 셋업 시간 누적 */
 		int32 AssignedCount = 0;
 		double AssignedSetup = 0.0;
+		/** 사용 불가(고장). 하던 작업의 상태(FVehicle::State)와 따로 둔다. */
+		bool bDown = false;
+		double DownSince = 0.0;
+		/** 스스로 복구할 시각. 음수면 복구 신호를 기다린다. */
+		double RecoverAt = -1.0;
+		/** 사건의 rule에 남기는 신호 출처(예: SIMULATION:TRIM02_60M) */
+		FString DownBy;
 	};
 
 	struct FAgv
@@ -115,11 +139,26 @@ private:
 	void StartWork();
 	void Release();
 
-	int32 SelectCell(const FVehicle& Vehicle, FString& OutRule);
+	/** bIgnoreDown이면 고장을 모른다고 보고 고르기만 한다(배정 누적을 바꾸지 않는다). 고장 때문에 바뀐 배정을 기록하는 데 쓴다. */
+	int32 SelectCell(const FVehicle& Vehicle, FString& OutRule, bool bIgnoreDown = false);
+
+	// ---- 셀 고장·복구 ----
+	void UpdateCellStatus();
+	/** 고장 난 셀을 목적지로 골라 두고 아직 출발하지 않은 차의 셀을 다시 고른다. */
+	void ReselectBlocked();
+	/** 배정 후보에서 빼야 하는 셀. 같은 종류가 모두 고장이면 빼지 않는다(그중 하나를 골라 복구를 기다린다). */
+	bool IsExcluded(int32 CellIndex) const;
+	bool HasUsableCell(const FString& Type) const;
+	bool IsAnyCellDown() const;
+	void ReportRedirect(const FVehicle& Vehicle, int32 WouldBe, int32 Chosen);
+	/** 고장 난 셀에서 하던 작업을 Step만큼 미룬다(남은 시간 보존). */
+	void HoldDownWork(double Before);
+	/** 차가 물리적으로 설 자리가 있는가(고장이어도 셀 앞 대기 칸은 쓸 수 있다) */
+	bool HasSpace(int32 CellIndex) const;
 
 	// ---- 전략 기반 의사결정 (bHasStrategy일 때만 쓴다. 규칙은 docs/09, Java PlanSim과 같은 식) ----
 	void ReleaseByStrategy();
-	int32 SelectCellByStrategy(const FVehicle& Vehicle, FString& OutRule);
+	int32 SelectCellByStrategy(const FVehicle& Vehicle, FString& OutRule, bool bIgnoreDown);
 	/** 셀이 비었을 때 대기열에서 시작할 차량. 대기열이 비면 INDEX_NONE. */
 	int32 PickQueuedByStrategy(int32 CellIndex);
 	FCELLOSimCandidate MakeCandidate(int32 VehicleIndex, int32 CellIndex) const;
@@ -170,6 +209,9 @@ private:
 	TArray<FCell> Cells;
 	TArray<FAgv> Agvs;
 	TArray<FCELLOSimEvent> Events;
+	/** 시각 순으로 정렬한 셀 상태 변화와 다음에 적용할 위치 */
+	TArray<FCELLOSimCellStatusChange> StatusChanges;
+	int32 NextStatusChange = 0;
 	FRandomStream Random;
 	FCELLOSimRoutes Routes;
 	FCELLOSimTraffic Traffic;

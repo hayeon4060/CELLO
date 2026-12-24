@@ -14,6 +14,13 @@ FCELLOSimKpi CELLOSimKpi::Compute(const FCELLOSimInput& Input, const TArray<FCEL
 	FCELLOSimKpi K;
 	K.Vehicles = Input.Vehicles.Num();
 	TMap<FString, double> Busy, WorkBusy, CellInAt;
+	// 셀이 고장으로 멈춰 있던 시간. 작업 중에 멈춘 시간은 가동 시간에서 뺀다(docs/21).
+	TMap<FString, double> DownAt, DownTotal, DownAtCellIn;
+	auto DownUntil = [&DownAt, &DownTotal](const FString& CellId, double Time)
+	{
+		const double* Since = DownAt.Find(CellId);
+		return DownTotal.FindRef(CellId) + (Since ? Time - *Since : 0.0);
+	};
 	double SlackSum = 0.0, MinSlack = TNumericLimits<double>::Max();
 	int32 WithDue = 0;
 	for (const FCELLOSimEvent& E : Events)
@@ -27,15 +34,26 @@ FCELLOSimKpi CELLOSimKpi::Compute(const FCELLOSimInput& Input, const TArray<FCEL
 		else if (E.Kind == TEXT("vehicle.cellIn"))
 		{
 			CellInAt.Add(E.VehicleId + TEXT("@") + E.CellId, E.Time);
+			DownAtCellIn.Add(E.CellId, DownUntil(E.CellId, E.Time));
 		}
 		else if (E.Kind == TEXT("vehicle.cellOut"))
 		{
 			double Start = 0.0;
 			if (CellInAt.RemoveAndCopyValue(E.VehicleId + TEXT("@") + E.CellId, Start))
 			{
-				Busy.FindOrAdd(E.CellId) += E.Time - Start;
-				WorkBusy.FindOrAdd(E.CellId) += E.Time - Start;
+				const double Stopped = DownUntil(E.CellId, E.Time) - DownAtCellIn.FindRef(E.CellId);
+				Busy.FindOrAdd(E.CellId) += E.Time - Start - Stopped;
+				WorkBusy.FindOrAdd(E.CellId) += E.Time - Start - Stopped;
 			}
+		}
+		else if (E.Kind == TEXT("cell.down"))
+		{
+			DownAt.Add(E.CellId, E.Time);
+		}
+		else if (E.Kind == TEXT("cell.up"))
+		{
+			DownTotal.FindOrAdd(E.CellId) += E.Time - DownAt.FindRef(E.CellId);
+			DownAt.Remove(E.CellId);
 		}
 		else if (E.Kind == TEXT("vehicle.completed"))
 		{

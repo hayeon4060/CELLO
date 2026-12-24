@@ -84,6 +84,24 @@ struct FCELLOSimStrategySpec
 	}
 };
 
+/**
+ * 셀 가용 상태 변화 하나(docs/21). 가상 시나리오 파일이든 수동 조작이든(나중에는 실제 설비 데이터든) 코어는 이 형식만 받는다.
+ * 셀이 하던 작업(셋업·작업)과 별개인 속성이다. 고장 중에는 하던 작업이 멈추고 남은 시간이 보존된다.
+ */
+struct FCELLOSimCellStatusChange
+{
+	FString ScenarioId;
+	FString CellId;
+	/** false면 사용 불가(고장), true면 복구 */
+	bool bAvailable = false;
+	/** 일어나는 시각(시작부터 초). 시나리오에서만 쓴다. */
+	double Time = 0.0;
+	/** 사용 불가 지속시간(초). 지나면 스스로 복구한다. 0 이하면 복구 신호가 올 때까지 계속된다. */
+	double DurationSec = 0.0;
+	/** SIMULATION(시나리오), MANUAL(수동) 등 신호의 출처. 처리는 같고 기록에만 남는다. */
+	FString Source;
+};
+
 struct FCELLOSimInput
 {
 	/** 전략이 있으면 확정된 투입 순서·시각(ReleaseSeq, ReleaseAt) 대신 전략이 지금 상태로 투입·셀 배정을 정한다. */
@@ -125,6 +143,14 @@ struct FCELLOSimInput
 	 */
 	bool bExternalCompletion = false;
 	double AgvClearanceCm = 486.0;
+
+	/** 정해진 시각에 일어날 셀 고장·복구(docs/21). 비어 있으면 정상 실행이고 기존 결과와 같다. */
+	TArray<FCELLOSimCellStatusChange> CellStatusChanges;
+	/**
+	 * 고장 난 셀을 배정 후보에서 뺄지(규칙 기반 대응). false면 대응 제한 기준안: 배정 규칙이 고장을 모른 채
+	 * 평소처럼 고르고, 그 셀로 간 차는 복구를 기다린다. 어느 쪽이든 고장 난 셀은 작업하지 않는다.
+	 */
+	bool bAvoidDownCells = true;
 };
 
 struct FCELLOSimEvent
