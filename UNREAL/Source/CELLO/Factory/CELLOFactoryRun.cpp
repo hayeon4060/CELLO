@@ -164,6 +164,7 @@ namespace
 		int32 CameraIndex = INDEX_NONE;
 		FVector FreeLoc = FVector::ZeroVector;
 		FRotator FreeRot = FRotator::ZeroRotator;
+		bool bFastForward = false;
 	};
 	FCarryOver Carry;
 
@@ -345,6 +346,7 @@ void ACELLOFactoryRun::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("CELLOTimeScale="), TimeScale);
 	const bool bCarried = Carry.bValid;
 	const FString CarriedRunId = Carry.RunId;
+	const bool bCarriedFast = bCarried && Carry.bFastForward;
 	if (bCarried)
 	{
 		// 배속과 시점만 잇는다. 일시정지는 잇지 않는다(새로 고른 실행이 멈춘 채로 시작하면 안 된다).
@@ -380,7 +382,7 @@ void ACELLOFactoryRun::BeginPlay()
 
 	StepProfile = FStepProfile();
 	StepProfile.bOn = FParse::Param(FCommandLine::Get(), TEXT("CELLOStepProfile"));
-	const bool bStartFast = bFastForward || FParse::Param(FCommandLine::Get(), TEXT("CELLOFastForward"));
+	const bool bStartFast = bFastForward || bCarriedFast || FParse::Param(FCommandLine::Get(), TEXT("CELLOFastForward"));
 	bFastForward = false;
 	SetFastForward(bStartFast);
 
@@ -567,6 +569,9 @@ void ACELLOFactoryRun::ReopenLevel(const FString& NextRunId)
 	Carry.CameraIndex = CameraIndex;
 	Carry.FreeLoc = Camera ? Camera->GetActorLocation() : FreeLoc;
 	Carry.FreeRot = Camera ? Camera->GetActorRotation() : FreeRot;
+	// 웹은 ▶를 누르면서 빨리 감기를 켠다. 그 명령이 레벨을 다시 열기 전에 와도 새 실행에 이어지게 한다.
+	// 서버에서 멈춰 다음 실행이 없을 때는 잇지 않는다.
+	Carry.bFastForward = bFastNext || (bFastForward && !NextRunId.IsEmpty());
 	// 보내던 실적은 버린다. 앞 실행은 서버에서 이미 닫혔다.
 	Reporter.Reset();
 	bFollowActive = false;
@@ -2610,7 +2615,14 @@ bool ACELLOFactoryRun::IsRunDone() const
 
 void ACELLOFactoryRun::SetFastForward(bool bOn)
 {
-	if (bOn == bFastForward)
+	// 한 번만 도는 실행이 이미 끝났으면 더 감을 것이 없다. 켜 두면 끝났는지 보는 걸음에서 바로 꺼지므로, 다음 실행에 켜도록 적어만 둔다.
+	const bool bNext = bOn && bStarted && !bLoopPlan && IsRunDone();
+	if (bNext != bFastNext)
+	{
+		bFastNext = bNext;
+		UE_LOG(LogCELLOFactory, Log, TEXT("빨리 감기: 다음 실행에 %s"), bNext ? TEXT("켭니다(이번 실행은 끝남)") : TEXT("켜지 않습니다"));
+	}
+	if (bNext || bOn == bFastForward)
 	{
 		return;
 	}
