@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 978" width="1200" height="978" role="img" aria-label="주문 조건별 v0.6의 성능 분포 (새 데이터셋 극단 주문 12개)" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="978" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">주문 조건별 v0.6의 성능 분포 (새 데이터셋 극단 주문 12개)</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">점 하나가 시나리오 하나, 세로선은 평균. 합성 주문의 Java 예측이며 실제 공장의 결과가 아님</text>
+<text x="250" y="96" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">FIFO 대비 완료시간 개선율</text>
+<path d="M250 112L250 906" stroke="#d9dcdf" fill="none"/>
+<text x="250" y="924" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-5%</text>
+<path d="M334 112L334 906" stroke="#565b61" fill="none"/>
+<text x="334" y="924" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0%</text>
+<path d="M418 112L418 906" stroke="#d9dcdf" fill="none"/>
+<text x="418" y="924" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">5%</text>
+<path d="M502 112L502 906" stroke="#d9dcdf" fill="none"/>
+<text x="502" y="924" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">10%</text>
+<path d="M586 112L586 906" stroke="#d9dcdf" fill="none"/>
+<text x="586" y="924" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">15%</text>
+<path d="M670 112L670 906" stroke="#d9dcdf" fill="none"/>
+<text x="670" y="924" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">20%</text>
+<text x="0" y="141" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">입력 순서</text>
+<text x="238" y="141" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">무작위 (6개)</text>
+<circle cx="518.1" cy="137" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="423.7" cy="137" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="446.3" cy="137" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="322.8" cy="137" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="334.0" cy="137" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="614.5" cy="137" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="442.025" y="128" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="165" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">긴급 주문이 뒤 (3개)</text>
+<circle cx="561.4" cy="161" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="396.4" cy="161" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="296.7" cy="161" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="416.939" y="152" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="189" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">차종별 뭉침 (3개)</text>
+<circle cx="333.7" cy="185" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="325.8" cy="185" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="378.4" cy="185" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="344.778" y="176" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="0" y="227" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">규모</text>
+<text x="238" y="227" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">30대 (1개)</text>
+<circle cx="446.3" cy="223" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="445.083" y="214" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="251" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">60대 (7개)</text>
+<circle cx="518.1" cy="247" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="561.4" cy="247" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="333.7" cy="247" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="325.8" cy="247" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="396.4" cy="247" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="334.0" cy="247" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="614.5" cy="247" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="439.352" y="238" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="275" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">120대 (4개)</text>
+<circle cx="423.7" cy="271" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="322.8" cy="271" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="296.7" cy="271" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="378.4" cy="271" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="354.188" y="262" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="0" y="313" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">차종 구성</text>
+<text x="238" y="313" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">공장 비중 (2개)</text>
+<circle cx="518.1" cy="309" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="378.4" cy="309" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="447.047" y="300" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="337" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">한 차종 집중 (1개)</text>
+<circle cx="561.4" cy="333" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="560.157" y="324" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="361" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">동력 편중 (1개)</text>
+<circle cx="333.7" cy="357" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="332.516" y="348" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="385" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">균등 (2개)</text>
+<circle cx="423.7" cy="381" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="614.5" cy="381" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="517.871" y="372" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="409" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">FINAL 부하 높음 (4개)</text>
+<circle cx="446.3" cy="405" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="325.8" cy="405" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="396.4" cy="405" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="322.8" cy="405" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="371.632" y="396" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="433" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">한 차종만 (2개)</text>
+<circle cx="334.0" cy="429" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="296.7" cy="429" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="314.133" y="420" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="0" y="471" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">옵션 비율</text>
+<text x="238" y="471" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">기본 (3개)</text>
+<circle cx="518.1" cy="467" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="423.7" cy="467" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="334.0" cy="467" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="424.054" y="458" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="495" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">높음 (2개)</text>
+<circle cx="561.4" cy="491" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="296.7" cy="491" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="427.812" y="482" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="519" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">낮음 (1개)</text>
+<circle cx="333.7" cy="515" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="332.516" y="506" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="543" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">SEAT 100% (4개)</text>
+<circle cx="446.3" cy="539" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="325.8" cy="539" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="396.4" cy="539" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="322.8" cy="539" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="371.632" y="530" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="567" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">전부 (2개)</text>
+<circle cx="614.5" cy="563" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="378.4" cy="563" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="495.236" y="554" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="0" y="605" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">차종·옵션 관계</text>
+<text x="238" y="605" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">독립 (10개)</text>
+<circle cx="518.1" cy="601" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="423.7" cy="601" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="446.3" cy="601" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="325.8" cy="601" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="396.4" cy="601" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="322.8" cy="601" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="334.0" cy="601" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="296.7" cy="601" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="614.5" cy="601" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="378.4" cy="601" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="404.463" y="592" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="629" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">연관 (2개)</text>
+<circle cx="561.4" cy="625" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="333.7" cy="625" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="446.337" y="616" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="0" y="667" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">주문 묶음</text>
+<text x="238" y="667" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">2~4대 (4개)</text>
+<circle cx="518.1" cy="663" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="325.8" cy="663" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="334.0" cy="663" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="378.4" cy="663" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="387.879" y="654" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="691" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">1대 (4개)</text>
+<circle cx="561.4" cy="687" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="446.3" cy="687" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="396.4" cy="687" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="614.5" cy="687" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="503.428" y="678" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="715" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">1~12대 (2개)</text>
+<circle cx="333.7" cy="711" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="322.8" cy="711" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="327.072" y="702" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="739" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">8~12대 (2개)</text>
+<circle cx="423.7" cy="735" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="296.7" cy="735" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="358.966" y="726" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="0" y="777" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">납기</text>
+<text x="238" y="777" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">초과 1.10 (2개)</text>
+<circle cx="518.1" cy="773" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="333.7" cy="773" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="424.707" y="764" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="801" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">초과 1.25 (2개)</text>
+<circle cx="561.4" cy="797" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="423.7" cy="797" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="491.311" y="788" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="825" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">빠듯 (3개)</text>
+<circle cx="446.3" cy="821" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="334.0" cy="821" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="614.5" cy="821" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="463.72" y="812" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="849" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">여유 (2개)</text>
+<circle cx="325.8" cy="845" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="296.7" cy="845" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="310.045" y="836" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="873" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">긴급 집중 (2개)</text>
+<circle cx="396.4" cy="869" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="378.4" cy="869" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="386.195" y="860" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="238" y="897" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">날짜 단위 (1개)</text>
+<circle cx="322.8" cy="893" r="4.5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="321.627" y="884" width="2.4" height="18" rx="0" fill="#16181b" stroke="none"/>
+<text x="720" y="96" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">하한 대비 격차(문제 M)</text>
+<text x="720" y="128" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">값 없음</text>
+<text x="0" y="954" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">한 조건의 차이에는 함께 달라진 다른 조건의 영향이 섞여 있어 원인으로 단정하지 않음.</text>
+</svg>

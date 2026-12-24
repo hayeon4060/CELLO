@@ -52,6 +52,6 @@
 <text x="470" y="418" font-size="12" font-weight="700" fill="#8b8f94" text-anchor="end">제거</text>
 <rect x="512" y="394" width="350" height="62" rx="5" fill="#fff6db" stroke="#9a6700" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="524" y="420" font-size="15" font-weight="600" fill="#16181b">독립 주문 24개 모두 2% 이하</text>
-<text x="524" y="439" font-size="13" font-weight="400" fill="#565b61">1% 미만은 도전 목표. 아직 실행 전</text>
+<text x="524" y="439" font-size="13" font-weight="400" fill="#565b61">12/23 실행 결과 9/24, 목표 미달</text>
 <text x="850" y="418" font-size="12" font-weight="700" fill="#9a6700" text-anchor="end">후보·미실행</text>
 </svg>

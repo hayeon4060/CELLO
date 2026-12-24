@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 516" width="1200" height="516" role="img" aria-label="FIFO 대비 v0.6의 생산 완료시간 개선율 (새 데이터셋 극단 주문 12개)" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="516" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">FIFO 대비 v0.6의 생산 완료시간 개선율 (새 데이터셋 극단 주문 12개)</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">시나리오 12개. 오른쪽일수록 FIFO보다 빨리 끝남. 합성 주문의 Java 예측이며 실제 공장의 결과가 아님</text>
+<path d="M250 92L250 446" stroke="#d9dcdf" fill="none"/>
+<text x="250" y="464" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-5%</text>
+<path d="M416 92L416 446" stroke="#565b61" fill="none"/>
+<text x="416" y="464" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0%</text>
+<path d="M582 92L582 446" stroke="#d9dcdf" fill="none"/>
+<text x="582" y="464" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">5%</text>
+<path d="M748 92L748 446" stroke="#d9dcdf" fill="none"/>
+<text x="748" y="464" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">10%</text>
+<path d="M914 92L914 446" stroke="#d9dcdf" fill="none"/>
+<text x="914" y="464" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">15%</text>
+<path d="M1080 92L1080 446" stroke="#d9dcdf" fill="none"/>
+<text x="1080" y="464" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">20%</text>
+<text x="0" y="111" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">무작위: 6개, 평균 6.50%</text>
+<text x="238" y="135" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x11_n60</text>
+<rect x="416" y="122" width="554.276" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="976.276" y="135" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">16.7%</text>
+<text x="238" y="157" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x01_n60</text>
+<rect x="416" y="144" width="363.812" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="785.812" y="157" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">11.0%</text>
+<text x="238" y="179" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x05_n30</text>
+<rect x="416" y="166" width="221.893" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="643.893" y="179" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">6.7%</text>
+<text x="238" y="201" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x04_n120</text>
+<rect x="416" y="188" width="177.195" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="599.195" y="201" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">5.3%</text>
+<text x="238" y="223" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x09_n60</text>
+<rect x="416" y="210" width="1.5" height="16" rx="2" fill="#d9480f" stroke="none"/>
+<text x="422" y="223" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">-0.0%</text>
+<text x="238" y="245" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x08_n120</text>
+<rect x="393.92" y="232" width="22.0799" height="16" rx="2" fill="#d9480f" stroke="none"/>
+<text x="422" y="245" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">-0.7%</text>
+<text x="0" y="273" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">긴급 주문이 뒤: 3개, 평균 5.01%</text>
+<text x="238" y="297" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x02_n60</text>
+<rect x="416" y="284" width="449.3" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="871.3" y="297" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">13.5%</text>
+<text x="238" y="319" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x07_n60</text>
+<rect x="416" y="306" width="123.301" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="545.301" y="319" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.7%</text>
+<text x="238" y="341" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x10_n120</text>
+<rect x="342.222" y="328" width="73.7784" height="16" rx="2" fill="#d9480f" stroke="none"/>
+<text x="422" y="341" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">-2.2%</text>
+<text x="0" y="369" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">차종별 뭉침: 3개, 평균 0.71%</text>
+<text x="238" y="393" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x12_n120</text>
+<rect x="416" y="380" width="87.7344" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="509.734" y="393" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">2.6%</text>
+<text x="238" y="415" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x03_n60</text>
+<rect x="415.439" y="402" width="1.5" height="16" rx="2" fill="#d9480f" stroke="none"/>
+<text x="422" y="415" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">-0.0%</text>
+<text x="238" y="437" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x06_n60</text>
+<rect x="399.841" y="424" width="16.1591" height="16" rx="2" fill="#d9480f" stroke="none"/>
+<text x="422" y="437" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">-0.5%</text>
+<text x="0" y="492" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">주황색은 FIFO보다 느린 시나리오. 개선율은 주문의 입력 순서에 크게 좌우되므로 순서별로 나눠 표시함.</text>
+</svg>

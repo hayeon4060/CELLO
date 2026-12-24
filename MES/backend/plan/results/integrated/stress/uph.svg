@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 439" width="1200" height="439" role="img" aria-label="시간당 생산량 (새 데이터셋 극단 주문 12개)" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="439" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">시간당 생산량 (새 데이터셋 극단 주문 12개)</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">시나리오마다 FIFO와 v0.6를 비교. 합성 주문의 Java 예측이며 실제 공장의 결과가 아님</text>
+<rect x="0" y="69" width="13" height="13" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="19" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">FIFO</text>
+<rect x="98" y="69" width="13" height="13" rx="2" fill="#257de0" stroke="none"/>
+<text x="117" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">v0.6</text>
+<text x="98" y="143" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x05_n30</text>
+<text x="98" y="163" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x01_n60</text>
+<text x="98" y="183" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x02_n60</text>
+<text x="98" y="203" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x03_n60</text>
+<text x="98" y="223" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x06_n60</text>
+<text x="98" y="243" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x07_n60</text>
+<text x="98" y="263" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x09_n60</text>
+<text x="98" y="283" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x11_n60</text>
+<text x="98" y="303" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x04_n120</text>
+<text x="98" y="323" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x08_n120</text>
+<text x="98" y="343" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x10_n120</text>
+<text x="98" y="363" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x12_n120</text>
+<text x="110" y="114" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">시간당 생산량(완료 대수 ÷ 완료시간)</text>
+<path d="M110 128L110 368" stroke="#565b61" fill="none"/>
+<text x="110" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0대</text>
+<path d="M238.75 128L238.75 368" stroke="#d9dcdf" fill="none"/>
+<text x="238.75" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0.5대</text>
+<path d="M367.5 128L367.5 368" stroke="#d9dcdf" fill="none"/>
+<text x="367.5" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">1대</text>
+<path d="M496.25 128L496.25 368" stroke="#d9dcdf" fill="none"/>
+<text x="496.25" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">1.5대</text>
+<path d="M625 128L625 368" stroke="#d9dcdf" fill="none"/>
+<text x="625" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">2대</text>
+<path d="M753.75 128L753.75 368" stroke="#d9dcdf" fill="none"/>
+<text x="753.75" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">2.5대</text>
+<path d="M882.5 128L882.5 368" stroke="#d9dcdf" fill="none"/>
+<text x="882.5" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">3대</text>
+<path d="M1011.25 128L1011.25 368" stroke="#d9dcdf" fill="none"/>
+<text x="1011.25" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">3.5대</text>
+<path d="M1140 128L1140 368" stroke="#d9dcdf" fill="none"/>
+<text x="1140" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">4대</text>
+<path d="M865.563 138L919.678 138" stroke="#565b61" fill="none"/>
+<circle cx="865.563" cy="138" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="919.678" cy="138" r="5" fill="#257de0" stroke="none"/>
+<path d="M927.016 158L1027.56 158" stroke="#565b61" fill="none"/>
+<circle cx="927.016" cy="158" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="1027.56" cy="158" r="5" fill="#257de0" stroke="none"/>
+<path d="M894.076 178L1016.79 178" stroke="#565b61" fill="none"/>
+<circle cx="894.076" cy="178" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="1016.79" cy="178" r="5" fill="#257de0" stroke="none"/>
+<path d="M1049.1 198L1048.94 198" stroke="#565b61" fill="none"/>
+<circle cx="1049.1" cy="198" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="1048.94" cy="198" r="5" fill="#257de0" stroke="none"/>
+<path d="M1012.38 218L1008.01 218" stroke="#565b61" fill="none"/>
+<circle cx="1012.38" cy="218" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="1008.01" cy="218" r="5" fill="#257de0" stroke="none"/>
+<path d="M946.303 238L978.56 238" stroke="#565b61" fill="none"/>
+<circle cx="946.303" cy="238" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="978.56" cy="238" r="5" fill="#257de0" stroke="none"/>
+<path d="M884.9 258L884.9 258" stroke="#565b61" fill="none"/>
+<circle cx="884.9" cy="258" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="884.9" cy="258" r="5" fill="#257de0" stroke="none"/>
+<path d="M844.869 278L992.143 278" stroke="#565b61" fill="none"/>
+<circle cx="844.869" cy="278" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="992.143" cy="278" r="5" fill="#257de0" stroke="none"/>
+<path d="M1050.9 298L1103.95 298" stroke="#565b61" fill="none"/>
+<circle cx="1050.9" cy="298" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="1103.95" cy="298" r="5" fill="#257de0" stroke="none"/>
+<path d="M1073.29 318L1066.93 318" stroke="#565b61" fill="none"/>
+<circle cx="1073.29" cy="318" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="1066.93" cy="318" r="5" fill="#257de0" stroke="none"/>
+<path d="M1094.87 338L1073.46 338" stroke="#565b61" fill="none"/>
+<circle cx="1094.87" cy="338" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="1073.46" cy="338" r="5" fill="#257de0" stroke="none"/>
+<path d="M1066.91 358L1092.89 358" stroke="#565b61" fill="none"/>
+<circle cx="1066.91" cy="358" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="1092.89" cy="358" r="5" fill="#257de0" stroke="none"/>
+<text x="0" y="416" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">10대 주문은 라인을 채우고 비우는 시간의 비중이 커서 값이 낮음.</text>
+</svg>

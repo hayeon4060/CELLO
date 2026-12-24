@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 839" width="1200" height="839" role="img" aria-label="시간당 생산량 (새 데이터셋 개발 주문 32개)" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="839" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">시간당 생산량 (새 데이터셋 개발 주문 32개)</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">시나리오마다 FIFO와 v0.6를 비교. 합성 주문의 Java 예측이며 실제 공장의 결과가 아님</text>
+<rect x="0" y="69" width="13" height="13" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="19" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">FIFO</text>
+<rect x="98" y="69" width="13" height="13" rx="2" fill="#257de0" stroke="none"/>
+<text x="117" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">v0.6</text>
+<text x="98" y="143" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g01_n10</text>
+<text x="98" y="163" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g02_n10</text>
+<text x="98" y="183" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g03_n10</text>
+<text x="98" y="203" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g04_n10</text>
+<text x="98" y="223" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g05_n10</text>
+<text x="98" y="243" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g06_n10</text>
+<text x="98" y="263" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g07_n30</text>
+<text x="98" y="283" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g08_n30</text>
+<text x="98" y="303" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g09_n30</text>
+<text x="98" y="323" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g10_n30</text>
+<text x="98" y="343" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g11_n30</text>
+<text x="98" y="363" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g12_n30</text>
+<text x="98" y="383" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g13_n60</text>
+<text x="98" y="403" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g14_n60</text>
+<text x="98" y="423" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g15_n60</text>
+<text x="98" y="443" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g16_n60</text>
+<text x="98" y="463" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g17_n60</text>
+<text x="98" y="483" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g18_n60</text>
+<text x="98" y="503" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g19_n60</text>
+<text x="98" y="523" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g20_n60</text>
+<text x="98" y="543" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g21_n60</text>
+<text x="98" y="563" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g22_n60</text>
+<text x="98" y="583" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g23_n60</text>
+<text x="98" y="603" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g24_n60</text>
+<text x="98" y="623" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g25_n60</text>
+<text x="98" y="643" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g26_n60</text>
+<text x="98" y="663" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g27_n120</text>
+<text x="98" y="683" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g28_n120</text>
+<text x="98" y="703" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g29_n120</text>
+<text x="98" y="723" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g30_n120</text>
+<text x="98" y="743" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g31_n120</text>
+<text x="98" y="763" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g32_n120</text>
+<text x="110" y="114" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">시간당 생산량(완료 대수 ÷ 완료시간)</text>
+<path d="M110 128L110 768" stroke="#565b61" fill="none"/>
+<text x="110" y="786" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0대</text>
+<path d="M316 128L316 768" stroke="#d9dcdf" fill="none"/>
+<text x="316" y="786" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">1대</text>
+<path d="M522 128L522 768" stroke="#d9dcdf" fill="none"/>
+<text x="522" y="786" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">2대</text>
+<path d="M728 128L728 768" stroke="#d9dcdf" fill="none"/>
+<text x="728" y="786" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">3대</text>
+<path d="M934 128L934 768" stroke="#d9dcdf" fill="none"/>
+<text x="934" y="786" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">4대</text>
+<path d="M1140 128L1140 768" stroke="#d9dcdf" fill="none"/>
+<text x="1140" y="786" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">5대</text>
+<path d="M515.978 138L544.268 138" stroke="#565b61" fill="none"/>
+<circle cx="515.978" cy="138" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="544.268" cy="138" r="5" fill="#257de0" stroke="none"/>
+<path d="M570.421 158L586.392 158" stroke="#565b61" fill="none"/>
+<circle cx="570.421" cy="158" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="586.392" cy="158" r="5" fill="#257de0" stroke="none"/>
+<path d="M562.554 178L574.167 178" stroke="#565b61" fill="none"/>
+<circle cx="562.554" cy="178" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="574.167" cy="178" r="5" fill="#257de0" stroke="none"/>
+<path d="M543.001 198L579.456 198" stroke="#565b61" fill="none"/>
+<circle cx="543.001" cy="198" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="579.456" cy="198" r="5" fill="#257de0" stroke="none"/>
+<path d="M579.456 218L599.602 218" stroke="#565b61" fill="none"/>
+<circle cx="579.456" cy="218" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="599.602" cy="218" r="5" fill="#257de0" stroke="none"/>
+<path d="M538.497 238L581.246 238" stroke="#565b61" fill="none"/>
+<circle cx="538.497" cy="238" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="581.246" cy="238" r="5" fill="#257de0" stroke="none"/>
+<path d="M720.421 258L739.061 258" stroke="#565b61" fill="none"/>
+<circle cx="720.421" cy="258" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="739.061" cy="258" r="5" fill="#257de0" stroke="none"/>
+<path d="M783.835 278L841.193 278" stroke="#565b61" fill="none"/>
+<circle cx="783.835" cy="278" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="841.193" cy="278" r="5" fill="#257de0" stroke="none"/>
+<path d="M735.876 298L746.803 298" stroke="#565b61" fill="none"/>
+<circle cx="735.876" cy="298" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="746.803" cy="298" r="5" fill="#257de0" stroke="none"/>
+<path d="M736.934 318L748.082 318" stroke="#565b61" fill="none"/>
+<circle cx="736.934" cy="318" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="748.082" cy="318" r="5" fill="#257de0" stroke="none"/>
+<path d="M694.597 338L726.681 338" stroke="#565b61" fill="none"/>
+<circle cx="694.597" cy="338" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="726.681" cy="338" r="5" fill="#257de0" stroke="none"/>
+<path d="M679.483 358L742.459 358" stroke="#565b61" fill="none"/>
+<circle cx="679.483" cy="358" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="742.459" cy="358" r="5" fill="#257de0" stroke="none"/>
+<path d="M795.112 378L853.62 378" stroke="#565b61" fill="none"/>
+<circle cx="795.112" cy="378" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="853.62" cy="378" r="5" fill="#257de0" stroke="none"/>
+<path d="M826.903 398L850.255 398" stroke="#565b61" fill="none"/>
+<circle cx="826.903" cy="398" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="850.255" cy="398" r="5" fill="#257de0" stroke="none"/>
+<path d="M755.74 418L766.119 418" stroke="#565b61" fill="none"/>
+<circle cx="755.74" cy="418" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="766.119" cy="418" r="5" fill="#257de0" stroke="none"/>
+<path d="M716.32 438L843.326 438" stroke="#565b61" fill="none"/>
+<circle cx="716.32" cy="438" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="843.326" cy="438" r="5" fill="#257de0" stroke="none"/>
+<path d="M843.06 458L865.745 458" stroke="#565b61" fill="none"/>
+<circle cx="843.06" cy="458" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="865.745" cy="458" r="5" fill="#257de0" stroke="none"/>
+<path d="M822.198 478L884.557 478" stroke="#565b61" fill="none"/>
+<circle cx="822.198" cy="478" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="884.557" cy="478" r="5" fill="#257de0" stroke="none"/>
+<path d="M849.173 498L852.256 498" stroke="#565b61" fill="none"/>
+<circle cx="849.173" cy="498" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="852.256" cy="498" r="5" fill="#257de0" stroke="none"/>
+<path d="M755.721 518L828.523 518" stroke="#565b61" fill="none"/>
+<circle cx="755.721" cy="518" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="828.523" cy="518" r="5" fill="#257de0" stroke="none"/>
+<path d="M752.013 538L831.319 538" stroke="#565b61" fill="none"/>
+<circle cx="752.013" cy="538" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="831.319" cy="538" r="5" fill="#257de0" stroke="none"/>
+<path d="M804.306 558L827.596 558" stroke="#565b61" fill="none"/>
+<circle cx="804.306" cy="558" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="827.596" cy="558" r="5" fill="#257de0" stroke="none"/>
+<path d="M898.698 578L893.836 578" stroke="#565b61" fill="none"/>
+<circle cx="898.698" cy="578" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="893.836" cy="578" r="5" fill="#257de0" stroke="none"/>
+<path d="M820.265 598L853.62 598" stroke="#565b61" fill="none"/>
+<circle cx="820.265" cy="598" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="853.62" cy="598" r="5" fill="#257de0" stroke="none"/>
+<path d="M820.265 618L824.256 618" stroke="#565b61" fill="none"/>
+<circle cx="820.265" cy="618" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="824.256" cy="618" r="5" fill="#257de0" stroke="none"/>
+<path d="M828.988 638L834.113 638" stroke="#565b61" fill="none"/>
+<circle cx="828.988" cy="638" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="834.113" cy="638" r="5" fill="#257de0" stroke="none"/>
+<path d="M883.998 658L913.271 658" stroke="#565b61" fill="none"/>
+<circle cx="883.998" cy="658" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="913.271" cy="658" r="5" fill="#257de0" stroke="none"/>
+<path d="M848.235 678L850.323 678" stroke="#565b61" fill="none"/>
+<circle cx="848.235" cy="678" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="850.323" cy="678" r="5" fill="#257de0" stroke="none"/>
+<path d="M781.957 698L907.727 698" stroke="#565b61" fill="none"/>
+<circle cx="781.957" cy="698" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="907.727" cy="698" r="5" fill="#257de0" stroke="none"/>
+<path d="M860.436 718L880.38 718" stroke="#565b61" fill="none"/>
+<circle cx="860.436" cy="718" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="880.38" cy="718" r="5" fill="#257de0" stroke="none"/>
+<path d="M928.867 738L943.594 738" stroke="#565b61" fill="none"/>
+<circle cx="928.867" cy="738" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="943.594" cy="738" r="5" fill="#257de0" stroke="none"/>
+<path d="M867.011 758L879.514 758" stroke="#565b61" fill="none"/>
+<circle cx="867.011" cy="758" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="879.514" cy="758" r="5" fill="#257de0" stroke="none"/>
+<text x="0" y="816" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">10대 주문은 라인을 채우고 비우는 시간의 비중이 커서 값이 낮음.</text>
+</svg>

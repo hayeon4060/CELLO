@@ -1,0 +1,90 @@
+{
+ "feed": "poll",
+ "prep": "noprep",
+ "after": [
+  449,
+  3408,
+  3584,
+  2112,
+  1812,
+  3694,
+  2980,
+  3651
+ ],
+ "mid": [
+  2753,
+  2287,
+  2269,
+  2255
+ ],
+ "burst": [
+  {
+   "ms": 2961,
+   "reloads": 1,
+   "starts": 1
+  },
+  {
+   "ms": 1790,
+   "reloads": 1,
+   "starts": 1
+  },
+  {
+   "ms": 1773,
+   "reloads": 1,
+   "starts": 1
+  }
+ ],
+ "kpiSample": [
+  {
+   "id": "R-20261222-001",
+   "s": "FIFO",
+   "status": "COMPLETED",
+   "c": "[{\"vehicleId\":\"SO-26122202-01\",\"model\":\"C\",\"planCompleteT\":6497,\"actualCompleteT\":6497,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122202-02\",\"model\":\"C\",\"planCompleteT\":9557,\"actualCompleteT\":9557,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122201-01\",\"model\":\"H\",\"planCompleteT\":9607,\"actualCompleteT\":9607,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicle"
+  },
+  {
+   "id": "R-20261222-002",
+   "s": "MAKESPAN",
+   "status": "COMPLETED",
+   "c": "[{\"vehicleId\":\"SO-26122205-02\",\"model\":\"D\",\"planCompleteT\":7817,\"actualCompleteT\":7817,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122211-01\",\"model\":\"A\",\"planCompleteT\":8117,\"actualCompleteT\":8117,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122205-03\",\"model\":\"D\",\"planCompleteT\":9557,\"actualCompleteT\":9557,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicle"
+  },
+  {
+   "id": "R-20261222-003",
+   "s": "SLACK",
+   "status": "COMPLETED",
+   "c": "[{\"vehicleId\":\"SO-26122203-01\",\"model\":\"B\",\"planCompleteT\":7577,\"actualCompleteT\":7577,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122211-01\",\"model\":\"A\",\"planCompleteT\":8047,\"actualCompleteT\":8047,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122203-02\",\"model\":\"B\",\"planCompleteT\":9497,\"actualCompleteT\":9497,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicle"
+  },
+  {
+   "id": "R-20261222-004",
+   "s": "SETUP",
+   "status": "COMPLETED",
+   "c": "[{\"vehicleId\":\"SO-26122202-03\",\"model\":\"C\",\"planCompleteT\":6497,\"actualCompleteT\":6497,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122216-03\",\"model\":\"C\",\"planCompleteT\":9257,\"actualCompleteT\":9257,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122201-01\",\"model\":\"H\",\"planCompleteT\":9607,\"actualCompleteT\":9607,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicle"
+  },
+  {
+   "id": "R-20261222-005",
+   "s": "BALANCE",
+   "status": "COMPLETED",
+   "c": "[{\"vehicleId\":\"SO-26122202-01\",\"model\":\"C\",\"planCompleteT\":6497,\"actualCompleteT\":6497,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122202-02\",\"model\":\"C\",\"planCompleteT\":8057,\"actualCompleteT\":8057,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122201-01\",\"model\":\"H\",\"planCompleteT\":9607,\"actualCompleteT\":9607,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicle"
+  },
+  {
+   "id": "R-20261222-006",
+   "s": "FIFO",
+   "status": "COMPLETED",
+   "c": "[{\"vehicleId\":\"SO-26122202-01\",\"model\":\"C\",\"planCompleteT\":6497,\"actualCompleteT\":6497,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122202-02\",\"model\":\"C\",\"planCompleteT\":9557,\"actualCompleteT\":9557,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122201-01\",\"model\":\"H\",\"planCompleteT\":9607,\"actualCompleteT\":9607,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicle"
+  },
+  {
+   "id": "R-20261222-007",
+   "s": "MAKESPAN",
+   "status": "COMPLETED",
+   "c": "[{\"vehicleId\":\"SO-26122205-02\",\"model\":\"D\",\"planCompleteT\":7817,\"actualCompleteT\":7817,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122211-01\",\"model\":\"A\",\"planCompleteT\":8117,\"actualCompleteT\":8117,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122205-03\",\"model\":\"D\",\"planCompleteT\":9557,\"actualCompleteT\":9557,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicle"
+  },
+  {
+   "id": "R-20261222-008",
+   "s": "SLACK",
+   "status": "COMPLETED",
+   "c": "[{\"vehicleId\":\"SO-26122203-01\",\"model\":\"B\",\"planCompleteT\":7577,\"actualCompleteT\":7577,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122211-01\",\"model\":\"A\",\"planCompleteT\":8047,\"actualCompleteT\":8047,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicleId\":\"SO-26122203-02\",\"model\":\"B\",\"planCompleteT\":9497,\"actualCompleteT\":9497,\"diffSec\":0,\"causes\":[],\"unexplainedSec\":0},{\"vehicle"
+  }
+ ],
+ "dup": 0,
+ "wrongStart": 0,
+ "silent": null
+}

@@ -1,0 +1,163 @@
+[
+ {
+  "mode": "hybrid",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 106,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 60,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 61,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 45,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "차례로 전환",
+  "ok": true,
+  "ms": 42,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "0.15초 간격 3건",
+  "ok": true,
+  "ms": 1593,
+  "extra": "레벨 2회"
+ },
+ {
+  "mode": "hybrid",
+  "name": "0.15초 간격 3건",
+  "ok": true,
+  "ms": 1587,
+  "extra": "레벨 2회"
+ },
+ {
+  "mode": "hybrid",
+  "name": "0.15초 간격 3건",
+  "ok": true,
+  "ms": 1579,
+  "extra": "레벨 2회"
+ },
+ {
+  "mode": "hybrid",
+  "name": "연결 끊김 중 요청(복구 뒤)",
+  "ok": true,
+  "ms": 472,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "연결 끊김 중 요청(복구 뒤)",
+  "ok": true,
+  "ms": 505,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "연결 끊김 중 요청(복구 뒤)",
+  "ok": true,
+  "ms": 502,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "무응답 단절을 연결 안 됨으로 표시",
+  "ok": true,
+  "ms": 10988,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "무응답 단절 뒤 복구",
+  "ok": true,
+  "ms": 8,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "복구 뒤 연결됨 표시",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "알림 1회 유실",
+  "ok": true,
+  "ms": 2173,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "알림 1회 유실",
+  "ok": true,
+  "ms": 2914,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "Unreal 재시작",
+  "ok": true,
+  "ms": 11,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "Unreal 재시작",
+  "ok": true,
+  "ms": 55,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "웹에서 중지하면 기다림으로",
+  "ok": true,
+  "ms": 21,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "끝난 실행은 시작하지 않음",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "서버 재시작 전 요청",
+  "ok": true,
+  "ms": 392,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "서버 재시작 뒤 새 요청",
+  "ok": true,
+  "ms": 91,
+  "extra": ""
+ },
+ {
+  "mode": "hybrid",
+  "name": "유휴 때 연결됨 표시 유지",
+  "ok": true,
+  "ms": null,
+  "extra": ""
+ }
+]

@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 1524" width="1200" height="1524" role="img" aria-label="최적해 대비 v0.6의 격차, 문제 M (새 Holdout 60개)" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="1524" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">최적해 대비 v0.6의 격차, 문제 M (새 Holdout 60개)</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">하한이 있는 60개 중 최적해가 증명된 것은 11개. 합성 주문의 Java 예측이며 실제 공장의 결과가 아님</text>
+<rect x="0" y="69" width="13" height="13" rx="2" fill="#257de0" stroke="none"/>
+<text x="19" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">Exact Gap(증명된 최적해 대비)</text>
+<rect x="336" y="69" width="13" height="13" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="355" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">실제 격차가 있을 수 있는 범위</text>
+<path d="M110 112L110 1432" stroke="#565b61" fill="none"/>
+<text x="110" y="1450" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0%</text>
+<path d="M350 112L350 1432" stroke="#d9dcdf" fill="none"/>
+<text x="350" y="1450" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">5%</text>
+<path d="M590 112L590 1432" stroke="#d9dcdf" fill="none"/>
+<text x="590" y="1450" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">10%</text>
+<path d="M830 112L830 1432" stroke="#d9dcdf" fill="none"/>
+<text x="830" y="1450" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">15%</text>
+<path d="M1070 112L1070 1432" stroke="#d9dcdf" fill="none"/>
+<text x="1070" y="1450" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">20%</text>
+<path d="M206 106L206 1432" stroke="#d9480f" fill="none"/>
+<text x="206" y="101" font-size="13" fill="#d9480f" text-anchor="middle" font-weight="400">2%</text>
+<text x="98" y="127" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h05_n10</text>
+<circle cx="838.39" cy="123" r="5" fill="#257de0" stroke="none"/>
+<text x="848.39" y="127" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">15.17%</text>
+<text x="98" y="149" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h08_n10</text>
+<circle cx="385.174" cy="145" r="5" fill="#257de0" stroke="none"/>
+<text x="395.174" y="149" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">5.73%</text>
+<text x="98" y="171" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h09_n10</text>
+<circle cx="566.483" cy="167" r="5" fill="#257de0" stroke="none"/>
+<text x="576.483" y="171" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">9.51%</text>
+<text x="98" y="193" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h10_n10</text>
+<circle cx="496.14" cy="189" r="5" fill="#257de0" stroke="none"/>
+<text x="506.14" y="193" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">8.04%</text>
+<text x="98" y="215" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h12_n10</text>
+<circle cx="444.266" cy="211" r="5" fill="#257de0" stroke="none"/>
+<text x="454.266" y="215" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">6.96%</text>
+<text x="98" y="237" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h15_n10</text>
+<circle cx="297.836" cy="233" r="5" fill="#257de0" stroke="none"/>
+<text x="307.836" y="237" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.91%</text>
+<text x="98" y="259" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h26_n10</text>
+<circle cx="462.333" cy="255" r="5" fill="#257de0" stroke="none"/>
+<text x="472.333" y="259" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">7.34%</text>
+<text x="98" y="281" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h31_n10</text>
+<circle cx="501.784" cy="277" r="5" fill="#257de0" stroke="none"/>
+<text x="511.784" y="281" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">8.16%</text>
+<text x="98" y="303" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h32_n10</text>
+<circle cx="494.678" cy="299" r="5" fill="#257de0" stroke="none"/>
+<text x="504.678" y="303" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">8.01%</text>
+<text x="98" y="325" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h43_n10</text>
+<circle cx="654.147" cy="321" r="5" fill="#257de0" stroke="none"/>
+<text x="664.147" y="325" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">11.34%</text>
+<text x="98" y="347" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h44_n10</text>
+<rect x="110" y="337" width="89.1336" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="207.134" y="347" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.86%</text>
+<text x="98" y="369" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h45_n10</text>
+<circle cx="947.411" cy="365" r="5" fill="#257de0" stroke="none"/>
+<text x="957.411" y="369" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">17.45%</text>
+<text x="98" y="391" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h01_n30</text>
+<rect x="110" y="381" width="365.058" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="483.058" y="391" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~7.61%</text>
+<text x="98" y="413" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h07_n30</text>
+<rect x="110" y="403" width="133.552" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="251.552" y="413" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~2.78%</text>
+<text x="98" y="435" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h11_n30</text>
+<rect x="110" y="425" width="217.492" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="335.492" y="435" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~4.53%</text>
+<text x="98" y="457" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h21_n30</text>
+<rect x="110" y="447" width="299.385" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="417.385" y="457" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~6.24%</text>
+<text x="98" y="479" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h25_n30</text>
+<rect x="110" y="469" width="255.266" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="373.266" y="479" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~5.32%</text>
+<text x="98" y="501" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h27_n30</text>
+<rect x="110" y="491" width="235.741" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="353.741" y="501" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~4.91%</text>
+<text x="98" y="523" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h34_n30</text>
+<rect x="110" y="513" width="99.382" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="217.382" y="523" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~2.07%</text>
+<text x="98" y="545" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h35_n30</text>
+<rect x="110" y="535" width="184.395" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="302.395" y="545" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~3.84%</text>
+<text x="98" y="567" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h36_n30</text>
+<rect x="110" y="557" width="360.913" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="478.913" y="567" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~7.52%</text>
+<text x="98" y="589" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h46_n30</text>
+<rect x="110" y="579" width="454.056" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="572.056" y="589" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~9.46%</text>
+<text x="98" y="611" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h47_n30</text>
+<rect x="110" y="601" width="410.515" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="528.515" y="611" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~8.55%</text>
+<text x="98" y="633" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h48_n30</text>
+<rect x="110" y="623" width="193.063" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="311.063" y="633" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~4.02%</text>
+<text x="98" y="655" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h04_n60</text>
+<rect x="110" y="645" width="67.8451" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="185.845" y="655" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.41%</text>
+<text x="98" y="677" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h06_n60</text>
+<rect x="110" y="667" width="156.845" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="274.845" y="677" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~3.27%</text>
+<text x="98" y="699" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h14_n60</text>
+<rect x="110" y="689" width="166.4" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="284.4" y="699" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~3.47%</text>
+<text x="98" y="721" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h17_n60</text>
+<rect x="110" y="711" width="209.653" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="327.653" y="721" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~4.37%</text>
+<text x="98" y="743" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h18_n60</text>
+<rect x="110" y="733" width="20.6611" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="138.661" y="743" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~0.43%</text>
+<text x="98" y="765" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h22_n60</text>
+<rect x="110" y="755" width="107.245" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="225.245" y="765" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~2.23%</text>
+<text x="98" y="787" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h23_n60</text>
+<rect x="110" y="777" width="322.788" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="440.788" y="787" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~6.72%</text>
+<text x="98" y="809" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h24_n60</text>
+<rect x="110" y="799" width="233.175" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="351.175" y="809" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~4.86%</text>
+<text x="98" y="831" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h28_n60</text>
+<rect x="110" y="821" width="62.1976" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="180.198" y="831" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.30%</text>
+<text x="98" y="853" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h29_n60</text>
+<rect x="110" y="843" width="121.883" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="239.883" y="853" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~2.54%</text>
+<text x="98" y="875" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h30_n60</text>
+<rect x="110" y="865" width="253.882" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="371.882" y="875" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~5.29%</text>
+<text x="98" y="897" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h33_n60</text>
+<rect x="110" y="887" width="130.345" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="248.345" y="897" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~2.72%</text>
+<text x="98" y="919" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h39_n60</text>
+<rect x="110" y="909" width="42.8671" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="160.867" y="919" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~0.89%</text>
+<text x="98" y="941" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h40_n60</text>
+<rect x="110" y="931" width="99.573" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="217.573" y="941" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~2.07%</text>
+<text x="98" y="963" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h41_n60</text>
+<rect x="110" y="953" width="159.66" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="277.66" y="963" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~3.33%</text>
+<text x="98" y="985" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h49_n60</text>
+<rect x="110" y="975" width="155.47" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="273.47" y="985" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~3.24%</text>
+<text x="98" y="1007" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h50_n60</text>
+<rect x="110" y="997" width="61.6592" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="179.659" y="1007" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.28%</text>
+<text x="98" y="1029" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h51_n60</text>
+<rect x="110" y="1019" width="37.7105" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="155.711" y="1029" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~0.79%</text>
+<text x="98" y="1051" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h52_n60</text>
+<rect x="110" y="1041" width="245.883" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="363.883" y="1051" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~5.12%</text>
+<text x="98" y="1073" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h53_n60</text>
+<rect x="110" y="1063" width="153.154" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="271.154" y="1073" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~3.19%</text>
+<text x="98" y="1095" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h54_n60</text>
+<rect x="110" y="1085" width="126.854" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="244.854" y="1095" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~2.64%</text>
+<text x="98" y="1117" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h55_n60</text>
+<rect x="110" y="1107" width="111.274" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="229.274" y="1117" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~2.32%</text>
+<text x="98" y="1139" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h56_n60</text>
+<rect x="110" y="1129" width="197.973" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="315.973" y="1139" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~4.12%</text>
+<text x="98" y="1161" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h57_n60</text>
+<rect x="110" y="1151" width="106.297" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="224.297" y="1161" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~2.21%</text>
+<text x="98" y="1183" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h02_n120</text>
+<rect x="110" y="1173" width="55.4629" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="173.463" y="1183" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.16%</text>
+<text x="98" y="1205" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h03_n120</text>
+<rect x="110" y="1195" width="26.0971" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="144.097" y="1205" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~0.54%</text>
+<text x="98" y="1227" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h13_n120</text>
+<rect x="110" y="1217" width="60.8307" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="178.831" y="1227" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.27%</text>
+<text x="98" y="1249" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h16_n120</text>
+<rect x="110" y="1239" width="29.3738" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="147.374" y="1249" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~0.61%</text>
+<text x="98" y="1271" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h19_n120</text>
+<rect x="110" y="1261" width="80.8751" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="198.875" y="1271" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.68%</text>
+<text x="98" y="1293" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h20_n120</text>
+<rect x="110" y="1283" width="74.6795" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="192.679" y="1293" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.56%</text>
+<text x="98" y="1315" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h37_n120</text>
+<rect x="110" y="1305" width="84.1839" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="202.184" y="1315" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.75%</text>
+<text x="98" y="1337" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h38_n120</text>
+<rect x="110" y="1327" width="41.7554" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="159.755" y="1337" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~0.87%</text>
+<text x="98" y="1359" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h42_n120</text>
+<rect x="110" y="1349" width="85.794" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="203.794" y="1359" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.79%</text>
+<text x="98" y="1381" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h58_n120</text>
+<rect x="110" y="1371" width="89.0322" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="207.032" y="1381" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.85%</text>
+<text x="98" y="1403" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h59_n120</text>
+<rect x="110" y="1393" width="59.8893" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="177.889" y="1403" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.25%</text>
+<text x="98" y="1425" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">h60_n120</text>
+<rect x="110" y="1415" width="50.6409" height="12" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="168.641" y="1425" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.00~1.06%</text>
+<text x="0" y="1480" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">범위의 왼쪽은 지금까지 확인된 최선 해 대비, 오른쪽은 증명된 하한 대비 격차. 증명하지 못한 시나리오는 한 값으로 말할 수 없음.</text>
+<text x="0" y="1501" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">문제 M은 완료시간만 줄이는 문제, D는 지연을 v0.5 이하로 묶은 문제. 두 문제의 격차는 섞지 않음.</text>
+</svg>

@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 439" width="1200" height="439" role="img" aria-label="셋업과 납기 (새 데이터셋 극단 주문 12개)" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="439" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">셋업과 납기 (새 데이터셋 극단 주문 12개)</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">시나리오마다 FIFO와 v0.6를 비교. 합성 주문의 Java 예측이며 실제 공장의 결과가 아님</text>
+<rect x="0" y="69" width="13" height="13" rx="2" fill="#9aa0a6" stroke="none"/>
+<text x="19" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">FIFO</text>
+<rect x="98" y="69" width="13" height="13" rx="2" fill="#257de0" stroke="none"/>
+<text x="117" y="80" font-size="14" fill="#16181b" text-anchor="start" font-weight="400">v0.6</text>
+<text x="98" y="143" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x05_n30</text>
+<text x="98" y="163" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x01_n60</text>
+<text x="98" y="183" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x02_n60</text>
+<text x="98" y="203" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x03_n60</text>
+<text x="98" y="223" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x06_n60</text>
+<text x="98" y="243" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x07_n60</text>
+<text x="98" y="263" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x09_n60</text>
+<text x="98" y="283" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x11_n60</text>
+<text x="98" y="303" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x04_n120</text>
+<text x="98" y="323" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x08_n120</text>
+<text x="98" y="343" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x10_n120</text>
+<text x="98" y="363" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">x12_n120</text>
+<text x="110" y="114" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">셋업시간</text>
+<path d="M110 128L110 368" stroke="#565b61" fill="none"/>
+<text x="110" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0시간</text>
+<path d="M155.238 128L155.238 368" stroke="#d9dcdf" fill="none"/>
+<text x="155.238" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">2시간</text>
+<path d="M200.476 128L200.476 368" stroke="#d9dcdf" fill="none"/>
+<text x="200.476" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">4시간</text>
+<path d="M245.714 128L245.714 368" stroke="#d9dcdf" fill="none"/>
+<text x="245.714" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">6시간</text>
+<path d="M290.952 128L290.952 368" stroke="#d9dcdf" fill="none"/>
+<text x="290.952" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">8시간</text>
+<path d="M336.19 128L336.19 368" stroke="#d9dcdf" fill="none"/>
+<text x="336.19" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">10시간</text>
+<path d="M381.429 128L381.429 368" stroke="#d9dcdf" fill="none"/>
+<text x="381.429" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">12시간</text>
+<path d="M426.667 128L426.667 368" stroke="#d9dcdf" fill="none"/>
+<text x="426.667" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">14시간</text>
+<path d="M189.544 138L137.52 138" stroke="#565b61" fill="none"/>
+<circle cx="189.544" cy="138" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="137.52" cy="138" r="5" fill="#257de0" stroke="none"/>
+<path d="M315.079 158L155.992 158" stroke="#565b61" fill="none"/>
+<circle cx="315.079" cy="158" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="155.992" cy="158" r="5" fill="#257de0" stroke="none"/>
+<path d="M322.996 178L148.829 178" stroke="#565b61" fill="none"/>
+<circle cx="322.996" cy="178" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="148.829" cy="178" r="5" fill="#257de0" stroke="none"/>
+<path d="M152.599 198L138.274 198" stroke="#565b61" fill="none"/>
+<circle cx="152.599" cy="198" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="138.274" cy="198" r="5" fill="#257de0" stroke="none"/>
+<path d="M139.405 218L136.389 218" stroke="#565b61" fill="none"/>
+<circle cx="139.405" cy="218" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="136.389" cy="218" r="5" fill="#257de0" stroke="none"/>
+<path d="M219.702 238L169.187 238" stroke="#565b61" fill="none"/>
+<circle cx="219.702" cy="238" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="169.187" cy="238" r="5" fill="#257de0" stroke="none"/>
+<path d="M110 258L110 258" stroke="#565b61" fill="none"/>
+<circle cx="110" cy="258" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="110" cy="258" r="5" fill="#257de0" stroke="none"/>
+<path d="M404.802 278L144.306 278" stroke="#565b61" fill="none"/>
+<circle cx="404.802" cy="278" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="144.306" cy="278" r="5" fill="#257de0" stroke="none"/>
+<path d="M238.175 298L148.829 298" stroke="#565b61" fill="none"/>
+<circle cx="238.175" cy="298" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="148.829" cy="298" r="5" fill="#257de0" stroke="none"/>
+<path d="M196.706 318L143.929 318" stroke="#565b61" fill="none"/>
+<circle cx="196.706" cy="318" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="143.929" cy="318" r="5" fill="#257de0" stroke="none"/>
+<path d="M110 338L110 338" stroke="#565b61" fill="none"/>
+<circle cx="110" cy="338" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="110" cy="338" r="5" fill="#257de0" stroke="none"/>
+<path d="M189.921 358L152.222 358" stroke="#565b61" fill="none"/>
+<circle cx="189.921" cy="358" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="152.222" cy="358" r="5" fill="#257de0" stroke="none"/>
+<text x="466.667" y="114" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">지연 대수</text>
+<path d="M466.667 128L466.667 368" stroke="#565b61" fill="none"/>
+<text x="466.667" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0대</text>
+<path d="M530 128L530 368" stroke="#d9dcdf" fill="none"/>
+<text x="530" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">20대</text>
+<path d="M593.333 128L593.333 368" stroke="#d9dcdf" fill="none"/>
+<text x="593.333" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">40대</text>
+<path d="M656.667 128L656.667 368" stroke="#d9dcdf" fill="none"/>
+<text x="656.667" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">60대</text>
+<path d="M720 128L720 368" stroke="#d9dcdf" fill="none"/>
+<text x="720" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">80대</text>
+<path d="M783.333 128L783.333 368" stroke="#d9dcdf" fill="none"/>
+<text x="783.333" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">100대</text>
+<path d="M514.167 138L492 138" stroke="#565b61" fill="none"/>
+<circle cx="514.167" cy="138" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="492" cy="138" r="5" fill="#257de0" stroke="none"/>
+<path d="M568 158L545.833 158" stroke="#565b61" fill="none"/>
+<circle cx="568" cy="158" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="545.833" cy="158" r="5" fill="#257de0" stroke="none"/>
+<path d="M577.5 178L558.5 178" stroke="#565b61" fill="none"/>
+<circle cx="577.5" cy="178" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="558.5" cy="178" r="5" fill="#257de0" stroke="none"/>
+<path d="M542.667 198L536.333 198" stroke="#565b61" fill="none"/>
+<circle cx="542.667" cy="198" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="536.333" cy="198" r="5" fill="#257de0" stroke="none"/>
+<path d="M526.833 218L495.167 218" stroke="#565b61" fill="none"/>
+<circle cx="526.833" cy="218" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="495.167" cy="218" r="5" fill="#257de0" stroke="none"/>
+<path d="M549 238L507.833 238" stroke="#565b61" fill="none"/>
+<circle cx="549" cy="238" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="507.833" cy="238" r="5" fill="#257de0" stroke="none"/>
+<path d="M555.333 258L552.167 258" stroke="#565b61" fill="none"/>
+<circle cx="555.333" cy="258" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="552.167" cy="258" r="5" fill="#257de0" stroke="none"/>
+<path d="M577.5 278L523.667 278" stroke="#565b61" fill="none"/>
+<circle cx="577.5" cy="278" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="523.667" cy="278" r="5" fill="#257de0" stroke="none"/>
+<path d="M723.167 298L697.833 298" stroke="#565b61" fill="none"/>
+<circle cx="723.167" cy="298" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="697.833" cy="298" r="5" fill="#257de0" stroke="none"/>
+<path d="M539.5 318L466.667 318" stroke="#565b61" fill="none"/>
+<circle cx="539.5" cy="318" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="466.667" cy="318" r="5" fill="#257de0" stroke="none"/>
+<path d="M621.833 338L631.333 338" stroke="#565b61" fill="none"/>
+<circle cx="621.833" cy="338" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="631.333" cy="338" r="5" fill="#257de0" stroke="none"/>
+<path d="M612.333 358L530 358" stroke="#565b61" fill="none"/>
+<circle cx="612.333" cy="358" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="530" cy="358" r="5" fill="#257de0" stroke="none"/>
+<text x="823.333" y="114" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">총 지연</text>
+<path d="M823.333 128L823.333 368" stroke="#565b61" fill="none"/>
+<text x="823.333" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0시간</text>
+<path d="M862.917 128L862.917 368" stroke="#d9dcdf" fill="none"/>
+<text x="862.917" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">100시간</text>
+<path d="M902.5 128L902.5 368" stroke="#d9dcdf" fill="none"/>
+<text x="902.5" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">200시간</text>
+<path d="M942.083 128L942.083 368" stroke="#d9dcdf" fill="none"/>
+<text x="942.083" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">300시간</text>
+<path d="M981.667 128L981.667 368" stroke="#d9dcdf" fill="none"/>
+<text x="981.667" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">400시간</text>
+<path d="M1021.25 128L1021.25 368" stroke="#d9dcdf" fill="none"/>
+<text x="1021.25" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">500시간</text>
+<path d="M1060.83 128L1060.83 368" stroke="#d9dcdf" fill="none"/>
+<text x="1060.83" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">600시간</text>
+<path d="M1100.42 128L1100.42 368" stroke="#d9dcdf" fill="none"/>
+<text x="1100.42" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">700시간</text>
+<path d="M1140 128L1140 368" stroke="#d9dcdf" fill="none"/>
+<text x="1140" y="386" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">800시간</text>
+<path d="M839.274 138L826.346 138" stroke="#565b61" fill="none"/>
+<circle cx="839.274" cy="138" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="826.346" cy="138" r="5" fill="#257de0" stroke="none"/>
+<path d="M901.602 158L847.642 158" stroke="#565b61" fill="none"/>
+<circle cx="901.602" cy="158" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="847.642" cy="158" r="5" fill="#257de0" stroke="none"/>
+<path d="M944.632 178L868.989 178" stroke="#565b61" fill="none"/>
+<circle cx="944.632" cy="178" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="868.989" cy="178" r="5" fill="#257de0" stroke="none"/>
+<path d="M860.245 198L835.676 198" stroke="#565b61" fill="none"/>
+<circle cx="860.245" cy="198" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="835.676" cy="198" r="5" fill="#257de0" stroke="none"/>
+<path d="M866.807 218L825.923 218" stroke="#565b61" fill="none"/>
+<circle cx="866.807" cy="218" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="825.923" cy="218" r="5" fill="#257de0" stroke="none"/>
+<path d="M912.67 238L831.328 238" stroke="#565b61" fill="none"/>
+<circle cx="912.67" cy="238" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="831.328" cy="238" r="5" fill="#257de0" stroke="none"/>
+<path d="M876.974 258L864.824 258" stroke="#565b61" fill="none"/>
+<circle cx="876.974" cy="258" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="864.824" cy="258" r="5" fill="#257de0" stroke="none"/>
+<path d="M904.067 278L848.176 278" stroke="#565b61" fill="none"/>
+<circle cx="904.067" cy="278" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="848.176" cy="278" r="5" fill="#257de0" stroke="none"/>
+<path d="M1101.77 298L921.952 298" stroke="#565b61" fill="none"/>
+<circle cx="1101.77" cy="298" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="921.952" cy="298" r="5" fill="#257de0" stroke="none"/>
+<path d="M885.313 318L823.333 318" stroke="#565b61" fill="none"/>
+<circle cx="885.313" cy="318" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="823.333" cy="318" r="5" fill="#257de0" stroke="none"/>
+<path d="M1092.82 338L907.254 338" stroke="#565b61" fill="none"/>
+<circle cx="1092.82" cy="338" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="907.254" cy="338" r="5" fill="#257de0" stroke="none"/>
+<path d="M1023.7 358L866.713 358" stroke="#565b61" fill="none"/>
+<circle cx="1023.7" cy="358" r="5" fill="#9aa0a6" stroke="none"/>
+<circle cx="866.713" cy="358" r="5" fill="#257de0" stroke="none"/>
+<text x="0" y="416" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">납기가 느슨해 FIFO로도 대부분 늦지 않는 시나리오는 지연 비교에서 뺌.</text>
+</svg>

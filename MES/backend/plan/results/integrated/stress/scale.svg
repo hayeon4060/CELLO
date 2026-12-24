@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 480" width="1200" height="480" role="img" aria-label="생산 규모별 v0.6의 계산시간과 해 품질 (새 데이터셋 극단 주문 12개)" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="480" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">생산 규모별 v0.6의 계산시간과 해 품질 (새 데이터셋 극단 주문 12개)</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">점 하나가 시나리오 하나, 굵은 선은 중앙값. 합성 주문의 Java 예측이며 실제 공장의 결과가 아님</text>
+<text x="0" y="106" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">계산시간(5회 중앙값, 초)</text>
+<path d="M60 406L550 406" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="410" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">0초</text>
+<path d="M60 350L550 350" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="354" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">2초</text>
+<path d="M60 294L550 294" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="298" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">4초</text>
+<path d="M60 238L550 238" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="242" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">6초</text>
+<path d="M60 182L550 182" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="186" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">8초</text>
+<path d="M60 126L550 126" stroke="#d9dcdf" fill="none"/>
+<text x="52" y="130" font-size="13" fill="#565b61" text-anchor="end" font-weight="400">10초</text>
+<circle cx="123.7" cy="403.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="107.667" y="402.442" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="181.667" y="407.642" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.08</text>
+<text x="141.667" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">30대 (1개)</text>
+<circle cx="287.0" cy="399.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="296.0" cy="399.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="305.0" cy="398.8" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="314.0" cy="398.0" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="323.0" cy="385.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="287.0" cy="342.1" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="296.0" cy="336.9" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="271" y="396.848" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="345" y="402.048" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.28</text>
+<text x="305" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">60대 (7개)</text>
+<circle cx="450.3" cy="389.2" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="459.3" cy="386.6" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="468.3" cy="183.5" r="5" fill="#257de0" fill-opacity="0.55"/>
+<circle cx="477.3" cy="178.7" r="5" fill="#257de0" fill-opacity="0.55"/>
+<rect x="434.333" y="283.839" width="68" height="2.4" rx="0" fill="#16181b" stroke="none"/>
+<text x="508.333" y="289.039" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">4.32</text>
+<text x="468.333" y="426" font-size="13" fill="#16181b" text-anchor="middle" font-weight="400">120대 (4개)</text>
+<text x="600" y="106" font-size="15" fill="#16181b" text-anchor="start" font-weight="700">하한 대비 격차(문제 M)</text>
+<text x="660" y="146" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">값 없음</text>
+<text x="0" y="456" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">계산시간은 계산 부분만이며 입력 읽기와 검증은 빠져 있음. 작은 주문은 하한이 느슨해 격차가 실제보다 크게 보일 수 있음.</text>
+</svg>

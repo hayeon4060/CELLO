@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -8 1200 956" width="1200" height="956" role="img" aria-label="FIFO 대비 v0.6의 생산 완료시간 개선율 (새 데이터셋 개발 주문 32개)" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#565b61"/></marker></defs>
+<rect x="-20" y="-8" width="1200" height="956" fill="#ffffff"/>
+<text x="0" y="24" font-size="21" fill="#16181b" text-anchor="start" font-weight="700">FIFO 대비 v0.6의 생산 완료시간 개선율 (새 데이터셋 개발 주문 32개)</text>
+<text x="0" y="49" font-size="14" fill="#565b61" text-anchor="start" font-weight="400">시나리오 32개. 오른쪽일수록 FIFO보다 빨리 끝남. 합성 주문의 Java 예측이며 실제 공장의 결과가 아님</text>
+<path d="M250 92L250 886" stroke="#d9dcdf" fill="none"/>
+<text x="250" y="904" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">-5%</text>
+<path d="M416 92L416 886" stroke="#565b61" fill="none"/>
+<text x="416" y="904" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">0%</text>
+<path d="M582 92L582 886" stroke="#d9dcdf" fill="none"/>
+<text x="582" y="904" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">5%</text>
+<path d="M748 92L748 886" stroke="#d9dcdf" fill="none"/>
+<text x="748" y="904" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">10%</text>
+<path d="M914 92L914 886" stroke="#d9dcdf" fill="none"/>
+<text x="914" y="904" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">15%</text>
+<path d="M1080 92L1080 886" stroke="#d9dcdf" fill="none"/>
+<text x="1080" y="904" font-size="13" fill="#565b61" text-anchor="middle" font-weight="400">20%</text>
+<text x="0" y="111" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">긴급 주문이 뒤: 10개, 평균 6.06%</text>
+<text x="238" y="135" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g16_n60</text>
+<rect x="416" y="122" width="574.996" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="996.996" y="135" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">17.3%</text>
+<text x="238" y="157" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g20_n60</text>
+<rect x="416" y="144" width="336.389" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="758.389" y="157" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">10.1%</text>
+<text x="238" y="179" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g12_n30</text>
+<rect x="416" y="166" width="330.581" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="752.581" y="179" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">10.0%</text>
+<text x="238" y="201" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g06_n10</text>
+<rect x="416" y="188" width="301.173" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="723.173" y="201" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">9.1%</text>
+<text x="238" y="223" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g24_n60</text>
+<rect x="416" y="210" width="148.917" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="570.917" y="223" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">4.5%</text>
+<text x="238" y="245" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g07_n30</text>
+<rect x="416" y="232" width="98.3785" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="520.378" y="245" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.0%</text>
+<text x="238" y="267" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g30_n120</text>
+<rect x="416" y="254" width="85.9487" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="507.949" y="267" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">2.6%</text>
+<text x="238" y="289" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g31_n120</text>
+<rect x="416" y="276" width="58.6545" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="480.655" y="289" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1.8%</text>
+<text x="238" y="311" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g15_n60</text>
+<rect x="416" y="298" width="52.5172" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="474.517" y="311" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1.6%</text>
+<text x="238" y="333" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g26_n60</text>
+<rect x="416" y="320" width="23.497" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="445.497" y="333" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.7%</text>
+<text x="0" y="361" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">무작위: 11개, 평균 6.13%</text>
+<text x="238" y="385" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g29_n120</text>
+<rect x="416" y="372" width="523.431" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="945.431" y="385" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">15.8%</text>
+<text x="238" y="407" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g21_n60</text>
+<rect x="416" y="394" width="365.019" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="787.019" y="407" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">11.0%</text>
+<text x="238" y="429" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g18_n60</text>
+<rect x="416" y="416" width="267.292" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="689.292" y="429" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">8.1%</text>
+<text x="238" y="451" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g13_n60</text>
+<rect x="416" y="438" width="261.216" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="683.216" y="451" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">7.9%</text>
+<text x="238" y="473" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g08_n30</text>
+<rect x="416" y="460" width="260.436" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="682.436" y="473" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">7.8%</text>
+<text x="238" y="495" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g01_n10</text>
+<rect x="416" y="482" width="216.281" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="638.281" y="495" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">6.5%</text>
+<text x="238" y="517" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g27_n120</text>
+<rect x="416" y="504" width="120.988" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="542.988" y="517" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.6%</text>
+<text x="238" y="539" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g14_n60</text>
+<rect x="416" y="526" width="104.735" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="526.735" y="539" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.2%</text>
+<text x="238" y="561" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g03_n10</text>
+<rect x="416" y="548" width="83.0658" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="505.066" y="561" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">2.5%</text>
+<text x="238" y="583" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g09_n30</text>
+<rect x="416" y="570" width="56.9725" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="478.972" y="583" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1.7%</text>
+<text x="238" y="605" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g23_n60</text>
+<rect x="395.403" y="592" width="20.5966" height="16" rx="2" fill="#d9480f" stroke="none"/>
+<text x="422" y="605" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">-0.6%</text>
+<text x="0" y="633" font-size="14" fill="#16181b" text-anchor="start" font-weight="700">차종별 뭉침: 11개, 평균 2.85%</text>
+<text x="238" y="657" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g04_n10</text>
+<rect x="416" y="644" width="257.815" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="679.815" y="657" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">7.8%</text>
+<text x="238" y="679" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g11_n30</text>
+<rect x="416" y="666" width="172.73" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="594.73" y="679" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">5.2%</text>
+<text x="238" y="701" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g05_n10</text>
+<rect x="416" y="688" width="136.608" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="558.608" y="701" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">4.1%</text>
+<text x="238" y="723" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g02_n10</text>
+<rect x="416" y="710" width="111.306" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="533.306" y="723" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.4%</text>
+<text x="238" y="745" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g22_n60</text>
+<rect x="416" y="732" width="107.754" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="529.754" y="745" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.2%</text>
+<text x="238" y="767" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g17_n60</text>
+<rect x="416" y="754" width="99.6563" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="521.656" y="767" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">3.0%</text>
+<text x="238" y="789" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g10_n30</text>
+<rect x="416" y="776" width="58.0043" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="480.004" y="789" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1.7%</text>
+<text x="238" y="811" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g32_n120</text>
+<rect x="416" y="798" width="53.9415" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="475.941" y="811" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">1.6%</text>
+<text x="238" y="833" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g25_n60</text>
+<rect x="416" y="820" width="18.5484" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="440.548" y="833" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.6%</text>
+<text x="238" y="855" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g19_n60</text>
+<rect x="416" y="842" width="13.7881" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="435.788" y="855" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.4%</text>
+<text x="238" y="877" font-size="13" fill="#16181b" text-anchor="end" font-weight="400">g28_n120</text>
+<rect x="416" y="864" width="9.36398" height="16" rx="2" fill="#257de0" stroke="none"/>
+<text x="431.364" y="877" font-size="13" fill="#16181b" text-anchor="start" font-weight="400">0.3%</text>
+<text x="0" y="932" font-size="13" fill="#565b61" text-anchor="start" font-weight="400">주황색은 FIFO보다 느린 시나리오. 개선율은 주문의 입력 순서에 크게 좌우되므로 순서별로 나눠 표시함.</text>
+</svg>

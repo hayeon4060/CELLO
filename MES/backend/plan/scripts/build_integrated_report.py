@@ -48,6 +48,9 @@ def columns():
                 (f"{problem} 최적 증명", get("proof")), (f"{problem} Solver 상태", get("status")), (f"{problem} 최선 해 발견(초)", get("found_sec")),
                 (f"{problem} CP-SAT 전체 시간(초)", get("wall_sec")), (f"{problem} Exact Gap(%)", get("exact")),
                 (f"{problem} Best-Known Gap(%)", get("best_gap")), (f"{problem} Lower-Bound Gap(%)", get("bound"))]
+    # 기준은 Holdout에만 대입했다. 개발용과 극단은 빈칸으로 둔다.
+    verdict = {True: "충족", False: "미충족"}
+    out += [("Gap 2% 등 기준 충족", lambda row: verdict.get(row["info"].get("holdout_pass"))), ("미충족 이유", lambda row: row["info"].get("fail_reason"))]
     out.append(("커밋", lambda row: (row["cello"] or {}).get("commit")))
     out.append(("원시", lambda row: "; ".join(dict.fromkeys(filter(None, (run.get("raw") for run in (row["fifo"], row["cello"], *row["M"]["runs"], *row["D"]["runs"]) if run))))))
     return out

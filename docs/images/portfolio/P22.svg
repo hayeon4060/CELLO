@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 496" width="890" height="496" role="img" aria-label="시뮬레이션 전환시간 최적화의 AS-IS와 TO-BE 비교. 기다리는 화면을 만드는 데 그치지 않고, 전환 구조에서 시간이 걸리는 곳을 찾았다. 개선은 아직 하지 않았다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 496" width="890" height="496" role="img" aria-label="시뮬레이션 전환시간 최적화의 AS-IS와 TO-BE 비교. 기다리는 화면을 만드는 데 그치지 않고, 전환 구조에서 시간이 걸리는 곳을 찾았다. 중복 계획 계산 제거와 레벨 미리 열기는 병합했고, 레벨을 유지하는 구조는 아직 후보다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
 <rect x="-12" y="-8" width="890" height="496" fill="#ffffff"/>
 <text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS</text>
 <text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">레벨 전체 재로딩 (현재 구조)</text>

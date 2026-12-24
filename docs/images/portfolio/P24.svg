@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 760" width="890" height="760" role="img" aria-label="MES–Unreal 간 실행 요청 전달 구조 최적화 및 시스템 응답성 개선의 AS-IS와 TO-BE 비교. Unreal이 2초마다 새 실행을 묻는 구조를 확인했다. 조회를 더 자주 하는 대신 반복 조회를 정상 흐름에서 없애는 이벤트 방식을 우선 후보로 정했다. 아직 구현하지 않았다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 890 760" width="890" height="760" role="img" aria-label="MES–Unreal 간 실행 요청 전달 구조 최적화 및 시스템 응답성 개선의 AS-IS와 TO-BE 비교. Unreal이 2초마다 새 실행을 묻는 구조를 확인했다. 조회를 더 자주 하는 대신 반복 조회를 정상 흐름에서 없애는 이벤트 방식을 우선 후보로 정했고, 구현하면서 알림을 놓칠 때를 위해 5초 안전 조회를 남겼다." font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
 <rect x="-12" y="-8" width="890" height="760" fill="#ffffff"/>
 <text x="132" y="20" font-size="18" font-weight="700" fill="#16181b">AS-IS (A안)</text>
 <text x="132" y="40" font-size="13" font-weight="400" fill="#565b61">2초 Polling. 비교 기준으로 유지</text>

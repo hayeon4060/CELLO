@@ -321,6 +321,56 @@
    "base": "std12",
    "injected": "버퍼 2칸. 이동 3대 중 1대 +120초, 작업 4건 중 1건 +180초, 복귀 +60초",
    "buffer": 2
+  },
+  "gpp-plan-before": {
+   "base": "std12",
+   "delay": "없음",
+   "plan": "계획을 두 번 계산"
+  },
+  "gpp-plan-after": {
+   "base": "std12",
+   "delay": "없음",
+   "plan": "첫 계획을 다시 씀"
+  },
+  "mock-unreal-poll2-v3": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "2초 조회",
+   "unreal": "모의(Node)"
+  },
+  "mock-unreal-hybrid-v3": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "알림 + 5초 안전 조회",
+   "unreal": "모의(Node)"
+  },
+  "mock-switch-poll-noprep": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "2초 조회",
+   "level_prepare": "없음",
+   "unreal": "모의(Node), 레벨 재로딩 1.6초 가정"
+  },
+  "mock-switch-poll-prep": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "2초 조회",
+   "level_prepare": "완료 뒤 미리 다시 엶",
+   "unreal": "모의(Node), 레벨 재로딩 1.6초 가정"
+  },
+  "mock-switch-event-noprep": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "알림 + 안전 조회",
+   "level_prepare": "없음",
+   "unreal": "모의(Node), 레벨 재로딩 1.6초 가정"
+  },
+  "mock-switch-event-prep": {
+   "base": "std12",
+   "delay": "없음",
+   "request_delivery": "알림 + 안전 조회",
+   "level_prepare": "완료 뒤 미리 다시 엶",
+   "unreal": "모의(Node), 레벨 재로딩 1.6초 가정"
   }
  },
  "environments": {
@@ -404,6 +454,27 @@
    "logical_cpus": 4,
    "runtime": "openjdk version \"21.0.13.1\" 2026-11-17",
    "note": "시나리오를 하나씩 실행. 시작 뒤 약 1분 동안(10대 구간) 가벼운 집계 스크립트가 한 번 겹침. 부하는 results/v0.6/holdout24/run_log.txt"
+  },
+  "general3-dev-xeon2.3-4c-jdk21": {
+   "cpu": "Intel Xeon 2.3GHz 4 vCPU (클라우드 컨테이너)",
+   "logical_cpus": 4,
+   "runtime": "OpenJDK 21.0.13",
+   "note": "최적화 스레드의 컨테이너. 순차 실행, 다른 무거운 작업 없음(전달받은 기록)"
+  },
+  "general3-holdout-xeon2.3-4c-jdk21": {
+   "cpu": "Intel Xeon 2.30GHz 4 vCPU (클라우드 컨테이너)",
+   "logical_cpus": 4,
+   "runtime": "OpenJDK 21.0.13, OR-Tools 9.15.6755",
+   "note": "데이터셋 스레드의 컨테이너. 순차 실행, 다른 무거운 작업 없음(전달받은 기록)"
+  },
+  "container-4vcpu-gpp-noengine": {
+   "note": "클라우드 컨테이너에서 Unreal 엔진 없이 코어만 g++로 빌드(raw/E053/h.cpp). Unreal PC의 시간이 아님"
+  },
+  "container-4vcpu-mock-unreal-3": {
+   "cpu": "4 vCPU (클라우드 컨테이너)",
+   "memory_gb": 15,
+   "runtime": "Java 21, PostgreSQL 16, Node(모의 Unreal)",
+   "note": "서버·DB·모의 Unreal이 같은 기계. 98ee6da의 서버. E038·E040과 조건이 달라 섞지 않음"
   }
  },
  "experiments": {
@@ -627,6 +698,30 @@
   "E049": {
    "title": "v0.6 독립 Holdout 판정(24개와 기록용 300대 2개)",
    "purpose": "고정 커밋 447bd6e로 시드를 정해 만든 처음 보는 주문에서 holdout_protocol.md의 합격 기준을 1회 판정. 생성 전에 실행·판정 스크립트를 1c6deb3으로 커밋함. Java 예측"
+  },
+  "E050": {
+   "title": "새 데이터셋 개발 주문 32개: FIFO, v0.5, v0.6, 하한, CP-SAT",
+   "purpose": "general-3 개발 세트의 통합 비교. 합성 주문의 Java 예측. 정확 계산은 사용자 지시로 멈춰 6개(10대)는 증명, 2개(60대)는 미증명, 나머지 24개는 CP-SAT 결과 없음(g16 중단)"
+  },
+  "E051": {
+   "title": "새 데이터셋 극단 주문 12개: FIFO, v0.5, v0.6",
+   "purpose": "정상 조건과 섞지 않는 극단 조건. 하한과 CP-SAT 결과 없음. 합성 주문의 Java 예측"
+  },
+  "E052": {
+   "title": "v0.6 새 Holdout 60개 일반화 평가",
+   "purpose": "데이터셋 스레드가 고정 후보 447bd6e로 1회 실행. v0.6 채택 판정(E049)에는 쓰지 않는 세트이며, 같은 Gap 2% 기준을 대입하면 18/60만 충족. 기존 Holdout 24개(E049)와 목적과 생성 방법이 달라 한 평균으로 묶지 않음. 재실행하지 않음"
+  },
+  "E053": {
+   "title": "MAKESPAN 생산계획 중복 계산 제거 전후(엔진 없는 g++ 빌드)",
+   "purpose": "P22의 개선 하나만 떼어 비교. 같은 계획을 두 번 계산하던 것을 한 번으로. 실제 Unreal 측정이 아니라 부분 검증. 147개 사례와 공통 60대 5전략의 사건 해시는 전후가 같음"
+  },
+  "E054": {
+   "title": "실행 요청 전달: 2초 조회와 알림+5초 안전 조회(모의 Unreal)",
+   "purpose": "P24의 채택 방식 측정. 모의 Unreal이라 부분 검증이며 실제 Unreal의 감지 지연이 아님. 재발행 방식인 E040과 섞지 않음. 측정 전 기준 가운데 유휴 정기 조회 0회는 충족하지 못함"
+  },
+  "E055": {
+   "title": "전략 전환 대기: 알림과 레벨 미리 열기의 조합(모의 Unreal)",
+   "purpose": "P22·P24를 합친 전환 시간. 레벨 재로딩을 1.6초 대기로 흉내 낸 모의 측정이라 부분 검증이며 실제 Unreal의 값이 아님. 실제 PC 측정은 PR 69 설명의 보고값만 있고 원본 로그가 없어 넣지 않음"
   }
  },
  "representative": {
@@ -3780,6 +3875,118 @@
     "workers": 4
    },
    "method": "opt/v06/cp_exact.py"
+  },
+  "combined-lb-exact/std12": {
+   "condition": "std12",
+   "strategy": "LB-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {},
+   "method": "조합+셀별 경로+창 완화"
+  },
+  "combined-lb-exact/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "LB-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {},
+   "method": "조합+셀별 경로+창 완화(허용 지연 대수 포함)"
+  },
+  "cp-makespan-300s-w2-lean/std12": {
+   "condition": "std12",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 300,
+    "workers": 2
+   },
+   "method": "전체 모델 lean"
+  },
+  "cp-makespan-guided-1800s-w4/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 1800,
+    "workers": 4
+   },
+   "method": "병목 중심 탐색 900초 + 전체 모델 900초"
+  },
+  "cp-makespan-600s-w4-general3h/std12": {
+   "condition": "std12",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 600,
+    "workers": 4
+   },
+   "method": "전체 모델"
+  },
+  "cp-makespan-300s-w2-general3h/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 300,
+    "workers": 2
+   },
+   "method": "전체 모델"
+  },
+  "cp-makespan-300s-w4-general3h/late-le-v05/std12-late-le-v05": {
+   "condition": "std12-late-le-v05",
+   "strategy": "CP-MAKESPAN",
+   "rule_set_version": "-",
+   "params": {
+    "timeLimitSec": 300,
+    "workers": 4
+   },
+   "method": "전체 모델"
+  },
+  "MAKESPAN@0.5/default/gpp-plan-before": {
+   "condition": "gpp-plan-before",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/gpp-plan-after": {
+   "condition": "gpp-plan-after",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-poll2-v3": {
+   "condition": "mock-unreal-poll2-v3",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "delivery/default/mock-unreal-hybrid-v3": {
+   "condition": "mock-unreal-hybrid-v3",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "switch/default/mock-switch-poll-noprep": {
+   "condition": "mock-switch-poll-noprep",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "switch/default/mock-switch-poll-prep": {
+   "condition": "mock-switch-poll-prep",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "switch/default/mock-switch-event-noprep": {
+   "condition": "mock-switch-event-noprep",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "switch/default/mock-switch-event-prep": {
+   "condition": "mock-switch-event-prep",
+   "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
   }
  },
  "scenarios": {
@@ -4970,6 +5177,1210 @@
    "seed": null,
    "has_due": true,
    "cells": 12
+  },
+  "g01_n10": {
+   "path": "MES/backend/plan/testdata_general/development/g01_n10 (chore/dataset-quality)",
+   "input_hash": "da5ae7588c9b3822",
+   "order_count": 6,
+   "vehicle_count": 10,
+   "seed": "development/1",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "3aad5071858a728581df3ff23ad5bff054edb237df9c0b32304eae11f9c937b8"
+  },
+  "g02_n10": {
+   "path": "MES/backend/plan/testdata_general/development/g02_n10 (chore/dataset-quality)",
+   "input_hash": "f204dbdd9dcb7d2b",
+   "order_count": 3,
+   "vehicle_count": 10,
+   "seed": "development/2",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "32df1e5d801bf2668ca798dcb4623790282ff45867e83c6e8ddcb21fbcbe8aef"
+  },
+  "g03_n10": {
+   "path": "MES/backend/plan/testdata_general/development/g03_n10 (chore/dataset-quality)",
+   "input_hash": "e9b2865acf42a03c",
+   "order_count": 10,
+   "vehicle_count": 10,
+   "seed": "development/3",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "86399a9c2d55dd9af6eff068084ea089e4a7b640eef8f34bba594ff93a39c812"
+  },
+  "g04_n10": {
+   "path": "MES/backend/plan/testdata_general/development/g04_n10 (chore/dataset-quality)",
+   "input_hash": "7156e83f5770a621",
+   "order_count": 10,
+   "vehicle_count": 10,
+   "seed": "development/4",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "44b19e9919a423b4280175965ce8b9ceab1d52c783f192d39ed6f466af9cbf92"
+  },
+  "g05_n10": {
+   "path": "MES/backend/plan/testdata_general/development/g05_n10 (chore/dataset-quality)",
+   "input_hash": "f1a8f3e982821d73",
+   "order_count": 3,
+   "vehicle_count": 10,
+   "seed": "development/5",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "1ec0dbaa4704d3bb8cfc354be4dc221f7edb22bf8a16de83dbe79e10fb90a891"
+  },
+  "g06_n10": {
+   "path": "MES/backend/plan/testdata_general/development/g06_n10 (chore/dataset-quality)",
+   "input_hash": "d4219623f807ecdf",
+   "order_count": 3,
+   "vehicle_count": 10,
+   "seed": "development/6",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "ba3f7d59b1dacabf34a5ad0d7e5ba6a4eef2859c40fa8ad2bb2846f23db7b555"
+  },
+  "g07_n30": {
+   "path": "MES/backend/plan/testdata_general/development/g07_n30 (chore/dataset-quality)",
+   "input_hash": "c893bc3352a45f65",
+   "order_count": 9,
+   "vehicle_count": 30,
+   "seed": "development/7",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "99b4fae3eccc94ae5dbbf4d6aee69b42c03802aa6f3489753234f5879dfa3f0a"
+  },
+  "g08_n30": {
+   "path": "MES/backend/plan/testdata_general/development/g08_n30 (chore/dataset-quality)",
+   "input_hash": "e15cf3c011360c98",
+   "order_count": 5,
+   "vehicle_count": 30,
+   "seed": "development/8",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "6063bfe5bc2a3d0e3e9ebee2b41047d68e66285ed5dc5d369792186cec1a23c4"
+  },
+  "g09_n30": {
+   "path": "MES/backend/plan/testdata_general/development/g09_n30 (chore/dataset-quality)",
+   "input_hash": "ec6bb09d2e53de34",
+   "order_count": 10,
+   "vehicle_count": 30,
+   "seed": "development/9",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "20b56a1d9018ac8274f855aed446a6231ac4db7c4b95b2a6e8b632ce489a9da8"
+  },
+  "g10_n30": {
+   "path": "MES/backend/plan/testdata_general/development/g10_n30 (chore/dataset-quality)",
+   "input_hash": "58c0275ba01367f9",
+   "order_count": 3,
+   "vehicle_count": 30,
+   "seed": "development/10",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "dad2741152d61fb5c2580cca08a08d5b6769218e1d12bc2259b2ced9e2221832"
+  },
+  "g11_n30": {
+   "path": "MES/backend/plan/testdata_general/development/g11_n30 (chore/dataset-quality)",
+   "input_hash": "26f16d20e8aba77e",
+   "order_count": 30,
+   "vehicle_count": 30,
+   "seed": "development/11",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "4e7901fe525b7f3be955669dff39b138285ed3beb1e6dcf75a9d81b989b04deb"
+  },
+  "g12_n30": {
+   "path": "MES/backend/plan/testdata_general/development/g12_n30 (chore/dataset-quality)",
+   "input_hash": "285e278952621eec",
+   "order_count": 30,
+   "vehicle_count": 30,
+   "seed": "development/12",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "04e14da76be67645a7d06337036962f0d5b8a6d599d0f479f9d3082fc4739120"
+  },
+  "g13_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g13_n60 (chore/dataset-quality)",
+   "input_hash": "e4d669298c1e9e16",
+   "order_count": 60,
+   "vehicle_count": 60,
+   "seed": "development/13",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "5bce54e71507fca076caf086118aa6d6f359bdfc7e69e6db4857e0f7450ec138"
+  },
+  "g14_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g14_n60 (chore/dataset-quality)",
+   "input_hash": "d6254cb86df3e35d",
+   "order_count": 6,
+   "vehicle_count": 60,
+   "seed": "development/14",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "486487c9343b53f4aefa2213e10784ce3e41b1fb3891a2f8303451926ecee697"
+  },
+  "g15_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g15_n60 (chore/dataset-quality)",
+   "input_hash": "d9bc26dc093a4c5a",
+   "order_count": 6,
+   "vehicle_count": 60,
+   "seed": "development/15",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "e8cd467e92ed9f63a6606aac48de07a89401fb2234fe2a7c2986ade97a3c77f8"
+  },
+  "g16_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g16_n60 (chore/dataset-quality)",
+   "input_hash": "538212d57cbf9a32",
+   "order_count": 60,
+   "vehicle_count": 60,
+   "seed": "development/16",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "1fc42d369129fb040fd7e61117ece0f9296c5b6df0342969e41fe641ad78ffc3"
+  },
+  "g17_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g17_n60 (chore/dataset-quality)",
+   "input_hash": "9a122374f9bacd54",
+   "order_count": 6,
+   "vehicle_count": 60,
+   "seed": "development/17",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "484f3d51c2d8fff949c726d348d40f6d3159df645411c61cf939fdb5f8bfbbd2"
+  },
+  "g18_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g18_n60 (chore/dataset-quality)",
+   "input_hash": "b65964bd648419a2",
+   "order_count": 21,
+   "vehicle_count": 60,
+   "seed": "development/18",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "ac1228e70de0b02786f7c8fdab977383491ebe99615bbfb8b627f97adfc22514"
+  },
+  "g19_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g19_n60 (chore/dataset-quality)",
+   "input_hash": "400f96156d4c62bc",
+   "order_count": 6,
+   "vehicle_count": 60,
+   "seed": "development/19",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "22d33a8f7ab31bd1b742746f22e982127daac5b34131af5ca555c01757c274b9"
+  },
+  "g20_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g20_n60 (chore/dataset-quality)",
+   "input_hash": "d9cd7be4dfcaf246",
+   "order_count": 21,
+   "vehicle_count": 60,
+   "seed": "development/20",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "83f5953fd5acc620cc07f655759dad8c15ce987644e585b3fd1643df263135d7"
+  },
+  "g21_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g21_n60 (chore/dataset-quality)",
+   "input_hash": "145d5ed3196435a0",
+   "order_count": 19,
+   "vehicle_count": 60,
+   "seed": "development/21",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "7cd4a6248a32c66c177c1d799153406a85fdbc431d0859f42e598d82f8c7b3c7"
+  },
+  "g22_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g22_n60 (chore/dataset-quality)",
+   "input_hash": "a956565b4c33d1e1",
+   "order_count": 60,
+   "vehicle_count": 60,
+   "seed": "development/22",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "a167936800cc54399e0478a93a33b1c660dc7d53daf894b06086ab2c24a636b2"
+  },
+  "g23_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g23_n60 (chore/dataset-quality)",
+   "input_hash": "b42dc6919c0e54cc",
+   "order_count": 6,
+   "vehicle_count": 60,
+   "seed": "development/23",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "f1acc43042704ba292acf760bff5f6ecf3ef047c3b8385169a445bf24f68a227"
+  },
+  "g24_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g24_n60 (chore/dataset-quality)",
+   "input_hash": "99e842df52e7b485",
+   "order_count": 8,
+   "vehicle_count": 60,
+   "seed": "development/24",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "30128c4a8aae672b8648dcbc6a5a5f99c3e94339eb0145df854560cab207437b"
+  },
+  "g25_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g25_n60 (chore/dataset-quality)",
+   "input_hash": "fc095dc7c7116f00",
+   "order_count": 10,
+   "vehicle_count": 60,
+   "seed": "development/25",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "06ee065eff659227ab110053d8f9582a912cd112deff00ea96cc1c5436f42f9c"
+  },
+  "g26_n60": {
+   "path": "MES/backend/plan/testdata_general/development/g26_n60 (chore/dataset-quality)",
+   "input_hash": "a60dfe9b708a505a",
+   "order_count": 10,
+   "vehicle_count": 60,
+   "seed": "development/26",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "b3949b5891c28384597a6ad0999cbaab356dbcaa1be0cd538b2871af35d2f6a4"
+  },
+  "g27_n120": {
+   "path": "MES/backend/plan/testdata_general/development/g27_n120 (chore/dataset-quality)",
+   "input_hash": "aaf59edf53f872e9",
+   "order_count": 23,
+   "vehicle_count": 120,
+   "seed": "development/27",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "7762a6993b9b2608bb7153c28aecaed855b45b8c1c79f16001395ab547f46504"
+  },
+  "g28_n120": {
+   "path": "MES/backend/plan/testdata_general/development/g28_n120 (chore/dataset-quality)",
+   "input_hash": "3c6267b292c836cf",
+   "order_count": 41,
+   "vehicle_count": 120,
+   "seed": "development/28",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "712a0445cf1a12fb7c224bdcda45e31be21111f70da9d04205452c4369647b90"
+  },
+  "g29_n120": {
+   "path": "MES/backend/plan/testdata_general/development/g29_n120 (chore/dataset-quality)",
+   "input_hash": "139a743019e2b7f2",
+   "order_count": 120,
+   "vehicle_count": 120,
+   "seed": "development/29",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "73aaa43dce8cd637fcccf848ca225b973fc7007370931ec4daed6973d86c89c6"
+  },
+  "g30_n120": {
+   "path": "MES/backend/plan/testdata_general/development/g30_n120 (chore/dataset-quality)",
+   "input_hash": "7a1db4eb3a792c8f",
+   "order_count": 12,
+   "vehicle_count": 120,
+   "seed": "development/30",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "3fc736aa70e53c28208f437765ef7458073ce8773c8a50ae6e8651b3d9c371a4"
+  },
+  "g31_n120": {
+   "path": "MES/backend/plan/testdata_general/development/g31_n120 (chore/dataset-quality)",
+   "input_hash": "1c0d70a368ff4f42",
+   "order_count": 13,
+   "vehicle_count": 120,
+   "seed": "development/31",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "c30f83437bb0b01e9a03ae1d47a66de146931cfe8f6e534f3255bccab3feee56"
+  },
+  "g32_n120": {
+   "path": "MES/backend/plan/testdata_general/development/g32_n120 (chore/dataset-quality)",
+   "input_hash": "f7c7568211b63d17",
+   "order_count": 16,
+   "vehicle_count": 120,
+   "seed": "development/32",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "13fa9ffc6349ec3e91194cb7c2d15e50008ed956fabd6f54549536110445e9b0"
+  },
+  "x01_n60": {
+   "path": "MES/backend/plan/testdata_general/stress/x01_n60 (chore/dataset-quality)",
+   "input_hash": "baf62784c57ff764",
+   "order_count": 19,
+   "vehicle_count": 60,
+   "seed": "stress/1",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "02d2b2d5cd8e2f88304cd54a4bb69bc6077740c5d61fc7a0af0882bd4f626d0c"
+  },
+  "x02_n60": {
+   "path": "MES/backend/plan/testdata_general/stress/x02_n60 (chore/dataset-quality)",
+   "input_hash": "49d1fdae85d0216c",
+   "order_count": 60,
+   "vehicle_count": 60,
+   "seed": "stress/2",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "ce2ebc6e7eec8404720e2aee4fce4e310ca457da27818ba7e02413605f2f734f"
+  },
+  "x03_n60": {
+   "path": "MES/backend/plan/testdata_general/stress/x03_n60 (chore/dataset-quality)",
+   "input_hash": "2d4ec14af2d3a949",
+   "order_count": 12,
+   "vehicle_count": 60,
+   "seed": "stress/3",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "25eff21648e1b7ef8607a21a2aaec775437a5ff8e2faaca644008e6d86ddba42"
+  },
+  "x04_n120": {
+   "path": "MES/backend/plan/testdata_general/stress/x04_n120 (chore/dataset-quality)",
+   "input_hash": "47f042a1b7919dad",
+   "order_count": 12,
+   "vehicle_count": 120,
+   "seed": "stress/4",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "bdcd3487653150d93dc8caaf7430c3c83fecf60d3a4b111d74230f7ff9f1632a"
+  },
+  "x05_n30": {
+   "path": "MES/backend/plan/testdata_general/stress/x05_n30 (chore/dataset-quality)",
+   "input_hash": "63130148c7216689",
+   "order_count": 30,
+   "vehicle_count": 30,
+   "seed": "stress/5",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "825a603afdd2a0bfa0b93faaf09d6fb5ef3775b4e0fa3011c1112ff7bca54ffb"
+  },
+  "x06_n60": {
+   "path": "MES/backend/plan/testdata_general/stress/x06_n60 (chore/dataset-quality)",
+   "input_hash": "6e1a8478ecee042e",
+   "order_count": 19,
+   "vehicle_count": 60,
+   "seed": "stress/6",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "543223132f537f88719129711e30aa387f16c47d5b2f8914cf37576bc848159c"
+  },
+  "x07_n60": {
+   "path": "MES/backend/plan/testdata_general/stress/x07_n60 (chore/dataset-quality)",
+   "input_hash": "db90227b1efd1dc9",
+   "order_count": 60,
+   "vehicle_count": 60,
+   "seed": "stress/7",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "590d450523e27aacc7da80438a4b92d19903a56005b6abe5d9874424ab22827c"
+  },
+  "x08_n120": {
+   "path": "MES/backend/plan/testdata_general/stress/x08_n120 (chore/dataset-quality)",
+   "input_hash": "b9579d09ef285bc9",
+   "order_count": 20,
+   "vehicle_count": 120,
+   "seed": "stress/8",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "e5f78479dbfdd90d33e16bae75533ab8cd90fd9087018efc31760caa37b9cbdb"
+  },
+  "x09_n60": {
+   "path": "MES/backend/plan/testdata_general/stress/x09_n60 (chore/dataset-quality)",
+   "input_hash": "40c3c41edcbafcba",
+   "order_count": 21,
+   "vehicle_count": 60,
+   "seed": "stress/9",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "185670b0e4ace1b865442ce3a217f15893c45902c62411a3f12feed55aaf7f56"
+  },
+  "x10_n120": {
+   "path": "MES/backend/plan/testdata_general/stress/x10_n120 (chore/dataset-quality)",
+   "input_hash": "d8138f84bf0257a0",
+   "order_count": 12,
+   "vehicle_count": 120,
+   "seed": "stress/10",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "a8b4a84de86bc83447406e60566537e84aaf343edb32db41e78c075d1b2f1f5e"
+  },
+  "x11_n60": {
+   "path": "MES/backend/plan/testdata_general/stress/x11_n60 (chore/dataset-quality)",
+   "input_hash": "dc8a60357a14ee02",
+   "order_count": 60,
+   "vehicle_count": 60,
+   "seed": "stress/11",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "dbe17786b01e9e298e6b33b81fe978bc1430fb6fff6772420517641fe27cc88b"
+  },
+  "x12_n120": {
+   "path": "MES/backend/plan/testdata_general/stress/x12_n120 (chore/dataset-quality)",
+   "input_hash": "bd36444c2c7a06a0",
+   "order_count": 40,
+   "vehicle_count": 120,
+   "seed": "stress/12",
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "7bfa9f6fe2e0592218cbec662a19e63f0d03bbd2097bcc897ab6ec1feed07c7f"
+  },
+  "h01_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "b627d80ebfa94f3d",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "b627d80ebfa94f3d8f4e9a3b4d2d9c2fe818215ae494c9a1cfb6aac04dc8539a",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h02_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "75157a0eed532075",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "75157a0eed5320753b053d032867185cd7a556d8ca9f4d469bdd7c773cea2efa",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h03_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "7ef7a454f7b4d701",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "7ef7a454f7b4d701438f9fd5ecf45ab19c92bf81f0ae5c2367cc09bce76f5cca",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h04_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "567e4ab91bb1a3b9",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "567e4ab91bb1a3b9f355cc87c4d647d54f89d4d13858e39a1fad6e3f8a4d16ad",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h05_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "b7192b2236fd9062",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "b7192b2236fd906235d4878a8bb6de89262fd512e1ca590a16fb56d2a448b3fd",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h06_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "daef2494075bf8f8",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "daef2494075bf8f8de0300847cb78d3d5aa9b1c2508d4ef4f8263f3326df1c9a",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h07_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "a96a21dfca5bab6d",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "a96a21dfca5bab6dec437878ff509cbaeac8698959f60ba3498d7e61048bff4e",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h08_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "c716851d27d74ef9",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "c716851d27d74ef99c1e44f6f5b5d5f7ced5c89df3b4c8efd5eb0ac8767b69b4",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h09_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "287b29c2bb199c25",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "287b29c2bb199c257a6c48ece2aa713add5827f51b1c0bb0fea4283e0d185845",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h10_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "a1933d9a3600155e",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "a1933d9a3600155ec482d065fdd78e8c1447501d3bbf72176b0614cb44ae3bd5",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h11_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "ff93bd09a31f0d20",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "ff93bd09a31f0d20dc26c9885814685493339e5b9abd83177f21f190f8824e09",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h12_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "9c100753bb39d5b7",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "9c100753bb39d5b7cbd78bd507e162a09b7fd5f6448fbd7794289adcec32dd84",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h13_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "c4bd564c3f7fcd57",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "c4bd564c3f7fcd57fdb059cc431e37f7c43848a0f345861a5b0966063f1c2826",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h14_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "541dc936d44987c2",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "541dc936d44987c276fde258ceb97b71297172042f976f78d7394df59d1a578f",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h15_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "1107821ccaa0c1f2",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "1107821ccaa0c1f2274356a5f6ff900ee56cc2e0c8c7458a5fbea899c1456d0c",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h16_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "b07bbdd0fdd2fa48",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "b07bbdd0fdd2fa4865bea7fe34388ed95c4d97e276ba1a2772b390d46575aeaa",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h17_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "f436d0f0ec95b8f9",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "f436d0f0ec95b8f9f7f90b66a82ee616a52258ccd26c5cd167e4e27721f4deba",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h18_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "bc9ea6dfbe791a83",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "bc9ea6dfbe791a8387164dab4ad8a1997fef42f4f4c6bd33e634759c377b328a",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h19_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "53a2ce76e93e9c24",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "53a2ce76e93e9c24ffe419f65066c01ebb8152105d9184daf206b527af16e5b0",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h20_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "1e1ffa9afd7a2152",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "1e1ffa9afd7a2152594cb38a5b5bb77fa9a3e081c680e0f66d48163be9ce5f41",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h21_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "36b7273f2440722b",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "36b7273f2440722bf903fcad6c3abd6d7c1fbae577d6f2ef19620a545f85e32c",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h22_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "e5cbca95c8485f7b",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "e5cbca95c8485f7b59a10d430bfb98f328b1114172255074db6451895633eb5f",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h23_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "18579c1a3b2da956",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "18579c1a3b2da9563b9f30beeb5d25f8f911abbd28f4007ff2b9874e240a0bb6",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h24_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "5029850123966ea9",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "5029850123966ea9f1c4601843e8bfe3048b4c94db19ecabf632c688a1a991e3",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h25_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "d6be44b95a72af55",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "d6be44b95a72af554ce52c7d14dd51f458d5f7c993b6f7c14afb55c51ba97368",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h26_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "3e2ebf7c309c2a35",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "3e2ebf7c309c2a352cbd733b7e35d9dd8d9e768d54743abcf6e684687c61112a",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h27_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "aae4e3e8828b108d",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "aae4e3e8828b108dd2939753709c204e85697f739875ab8a1b9ccbf8e7838786",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h28_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "6c666fbe1ef4a003",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "6c666fbe1ef4a0030e466e843c5e88c3891c97336df721090d0e50fbe6494297",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h29_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "f9427ba3586f87a1",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "f9427ba3586f87a1b369b539f501bfe3af7542e2fa8d1d9159e5590390c82aae",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h30_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "69e7526c5aa342ca",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "69e7526c5aa342ca50c1d9f9f67e415bad8e663025dbe0e2ccb0fcb1e5f21902",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h31_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "a59a6d1b10ea821a",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "a59a6d1b10ea821a167500d28d1655772196388a03b862d64e71f30b1aa13c93",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h32_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "0181784482bb3dbf",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "0181784482bb3dbfa1574161535d0f35ec4e760b20862696b87515fe708e8cd1",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h33_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "cb15e063f4120628",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "cb15e063f41206281e106d510406f48dfdfde527cf43833fb0c6b27c50ed9aa5",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h34_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "330ddcf2ae70b3aa",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "330ddcf2ae70b3aa6dafcc414d7bf71f5831ab396d0217a854240d66700ce140",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h35_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "bf613229bb27ba6a",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "bf613229bb27ba6a2a0d25c760c6f08a07f945691af7afa3d33248cbc040270b",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h36_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "8cea2492eb3adda1",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "8cea2492eb3adda1cdacc7c402adc317e36e34ccc2a227be1bba4152cdea8d49",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h37_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "6c7ef803f678511a",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "6c7ef803f678511ab6f8b3051cf27a49db58a9e0e2f9e147e69da7b6a40e4ad2",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h38_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "e4f877b2935bd7d1",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "e4f877b2935bd7d1244229c44497117c1bb539ee07894d384c8dff1b0ef41abd",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h39_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "b59d6524ee8d87a4",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "b59d6524ee8d87a4400aa1e8ba965ea67dc516ee68b44fe83d06865a661df42d",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h40_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "fad62bcff42089e1",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "fad62bcff42089e173542b6a554b6594ea93c27ff5ea002d4986d05945ba90af",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h41_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "91c8b708e31cbafa",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "91c8b708e31cbafa40fa9690712dde028a595482c909efd51482e4846b0107bc",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h42_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "96d15a300bdbf61e",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "96d15a300bdbf61e7879d025695d46ce232cdfac8539756d8f85a1893877014e",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h43_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "516de3cd004bf136",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "516de3cd004bf1360b5c3df9f8e0fcb16d4cfefd914b8e698f07fda59d49cda6",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h44_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "69822be32b93494f",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "69822be32b93494ffebda85de5c11e7bd68ea16cd472b2a6816f364aebf79f60",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h45_n10": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "305300d8a31f0917",
+   "order_count": null,
+   "vehicle_count": 10,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "305300d8a31f0917e6ed0c97a7252b4bb85ea44e607b103d2df75f43c8b29cd9",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h46_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "15e1b0cb9a6101c4",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "15e1b0cb9a6101c45b56c0155c8403ac09a3a469371d2a5668450a6f516ecf59",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h47_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "38e14ce2450b07cb",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "38e14ce2450b07cb6c011f2e207fbde467b63e8174b03554d355b6255bb718b1",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h48_n30": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "33903ec25c2d525a",
+   "order_count": null,
+   "vehicle_count": 30,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "33903ec25c2d525a3a47a6a0bb64c94ddd1ee036907e0a70bd25060fe1f7737d",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h49_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "b0f0520be2d1bded",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "b0f0520be2d1bdedf6e3d260ce7a47f07c3b02f5cbabdb1ebc50ebaf3753ed65",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h50_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "677ac0b1729958e9",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "677ac0b1729958e97161e971290c24dc081a8d2e44c717b09291568ea67717ab",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h51_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "2c3cce00d53d0714",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "2c3cce00d53d0714ca7e7fededece7a95cfde07025bef8bfdf687b6d1d8d7ef1",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h52_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "9ebfb6a3e9a265eb",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "9ebfb6a3e9a265eb472f9dcabf7f50a5a0ca4912ee8ba8c7703ccb07c08d160a",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h53_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "c340e65253c5652d",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "c340e65253c5652d242f533afe2b70a497dd76a1cd1288423b516e0bc04e2a78",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h54_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "79b632abac423f9f",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "79b632abac423f9fc071d73326f786380ff17e6eda0b3cea4e08c1743f702149",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h55_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "302fcdce9cb82c19",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "302fcdce9cb82c19f2c8271715a16c578389f8ba26980064c6ba6d57a1528d6a",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h56_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "f9990704d8088312",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "f9990704d80883123b40c3e7dc97b00836366dab0c4f7f006f35cf4e09c8f632",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h57_n60": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "3c1ef6810af68c29",
+   "order_count": null,
+   "vehicle_count": 60,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "3c1ef6810af68c293eeb39b4da133e1dd7eb8f8dc3b0c26543151d9e72e5a114",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h58_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "08db3c06f707911f",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "08db3c06f707911f964b1c679399636d4346e2067d4e27f87afb271c1c6e0b23",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h59_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "d857b5a77b27c026",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "d857b5a77b27c026840ee76d5f509b336607a0dfa4e30bf6f2b643f563051ac2",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
+  },
+  "h60_n120": {
+   "path": "저장소에 없음. 데이터셋 스레드 보관, 생성기로 재현",
+   "input_hash": "bfc1bf0412b377c7",
+   "order_count": null,
+   "vehicle_count": 120,
+   "seed": null,
+   "has_due": true,
+   "cells": 12,
+   "dataset_version": "general-3",
+   "dataset_sha256": "bfc1bf0412b377c7feb750b5d3240ff797c10419dd38c1335e217baaad6e1aef",
+   "input_hash_note": "입력을 받지 않아 dataset_sha256의 앞 16자. 다른 시나리오의 계산 방식과 다름"
   }
  },
  "locked_scenarios": [
