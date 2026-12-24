@@ -2,6 +2,7 @@
 
 #include "CELLOCellCard.h"
 #include "CELLOFactoryCamera.h"
+#include "CELLOProcessLabels.h"
 #include "Camera/CameraComponent.h"
 #include "Components/ChildActorComponent.h"
 #include "Components/InputComponent.h"
@@ -9,6 +10,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -155,6 +157,7 @@ namespace
 	constexpr int32 CarShotTakes = 4;         // 이어 찍는 횟수. 첫 장은 조명 계산이 덜 돼 거칠다
 	/** CellWorks 순서의 공정 번호(0 TRIM ~ 4 INSP) */
 	constexpr int32 CellStage[] = { 0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4 };
+	constexpr double LabelSouthGap = 1200.0;   // 맨 남쪽 셀 가운데에서 공정 이름표 자리까지(cm). 셀과 빈 AGV 복귀 차선 사이라 가리는 것이 없다
 	const FVector CarShotPos(7600.0, 3250.0, 1100.0); // 차 사진을 찍는 자리(건물 안 공중)
 
 	/** 실행을 바꿀 때 레벨을 다시 열면서 넘겨주는 값 */
@@ -389,6 +392,7 @@ void ACELLOFactoryRun::BeginPlay()
 	SetFastForward(bStartFast);
 
 	SetupCards();
+	SetupProcessLabels();
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
 	{
 		EnableInput(Player);
@@ -2947,6 +2951,44 @@ void ACELLOFactoryRun::SetupCards()
 		Card->SetVisibility(false);
 		Cards.Add(Card);
 	}
+}
+
+void ACELLOFactoryRun::SetupProcessLabels()
+{
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (!bShowProcessLabels || !Viewport || !FApp::CanEverRender())
+	{
+		return;
+	}
+	SAssignNew(ProcessLabels, SCELLOProcessLabels, GetWorld());
+	// 웹(PlanBoard, masterDiff)과 같은 이름을 쓴다.
+	static const TCHAR* const Names[] = { TEXT("트림"), TEXT("샤시"), TEXT("유연"), TEXT("파이널"), TEXT("검차") };
+	for (int32 Stage = 0; Stage < UE_ARRAY_COUNT(Names); ++Stage)
+	{
+		FBox2D Column(ForceInit);
+		FString Code;
+		for (int32 Index = 0; Index < CellWorks.Num(); ++Index)
+		{
+			if (CellStage[Index] == Stage)
+			{
+				Column += FVector2D(CellWorks[Index]->GetActorLocation());
+				Code = CellTypes[Index];
+			}
+		}
+		ProcessLabels->Add(Names[Stage], Code, FVector(Column.GetCenter().X, Column.Max.Y + LabelSouthGap, 0.0));
+	}
+	Viewport->AddViewportWidgetContent(ProcessLabels.ToSharedRef());
+}
+
+void ACELLOFactoryRun::EndPlay(const EEndPlayReason::Type Reason)
+{
+	// 화면 UI는 레벨을 다시 열어도 저절로 없어지지 않는다.
+	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport(); Viewport && ProcessLabels)
+	{
+		Viewport->RemoveViewportWidgetContent(ProcessLabels.ToSharedRef());
+	}
+	ProcessLabels.Reset();
+	Super::EndPlay(Reason);
 }
 
 void ACELLOFactoryRun::MeasureRoofs()

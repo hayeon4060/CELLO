@@ -12,6 +12,7 @@
 
 class ACELLOFactoryCamera;
 class UCELLOCellCard;
+class SCELLOProcessLabels;
 class USceneCaptureComponent2D;
 class UTexture2D;
 class UTextureRenderTarget2D;
@@ -52,6 +53,7 @@ public:
 	ACELLOFactoryRun();
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** 배속(1~2400). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
@@ -169,6 +171,10 @@ public:
 	/** 셀 위에 차 id·진행도·차 사진을 띄운다. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Card")
 	bool bShowCards = true;
+
+	/** 셀 열마다 화면 위에 공정 이름표를 띄운다 */
+	UPROPERTY(EditAnywhere, Category = "Factory")
+	bool bShowProcessLabels = true;
 
 	/** 키 7·8·9·0·V 순서. C는 자유 시점(오른쪽 버튼 끌기 회전, 가운데 버튼 끌기 이동, 휠 확대, WASD·QE 이동). */
 	UPROPERTY(EditAnywhere, Category = "Factory|Camera")
@@ -377,6 +383,7 @@ private:
 
 	// 셀 카드
 	void SetupCards();
+	void SetupProcessLabels();
 	void MeasureRoofs();
 	void UpdateCards(double RealSeconds);
 	UTexture2D* CarPicture(const FPlanCar& Car, int32 Stage);
@@ -517,6 +524,8 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UCELLOCellCard>> Cards;
+
+	TSharedPtr<SCELLOProcessLabels> ProcessLabels;
 
 	/** 차종·공정·옵션별 옆모습 사진. 처음 필요할 때 찍어 둔다. */
 	UPROPERTY(Transient)
