@@ -1,0 +1,14 @@
+{"case": "x01_n60", "lb": 58637, "makespan_lb": 58627, "cell_lb": 58637, "source": "cell_bound", "sec": 2.86}
+{"case": "x02_n60", "lb": 60137, "makespan_lb": 60007, "cell_lb": 60137, "source": "cell_bound", "sec": 3.43}
+{"case": "x03_n60", "lb": 56647, "makespan_lb": 56647, "cell_lb": 56647, "source": "makespan_lb", "sec": 0.38}
+{"case": "x04_n120", "lb": 110717, "makespan_lb": 110707, "cell_lb": 110717, "source": "cell_bound", "sec": 6.31}
+{"case": "x05_n30", "lb": 32167, "makespan_lb": 32167, "cell_lb": 31807, "source": "makespan_lb", "sec": 0.02}
+{"case": "x06_n60", "lb": 59887, "makespan_lb": 59887, "cell_lb": 58457, "source": "makespan_lb", "sec": 0.05}
+{"case": "x07_n60", "lb": 60637, "makespan_lb": 60637, "cell_lb": 58867, "source": "makespan_lb", "sec": 0.05}
+{"case": "x08_n120", "lb": 112927, "makespan_lb": 112927, "cell_lb": 110167, "source": "makespan_lb", "sec": 0.11}
+{"case": "x09_n60", "lb": 70937, "makespan_lb": 70867, "cell_lb": 70937, "source": "cell_bound", "sec": 0.01}
+{"case": "x10_n120", "lb": 111067, "makespan_lb": 111067, "cell_lb": 110717, "source": "makespan_lb", "sec": 0.01}
+{"case": "x11_n60", "lb": 61147, "makespan_lb": 61147, "cell_lb": 61147, "source": "makespan_lb", "sec": 4.26}
+{"case": "x12_n120", "lb": 111547, "makespan_lb": 111547, "cell_lb": 111547, "source": "makespan_lb", "sec": 10.09}
+{"case": "x13_n60", "lb": 57607, "makespan_lb": 57547, "cell_lb": 57607, "source": "cell_bound", "sec": 0.09}
+{"case": "x14_n60", "lb": 58867, "makespan_lb": 58867, "cell_lb": 58867, "source": "makespan_lb", "sec": 0.28}

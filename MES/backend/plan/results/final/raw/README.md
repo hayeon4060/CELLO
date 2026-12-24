@@ -18,3 +18,8 @@
 - s2.jsonl: EvalSearch, 지역 탐색 평가 횟수별 최선 완료시간 추적(탐색 예산을 고르는 데 쓴 자료). 병렬 2개로 돌려 시간은 참고값.
 
 정확해 기준(10대): 정확 엔진 스레드 /mnt/project-files/orders-v1/exact/loss10.jsonl(문제 D, 9개 OPTIMAL, dev10은 미증명이라 하한 사용).
+
+## val_v07/ (검증 30개, 후보 선정용) · stress_v07/ (극단 14개, 강건성 따로)
+- eval.jsonl: EvalFinal(FIFO, v0.5, v0.7). v06.jsonl: EvalV06(v0.6 후보 비교용). lb.jsonl: judge_lb. verify.jsonl: V07 사건 독립 검사기(검증 30·극단 14 모두 오류 0).
+- 극단 첫 몇 개는 검사기 실행과 시간이 겹쳐 계산시간이 조금 높을 수 있다(강건성 참고값).
+- 검증·극단 결과로 규칙을 고치지 않았다.

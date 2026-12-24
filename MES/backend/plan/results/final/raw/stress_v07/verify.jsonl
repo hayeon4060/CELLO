@@ -1,0 +1,14 @@
+{"id":"x01_n60","m":"V07","r":{"errors": [], "completed": 60, "makespan": 60617.0, "lateCount": 25, "totalTardiness": 221085.0, "setupTotal": 7320.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x02_n60","m":"V07","r":{"errors": [], "completed": 60, "makespan": 61217.0, "lateCount": 29, "totalTardiness": 410743.0, "setupTotal": 5520.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x03_n60","m":"V07","r":{"errors": [], "completed": 60, "makespan": 59237.0, "lateCount": 22, "totalTardiness": 112254.0, "setupTotal": 4500.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x04_n120","m":"V07","r":{"errors": [], "completed": 120, "makespan": 111917.0, "lateCount": 73, "totalTardiness": 896911.0, "setupTotal": 6180.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x05_n30","m":"V07","r":{"errors": [], "completed": 30, "makespan": 34347.0, "lateCount": 8, "totalTardiness": 27396.0, "setupTotal": 4380.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x06_n60","m":"V07","r":{"errors": [], "completed": 60, "makespan": 61937.0, "lateCount": 9, "totalTardiness": 23553.0, "setupTotal": 4200.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x07_n60","m":"V07","r":{"errors": [], "completed": 60, "makespan": 64037.0, "lateCount": 13, "totalTardiness": 72705.0, "setupTotal": 9420.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x08_n120","m":"V07","r":{"errors": [], "completed": 120, "makespan": 115697.0, "lateCount": 0, "totalTardiness": 0, "setupTotal": 5100.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x09_n60","m":"V07","r":{"errors": [], "completed": 60, "makespan": 71777.0, "lateCount": 27, "totalTardiness": 377349.0, "setupTotal": 0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x10_n120","m":"V07","r":{"errors": [], "completed": 120, "makespan": 115459.0, "lateCount": 52, "totalTardiness": 763236.0, "setupTotal": 0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x11_n60","m":"V07","r":{"errors": [], "completed": 60, "makespan": 63051.0, "lateCount": 18, "totalTardiness": 225938.0, "setupTotal": 5460.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x12_n120","m":"V07","r":{"errors": [], "completed": 120, "makespan": 113177.0, "lateCount": 20, "totalTardiness": 394528.0, "setupTotal": 6720.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x13_n60","m":"V07","r":{"errors": [], "completed": 60, "makespan": 60927.0, "lateCount": 1, "totalTardiness": 137.0, "setupTotal": 4200.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
+{"id":"x14_n60","m":"V07","r":{"errors": [], "completed": 60, "makespan": 61769.0, "lateCount": 0, "totalTardiness": 0, "setupTotal": 6420.0, "deliberateCellIdle": 0, "deliberateHold": 0}}
