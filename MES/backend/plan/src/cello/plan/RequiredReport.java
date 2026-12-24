@@ -18,7 +18,7 @@ public final class RequiredReport {
         public double tardinessSec;
         /** 이 주문의 한 차량이 바로 시작해 쉬지 않고 가도 걸리는 시간(표준 작업시간 합). */
         public double lowerBoundSec;
-        /** MET / LATE_NOT_PROVEN_IMPOSSIBLE / PROVEN_IMPOSSIBLE / NO_DUE */
+        /** MET / LATE_NOT_PROVEN_IMPOSSIBLE / PROVEN_IMPOSSIBLE / NO_DUE / INCOMPLETE */
         public String status;
     }
 
@@ -29,25 +29,33 @@ public final class RequiredReport {
     static RequiredReport compute(Scenario sc, List<PlanSim.Event> events, List<String> requiredOrderIds) {
         Map<String, Double> doneAt = new LinkedHashMap<>();
         for (PlanSim.Event e : events) {
-            if (!e.kind.equals("vehicle.completed")) continue;
-            for (Scenario.VehicleOrder v : sc.vehicles) {
-                if (v.id.equals(e.vehicleId) && requiredOrderIds.contains(v.orderId)) doneAt.merge(v.orderId, e.t, Math::max);
-            }
+            if (e.kind.equals("vehicle.completed")) doneAt.merge(e.vehicleId, e.t, Math::max);
         }
         RequiredReport r = new RequiredReport();
         for (String id : requiredOrderIds) {
             Item it = new Item();
             it.orderId = id;
+            it.completedSec = Double.NaN;
+            double lastCompletion = 0;
+            boolean complete = true;
+            boolean matched = false;
             for (Scenario.VehicleOrder v : sc.vehicles) {
                 if (!v.orderId.equals(id)) continue;
+                matched = true;
                 it.dueSec = v.dueSec;
+                Double completion = doneAt.get(v.id);
+                if (completion == null) complete = false;
+                else lastCompletion = Math.max(lastCompletion, completion);
                 double sum = 0;
                 for (String t : sc.processFlow.get(v.model)) sum += sc.standardWork(v, t);
                 it.lowerBoundSec = Math.max(it.lowerBoundSec, sum);
             }
-            it.completedSec = doneAt.getOrDefault(id, Double.NaN);
+            if (complete && matched) it.completedSec = lastCompletion;
             if (it.dueSec < 0) {
                 it.status = "NO_DUE";
+            } else if (!Double.isFinite(it.completedSec)) {
+                it.status = "INCOMPLETE";
+                it.tardinessSec = Double.NaN;
             } else {
                 it.tardinessSec = Math.max(0, it.completedSec - it.dueSec);
                 if (it.tardinessSec <= 0) it.status = "MET";

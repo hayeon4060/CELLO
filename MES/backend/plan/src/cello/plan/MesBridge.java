@@ -49,6 +49,12 @@ public final class MesBridge {
 
     /** 위와 같고, 전략마다 예상 사건 JSON(EventsJson)을 eventsSink(strategyId, json)로도 넘긴다. */
     public static String calculate(String workOrdersJson, String layoutJson, Path mapRoot, StrategyRunner.Options opt, List<String> strategyJsons, BiConsumer<String, String> eventsSink) {
+        return calculate(workOrdersJson, layoutJson, mapRoot, opt, strategyJsons, eventsSink, null, null);
+    }
+
+    public static String calculate(String workOrdersJson, String layoutJson, Path mapRoot, StrategyRunner.Options opt,
+            List<String> strategyJsons, BiConsumer<String, String> eventsSink, GoalLimits limits,
+            java.time.OffsetDateTime start) {
         Scenario first = scenario(workOrdersJson, layoutJson, mapRoot, opt);
         StringBuilder b = new StringBuilder("{\"runId\": ").append(Json.quote(first.runId == null ? "" : first.runId));
         b.append(", \"inputHash\": ").append(Json.quote(inputHash(workOrdersJson, layoutJson, opt)));
@@ -56,35 +62,64 @@ public final class MesBridge {
         boolean firstItem = true;
         for (String json : strategyJsons) {
             StrategySpec spec = StrategySpec.fromJson(json);
-            Scenario sc = scenario(workOrdersJson, layoutJson, mapRoot, opt);
-            long t0 = System.nanoTime();
-            PlanSim sim = new PlanSim(sc, spec);
-            boolean ok = sim.runToEnd(opt == null ? 7.0 * 24 * 3600 : opt.maxSimSec);
-            double ms = (System.nanoTime() - t0) / 1e6;
-            if (eventsSink != null) eventsSink.accept(spec.strategyId, EventsJson.write(sc.runId, sim.events));
-            List<String> violations = Validator.check(sc, sim.events);
-            Kpi kpi = KpiCalculator.compute(sc, sim.events, ok, ms);
+            Result winner = null;
+            for (StrategySpec candidate : limits == null ? List.of(spec) : CandidateRanking.candidates(spec)) {
+                Scenario sc = scenario(workOrdersJson, layoutJson, mapRoot, opt);
+                long t0 = System.nanoTime();
+                PlanSim sim = new PlanSim(sc, candidate);
+                boolean ok = sim.runToEnd(opt == null ? 7.0 * 24 * 3600 : opt.maxSimSec);
+                double ms = (System.nanoTime() - t0) / 1e6;
+                List<String> violations = new ArrayList<>(Validator.check(sc, sim.events));
+                Kpi kpi = KpiCalculator.compute(sc, sim.events, ok, ms);
+                if (!ok || kpi.completed != kpi.vehicles) violations.add("SIMULATION_INCOMPLETE");
+                RequiredReport required = candidate.requiredOrderIds.isEmpty() ? null
+                        : RequiredReport.compute(sc, sim.events, new ArrayList<>(candidate.requiredOrderIds));
+                var goals = limits == null ? null : limits.evaluate(kpi, start);
+                double[] key = goals == null ? null : CandidateRanking.key(candidate.strategyId, kpi, violations,
+                        required, CandidateRanking.lateOrders(sc, sim.events), goals);
+                if (key == null && violations.isEmpty() && goals != null) violations.add("INVALID_KPI");
+                if (winner == null || CandidateRanking.better(key, winner.key)) {
+                    winner = new Result(candidate, sc.runId, sim.events, violations, kpi, required, goals, key);
+                }
+            }
+            spec = winner.spec;
+            Kpi kpi = winner.kpi;
+            List<String> violations = winner.violations;
+            if (eventsSink != null) eventsSink.accept(spec.strategyId, EventsJson.write(winner.runId, winner.events));
             b.append(firstItem ? "" : ", ").append("{\"strategy\": ").append(spec.toJson());
             b.append(", \"kpi\": ").append(kpi.toJson()).append(", \"violations\": [");
             for (int i = 0; i < violations.size(); i++) b.append(i == 0 ? "" : ", ").append(Json.quote(violations.get(i)));
             b.append("]");
-            if (!spec.requiredOrderIds.isEmpty()) b.append(", \"required\": ").append(requiredJson(RequiredReport.compute(sc, sim.events, new ArrayList<>(spec.requiredOrderIds))));
+            if (winner.required != null) b.append(", \"required\": ").append(requiredJson(winner.required));
+            if (winner.goals != null) b.append(", \"goalEvaluation\": ").append(winner.goals.toJson());
             b.append("}");
             firstItem = false;
         }
         return b.append("]}").toString();
     }
 
+    private record Result(StrategySpec spec, String runId, List<PlanSim.Event> events, List<String> violations,
+            Kpi kpi, RequiredReport required, GoalLimits.Evaluation goals, double[] key) {}
+
+    private static String finiteOrNull(double value) {
+        return Double.isFinite(value) ? Double.toString(value) : "null";
+    }
+
     static String requiredJson(RequiredReport rep) {
         boolean proven = false;
-        for (RequiredReport.Item it : rep.items) if (it.status.equals("PROVEN_IMPOSSIBLE")) proven = true;
-        String status = rep.lateCount == 0 ? "ALL_REQUIRED_MET" : proven ? "PROVEN_IMPOSSIBLE" : "BEST_FOUND_NOT_PROVEN";
+        boolean incomplete = false;
+        for (RequiredReport.Item item : rep.items) {
+            if (item.status.equals("PROVEN_IMPOSSIBLE")) proven = true;
+            if (item.status.equals("INCOMPLETE")) incomplete = true;
+        }
+        String status = incomplete ? "INCOMPLETE"
+                : rep.lateCount == 0 ? "ALL_REQUIRED_MET" : proven ? "PROVEN_IMPOSSIBLE" : "BEST_FOUND_NOT_PROVEN";
         StringBuilder b = new StringBuilder("{\"status\": ").append(Json.quote(status)).append(", \"lateCount\": ").append(rep.lateCount);
         b.append(", \"totalTardinessSec\": ").append(rep.totalTardinessSec).append(", \"items\": [");
         for (int i = 0; i < rep.items.size(); i++) {
             RequiredReport.Item it = rep.items.get(i);
             b.append(i == 0 ? "" : ", ").append("{\"orderId\": ").append(Json.quote(it.orderId)).append(", \"dueSec\": ").append(it.dueSec);
-            b.append(", \"completedSec\": ").append(it.completedSec).append(", \"tardinessSec\": ").append(it.tardinessSec);
+            b.append(", \"completedSec\": ").append(finiteOrNull(it.completedSec)).append(", \"tardinessSec\": ").append(finiteOrNull(it.tardinessSec));
             b.append(", \"lowerBoundSec\": ").append(it.lowerBoundSec).append(", \"status\": ").append(Json.quote(it.status)).append("}");
         }
         return b.append("]}").toString();

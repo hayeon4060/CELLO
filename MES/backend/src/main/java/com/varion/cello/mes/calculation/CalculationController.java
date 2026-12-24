@@ -16,7 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class CalculationController {
     public record StrategyInput(String strategyId, String ruleSetVersion, Map<String, Double> params) {}
-    public record CalculateRequest(List<StrategyInput> strategies, List<String> requiredOrderIds) {}
+    public record CalculateRequest(List<StrategyInput> strategies, List<String> requiredOrderIds, Map<String, Object> limits) {
+        public CalculateRequest(List<StrategyInput> strategies, List<String> requiredOrderIds) {
+            this(strategies, requiredOrderIds, null);
+        }
+    }
 
     private final CalculationService service;
 

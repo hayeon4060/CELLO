@@ -26,6 +26,7 @@ import com.varion.cello.mes.master.MasterCatalog;
 import com.varion.cello.mes.plans.ProductionPlanService;
 
 import cello.plan.ActualsLedger;
+import cello.plan.GoalLimits;
 import cello.plan.Strategies;
 import cello.plan.MesBridge;
 import cello.plan.StrategySpec;
@@ -38,7 +39,7 @@ public class CalculationService {
     public record Basis(long masterVersion, int planRevision, int vehicles) {}
     public record Row(String strategyId, String ruleSetVersion, Map<String, Double> params,
             List<String> requiredOrderIds, String status, Map<String, Object> kpi,
-            Map<String, Object> required, List<LateOrder> late, List<String> violations) {}
+            Map<String, Object> required, List<LateOrder> late, List<String> violations, Map<String, Object> goalEvaluation) {}
     /** 이 안대로면 납기에 늦는 주문. vehicles = 늦는 차 수, maxLateSec = 가장 늦는 차가 늦는 시간. */
     public record LateOrder(String lineId, int vehicles, long maxLateSec) {}
     public record Calculation(String calcId, LocalDate planDate, OffsetDateTime calculatedAt,
@@ -84,6 +85,7 @@ public class CalculationService {
     }
 
     public synchronized Calculation calculate(LocalDate date, CalculationController.CalculateRequest request) throws IOException {
+        GoalLimits limits = new GoalLimits(request == null ? null : request.limits());
         ProductionPlanService.PlanView plan = plans.plan(date);
         if (!Files.isRegularFile(mapDir.resolve("points.csv")) || !Files.isRegularFile(mapDir.resolve("edges.csv"))) {
             throw new IllegalStateException("계산기 지도 파일이 없습니다: " + mapDir);
@@ -91,10 +93,11 @@ public class CalculationService {
         List<StrategySpec> specs = specs(request, plan);
         Inputs input = new Inputs(inputJson(workorder(plan)), inputJson(layout()));
         String calcId = "CALC-" + UUID.randomUUID();
+        Map<String, String> winnerEvents = new HashMap<>();
         @SuppressWarnings("unchecked")
         Map<String, Object> bridge = mapper.readValue(MesBridge.calculate(input.workorder(), input.layout(), mapDir,
                 null, specs.stream().map(StrategySpec::toJson).toList(),
-                (strategyId, events) -> plannedEvents.put(calcId + "/" + strategyId, events)), Map.class);
+                winnerEvents::put, limits, date.atTime(6, 0).atOffset(KST)), Map.class);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> results = (List<Map<String, Object>>) bridge.get("results");
         List<Row> rows = new ArrayList<>();
@@ -111,14 +114,17 @@ public class CalculationService {
             Map<String, Double> params = (Map<String, Double>) strategy.get("params");
             @SuppressWarnings("unchecked")
             List<String> requiredIds = (List<String>) strategy.get("requiredOrderIds");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> goals = (Map<String, Object>) result.get("goalEvaluation");
             rows.add(new Row((String) strategy.get("strategyId"), (String) strategy.get("ruleSetVersion"),
                     params, requiredIds, violations.isEmpty() ? "OK" : "INVALID", kpi,
-                    requiredReport, lateOrders(plan, plannedEvents.get(calcId + "/" + strategy.get("strategyId"))), violations));
+                    requiredReport, lateOrders(plan, winnerEvents.get(strategy.get("strategyId"))), violations, goals));
         }
         Calculation value = new Calculation(calcId, date, OffsetDateTime.now(KST),
                 new Basis(master.version().masterVersion(), plan.revision(), plan.total().vehicles()),
                 (String) bridge.get("inputHash"), false,
                 List.copyOf(rows));
+        winnerEvents.forEach((strategyId, events) -> plannedEvents.put(calcId + "/" + strategyId, events));
         calculations.put(value.calcId(), value);
         inputs.put(value.calcId(), input);
         latestIds.put(date, value.calcId());
@@ -134,7 +140,7 @@ public class CalculationService {
         List<LateOrder> late = new ArrayList<>();
         for (ProductionPlanService.PlanLine line : plan.items()) {
             double dueSec = Duration.between(plan.planDate().atTime(6, 0).atOffset(KST), dueAt(line)).getSeconds();
-            List<Double> over = line.vehicles().stream().map(v -> doneAt.get(v) - dueSec).filter(sec -> sec > 0).toList();
+            List<Double> over = line.vehicles().stream().filter(doneAt::containsKey).map(v -> doneAt.get(v) - dueSec).filter(sec -> sec > 0).toList();
             if (!over.isEmpty()) late.add(new LateOrder(line.lineId(), over.size(), Math.round(Collections.max(over))));
         }
         return late;

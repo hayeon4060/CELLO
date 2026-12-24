@@ -80,6 +80,27 @@ class CalculationApiTests {
     }
 
     @Test
+    void respondsToGoalChangesAndPreservesInputHash() {
+        RestClient api = RestClient.create("http://localhost:" + port);
+        api.post().uri("/api/production-plans/import")
+                .body(Map.of("planDate", "2026-12-15")).retrieve().toBodilessEntity();
+        String path = "/api/production-plans/2026-12-15/calculations";
+        var strategies = List.of(Map.of("strategyId", "FIFO"));
+        Map<?, ?> baseline = api.post().uri(path).body(Map.of("strategies", strategies))
+                .retrieve().body(Map.class);
+        Map<?, ?> limited = api.post().uri(path)
+                .body(Map.of("strategies", strategies, "limits", Map.of("latestCompleteAt", "06:00", "maxSetupCount", 0)))
+                .retrieve().body(Map.class);
+        assertThat(limited.get("calcId")).isNotEqualTo(baseline.get("calcId"));
+        assertThat(limited.get("inputHash")).isEqualTo(baseline.get("inputHash"));
+        Map<?, ?> row = (Map<?, ?>) ((List<?>) limited.get("rows")).getFirst();
+        assertThat(row.get("status")).isEqualTo("OK");
+        assertThat(((Map<?, ?>) row.get("goalEvaluation")).get("status")).isEqualTo("NOT_MET");
+        assertThatThrownBy(() -> api.post().uri(path).body(Map.of("limits", Map.of("maxSetupCount", "0")))
+                .retrieve().body(Map.class)).isInstanceOf(HttpClientErrorException.BadRequest.class);
+    }
+
+    @Test
     void rejectsUnknownRequiredOrderAndRuleVersion() {
         RestClient api = RestClient.create("http://localhost:" + port);
         api.post().uri("/api/production-plans/import")

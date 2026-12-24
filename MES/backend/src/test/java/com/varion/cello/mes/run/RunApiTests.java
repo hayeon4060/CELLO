@@ -49,12 +49,20 @@ class RunApiTests {
 	void operationFlowFromDeployToStats() {
 		RestClient api = RestClient.create("http://localhost:" + port);
 		api.post().uri("/api/production-plans/import").body(Map.of("planDate", "2026-12-15")).retrieve().toBodilessEntity();
-		Map<?, ?> calc = api.post().uri("/api/production-plans/2026-12-15/calculations").body(Map.of()).retrieve().body(Map.class);
+		var required = List.of("SO-24121501");
+		Map<?, ?> calc = api.post().uri("/api/production-plans/2026-12-15/calculations")
+				.body(Map.of("strategies", List.of(Map.of("strategyId", "FIFO"), Map.of("strategyId", "MAKESPAN"),
+								Map.of("strategyId", "SLACK", "params", Map.of("priority", 1))),
+						"requiredOrderIds", required)).retrieve().body(Map.class);
 		String calcId = (String) calc.get("calcId");
 		int vehicles = (int) ((Map<?, ?>) calc.get("basis")).get("vehicles");
 
 		Map<?, ?> preview = api.post().uri("/api/previews")
-				.body(Map.of("calcId", calcId, "strategyId", "FIFO")).retrieve().body(Map.class);
+				.body(Map.of("calcId", calcId, "strategyId", "SLACK")).retrieve().body(Map.class);
+		Map<?, ?> previewActive = api.get().uri("/api/runs/active").retrieve().body(Map.class);
+		Map<?, ?> previewStrategy = (Map<?, ?>) previewActive.get("strategy");
+		assertThat(previewStrategy.get("params")).isEqualTo(Map.of("priority", 1.0));
+		assertThat(previewStrategy.get("requiredOrderIds")).isEqualTo(required);
 		assertThat(((Map<?, ?>) preview.get("live")).get("cellCounts"))
 				.isEqualTo(Map.of("working", 0, "setup", 0, "blocked", 0, "idle", 12));
 		assertThat(api.get().uri("/api/runs/active").retrieve().body(Map.class).get("runId"))
@@ -65,7 +73,8 @@ class RunApiTests {
 				.body(Map.of("calcId", calcId, "strategyId", "NOPE")).retrieve().body(Map.class))
 				.isInstanceOf(HttpClientErrorException.BadRequest.class);
 		Map<?, ?> dep = api.post().uri("/api/production-plans/2026-12-15/deployments").header("X-User", "%EA%B9%80%EA%B4%80%EB%A6%AC")
-				.body(Map.of("calcId", calcId, "strategyId", "SLACK", "ruleSetVersion", "0.5.0-draft", "params", Map.of(), "requiredOrderIds", List.of()))
+				.body(Map.of("calcId", calcId, "strategyId", "SLACK", "ruleSetVersion", "0.5.0-draft",
+						"params", previewStrategy.get("params"), "requiredOrderIds", required))
 				.retrieve().body(Map.class);
 		assertThat(dep.get("deploymentId")).isEqualTo("DP-20261215-001");
 		assertThat(dep.get("deployedBy")).isEqualTo("김관리");
@@ -96,8 +105,10 @@ class RunApiTests {
 		assertThat(active.get("runId")).isEqualTo(runId);
 		assertThat(api.get().uri("/api/operations/current").retrieve().body(Map.class).get("unrealSilentSec")).isNull();
 		assertThat(((Map<?, ?>) active.get("strategy")).get("strategyId")).isEqualTo("SLACK");
+		assertThat(active.get("strategy")).isEqualTo(previewStrategy);
 		List<?> orders = (List<?>) api.get().uri("/api/runs/" + runId + "/work-orders").retrieve().body(Map.class).get("vehicles");
 		assertThat(orders).hasSize(vehicles);
+		assertThat(orders).anySatisfy(order -> assertThat(((Map<?, ?>) order).get("orderId")).isEqualTo(required.getFirst()));
 		assertThat(((Map<?, ?>) orders.get(0)).get("dueAt")).isEqualTo("2026-12-15T22:00:00+09:00");
 
 		// Unreal 흉내: 계산기의 예상 사건을 두 묶음으로 보낸다. 두 번째 묶음을 먼저 보내면 1이 빠졌다고 알려 준다.
