@@ -93,6 +93,8 @@ final class PlanSim {
     }
 
     private List<BottleneckPlan.Job> lastJobs = new ArrayList<>();
+    double[][] lastSetup;
+    int[] lastCells;
 
     private int variantOrder, variantPick;
 
@@ -105,6 +107,22 @@ final class PlanSim {
         } finally {
             variantOrder = 0;
             variantPick = 0;
+        }
+    }
+
+    private int candK;
+    private boolean candInside;
+    private List<BottleneckPlan> lastCands = new ArrayList<>();
+
+    /** v0.7 후보용: 같은 입력으로 병목 계획을 한 번 계산해 후보 계획 목록을 만든다(BottleneckPlan.makeAll). 첫 원소 = v0.5 기본 계획. */
+    List<BottleneckPlan> buildPlanCandidates(int k, boolean inside) {
+        candK = k;
+        candInside = inside;
+        try {
+            buildPlan();
+            return lastCands;
+        } finally {
+            candK = 0;
         }
     }
 
@@ -158,6 +176,12 @@ final class PlanSim {
         }
         int[] bc = {bcells.get(0), bcells.get(1)};
         lastJobs = jobs;
+        lastSetup = S;
+        lastCells = bc;
+        if (candK > 0) {
+            lastCands = BottleneckPlan.makeAll(jobs, S, bc, vehicles.size(), strategy.param("planMarginSec", 3600), 0.03, 300, variantOrder, candK, candInside);
+            return lastCands.isEmpty() ? null : lastCands.get(0);
+        }
         return BottleneckPlan.make(jobs, S, bc, vehicles.size(), strategy.param("planMarginSec", 3600), 0.03, 300, variantOrder, variantPick, (int) strategy.param("bnRefine", 0));
     }
 
@@ -283,12 +307,22 @@ final class PlanSim {
 
     // 4. 셀 작업 시작 (먼저 도착한 순, 같으면 투입 순서)
     private void startWork() {
+        // 셀별 대기 차량 목록(차량 번호 순)을 한 번만 만든다. 한 셀이 차를 받아도 다른 셀의 대기 목록은 바뀌지 않는다(차는 자기 셀 앞에서만 기다림).
+        List<List<Integer>> byCell = null;
         for (int c = 0; c < cells.size(); c++) {
             Cell cell = cells.get(c);
             if (cell.current >= 0) continue;
             int next = -1;
             if (strategy != null) {
-                next = pickQueuedByStrategy(c);
+                if (byCell == null) {
+                    byCell = new ArrayList<>();
+                    for (int q = 0; q < cells.size(); q++) byCell.add(new ArrayList<>());
+                    for (int k = 0; k < vehicles.size(); k++) {
+                        Vehicle v = vehicles.get(k);
+                        if (v.state == State.QUEUED && v.cell >= 0) byCell.get(v.cell).add(k);
+                    }
+                }
+                next = pickQueuedByStrategy(c, byCell.get(c));
             } else {
                 for (int k = 0; k < vehicles.size(); k++) {
                     Vehicle v = vehicles.get(k);
@@ -620,11 +654,11 @@ final class PlanSim {
     }
 
     /** 셀 수락: 셀 c가 비었을 때 대기열에서 시작할 차량. 대기열이 비면 -1. */
-    private int pickQueuedByStrategy(int c) {
+    private int pickQueuedByStrategy(int c, List<Integer> waiting) {
+        if (waiting.isEmpty()) return -1;
         List<Queued> queue = new ArrayList<>();
-        for (int k = 0; k < vehicles.size(); k++) {
+        for (int k : waiting) {
             Vehicle v = vehicles.get(k);
-            if (v.state != State.QUEUED || v.cell != c) continue;
             Queued q = new Queued();
             q.vehicle = k;
             q.arrivedAt = v.time;

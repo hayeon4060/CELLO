@@ -24,6 +24,8 @@ final class BottleneckPlan {
     double partitionValue;
     double estTardiness;
     double lowerBound;
+    /** v0.7 후보 이름(검증 도구 기록용, 규칙 동작 없음). */
+    String tag = "";
 
     private BottleneckPlan(int n) {
         cellOf = new int[n];
@@ -60,6 +62,95 @@ final class BottleneckPlan {
 
     /** refine=1(v0.6 실험): 고른 순서에서 셀마다 첫 덩어리·마지막 덩어리 안 순서만 다시 정한다(refineEnds). */
     static BottleneckPlan make(List<Job> jobs, double[][] setup, int[] cells, int nVehicles, double margin, double slack, int top, int blockOrder, int pick, int refine) {
+        Ranked rk = rank(jobs, setup, cells, margin, slack, top, blockOrder);
+        if (rk == null || rk.list.isEmpty()) return null;
+        if (pick >= rk.list.size()) return null;
+        Object[] e = rk.list.get(pick);
+        double[] bestKey = (double[]) e[0];
+        @SuppressWarnings("unchecked") List<List<Job>> bestSeq = (List<List<Job>>) e[1];
+        return toPlan(refined(bestSeq, setup, margin, refine), setup, cells, nVehicles, rk.lb, bestKey);
+    }
+
+    /**
+     * v0.7 후보용: 병목 계획을 한 번 계산해 나눔 순위 0..k-1 각각의 계획(끝부분 재배치 없음, refineEnds) 목록을 돌려준다.
+     * 순위마다 [재배치 없음, refineEnds] 각각과, inside면 그 둘에 insideVariants 3종(두 셀에 같은 변형)을 더한다. 첫 원소 = make 기본 계획(v0.5).
+     * 같은 계획은 하나만 남긴다. 만들 수 없으면 빈 목록.
+     */
+    static List<BottleneckPlan> makeAll(List<Job> jobs, double[][] setup, int[] cells, int nVehicles, double margin, double slack, int top, int blockOrder, int k, boolean inside) {
+        List<BottleneckPlan> out = new ArrayList<>();
+        Ranked rk = rank(jobs, setup, cells, margin, slack, top, blockOrder);
+        if (rk == null) return out;
+        for (int i = 0; i < Math.min(k, rk.list.size()); i++) {
+            double[] key = (double[]) rk.list.get(i)[0];
+            @SuppressWarnings("unchecked") List<List<Job>> sq = (List<List<Job>>) rk.list.get(i)[1];
+            List<List<List<Job>>> bases = List.of(sq, refined(sq, setup, margin, 1));
+            for (int r = 0; r < 2; r++) {
+                List<List<Job>> base = bases.get(r);
+                BottleneckPlan p0 = toPlan(base, setup, cells, nVehicles, rk.lb, key);
+                p0.tag = "k" + i + ".r" + r;
+                out.add(p0);
+                if (!inside) continue;
+                List<List<List<Job>>> per = new ArrayList<>();
+                for (List<Job> c : base) per.add(insideVariants(c));
+                for (int v = 0; v < 3; v++) {
+                    BottleneckPlan pv = toPlan(List.of(per.get(0).get(v), per.get(1).get(v)), setup, cells, nVehicles, rk.lb, key);
+                    pv.tag = "k" + i + ".r" + r + ".v" + v;
+                    out.add(pv);
+                }
+            }
+        }
+        // 같은 계획은 하나만(처음 것) 남긴다
+        List<BottleneckPlan> uniq = new ArrayList<>();
+        for (BottleneckPlan p : out) {
+            boolean dup = false;
+            for (BottleneckPlan q : uniq) if (Arrays.equals(p.cellOf, q.cellOf) && Arrays.equals(p.pos, q.pos)) { dup = true; break; }
+            if (!dup) uniq.add(p);
+        }
+        return uniq;
+    }
+
+    private static final class Ranked {
+        double lb;
+        /** {key = {예상 지연 합, 예상 완료, 분할 하한 값}, 셀별 순서}, key 순(같으면 나열 순). */
+        List<Object[]> list;
+    }
+
+    private static List<List<Job>> refined(List<List<Job>> seq, double[][] setup, double margin, int refine) {
+        if (refine == 1) {
+            List<List<Job>> rs = new ArrayList<>();
+            for (List<Job> sq : seq) rs.add(refineEnds(sq, setup, margin));
+            return rs;
+        }
+        if (refine == 2) return refineJoint(seq, setup, margin);
+        return seq;
+    }
+
+    static BottleneckPlan toPlan(List<List<Job>> bestSeq, double[][] setup, int[] cells, int nVehicles, double lb, double[] bestKey) {
+        BottleneckPlan plan = new BottleneckPlan(nVehicles);
+        plan.lowerBound = lb;
+        plan.partitionValue = bestKey[2];
+        plan.estTardiness = bestKey[0];
+        for (int cell = 0; cell < 2; cell++) {
+            List<Job> seqc = bestSeq.get(cell);
+            double t = Double.MAX_VALUE;
+            for (Job x : seqc) {
+                if (x.model != seqc.get(0).model) break;
+                t = Math.min(t, x.head);
+            }
+            int prev = -1;
+            for (Job x : seqc) {
+                if (prev >= 0) t += setup[prev][x.model];
+                t = Math.max(t, x.head);
+                plan.cellOf[x.vehicle] = cells[cell];
+                plan.pos[x.vehicle] = t;
+                t += x.work;
+                prev = x.model;
+            }
+        }
+        return plan;
+    }
+
+    private static Ranked rank(List<Job> jobs, double[][] setup, int[] cells, double margin, double slack, int top, int blockOrder) {
         if (cells.length != 2 || jobs.isEmpty()) return null;
         // 차종별 묶음(납기 → 차량 번호 순)
         Map<Integer, List<Job>> grp = new HashMap<>();
@@ -173,10 +264,7 @@ final class BottleneckPlan {
         }
         cands.sort((a, b) -> a[0] != b[0] ? Double.compare(a[0], b[0]) : Double.compare(a[1], b[1]) != 0 ? Double.compare(a[1], b[1]) : Double.compare(a[2], b[2]));
 
-        double[] bestKey = null;
         List<Object[]> ranked = new ArrayList<>();
-        List<List<Job>> bestSeq = null;
-        double bestVal = 0;
         for (int ci = 0; ci < Math.min(top, cands.size()); ci++) {
             double[] c = cands.get(ci);
             decode((int) c[1], st);
@@ -206,51 +294,14 @@ final class BottleneckPlan {
             }
             // 나눔 선택: 예상 지연 합 → 예상 완료 → 분할 하한 값
             double[] key = {tard, est, c[0]};
-            if (pick > 0) ranked.add(new Object[] {key, seqs});
-            if (bestKey == null || less(key, bestKey)) {
-                bestKey = key;
-                bestSeq = seqs;
-                bestVal = c[0];
-            }
+            ranked.add(new Object[] {key, seqs});
         }
-        if (pick > 0) {
-            ranked.sort((x, y) -> less((double[]) x[0], (double[]) y[0]) ? -1 : less((double[]) y[0], (double[]) x[0]) ? 1 : 0);
-            if (pick >= ranked.size()) return null;
-            bestKey = (double[]) ranked.get(pick)[0];
-            @SuppressWarnings("unchecked") List<List<Job>> sq = (List<List<Job>>) ranked.get(pick)[1];
-            bestSeq = sq;
-            bestVal = bestKey[2];
-        }
-        if (bestSeq == null) return null;
-        if (refine == 1) {
-            List<List<Job>> rs = new ArrayList<>();
-            for (List<Job> sq : bestSeq) rs.add(refineEnds(sq, setup, margin));
-            bestSeq = rs;
-        } else if (refine == 2) {
-            bestSeq = refineJoint(bestSeq, setup, margin);
-        }
-        BottleneckPlan plan = new BottleneckPlan(nVehicles);
-        plan.lowerBound = lb;
-        plan.partitionValue = bestVal;
-        plan.estTardiness = bestKey[0];
-        for (int cell = 0; cell < 2; cell++) {
-            List<Job> seqc = bestSeq.get(cell);
-            double t = Double.MAX_VALUE;
-            for (Job x : seqc) {
-                if (x.model != seqc.get(0).model) break;
-                t = Math.min(t, x.head);
-            }
-            int prev = -1;
-            for (Job x : seqc) {
-                if (prev >= 0) t += setup[prev][x.model];
-                t = Math.max(t, x.head);
-                plan.cellOf[x.vehicle] = cells[cell];
-                plan.pos[x.vehicle] = t;
-                t += x.work;
-                prev = x.model;
-            }
-        }
-        return plan;
+        // 안정 정렬: key가 같으면 나열 순(이전 make의 "처음 나온 최소"와 같다)
+        ranked.sort((x, y) -> less((double[]) x[0], (double[]) y[0]) ? -1 : less((double[]) y[0], (double[]) x[0]) ? 1 : 0);
+        Ranked rk = new Ranked();
+        rk.lb = lb;
+        rk.list = ranked;
+        return rk;
     }
 
     /**
