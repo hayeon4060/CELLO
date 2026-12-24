@@ -1,0 +1,128 @@
+{
+	"runId": "R-VAL02_N10",
+	"scheduleId": "S-VAL02_N10",
+	"startAt": "2026-12-22T06:00:00+09:00",
+	"seed": 1,
+	"stepSec": 1,
+	"vehicles": [
+		{
+			"vehicleId": "V-0001",
+			"orderId": "O-0001",
+			"model": "E",
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"releaseSeq": 1,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:50:00+09:00"
+		},
+		{
+			"vehicleId": "V-0002",
+			"orderId": "O-0002",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 2,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0003",
+			"orderId": "O-0003",
+			"model": "A",
+			"options": [
+				"SUNROOF"
+			],
+			"releaseSeq": 3,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:10:00+09:00"
+		},
+		{
+			"vehicleId": "V-0004",
+			"orderId": "O-0004",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 4,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0005",
+			"orderId": "O-0005",
+			"model": "E",
+			"options": [
+				"SUNROOF"
+			],
+			"releaseSeq": 5,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T09:40:00+09:00"
+		},
+		{
+			"vehicleId": "V-0006",
+			"orderId": "O-0006",
+			"model": "E",
+			"options": [
+				"SUNROOF"
+			],
+			"releaseSeq": 6,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T09:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0007",
+			"orderId": "O-0007",
+			"model": "D",
+			"options": [],
+			"releaseSeq": 7,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T09:10:00+09:00"
+		},
+		{
+			"vehicleId": "V-0008",
+			"orderId": "O-0008",
+			"model": "E",
+			"options": [
+				"ADAS",
+				"SUNROOF",
+				"SEAT"
+			],
+			"releaseSeq": 8,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T09:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0009",
+			"orderId": "O-0009",
+			"model": "D",
+			"options": [],
+			"releaseSeq": 9,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T08:50:00+09:00"
+		},
+		{
+			"vehicleId": "V-0010",
+			"orderId": "O-0010",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 10,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T08:40:00+09:00"
+		}
+	],
+	"cellRules": [
+		"noSetup",
+		"shortestWait",
+		"nearest"
+	],
+	"agvCount": 12,
+	"bufferSize": {
+		"TRIM": 3,
+		"MRG": 3,
+		"FLEX": 3,
+		"FINAL": 3,
+		"INSP": 3
+	},
+	"variation": {
+		"workTimePct": 0
+	}
+}

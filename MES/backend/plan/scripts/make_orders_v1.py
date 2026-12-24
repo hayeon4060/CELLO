@@ -52,9 +52,10 @@ EXCLUDED = {('size', 10, 'batch', 'small'), ('size', 10, 'batch', 'large'), ('si
             ('size', 10, 'due', 'daily'), ('size', 30, 'due', 'daily'),
             ('size', 10, 'relation', 'associated'), ('relation', 'associated', 'batch', 'large')}
 MIN_ASSOC_ORDERS = 15
-ASSOC_RANGE = (.15, .40)          # 완성된 주문서에서 잰 의존 정도(섞었을 때의 값을 뺀 것)
+ASSOC_RANGE, ASSOC_CHANCE = (.15, .40), .03   # 완성된 주문서에서 잰 의존 정도(섞었을 때의 값을 뺀 것)와 우연 확률의 상한
 OPTION_RANGE = {**base.RATE_RANGE}
-PRESSURE_RANGE = {'loose': (.65, .78), 'tight': (.85, .95), 'urgent': (.70, .95), 'daily': (.60, .92)}
+LOOSE = (.60, 10800)             # 여유 조건의 병목 부하 비율과, 첫 차가 나오기까지 비워 두는 시간(초)
+PRESSURE_RANGE = {'loose': (.30, .60), 'tight': (.85, .95), 'urgent': (.70, .95), 'daily': (.60, .92)}
 
 # (대수, 납기, 입력 순서)
 EXTERNAL = {
@@ -67,7 +68,7 @@ HOLDOUT_EXTERNAL = [(s, d, o) for (s, d), o in zip(
      (60, 'daily'), (60, 'daily'), (120, 'loose'), (120, 'tight'), (120, 'urgent'), (120, 'daily')], itertools.cycle(FACTORS['order']))]
 SHA_B = '925cf4046de89892429b60c7358fd94276c003d8fd67b9d34d6cd348f2b9618c'   # Renault B 세트에서 뽑은 대수 파일의 SHA-256
 STRESS_NEW = [dict(size=60, mix='factory', option='base', relation='independent', batch='8-12', due='tight', order='clustered', kind='큰 묶음'),
-              dict(size=60, mix='uniform', option='base', relation='independent', batch='8-12', due='loose', order='random', kind='큰 묶음')]
+              dict(size=60, mix='uniform', option='base', relation='independent', batch='8-12', due='urgent', order='random', kind='큰 묶음')]
 SIZES = {'development': (10, 10, 16, 12), 'validation': (5, 5, 10, 7), 'holdout': (9, 9, 15, 12)}
 COVER = {'development': 2, 'validation': 1, 'holdout': 1}
 
@@ -185,11 +186,15 @@ def split(n, lo, hi, r):
 
 
 def set_due(spec, orders, r, layout):
-    grid, base.GRID = base.GRID, 600 if spec['size'] == 10 else base.GRID   # 10대는 30분 단위로 올리면 여유와 빠듯이 같아진다
+    old = base.GRID, base.LEAD, base.PRESSURE
+    if spec['size'] == 10:   # 30분 단위로 올리면 여유와 빠듯이 같아진다
+        base.GRID = 600
+    if spec['due'] == 'loose':
+        base.PRESSURE, base.LEAD = {**base.PRESSURE, 'loose': LOOSE[0]}, LOOSE[1]
     try:
         base.set_due(spec, orders, r, layout)
     finally:
-        base.GRID = grid
+        base.GRID, base.LEAD, base.PRESSURE = old
 
 
 def arrange(orders, how, r):
@@ -260,8 +265,8 @@ def shows_level(spec, orders, f):
     if ok and spec['relation'] == 'associated':
         if len(orders) < MIN_ASSOC_ORDERS:
             return False
-        gap, p = association(orders, 200, 1)
-        ok = ASSOC_RANGE[0] <= gap <= ASSOC_RANGE[1] and p < .05
+        gap, p = association(orders, 1000, 1)
+        ok = ASSOC_RANGE[0] <= gap <= ASSOC_RANGE[1] and p < ASSOC_CHANCE
     return ok
 
 
@@ -319,7 +324,7 @@ def external_sets(split_name, prefix, start):
 
 def fixed_sets():
     out = []
-    for split_name, prefix in (('development', 'd'), ('validation', 'v')):
+    for split_name, prefix in (('development', 'dev'), ('validation', 'val')):
         rows = read_design(split_name)
         out += [(f'{prefix}{i:02d}_n{r["size"]}', split_name, r, f'{split_name}/{i}') for i, r in enumerate(rows, 1)]
         out += external_sets(split_name, prefix, len(rows) + 1)
@@ -344,7 +349,7 @@ def renault_days(path):
 
 def holdout_sets(sha, days):
     rows = design(SIZES['holdout'], COVER['holdout'], f'holdout/{sha}')
-    out = [(f'h{i:02d}_n{r["size"]}', 'holdout', r, f'holdout/{sha}/{i}') for i, r in enumerate(rows, 1)]
+    out = [(f'hold{i:02d}_n{r["size"]}', 'holdout', r, f'holdout/{sha}/{i}') for i, r in enumerate(rows, 1)]
     r, left, taken = base.rng(VERSION, f'holdout/{sha}', 'external'), sorted(days), {}
     for i in sorted(range(len(HOLDOUT_EXTERNAL)), key=lambda i: -HOLDOUT_EXTERNAL[i][0]):   # 큰 주문서부터 그만큼 생산한 날을 고른다
         day = r.choice([d for d in left if sum(days[d]) >= HOLDOUT_EXTERNAL[i][0]])
@@ -353,7 +358,7 @@ def holdout_sets(sha, days):
     for i, (size, due, order) in enumerate(HOLDOUT_EXTERNAL):
         spec = dict(size=size, mix='external', option='external', relation='external', batch='external', due=due, order=order, day=taken[i], counts=days[taken[i]])
         k = len(rows) + 1 + i
-        out.append((f'h{k:02d}_n{size}', 'holdout', spec, f'holdout/{sha}/{k}'))
+        out.append((f'hold{k:02d}_n{size}', 'holdout', spec, f'holdout/{sha}/{k}'))
     return out
 
 

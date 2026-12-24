@@ -1,0 +1,340 @@
+{
+	"runId": "R-DEV11_N30",
+	"scheduleId": "S-DEV11_N30",
+	"startAt": "2026-12-22T06:00:00+09:00",
+	"seed": 1,
+	"stepSec": 1,
+	"vehicles": [
+		{
+			"vehicleId": "V-0001",
+			"orderId": "O-0001",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 1,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T16:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0002",
+			"orderId": "O-0002",
+			"model": "D",
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"releaseSeq": 2,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T15:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0003",
+			"orderId": "O-0003",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 3,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T13:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0004",
+			"orderId": "O-0004",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 4,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T09:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0005",
+			"orderId": "O-0005",
+			"model": "D",
+			"options": [
+				"ADAS"
+			],
+			"releaseSeq": 5,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T13:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0006",
+			"orderId": "O-0006",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 6,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0007",
+			"orderId": "O-0007",
+			"model": "D",
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"releaseSeq": 7,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T14:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0008",
+			"orderId": "O-0008",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 8,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T12:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0009",
+			"orderId": "O-0009",
+			"model": "A",
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"releaseSeq": 9,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T14:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0010",
+			"orderId": "O-0010",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 10,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T14:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0011",
+			"orderId": "O-0011",
+			"model": "G",
+			"options": [],
+			"releaseSeq": 11,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T12:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0012",
+			"orderId": "O-0012",
+			"model": "D",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"releaseSeq": 12,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T16:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0013",
+			"orderId": "O-0013",
+			"model": "D",
+			"options": [
+				"ADAS"
+			],
+			"releaseSeq": 13,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T18:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0014",
+			"orderId": "O-0014",
+			"model": "E",
+			"options": [
+				"SUNROOF"
+			],
+			"releaseSeq": 14,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T09:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0015",
+			"orderId": "O-0015",
+			"model": "D",
+			"options": [
+				"ADAS"
+			],
+			"releaseSeq": 15,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T16:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0016",
+			"orderId": "O-0016",
+			"model": "E",
+			"options": [
+				"SEAT"
+			],
+			"releaseSeq": 16,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T09:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0017",
+			"orderId": "O-0017",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 17,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T17:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0018",
+			"orderId": "O-0018",
+			"model": "D",
+			"options": [
+				"ADAS"
+			],
+			"releaseSeq": 18,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T11:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0019",
+			"orderId": "O-0019",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 19,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0020",
+			"orderId": "O-0020",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 20,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T15:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0021",
+			"orderId": "O-0021",
+			"model": "E",
+			"options": [],
+			"releaseSeq": 21,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0022",
+			"orderId": "O-0022",
+			"model": "D",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"releaseSeq": 22,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T14:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0023",
+			"orderId": "O-0023",
+			"model": "A",
+			"options": [
+				"ADAS",
+				"SEAT"
+			],
+			"releaseSeq": 23,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T17:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0024",
+			"orderId": "O-0024",
+			"model": "D",
+			"options": [],
+			"releaseSeq": 24,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T15:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0025",
+			"orderId": "O-0025",
+			"model": "D",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"releaseSeq": 25,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0026",
+			"orderId": "O-0026",
+			"model": "E",
+			"options": [
+				"SEAT"
+			],
+			"releaseSeq": 26,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T09:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0027",
+			"orderId": "O-0027",
+			"model": "D",
+			"options": [
+				"ADAS"
+			],
+			"releaseSeq": 27,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T09:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0028",
+			"orderId": "O-0028",
+			"model": "E",
+			"options": [
+				"SUNROOF"
+			],
+			"releaseSeq": 28,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T17:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0029",
+			"orderId": "O-0029",
+			"model": "D",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"releaseSeq": 29,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T12:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0030",
+			"orderId": "O-0030",
+			"model": "D",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"releaseSeq": 30,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T13:00:00+09:00"
+		}
+	],
+	"cellRules": [
+		"noSetup",
+		"shortestWait",
+		"nearest"
+	],
+	"agvCount": 12,
+	"bufferSize": {
+		"TRIM": 3,
+		"MRG": 3,
+		"FLEX": 3,
+		"FINAL": 3,
+		"INSP": 3
+	},
+	"variation": {
+		"workTimePct": 0
+	}
+}

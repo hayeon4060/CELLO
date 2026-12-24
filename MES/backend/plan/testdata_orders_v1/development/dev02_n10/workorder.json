@@ -1,0 +1,145 @@
+{
+	"runId": "R-DEV02_N10",
+	"scheduleId": "S-DEV02_N10",
+	"startAt": "2026-12-22T06:00:00+09:00",
+	"seed": 1,
+	"stepSec": 1,
+	"vehicles": [
+		{
+			"vehicleId": "V-0001",
+			"orderId": "O-0001",
+			"model": "D",
+			"options": [
+				"ADAS",
+				"SUNROOF",
+				"SEAT"
+			],
+			"releaseSeq": 1,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:50:00+09:00"
+		},
+		{
+			"vehicleId": "V-0002",
+			"orderId": "O-0002",
+			"model": "C",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"releaseSeq": 2,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T13:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0003",
+			"orderId": "O-0003",
+			"model": "G",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"releaseSeq": 3,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T12:40:00+09:00"
+		},
+		{
+			"vehicleId": "V-0004",
+			"orderId": "O-0004",
+			"model": "F",
+			"options": [
+				"ADAS",
+				"SUNROOF",
+				"SEAT"
+			],
+			"releaseSeq": 4,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:00:00+09:00"
+		},
+		{
+			"vehicleId": "V-0005",
+			"orderId": "O-0005",
+			"model": "G",
+			"options": [
+				"ADAS",
+				"SUNROOF",
+				"SEAT"
+			],
+			"releaseSeq": 5,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T11:40:00+09:00"
+		},
+		{
+			"vehicleId": "V-0006",
+			"orderId": "O-0006",
+			"model": "A",
+			"options": [
+				"ADAS",
+				"SUNROOF",
+				"SEAT"
+			],
+			"releaseSeq": 6,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T10:20:00+09:00"
+		},
+		{
+			"vehicleId": "V-0007",
+			"orderId": "O-0007",
+			"model": "C",
+			"options": [
+				"ADAS",
+				"SUNROOF"
+			],
+			"releaseSeq": 7,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T12:20:00+09:00"
+		},
+		{
+			"vehicleId": "V-0008",
+			"orderId": "O-0008",
+			"model": "B",
+			"options": [
+				"SUNROOF",
+				"SEAT"
+			],
+			"releaseSeq": 8,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T09:30:00+09:00"
+		},
+		{
+			"vehicleId": "V-0009",
+			"orderId": "O-0009",
+			"model": "B",
+			"options": [],
+			"releaseSeq": 9,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T11:20:00+09:00"
+		},
+		{
+			"vehicleId": "V-0010",
+			"orderId": "O-0010",
+			"model": "C",
+			"options": [
+				"SEAT"
+			],
+			"releaseSeq": 10,
+			"releaseAt": 0,
+			"dueAt": "2026-12-22T12:00:00+09:00"
+		}
+	],
+	"cellRules": [
+		"noSetup",
+		"shortestWait",
+		"nearest"
+	],
+	"agvCount": 12,
+	"bufferSize": {
+		"TRIM": 3,
+		"MRG": 3,
+		"FLEX": 3,
+		"FINAL": 3,
+		"INSP": 3
+	},
+	"variation": {
+		"workTimePct": 0
+	}
+}

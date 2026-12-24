@@ -1,0 +1,95 @@
+{
+	"scenarioId": "dev08_n10",
+	"split": "development",
+	"synthetic": true,
+	"generator": "scripts/make_orders_v1.py",
+	"generatorVersion": "orders-v1",
+	"seed": "development/8",
+	"attempt": 3,
+	"levels": {
+		"size": 10,
+		"mix": "concentrated",
+		"option": "base",
+		"relation": "independent",
+		"batch": "single",
+		"due": "urgent",
+		"order": "urgent_last"
+	},
+	"stressKind": null,
+	"facts": {
+		"modelCount": {
+			"A": 6,
+			"C": 1,
+			"H": 3
+		},
+		"topModelShare": 0.6,
+		"hevShare": 0.6,
+		"optionRate": {
+			"ADAS": 0.5,
+			"SUNROOF": 0.2,
+			"SEAT": 0.4
+		},
+		"orderCount": 10,
+		"batchMin": 1,
+		"batchMax": 1,
+		"orderDueRankCorr": -0.997,
+		"dueValues": 9,
+		"duePressure": 0.9,
+		"loadHourPerCell": {
+			"TRIM": 1.794,
+			"MRG": 2.392,
+			"FLEX": 1.189,
+			"FINAL": 2.125,
+			"INSP": 1.7
+		},
+		"bottleneck": "MRG",
+		"finalToMrg": 0.8885,
+		"modelOptionDependence": 0.0624,
+		"dependenceChance": 0.2058
+	},
+	"provenance": {
+		"size": [
+			"CELLO 가정",
+			"표준 60대와 기존 규모 체계"
+		],
+		"mix": [
+			"CELLO 가정",
+			"다섯 가지 구성은 직접 정함. 외부 구성 주문서만 Renault 하루의 제품별 대수에서 뽑음"
+		],
+		"option": [
+			"CELLO 가정",
+			"기본 비율은 공장 설계 문서, 낮음과 높음은 임의"
+		],
+		"relation": [
+			"공개 자료 통계 참고",
+			"Renault A·B 특성 간 의존 정도 중앙값 25%. 차종과 옵션 관계에 옮긴 것은 가정"
+		],
+		"batch": [
+			"CELLO 가정",
+			"공개 자료에 주문 단위가 없음. 10% 상한은 주문 수를 확보하려는 자체 규칙"
+		],
+		"due": [
+			"CELLO 가정",
+			"병목 부하 대비 압력. 종류가 많고 작업량과 약하게만 관련된다는 방향은 기관차 공장 사례 참고"
+		],
+		"order": [
+			"CELLO 가정",
+			"접수 순서의 실제 자료 없음"
+		],
+		"workMin": [
+			"CELLO 가정",
+			"공장 설계값. 실측 출처 없음"
+		],
+		"setup": [
+			"CELLO 가정",
+			"공장 설계값. 실측 출처 없음"
+		]
+	},
+	"references": [
+		"ROADEF Challenge 2005 Renault A·B",
+		"Deliktas 외 2023, 10.17632/rtzby7pv7m.1 (논문 표)",
+		"CSPLib 001",
+		"NIST e-Handbook 5.3.3"
+	],
+	"orderHash": "881ba546eb21aec3"
+}

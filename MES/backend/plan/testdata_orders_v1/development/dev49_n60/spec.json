@@ -1,0 +1,106 @@
+{
+	"scenarioId": "dev49_n60",
+	"split": "development",
+	"synthetic": true,
+	"generator": "scripts/make_orders_v1.py",
+	"generatorVersion": "orders-v1",
+	"seed": "development/49",
+	"attempt": 1,
+	"levels": {
+		"size": 60,
+		"mix": "external",
+		"option": "external",
+		"relation": "external",
+		"batch": "external",
+		"due": "loose",
+		"order": "random"
+	},
+	"stressKind": null,
+	"facts": {
+		"modelCount": {
+			"A": 6,
+			"B": 5,
+			"C": 2,
+			"D": 12,
+			"E": 14,
+			"F": 1,
+			"G": 13,
+			"H": 7
+		},
+		"topModelShare": 0.2333,
+		"hevShare": 0.75,
+		"optionRate": {
+			"ADAS": 0.35,
+			"SUNROOF": 0.3333,
+			"SEAT": 0.4833
+		},
+		"orderCount": 30,
+		"batchMin": 1,
+		"batchMax": 5,
+		"orderDueRankCorr": -0.1253,
+		"dueValues": 24,
+		"duePressure": 0.5753,
+		"loadHourPerCell": {
+			"TRIM": 11.189,
+			"MRG": 14.383,
+			"FLEX": 6.461,
+			"FINAL": 13.217,
+			"INSP": 9.792
+		},
+		"bottleneck": "MRG",
+		"finalToMrg": 0.9189,
+		"modelOptionDependence": 0.0792,
+		"dependenceChance": 0.1349
+	},
+	"provenance": {
+		"size": [
+			"CELLO 가정",
+			"표준 60대와 기존 규모 체계"
+		],
+		"mix": [
+			"공개 자료 통계 참고",
+			"Renault 하루의 제품별 대수에서 무작위로 뽑음. CELLO 사양과의 짝은 임의"
+		],
+		"option": [
+			"공개 자료 통계 참고",
+			"Renault 하루의 제품별 대수에서 무작위로 뽑음. CELLO 사양과의 짝은 임의"
+		],
+		"relation": [
+			"공개 자료 통계 참고",
+			"Renault 하루의 제품별 대수에서 무작위로 뽑음. CELLO 사양과의 짝은 임의"
+		],
+		"batch": [
+			"CELLO 가정",
+			"공개 자료에 주문 단위가 없음. 10% 상한은 주문 수를 확보하려는 자체 규칙"
+		],
+		"due": [
+			"CELLO 가정",
+			"병목 부하 대비 압력. 종류가 많고 작업량과 약하게만 관련된다는 방향은 기관차 공장 사례 참고"
+		],
+		"order": [
+			"CELLO 가정",
+			"접수 순서의 실제 자료 없음"
+		],
+		"workMin": [
+			"CELLO 가정",
+			"공장 설계값. 실측 출처 없음"
+		],
+		"setup": [
+			"CELLO 가정",
+			"공장 설계값. 실측 출처 없음"
+		]
+	},
+	"references": [
+		"ROADEF Challenge 2005 Renault A·B",
+		"Deliktas 외 2023, 10.17632/rtzby7pv7m.1 (논문 표)",
+		"CSPLib 001",
+		"NIST e-Handbook 5.3.3"
+	],
+	"orderHash": "a62a4c7e08d596da",
+	"external": {
+		"source": "ROADEF Challenge 2005",
+		"day": "024_38_3",
+		"dayVehicles": 1260,
+		"dayProducts": 49
+	}
+}
