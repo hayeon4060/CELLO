@@ -1,0 +1,303 @@
+{
+ "case": "dev23_n60",
+ "problem": "D",
+ "start": 61517,
+ "best": 61397,
+ "after_fixed_order": 61517,
+ "lb_old": 58567,
+ "proven_bound": 58627,
+ "global_optimal": false,
+ "gap_pct": 4.725,
+ "wall_s": 491.3,
+ "workers": 4,
+ "limit_s": 900.0,
+ "log": [
+  {
+   "t": 0.8,
+   "best": 61517,
+   "step": "기존 하한",
+   "lb_old": 58567,
+   "lb_cell": 58627
+  },
+  {
+   "t": 81.0,
+   "best": 61517,
+   "step": "창 완화 하한",
+   "lb": 58627,
+   "partitions": 20,
+   "solved": 16
+  },
+  {
+   "t": 81.7,
+   "best": 61517,
+   "step": "병목 순서 후보",
+   "orders": 1,
+   "usable": 1,
+   "smallest": 61147.0
+  },
+  {
+   "t": 82.1,
+   "best": 61517,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "DBAG",
+    "FCGH"
+   ],
+   "window": 61147.0,
+   "status": "INFEASIBLE",
+   "found": null
+  },
+  {
+   "t": 83.5,
+   "best": 61517,
+   "step": "다듬기",
+   "order": -1,
+   "before": 61517.0,
+   "after": 61517.0,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "INFEASIBLE"
+   ]
+  },
+  {
+   "t": 144.1,
+   "best": 61516,
+   "step": "다듬기",
+   "order": -1,
+   "before": 61517.0,
+   "after": 61516,
+   "near": [
+    [
+     14,
+     6,
+     0
+    ],
+    [
+     0,
+     14,
+     0
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     4,
+     4,
+     1
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "FEASIBLE",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 284.9,
+   "best": 61397,
+   "step": "다듬기",
+   "order": -1,
+   "before": 61516,
+   "after": 61397,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "OPTIMAL",
+    "FEASIBLE",
+    "OPTIMAL",
+    "FEASIBLE"
+   ]
+  },
+  {
+   "t": 425.6,
+   "best": 61397,
+   "step": "다듬기",
+   "order": -1,
+   "before": 61397,
+   "after": 61397,
+   "near": [
+    [
+     14,
+     6,
+     0
+    ],
+    [
+     0,
+     14,
+     0
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     4,
+     4,
+     1
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 427.9,
+   "best": 61397,
+   "step": "다듬기",
+   "order": -1,
+   "before": 61397,
+   "after": 61397,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "INFEASIBLE"
+   ]
+  },
+  {
+   "t": 488.6,
+   "best": 61397,
+   "step": "다듬기",
+   "order": -1,
+   "before": 61397,
+   "after": 61397,
+   "near": [
+    [
+     14,
+     6,
+     0
+    ],
+    [
+     0,
+     14,
+     0
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     4,
+     4,
+     1
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "UNKNOWN",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 491.3,
+   "best": 61397,
+   "step": "다듬기",
+   "order": -1,
+   "before": 61397,
+   "after": 61397,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "INFEASIBLE"
+   ]
+  }
+ ]
+}

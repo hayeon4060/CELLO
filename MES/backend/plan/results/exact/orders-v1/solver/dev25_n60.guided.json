@@ -1,0 +1,171 @@
+{
+ "case": "dev25_n60",
+ "problem": "D",
+ "start": 59607,
+ "best": 59167,
+ "after_fixed_order": 59189,
+ "lb_old": 59047,
+ "proven_bound": 59167,
+ "global_optimal": true,
+ "gap_pct": 0.0,
+ "wall_s": 221.0,
+ "workers": 4,
+ "limit_s": 900.0,
+ "log": [
+  {
+   "t": 0.0,
+   "best": 59607,
+   "step": "기존 하한",
+   "lb_old": 59047,
+   "lb_cell": 59057
+  },
+  {
+   "t": 8.6,
+   "best": 59607,
+   "step": "창 완화 하한",
+   "lb": 59167,
+   "partitions": 12,
+   "solved": 12
+  },
+  {
+   "t": 9.3,
+   "best": 59607,
+   "step": "병목 순서 후보",
+   "orders": 51,
+   "usable": 7,
+   "smallest": 59167.0
+  },
+  {
+   "t": 59.4,
+   "best": 59607,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "ED",
+    "AED"
+   ],
+   "window": 59167.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 59.4,
+   "best": 59607,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AED",
+    "ED"
+   ],
+   "window": 59177.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 109.7,
+   "best": 59189,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "ED",
+    "AED"
+   ],
+   "window": 59177.0,
+   "status": "FEASIBLE",
+   "found": 59189
+  },
+  {
+   "t": 109.7,
+   "best": 59189,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AED",
+    "ED"
+   ],
+   "window": 59227.0,
+   "status": "UNKNOWN",
+   "found": null
+  },
+  {
+   "t": 110.2,
+   "best": 59189,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "ED",
+    "AED"
+   ],
+   "window": 59227.0,
+   "status": "INFEASIBLE",
+   "found": null
+  },
+  {
+   "t": 110.2,
+   "best": 59189,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AED",
+    "AED"
+   ],
+   "window": 59227.0,
+   "status": "INFEASIBLE",
+   "found": null
+  },
+  {
+   "t": 170.7,
+   "best": 59189,
+   "step": "다듬기",
+   "order": 2,
+   "before": 59189,
+   "after": 59189,
+   "near": [
+    [
+     0,
+     8,
+     0
+    ],
+    [
+     8,
+     6,
+     0
+    ],
+    [
+     14,
+     0,
+     0
+    ],
+    [
+     20,
+     0,
+     0
+    ]
+   ],
+   "status": [
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "INFEASIBLE",
+    "UNKNOWN"
+   ]
+  },
+  {
+   "t": 220.9,
+   "best": 59167,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "ED",
+    "AED"
+   ],
+   "window": 59167.0,
+   "status": "OPTIMAL",
+   "found": 59167
+  },
+  {
+   "t": 220.9,
+   "best": 59167,
+   "step": "병목 순서 고정",
+   "blocks": [
+    "AED",
+    "ED"
+   ],
+   "window": 59177.0,
+   "status": "UNKNOWN",
+   "found": null
+  }
+ ]
+}

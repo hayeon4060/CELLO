@@ -1,0 +1,307 @@
+{
+ "case": "dev25_n60.json",
+ "problem": "D",
+ "instance_sha256": "2fdb113c033c33c8a7ef218e141587ac2048c050a853f36c4bce8e55d2ba87e3",
+ "allowed_late": 0,
+ "value": 59167,
+ "all_input_integers": true,
+ "models": [
+  "D",
+  "E",
+  "A"
+ ],
+ "partitions_below_value": 9,
+ "proven": true,
+ "ortools": "9.15.6755",
+ "wall_s": 5.7,
+ "partitions": [
+  {
+   "cell_bound": 59057,
+   "state": [
+    2,
+    2,
+    0
+   ],
+   "work1": 52680,
+   "runs": [
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.16
+    },
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 7,
+     "status": "INFEASIBLE",
+     "wall_s": 0.18
+    },
+    {
+     "p": 3,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.16
+    }
+   ]
+  },
+  {
+   "cell_bound": 59057,
+   "state": [
+    2,
+    2,
+    1
+   ],
+   "work1": 52680,
+   "runs": [
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.2
+    },
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 7,
+     "status": "INFEASIBLE",
+     "wall_s": 0.16
+    },
+    {
+     "p": 3,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.21
+    }
+   ]
+  },
+  {
+   "cell_bound": 59057,
+   "state": [
+    2,
+    2,
+    2
+   ],
+   "work1": 52680,
+   "runs": [
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.28
+    },
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 7,
+     "status": "INFEASIBLE",
+     "wall_s": 0.29
+    },
+    {
+     "p": 3,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.24
+    }
+   ]
+  },
+  {
+   "cell_bound": 59107,
+   "state": [
+    2,
+    2,
+    0
+   ],
+   "work1": 52620,
+   "runs": [
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.16
+    },
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 7,
+     "status": "INFEASIBLE",
+     "wall_s": 0.13
+    },
+    {
+     "p": 3,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.2
+    }
+   ]
+  },
+  {
+   "cell_bound": 59107,
+   "state": [
+    2,
+    2,
+    1
+   ],
+   "work1": 52620,
+   "runs": [
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.19
+    },
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 7,
+     "status": "INFEASIBLE",
+     "wall_s": 0.17
+    },
+    {
+     "p": 3,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.19
+    }
+   ]
+  },
+  {
+   "cell_bound": 59107,
+   "state": [
+    2,
+    2,
+    2
+   ],
+   "work1": 52620,
+   "runs": [
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.34
+    },
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 7,
+     "status": "INFEASIBLE",
+     "wall_s": 0.29
+    },
+    {
+     "p": 3,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.29
+    }
+   ]
+  },
+  {
+   "cell_bound": 59117,
+   "state": [
+    2,
+    2,
+    0
+   ],
+   "work1": 52740,
+   "runs": [
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.19
+    },
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 7,
+     "status": "INFEASIBLE",
+     "wall_s": 0.14
+    },
+    {
+     "p": 3,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.14
+    }
+   ]
+  },
+  {
+   "cell_bound": 59117,
+   "state": [
+    2,
+    2,
+    1
+   ],
+   "work1": 52740,
+   "runs": [
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.14
+    },
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 7,
+     "status": "INFEASIBLE",
+     "wall_s": 0.16
+    },
+    {
+     "p": 3,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.12
+    }
+   ]
+  },
+  {
+   "cell_bound": 59117,
+   "state": [
+    2,
+    2,
+    2
+   ],
+   "work1": 52740,
+   "runs": [
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.19
+    },
+    {
+     "p": 2,
+     "q": 6,
+     "seed": 7,
+     "status": "INFEASIBLE",
+     "wall_s": 0.23
+    },
+    {
+     "p": 3,
+     "q": 6,
+     "seed": 1,
+     "status": "INFEASIBLE",
+     "wall_s": 0.23
+    }
+   ]
+  }
+ ]
+}

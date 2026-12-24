@@ -1,0 +1,1 @@
+{"case": "dev04_n10", "problem": "D", "base": 17977, "late": 0, "tard": 0.0, "levels": {"timing": {"status": "OPTIMAL", "best": 17977, "bound": 17977, "wall_s": 0.0}, "other": {"status": "OPTIMAL", "best": 17707, "bound": 17707, "wall_s": 0.5}, "order": {"status": "OPTIMAL", "best": 16747, "bound": 16747, "wall_s": 4.8}}}
