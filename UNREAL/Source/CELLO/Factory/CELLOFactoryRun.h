@@ -57,6 +57,8 @@ public:
 	/** 배속(1~2400). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
 	void SetSpeed(float NewTimeScale);
 	void SetPaused(bool bNewPaused);
+	/** 빨리 감기를 켜고 끈다. 계획이 끝나면 스스로 꺼진다. */
+	void SetFastForward(bool bOn);
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
 	bool SetCameraPreset(FName Name);
 	/**
@@ -132,6 +134,13 @@ public:
 	/** 시작 배속(1~2400). 실행 인자 -CELLOTimeScale=이 먼저다. 실행 중에는 숫자 키 1~6으로 1·2·5·10·30·60배, -와 =로 절반·두 배. */
 	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
 	float TimeScale = 1.f;
+
+	/**
+	 * 빨리 감기. 화면이 그려지기를 기다리지 않고 걸음(1/60초)을 몰아서 돌려 계획을 끝까지 보낸다.
+	 * 걸음 수와 순서는 보통 재생과 같아서 순서·시각·KPI가 같다. 그동안 화면은 띄엄띄엄 바뀐다. 실행 인자 -CELLOFastForward로도 켠다.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Factory|Speed")
+	bool bFastForward = false;
 
 	/** 화면에서 실제로 끝난 시각(셀 도착, 빈 AGV 복귀)을 코어에 알린다. 켜면 화면 지연이 뒤 결정과 실적에 들어간다. 끄면 코어가 앞서 계산하고 화면이 따라잡는다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")
@@ -309,6 +318,10 @@ private:
 	void PumpCore();
 	void BindReleases();
 	void CheckLoop();
+	/** 화면 규칙을 한 걸음(FixedStep) 돌린다. 보통 재생과 빨리 감기가 같은 걸음을 쓴다. */
+	void StepFixed();
+	/** 마지막 차가 나가고 빈 AGV가 모두 줄로 돌아왔다. */
+	bool IsRunDone() const;
 	double TravelSeconds(double Distance) const;
 
 	// AGV
@@ -463,6 +476,13 @@ private:
 	double Now = 0.0;
 	/** 고정 간격에 못 미쳐 다음 프레임으로 넘긴 시간(가상 초) */
 	double StepCarry = 0.0;
+	/** 빨리 감기로 돌린 걸음 수, 걸음 계산에 쓴 실제 시간(초), 시작한 실제 시각과 공장 시각, 지금 프레임의 걸음 계산을 시작한 실제 시각 */
+	int64 FastSteps = 0;
+	double FastSeconds = 0.0;
+	double FastWallStart = 0.0;
+	double FastStartNow = 0.0;
+	double FastFrameStart = 0.0;
+	bool bDoneLogged = false;
 
 	int32 DropOwner = INDEX_NONE;
 	int32 DropHanger = INDEX_NONE;

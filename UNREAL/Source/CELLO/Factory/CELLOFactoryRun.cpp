@@ -88,6 +88,47 @@ namespace
 	constexpr int32 MaxStepsPerFrame = 4800;  // 한 프레임에 따라잡는 한도(80초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
 	constexpr float MinTimeScale = 1.f;       // 1배속이 실제 공정 시간이다. 이 아래로는 내리지 않는다
 	constexpr float MaxTimeScale = 2400.f;
+	// 빨리 감기 때 한 프레임에 걸음 계산에 쓰는 실제 시간(초). 길수록 빨리 끝나지만 화면과 웹 명령이 그만큼 늦게 반응한다.
+	constexpr double FastForwardFrameSeconds = 0.2;
+
+	/** 걸음 안의 일마다 걸린 시간을 모은다(실행 인자 -CELLOStepProfile). 꺼져 있으면 재지 않는다. */
+	struct FStepProfile
+	{
+		static constexpr int32 Count = 9;
+		bool bOn = false;
+		uint64 Cycles[Count] = {};
+		uint64 Last = 0;
+		void Begin()
+		{
+			if (bOn)
+			{
+				Last = FPlatformTime::Cycles64();
+			}
+		}
+		void Mark(int32 Index)
+		{
+			if (bOn)
+			{
+				const uint64 Time = FPlatformTime::Cycles64();
+				Cycles[Index] += Time - Last;
+				Last = Time;
+			}
+		}
+	};
+	FStepProfile StepProfile;
+	const TCHAR* const StepProfileNames[FStepProfile::Count] = { TEXT("코어"), TEXT("투입 짝짓기"), TEXT("AGV 사건"), TEXT("줄·대기 칸"), TEXT("AGV 이동"),
+		TEXT("셀"), TEXT("행거"), TEXT("리프트·출고 차"), TEXT("끝 확인") };
+
+	/** 사건 목록이 같은지 견주는 값. 보통 재생과 빨리 감기의 결과가 같은지 볼 때 쓴다. */
+	uint32 EventFingerprint(const TArray<FCELLOSimEvent>& Events)
+	{
+		uint32 Crc = 0;
+		for (const FCELLOSimEvent& Event : Events)
+		{
+			Crc = FCrc::StrCrc32(*FString::Printf(TEXT("%.4f|%s|%s|%s|%s|%.4f"), Event.Time, *Event.Kind, *Event.VehicleId, *Event.AgvId, *Event.CellId, Event.DurationSec), Crc);
+		}
+		return Crc;
+	}
 	constexpr double ActivePollSeconds = 2.0;
 	constexpr double ActiveSafetySeconds = 5.0; // 실행 변경 알림을 받고 있을 때의 확인 간격. 알림을 놓쳤을 때 따라잡는 용도다
 	constexpr double PrepareNextSeconds = 10.0; // 끝난 화면을 이만큼 보여 준 뒤 다음 실행을 위해 레벨을 미리 연다(-CELLOPrepareNext=초, 0이면 끔)
@@ -336,6 +377,12 @@ void ACELLOFactoryRun::BeginPlay()
 	}
 	// 차는 공정마다 새로 생긴다.
 	GetWorld()->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [](AActor* Actor) { StopOverlapChecks(Actor); }));
+
+	StepProfile = FStepProfile();
+	StepProfile.bOn = FParse::Param(FCommandLine::Get(), TEXT("CELLOStepProfile"));
+	const bool bStartFast = bFastForward || FParse::Param(FCommandLine::Get(), TEXT("CELLOFastForward"));
+	bFastForward = false;
+	SetFastForward(bStartFast);
 
 	SetupCards();
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
@@ -1070,8 +1117,11 @@ void ACELLOFactoryRun::CheckLoop()
 			LastDone = FMath::Max(LastDone, Event.Time);
 		}
 	}
-	UE_LOG(LogCELLOFactory, Log, TEXT("실행 결과: 전략 %s, 마지막 완료 %.0f초(코어 시각), 셋업 %d회 %.0f분"),
-		CoreInput.bHasStrategy ? *CoreInput.Strategy.StrategyId : TEXT("없음"), LastDone, Setups, SetupSec / 60.0);
+	UE_LOG(LogCELLOFactory, Log, TEXT("실행 결과: 전략 %s, 마지막 완료 %.0f초(코어 시각), 셋업 %d회 %.0f분, 사건 %d개(지문 %08X), 화면 시각 %.2f초"),
+		CoreInput.bHasStrategy ? *CoreInput.Strategy.StrategyId : TEXT("없음"), LastDone, Setups, SetupSec / 60.0,
+		Core->GetEvents().Num(), EventFingerprint(Core->GetEvents()), Now);
+	// 되풀이하는 계획은 한 바퀴만 빨리 감는다.
+	SetFastForward(false);
 	// 시험용: 한 바퀴의 사건을 파일로 남기고 끝낸다.
 	FString EventFile;
 	if (FParse::Value(FCommandLine::Get(), TEXT("CELLOEventFile="), EventFile))
@@ -2443,39 +2493,51 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 
 	// 프레임 길이만큼 모아 두었다가 고정 간격으로만 돌린다. 남은 자투리는 다음 프레임으로 넘긴다.
 	// 2400배속처럼 한 프레임이 길 때는 한도까지만 따라잡는다(느려질 뿐 걸음 수와 순서는 같다).
-	StepCarry = FMath::Min(StepCarry + (bPaused ? 0.0 : static_cast<double>(DeltaSeconds)), FixedStep * MaxStepsPerFrame);
-	while (StepCarry >= FixedStep && IsActorTickEnabled())
+	if (bFastForward && !bPaused)
 	{
-		constexpr double Dt = FixedStep;
-		StepCarry -= FixedStep;
-		Now += Dt;
-		Lag = 0.0;
-		PumpCore();
-		BindReleases();
-		for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+		// 빨리 감기: 프레임 길이와 상관없이, 정해 둔 실제 시간 동안 걸음을 이어서 돌린다. 걸음 자체는 보통 재생과 같다.
+		StepCarry = 0.0;
+		if (FastSteps == 0)
 		{
-			UpdateAgv(Index);
+			FastWallStart = FPlatformTime::Seconds();
+			FastStartNow = Now;
 		}
-		UpdateQueue();
-		UpdateSlots();
-		for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+		FastFrameStart = FPlatformTime::Seconds();
+		double Spent = 0.0;
+		while (bFastForward && IsActorTickEnabled() && Spent < FastForwardFrameSeconds)
 		{
-			FAgv& Agv = AgvStates[Index];
-			if (!Agv.Path.IsEmpty())
+			// 시계는 걸음 64번에 한 번만 읽는다.
+			for (int32 Batch = 0; Batch < 64 && bFastForward && IsActorTickEnabled(); ++Batch)
 			{
-				MoveAgv(Index, Dt);
-				if (Agv.Path.IsEmpty())
+				StepFixed();
+				++FastSteps;
+				if (!bLoopPlan && IsRunDone())
 				{
-					PlaceAgv(Index);
-					OnArrive(Index);
+					SetFastForward(false);
 				}
 			}
+			Spent = FPlatformTime::Seconds() - FastFrameStart;
 		}
-		UpdateCells();
-		UpdateHangers(Dt);
-		UpdateLift(Dt);
-		UpdateLeavingCars(Dt);
-		CheckLoop();
+		if (bFastForward)
+		{
+			FastSeconds += Spent; // 이 프레임에서 꺼졌으면 SetFastForward가 이미 더했다
+		}
+		FastFrameStart = 0.0;
+	}
+	else
+	{
+		StepCarry = FMath::Min(StepCarry + (bPaused ? 0.0 : static_cast<double>(DeltaSeconds)), FixedStep * MaxStepsPerFrame);
+		while (StepCarry >= FixedStep && IsActorTickEnabled())
+		{
+			StepCarry -= FixedStep;
+			StepFixed();
+		}
+	}
+	if (!bLoopPlan && !bDoneLogged && IsRunDone())
+	{
+		bDoneLogged = true;
+		UE_LOG(LogCELLOFactory, Log, TEXT("실행 끝: 마지막 출고 %.2f초, 사건 %d개(지문 %08X), 화면 시각 %.2f초"),
+			LastShipTime, Core->GetEvents().Num(), EventFingerprint(Core->GetEvents()), Now);
 	}
 	// 자리만 옮기는 일은 한 프레임에 한 번이면 된다.
 	for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
@@ -2494,6 +2556,94 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	}
 	ShowStatus();
 	PrepareNextRun(RealSeconds);
+}
+
+void ACELLOFactoryRun::StepFixed()
+{
+	constexpr double Dt = FixedStep;
+	Now += Dt;
+	Lag = 0.0;
+	StepProfile.Begin();
+	PumpCore();
+	StepProfile.Mark(0);
+	BindReleases();
+	StepProfile.Mark(1);
+	for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+	{
+		UpdateAgv(Index);
+	}
+	StepProfile.Mark(2);
+	UpdateQueue();
+	UpdateSlots();
+	StepProfile.Mark(3);
+	for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+	{
+		FAgv& Agv = AgvStates[Index];
+		if (!Agv.Path.IsEmpty())
+		{
+			MoveAgv(Index, Dt);
+			if (Agv.Path.IsEmpty())
+			{
+				PlaceAgv(Index);
+				OnArrive(Index);
+			}
+		}
+	}
+	StepProfile.Mark(4);
+	UpdateCells();
+	StepProfile.Mark(5);
+	UpdateHangers(Dt);
+	StepProfile.Mark(6);
+	UpdateLift(Dt);
+	UpdateLeavingCars(Dt);
+	StepProfile.Mark(7);
+	CheckLoop();
+	StepProfile.Mark(8);
+}
+
+bool ACELLOFactoryRun::IsRunDone() const
+{
+	// PrepareNextRun의 조건에서 서버 보고만 뺀 것이다.
+	return Core && Completed >= Plan.Num() && Core->IsSettled() && NextEvent >= Core->GetEvents().Num() && LiftStep == 0 && DropOwner == INDEX_NONE
+		&& LeavingCars.IsEmpty() && !AgvStates.ContainsByPredicate([](const FAgv& Agv) { return Agv.Job != EJob::Queue || !Agv.Path.IsEmpty(); });
+}
+
+void ACELLOFactoryRun::SetFastForward(bool bOn)
+{
+	if (bOn == bFastForward)
+	{
+		return;
+	}
+	bFastForward = bOn;
+	if (bOn)
+	{
+		FastSteps = 0;
+		FastSeconds = 0.0;
+		UE_LOG(LogCELLOFactory, Log, TEXT("빨리 감기 켬(한 프레임에 걸음 계산 %.0f ms)"), FastForwardFrameSeconds * 1000.0);
+		return;
+	}
+	StepCarry = 0.0;
+	if (FastSteps == 0)
+	{
+		UE_LOG(LogCELLOFactory, Log, TEXT("빨리 감기 끔"));
+		return;
+	}
+	const double Time = FPlatformTime::Seconds();
+	if (FastFrameStart > 0.0)
+	{
+		FastSeconds += Time - FastFrameStart;
+	}
+	const double Wall = FMath::Max(Time - FastWallStart, 0.001);
+	UE_LOG(LogCELLOFactory, Log, TEXT("빨리 감기 끝: 공장 시간 %.0f초를 실제 %.2f초에 돌림(%.0f배속). 걸음 %lld번, 걸음 계산 %.2f초(걸음당 %.2f μs)"),
+		Now - FastStartNow, Wall, (Now - FastStartNow) / Wall, FastSteps, FastSeconds, FastSeconds / FastSteps * 1e6);
+	if (StepProfile.bOn)
+	{
+		for (int32 Index = 0; Index < FStepProfile::Count; ++Index)
+		{
+			UE_LOG(LogCELLOFactory, Log, TEXT("  걸음 안 %s: 걸음당 %.3f μs"), StepProfileNames[Index],
+				FPlatformTime::ToSeconds64(StepProfile.Cycles[Index]) / FastSteps * 1e6);
+		}
+	}
 }
 
 void ACELLOFactoryRun::SetSpeed(float NewTimeScale)
