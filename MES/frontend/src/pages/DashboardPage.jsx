@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { api, isMock } from '../api/client.js'
 import { strategyLabel } from '../api/strategy.js'
 import { cellStatusCounts } from '../cellStatus.js'
@@ -8,7 +8,7 @@ import StreamView from '../components/StreamView.jsx'
 import SwitchLoading from '../components/SwitchLoading.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_STATE, minText, shortDate, toMin } from '../format.js'
-import { TOP_VIEW_SPEED, followSpeed, sendStreamCommand } from '../stream.js'
+import { TOP_VIEW_SPEED, followSpeed, isFastOn, onSpeed, pickFast, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useFull } from '../useFull.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
@@ -91,6 +91,9 @@ export default function DashboardPage() {
     if (!(liveSpeed > 1) || localStorage.getItem(REAL_TIME_RUN) === op.runId) return
     if (sendStreamCommand('sim.speed', { x: 1 })) localStorage.setItem(REAL_TIME_RUN, op.runId)
   }, [liveSpeed, op])
+  // 미리보기에서 켠 빨리 감기가 운영으로 이어지면 끈다
+  const fastOn = useSyncExternalStore(onSpeed, isFastOn)
+  useEffect(() => { if (fastOn && op && !today) pickFast(false) }, [fastOn, op, today])
 
   // 보고 끊김(Unreal이 10초 넘게 안 보냄) 판단용 시계
   useEffect(() => {
@@ -157,7 +160,7 @@ export default function DashboardPage() {
         <div className="dash-stats">
           <div className="overlay dstat"><span>완료</span><b>{p.completed} <small>/ {p.total}</small></b></div>
           <div className="overlay dstat main"><span>{today || allDone ? '마지막 완료' : '예상 마지막 완료'} · 계획 {op.forecast.planLastCompleteAt}</span><b className={late > 0 ? 'late-text' : ''}>{op.forecast.lastCompleteAt} {late > 0 && <small>+{late}분</small>}</b></div>
-          <button type="button" className="overlay dstat main" onClick={() => setBoard({})} title="생산 현황 보기"><span>22:00 넘김{!today && ' 예상'} ›</span><b className={op.forecast.overLimitCount ? 'bad-text' : ''}>{op.forecast.overLimitCount}대 <small>{op.forecast.overLimitCount ? `연장 ${minText(op.forecast.overtimeSec ?? 0)}` : `여유 ${22 * 60 - toMin(op.forecast.lastCompleteAt)}분`}</small></b></button>
+          <button type="button" className="overlay dstat main" onClick={() => setBoard({})} title="생산 현황 보기"><span>22시 이후{!today && ' 예상'} ›</span><b className={op.forecast.overLimitCount ? 'bad-text' : ''}>{op.forecast.overLimitCount}대 <small>{op.forecast.overLimitCount ? `연장 ${minText(op.forecast.overtimeSec ?? 0)}` : `여유 ${22 * 60 - toMin(op.forecast.lastCompleteAt)}분`}</small></b></button>
         </div>
         {!today && <CameraBar fast={op.speed >= TOP_VIEW_SPEED} full={full} onFull={toggleFull} />}
         {dialog?.cell && <CellDetail cell={(op.cells ?? []).find((c) => shortCell(c.cellId) === dialog.cell)} code={dialog.cell} onClose={() => setDialog(null)} />}
@@ -198,8 +201,8 @@ function IdleCard({ state, deployment, last, onStarted }) {
   return (
     <div className="overlay center idle">
       <h2>{title}</h2>
-      {deployment && <p className="muted">배포: {strategyLabel(deployment.strategyId)} · {deployment.method === 'AUTO' ? `${deployment.deployedAt.slice(11, 16)} 자동 배포` : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}{deployment.approvedLateCount ? ` · 지연 ${deployment.approvedLateCount}대 승인` : ''}</p>}
-      {last && <p>{shortDate(last.planDate)} <b>{last.completed} / {last.total}대</b> 완료 · 마지막 <b>{last.lastCompleteAt}</b> (계획 {last.planLastCompleteAt}) · 22:00 넘김 <b>{last.overLimitCount}대</b></p>}
+      {deployment && <p className="muted">배포: {strategyLabel(deployment.strategyId)} · {deployment.method === 'AUTO' ? `${deployment.deployedAt.slice(11, 16)} 자동 배포` : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}{deployment.approvedLateCount ? ` · 납기 지연 ${deployment.approvedLateCount}대 승인` : ''}</p>}
+      {last && <p>{shortDate(last.planDate)} <b>{last.completed} / {last.total}대</b> 완료 · 마지막 <b>{last.lastCompleteAt}</b> (계획 {last.planLastCompleteAt}) · 22시 이후 <b>{last.overLimitCount}대</b></p>}
       <div className="row-gap">
         <StartButton state={state} deployment={deployment} onStarted={onStarted} />
         {last && <a className="btn primary" href="#reports">계획과 실적 비교</a>}

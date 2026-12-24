@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CELL_COLOR, CELL_STATE, cellLook } from '../format.js'
-import { isCameraLocked, moveStreamCamera, onCameraLock, sendFps, setStreamPlayer } from '../stream.js'
+import { isCameraLocked, moveStreamCamera, onCameraLock, readStreamMessage, sendFps, setStreamPlayer } from '../stream.js'
 
 // 시그널링 서버의 플레이어 주소(예: ws://시연PC:80). 없으면 영상 없이 공장 그림만 보여 준다.
 const PS_URL = import.meta.env.VITE_PS_URL
@@ -162,6 +162,7 @@ export default function StreamView({ children, cells, agvs, record, onCellClick,
         KeyboardInput: false, MouseInput: false, TouchInput: false, GamepadInput: false } })
       ps = new PixelStreaming(config, { videoElementParent: videoRef.current })
       ps.addEventListener('videoInitialized', () => { setVideo('on'); setStreamPlayer(ps) })
+      ps.addResponseEventListener('cello', readStreamMessage)
       // 붙을 때 라이브러리가 Unreal의 처음 프레임 값을 되돌려 보내므로, 그 뒤에 우리 값을 다시 보낸다
       ps.addEventListener('initialSettings', () => setTimeout(sendFps))
       ps.addEventListener('webRtcDisconnected', () => { setVideo('lost'); setStreamPlayer(null) })

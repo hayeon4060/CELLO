@@ -301,7 +301,6 @@ button.dstat:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, .25); }
 /* 전체 화면: 영상을 화면 가득 두고 탭과 시점·배속은 그 위에 띄운다. 대화창은 전체 화면에서 안 보여서 여는 버튼을 숨긴다 */
 .view { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .schedule-preview-empty { flex: 1; min-height: 0; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 32px; border: 1px dashed #cbd5e1; border-radius: 12px; background: #fff; color: #0f172a; text-align: center; }
-.schedule-preview-empty .empty-play { display: grid; place-items: center; width: 48px; height: 48px; padding-left: 3px; border-radius: 50%; background: #eff6ff; color: #2563eb; font-size: 20px; }
 .schedule-preview-empty h2, .schedule-preview-empty p { margin: 0; }
 .schedule-preview-empty h2 { font-size: 17px; }
 .schedule-preview-empty p { max-width: 460px; color: #64748b; font-size: 13px; line-height: 1.6; word-break: keep-all; }
@@ -396,7 +395,7 @@ button.dstat:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, .25); }
 .schedule .left { padding: 16px; gap: 12px; }
 .sch-head { display: flex; align-items: center; gap: 6px; font-size: 15px; white-space: nowrap; }
 .calc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.table.cmp th, .table.cmp td { padding: 0 0 0 7px; font-size: 13px; }
+.table.cmp th, .table.cmp td { padding: 0 0 0 6px; font-size: 13px; }
 .table.cmp th { height: 32px; font-size: 12px; }
 .table.cmp td { height: 52px; }
 .table.cmp th:first-child, .table.cmp td:first-child { width: 1px; padding-left: 8px; }
@@ -447,6 +446,7 @@ button.dstat:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, .25); }
 .run-live i:nth-child(3) { animation-delay: -.6s; }
 @keyframes run-live { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .run-live i { animation: none; } }
+.run-live.paused i { animation: none; }
 .run-btn { width: 30px; padding: 0; }
 .run-live.wait { background: #eff6ff; color: #2563eb; }
 @media (max-width: 1400px) { .stream-bar .ctl > span { display: none; } }

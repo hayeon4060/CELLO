@@ -47,14 +47,14 @@ export default function StatsPage() {
       <section className="card">
         <div className="card-head"><h2>실행 이력</h2></div>
         <table className="table roomy">
-          <thead><tr><th>실행</th><th>생산일</th><th>계획</th><th>배포안 · 고른 방식</th><th>상태</th><th className="num">22:00 넘김 · 연장</th><th className="num" title="Unreal 실적 완료 − 백엔드 계획 완료">완료 시각 차이</th></tr></thead>
+          <thead><tr><th>실행</th><th>생산일</th><th>계획</th><th>배포안 · 고른 방식</th><th>상태</th><th className="num">22시 이후 · 연장</th><th className="num" title="Unreal 실적 완료 − 백엔드 계획 완료">완료 시각 차이</th></tr></thead>
           <tbody>
             {shown.map((r) => {
               const diff = diffOf(r)
               return (
                 <tr key={r.runId} className={r === run ? 'selected' : ''} tabIndex={0} onClick={() => setPicked(r.runId)} onKeyDown={(e) => e.key === 'Enter' && setPicked(r.runId)} aria-selected={r === run}>
                   <td><b>{r.runId}</b></td><td>{shortDate(r.planDate)}</td><td>{r.plan.lines}건 · {r.plan.vehicles}대</td>
-                  <td>{r.deployment.label} <span className="muted small">· {byWho(r.deployment)}{r.approvedLateCount ? ` · 지연 ${r.approvedLateCount}대 승인` : ''}</span></td>
+                  <td>{r.deployment.label} <span className="muted small">· {byWho(r.deployment)}{r.approvedLateCount ? ` · 납기 지연 ${r.approvedLateCount}대 승인` : ''}</span></td>
                   <td>{statusText(r)}</td>
                   <td className="num">{r.status === 'COMPLETED' ? `${r.overLimitCount}대 · ${Math.round(r.overtimeSec / 60)}분` : '-'}</td>
                   <td className={`num strong ${diff >= CAUSE_LIMIT ? 'late-text' : ''}`}>{diff == null ? '-' : signed(diff)}</td>
@@ -102,7 +102,7 @@ function RunDetail({ run, runs, accuracy, avgDiff, avgN }) {
     <>
       {(!stopped || avgDiff != null) && (
         <div className="stat-row fit">
-          {!stopped && <Stat label="22:00 넘김 (계획 → 실적)" value={`${run.planOverLimitCount ?? 0}대 → ${run.overLimitCount}대${run.status === 'RUNNING' ? ' (예상)' : ''}`} tone={run.overLimitCount ? 'bad' : ''} sub={run.status === 'RUNNING' ? `실행 중 · 계획 마지막 완료 ${run.planLastCompleteAt}` : run.overtimeSec ? `연장 ${minText(run.overtimeSec)}` : '연장 없음'} />}
+          {!stopped && <Stat label="22시 이후 (계획 → 실적)" value={`${run.planOverLimitCount ?? 0}대 → ${run.overLimitCount}대${run.status === 'RUNNING' ? ' (예상)' : ''}`} tone={run.overLimitCount ? 'bad' : ''} sub={run.status === 'RUNNING' ? `실행 중 · 계획 마지막 완료 ${run.planLastCompleteAt}` : run.overtimeSec ? `연장 ${minText(run.overtimeSec)}` : '연장 없음'} />}
           {avgDiff != null && <Stat label={`계산 정확도 · 최근 ${avgN}회 평균`} value={signed(avgDiff)} tone={avgDiff >= CAUSE_LIMIT ? 'warn' : ''} sub={avgDiff >= CAUSE_LIMIT ? '기준 작업 시간 확인 필요' : avgDiff === 0 ? '계획과 같음' : `계획보다 ${avgDiff > 0 ? '늦음' : '빠름'}`} />}
         </div>
       )}

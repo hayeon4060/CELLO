@@ -11,10 +11,10 @@ import SwitchLoading from '../components/SwitchLoading.jsx'
 import TodayPlanDialog from '../components/TodayPlanDialog.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { GOAL_SHORT, hm, minText, shortDate, toMin } from '../format.js'
-import { shouldShowSchedulePreview } from '../schedulePreview.js'
+import { clickPlan, shouldShowSchedulePreview } from '../schedulePreview.js'
 import { useApi } from '../useApi.js'
 import { DEFAULT_LIMITS, GOALS, readRules } from '../savedRules.js'
-import { SIM_SPEEDS, followSpeed, lastRunSpeed, lastSpeed, onSpeed, sendStreamCommand, startSpeed } from '../stream.js'
+import { DEFAULT_SPEED, SIM_SPEEDS, followSpeed, isFastChosen, isFastOn, lastSpeed, nextSpeed, onSpeed, pickFast, pickStreamSpeed, sendStreamCommand, startFast, startSpeed } from '../stream.js'
 import { useTopic } from '../useLive.js'
 import { isWaiting } from '../switchLoading.js'
 import { useSwitchLoading } from '../useSwitchLoading.js'
@@ -49,20 +49,26 @@ export default function SchedulePage() {
   const [full, toggleFull] = useFull(viewRef)
   const deployments = useApi(`/deployments?planDate=${PLAN_DATE}`)
   const settings = useApi('/master/operation')
+  const operation = useApi('/operations/current')
+  useTopic('/topic/operations/current', operation.reload)
+  const operating = Boolean(operation.data?.operation) // 운영이 도는 동안에는 미리보기를 돌릴 수 없다
   const [plansChanged, setPlansChanged] = useState(false)
   const { runs, all, running, local, reload: reloadRuns } = useUnrealRuns(true)
   const liveSpeed = running?.speed
   useEffect(() => followSpeed(liveSpeed), [liveSpeed, all]) // 목록을 다시 받을 때마다 본다. 방금 고른 배속이 안 먹었으면 몇 초 뒤 실제 값으로 돌아온다
   const knownSpeed = useSyncExternalStore(onSpeed, lastSpeed)
+  const fastChosen = useSyncExternalStore(onSpeed, isFastChosen)
+  const fastOn = useSyncExternalStore(onSpeed, isFastOn)
+  const fast = fastChosen || fastOn
   const [speedNote, setSpeedNote] = useState('')
   const { loading, send: sendLoading, video, reconnect } = useSwitchLoading(all, local)
   const pickSpeed = (x) => {
-    const sent = sendStreamCommand('sim.speed', { x })
+    const sent = x === 'fast' ? pickFast(true) : (!fast || pickFast(false)) && pickStreamSpeed(x)
     setSpeedNote(sent ? '' : '영상 연결 필요')
   }
   const [launching, setLaunching] = useState(false)
-  // 도는 중에는 Unreal의 실제 배속, 아니면 마지막 실행의 배속을 잇는다. 화면마다 따로 기억하면 다른 탭이 옛 배속을 다시 보낸다
-  const speed = (running || launching || loading ? knownSpeed : lastRunSpeed(all)) || DEFAULT_SPEED
+  // 도는 중에는 Unreal의 실제 배속, 아니면 다음 안을 시작할 배속
+  const speed = (running || launching || loading ? knownSpeed : nextSpeed()) || DEFAULT_SPEED
   const [runError, setRunError] = useState(null)
   // ERP가 계획을 다시 보내면(§12) 지금 결과가 오래됐다고 알린다
   useTopic(`/topic/production-plans/${PLAN_DATE}`, (m) => { plan.reload(); if (m?.outdated) setPlansChanged(true) })
@@ -78,7 +84,13 @@ export default function SchedulePage() {
     const failed = r.status === 'OK' ? failedLimits(r.key, r.kpi, limits) : []
     return { ...r, failed, status: r.status === 'OK' && failed.length ? 'LIMIT_FAILED' : r.status, isDefault: r.key === settings.data?.defaultObjective }
   })
-  const row = rows.find((r) => r.key === selectedKey) ?? rows.find((r) => r.isDefault) ?? rows[0]
+  const silent = Boolean(local?.silent)
+  const starting = launching || isWaiting(loading)
+  const switching = launching || (isWaiting(loading) && running?.runId !== loading.runId) // 목록에는 아직 이전 실행이 남아 있다
+  // 표에서 파랗게 보이는 안. Unreal 화면에서는 지금 도는 안과 늘 같고, 아무것도 안 돌고 안 골랐으면 없다
+  const onKey = tab === 'video' && running && !silent && !starting ? running.deployment.strategyId : selectedKey
+  const picked = rows.find((r) => r.key === onKey)
+  const row = picked ?? rows.find((r) => r.isDefault) ?? rows[0]
   // 지금 표를 만든 조건. 아직 결과가 없으면 기억한 조건이나 기본값
   const rules = result
     ? { objectives: GOALS.map((g) => g.key).filter((k) => rows.some((r) => r.key === k)), limits, ruleVersion: result.rows[0]?.ruleSetVersion ?? DEFAULT_RULE_VERSION }
@@ -155,8 +167,8 @@ export default function SchedulePage() {
   if (stored.loading || (!result && !none)) return <Loading error={latest.error} onRetry={latest.reload} />
   const needCalc = busy || !result || outdated
   // 방금 끝난 실행. 다음 안을 돌리기 전까지 결과 비교로 이끈다
-  const finished = !running && !launching && runs?.[0]?.status === 'COMPLETED' ? runs[0] : null
-  const showPreview = shouldShowSchedulePreview({ running, launching, loading })
+  const finished = !running && !starting && runs?.[0]?.status === 'COMPLETED' ? runs[0] : null
+  const showPreview = shouldShowSchedulePreview({ running, launching, loading, silent })
   const start = (r, oldRunId) => {
     setSelectedKey(r.key)
     setTab('video')
@@ -164,17 +176,21 @@ export default function SchedulePage() {
   }
   // 다른 안이 돌고 있으면 멈춰도 되는지 먼저 묻는다
   const play = (r) => (running ? setDialog({ swap: r }) : start(r))
-  // 접은 상태의 목적 버튼: 영상을 보던 중이면 그 안으로 바로 바꿔 돌린다
+  // 안을 누르면 그 안을 Unreal로 돌린다. 결과 비교를 보던 중이면 고르기만 한다
+  const pick = (r) => {
+    const todo = clickPlan({ strategyId: r.key, status: r.status, onVideo: tab === 'video', running, starting, needCalc, silent, operating })
+    if (todo === 'run') return play(r)
+    if (todo === 'select') setSelectedKey(r.key)
+  }
   const pickInRail = (r) => {
-    setSelectedKey(r.key)
-    if (tab !== 'video' || running?.deployment.strategyId === r.key || launching || isWaiting(loading)) return
+    pick(r)
+    if (tab !== 'video' || starting) return
     if (needCalc) return setFolded(false) // 계산부터 해야 해서 카드를 펼쳐 보여 준다
-    if (r.status === 'INVALID') return setRunError({ message: '규칙 위반 · 실행 불가' })
-    play(r)
+    if (r.status === 'INVALID') setRunError({ message: '규칙 위반 · 실행 불가' })
   }
   // 이 계산 그대로 Unreal에서 끝까지 돌린 가장 최근 실행. 계산이 바뀌기 전에 돌린 것은 예상 완료가 달라서 빠진다
   const realRun = (r) => runs?.find((x) => x.status === 'COMPLETED' && x.deployment.strategyId === r.key && x.plan.vehicles === r.kpi.vehicles && x.planLastCompleteAt === r.kpi.lastCompleteAt && String(x.requiredOrderIds) === String(r.strategy.requiredOrderIds))
-  const runButton = (r) => <RunButton row={r} running={running} needCalc={needCalc} disabled={launching || isWaiting(loading) || needCalc || r.status === 'INVALID'} onStart={() => play(r)} />
+  const runButton = (r) => <RunButton row={r} running={silent || switching ? null : running} needCalc={needCalc} operating={operating} disabled={starting || operating || needCalc || r.status === 'INVALID'} onStart={() => play(r)} />
 
   return (
     <div className="page schedule">
@@ -183,7 +199,7 @@ export default function SchedulePage() {
         <nav className="rail" aria-label="안 고르기">
           {busy && <span className="spin" role="status" aria-label="계산 중" title="계산 중" />}
           {rows.map((r) => (
-            <button type="button" key={r.key} className={`rail-pick ${r === row ? 'on' : ''}`} onClick={() => pickInRail(r)} title={`${tab === 'video' ? '클릭: 이 안으로 변경\n' : ''}${r.label} · 넘김 ${r.kpi.overLimitCount}대 · 완료 ${r.kpi.lastCompleteAt}`} aria-pressed={r === row}>{GOAL_SHORT[r.key]}</button>
+            <button type="button" key={r.key} className={`rail-pick ${r === picked ? 'on' : ''}`} onClick={() => pickInRail(r)} title={`${tab === 'video' ? '클릭: 이 안으로 변경\n' : ''}${r.label} · 22시 이후 ${r.kpi.overLimitCount}대 · 완료 ${r.kpi.lastCompleteAt}`} aria-pressed={r === picked}>{GOAL_SHORT[r.key]}</button>
           ))}
         </nav>
       ) : (
@@ -199,13 +215,13 @@ export default function SchedulePage() {
           {saveError && <div className="notice error">조건 저장 실패: {saveError.message}</div>}
           {result && calcError && dialog !== 'rules' && dialog !== 'required' && <div className="notice error">계산 실패: {calcError.message}</div>}
           {result && <table className={`table cmp ${busy ? 'stale' : ''}`} aria-busy={busy}>
-            <thead><tr><th aria-label="실행" /><th>안</th><th className="num" title="납기에 늦는 차">지연</th><th className="num" title="22:00을 넘기는 차">넘김</th><th className="num">완료</th></tr></thead>
+            <thead><tr><th aria-label="실행" /><th>안</th><th className="num" title="납기에 늦는 차">납기 지연</th><th className="num" title="22:00을 넘기는 차">22시 이후</th><th className="num">완료</th></tr></thead>
             <tbody>
               {rows.map((r) => {
                 const missed = r.status === 'LIMIT_FAILED'
                 const aim = r.status === 'INVALID' ? '규칙 위반' : r.required ? `${r === best ? '추천 · ' : ''}필수 ${r.required.items.length - r.required.lateCount}/${r.required.items.length}건 지킴` : AIM[r.key]?.(r.kpi)
                 return (
-                  <tr key={r.key} className={`${r === row ? 'selected' : ''} ${r.status !== 'OK' ? 'failed' : ''}`} onClick={() => setSelectedKey(r.key)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelectedKey(r.key)} aria-selected={r === row} title={r.status === 'INVALID' ? `계산 규칙 위반: ${r.violations.join(', ')}` : missed ? '조건 미달' : undefined}>
+                  <tr key={r.key} className={`${r === picked ? 'selected' : ''} ${r.status !== 'OK' ? 'failed' : ''}`} onClick={() => pick(r)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && pick(r)} aria-selected={r === picked} title={r.status === 'INVALID' ? `계산 규칙 위반: ${r.violations.join(', ')}` : missed ? '조건 미달' : undefined}>
                     <td>{runButton(r)}</td>
                     <td><b>{r.label}</b>{(aim || deployed?.strategyId === r.key) && <span className="tag">{aim && <span className={(r.required && r.status !== 'INVALID' ? !r.required.lateCount : r.status === 'OK') ? '' : 'bad-text'}>{aim}</span>}{aim && deployed?.strategyId === r.key && ' · '}{deployed?.strategyId === r.key && '배포됨'}</span>}</td>
                     <td className={`num ${r.kpi.lateCount ? 'bad-text' : ''}`}>{r.kpi.lateCount}대</td>
@@ -218,7 +234,7 @@ export default function SchedulePage() {
           </table>}
           {result && !outdated && (required.length > 0 || allLate) && <div className="calc-row"><span className={required.length ? '' : 'warn-text'}>{required.length ? `꼭 지킬 주문 ${required.length}건` : '납기 모두 지키는 안 없음'}</span><button type="button" className="btn small" disabled={busy} onClick={() => { setCalcError(null); setDialog('required') }}>{required.length ? '바꾸기' : '꼭 지킬 주문 고르기'}</button></div>}
           <span className="spacer" />
-          <button type="button" className={`btn deploy ${needCalc ? '' : 'primary'}`} disabled={busy || !row || row.status === 'INVALID'} onClick={() => setDialog('deploy')} title="운영에 배포">배포</button>
+          <button type="button" className={`btn deploy ${needCalc ? '' : 'primary'}`} disabled={busy || !picked || picked.status === 'INVALID'} onClick={() => setDialog('deploy')} title={picked ? '운영에 배포' : '안 선택 필요'}>배포</button>
         </section>
       )}
       <button type="button" className="fold-handle" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-label={folded ? '왼쪽 카드 펼치기' : '왼쪽 카드 접기'} title={folded ? '펼치기' : '접기'}>{folded ? '›' : '‹'}</button>
@@ -237,17 +253,18 @@ export default function SchedulePage() {
         {/* 배포는 실행이 아니다. ▶로 미리보기를 만든 뒤에만 Unreal 영상에 붙는다. */}
         {showPreview ? <StreamView key={`${local?.up ? 'on' : 'off'}-${video.key}`} onFrame={video.onFrame}>
           <SwitchLoading loading={loading} onRetry={() => launch(loading.args, loading.runId)} onReconnect={reconnect} onClose={() => sendLoading({ type: 'close' })} />
-          {running ? <Preview key={running.runId} run={running} local={local} busy={launching} onStop={() => { sendLoading({ type: 'close' }); runUnreal(() => stopRun(running.runId)) }} /> : (
-            (finished || unrealText(local, launching)) && <div className="overlay top-left pace">{finished && <span className="muted">{finished.runId}</span>}<b>{finished ? `${finished.deployment.label} · ${finished.completed}대 완료 · ${finished.actualLastCompleteAt}` : unrealText(local, launching)}</b>{finished && !full && <button type="button" className="link" onClick={() => setTab('compare')}>결과 비교 ›</button>}</div>
+          {running && !switching ? <Preview key={running.runId} run={running} local={local} busy={launching} onStop={() => { sendLoading({ type: 'close' }); runUnreal(() => stopRun(running.runId)) }} /> : (
+            (finished || unrealText(local, switching)) && <div className="overlay top-left pace">{finished && <span className="muted">{finished.runId}</span>}<b>{finished ? `${finished.deployment.label} · ${finished.completed}대 완료 · ${finished.actualLastCompleteAt}` : unrealText(local, switching)}</b>{finished && !full && <button type="button" className="link" onClick={() => setTab('compare')}>결과 비교 ›</button>}</div>
           )}
           <CameraBar full={full} onFull={toggleFull}>
             <div className="ctl" role="group" aria-label="배속">
               <span className="muted">배속</span>
-              {SIM_SPEEDS.map((s) => <button type="button" key={s} className={speed === s ? 'on' : ''} onClick={() => pickSpeed(s)} aria-pressed={speed === s} aria-label={`${s}배속`}>{s}<i>×</i></button>)}
-              {speedNote && <em role="status">{speedNote}</em>}
+              {SIM_SPEEDS.map((s) => <button type="button" key={s} className={!fast && speed === s ? 'on' : ''} onClick={() => pickSpeed(s)} aria-pressed={!fast && speed === s} aria-label={`${s}배속`}>{s}<i>×</i></button>)}
+              <button type="button" className={fast ? 'on' : ''} onClick={() => pickSpeed('fast')} aria-pressed={fast} title="빨리 감기 · 화면은 띄엄띄엄">최대</button>
+              {(speedNote || fastOn) && <em role="status">{speedNote || '빨리 감기 중'}</em>}
             </div>
           </CameraBar>
-        </StreamView> : tab === 'video' && <SchedulePreviewEmpty finished={finished} onCompare={() => setTab('compare')} />}
+        </StreamView> : tab === 'video' && <SchedulePreviewEmpty operating={operating} silent={silent} left={running} finished={finished} onCompare={() => setTab('compare')} />}
         </div>
       </div>
 
@@ -274,15 +291,15 @@ export default function SchedulePage() {
   )
 }
 
-function SchedulePreviewEmpty({ finished, onCompare }) {
+// 아무것도 안 돌 때. left = 도는 중에 Unreal 연결이 끊긴 실행
+function SchedulePreviewEmpty({ operating, silent, left, finished, onCompare }) {
   return (
     <section className="schedule-preview-empty">
-      <span className="empty-play" aria-hidden="true">▶</span>
-      <h2>{finished ? '미리보기 완료' : '실행할 안 선택'}</h2>
-      <p>{finished
-        ? '결과 저장됨'
-        : '표의 ▶로 미리보기'}</p>
-      {finished && <button type="button" className="btn primary" onClick={onCompare}>결과 비교</button>}
+      <h2>{operating ? '운영 중' : silent ? 'Unreal 연결 안 됨' : finished ? `${finished.deployment.label} 완료` : '대기 중'}</h2>
+      {!operating && silent && left && <p>{left.deployment.label} · {left.completed}/{left.plan.vehicles}대에서 끊김</p>}
+      {!operating && !silent && <p>안을 누르면 시작</p>}
+      {operating && <a className="btn primary" href="#dashboard">대시보드</a>}
+      {!operating && finished && <button type="button" className="btn primary" onClick={onCompare}>결과 비교</button>}
     </section>
   )
 }
@@ -293,18 +310,17 @@ function Deadline({ settings }) {
   // shortcut: 브라우저 시계로 남은 시간을 센다. 서버 시각이 필요하면 summary에 now를 받는다
   const left = toMin(settings.selectDeadline) - (new Date().getHours() * 60 + new Date().getMinutes())
   const label = GOALS.find((g) => g.key === settings.defaultObjective)?.label ?? settings.defaultObjective
-  return <span className="small late-text" title={`미선택 시 ${label} 자동 배포 · 지연 있으면 승인 필요`}>{settings.selectDeadline} 마감 · {left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 남음` : '지남'}</span>
+  return <span className="small late-text" title={`미선택 시 ${label} 자동 배포 · 납기 지연 있으면 승인 필요`}>{settings.selectDeadline} 마감 · {left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 남음` : '지남'}</span>
 }
 
-function RunButton({ row, running, needCalc, disabled, onStart }) {
+function RunButton({ row, running, needCalc, operating, disabled, onStart }) {
   if (running?.deployment.strategyId === row.key) return running.status === 'READY'
     ? <span className="run-live wait" role="img" aria-label="Unreal 대기 중" title="Unreal 대기 중"><span className="spin" /></span>
-    : <span className="run-live" role="img" aria-label="Unreal 실행 중" title="Unreal 실행 중"><i /><i /><i /></span>
+    : <span className={`run-live ${running.status === 'PAUSED' ? 'paused' : ''}`} role="img" aria-label={running.status === 'PAUSED' ? '일시정지' : 'Unreal 실행 중'} title={running.status === 'PAUSED' ? '일시정지' : 'Unreal 실행 중'}><i /><i /><i /></span>
   const label = `${row.label} Unreal로 돌리기`
-  return <button type="button" className={"run-btn"} disabled={disabled} onClick={(e) => { e.stopPropagation(); onStart() }} onKeyDown={(e) => e.stopPropagation()} aria-label={label} title={needCalc ? '계산 필요' : running ? '이 안으로 변경' : label}>▶</button>
+  return <button type="button" className={"run-btn"} disabled={disabled} onClick={(e) => { e.stopPropagation(); onStart() }} onKeyDown={(e) => e.stopPropagation()} aria-label={label} title={operating ? '운영 중' : needCalc ? '계산 필요' : running ? '이 안으로 변경' : label}>▶</button>
 }
 
-const DEFAULT_SPEED = 30 // ▶를 누를 때 고른 배속이 없으면 쓴다
 const SLOW_OPEN_SEC = 40
 
 const openingText = (sec) => `Unreal 켜는 중 · ${sec ?? 0}초${sec > SLOW_OPEN_SEC ? ' · 평소보다 늦음 · PC 부하 확인' : ''}`
@@ -322,6 +338,9 @@ function unrealText(local, launching) {
 function Preview({ run, local, busy, onStop }) {
   const [live, setLive] = useState(null)
   useTopic(`/topic/previews/${run.runId}`, (m) => setLive(m.live))
+  // Unreal이 이 실행을 시작한 뒤에 켠다. 안을 바꾸는 중에 미리 보내면 이전 실행과 함께 꺼진다
+  const started = Boolean(live) || run.status === 'RUNNING'
+  useEffect(() => { if (started) startFast() }, [started])
   const paused = run.status === 'PAUSED'
   const [playing, setPlaying] = useState(!paused)
   const [seen, setSeen] = useState(paused)
@@ -398,7 +417,7 @@ function DeployDialog({ row, real, result, outdated, current, onClose, onDone })
         <thead><tr><th>결과</th><th className="num">계산</th><th className="num">Unreal 실제</th></tr></thead>
         <tbody>
           <tr><td>마지막 완료</td><td className="num">{k.lastCompleteAt}</td><td className="num strong">{real?.actualLastCompleteAt ?? '-'}</td></tr>
-          <tr><td>22:00 넘김</td><td className="num">{k.overLimitCount}대</td><td className={`num strong ${real?.overLimitCount ? 'bad-text' : ''}`}>{real ? `${real.overLimitCount}대` : '-'}</td></tr>
+          <tr><td>22시 이후</td><td className="num">{k.overLimitCount}대</td><td className={`num strong ${real?.overLimitCount ? 'bad-text' : ''}`}>{real ? `${real.overLimitCount}대` : '-'}</td></tr>
           <tr><td>납기 지연</td><td className="num">{k.lateCount}대</td><td className="num strong">{real?.kpi?.executed ? `${real.kpi.executed.lateCount}대` : '-'}</td></tr>
         </tbody>
       </table>
