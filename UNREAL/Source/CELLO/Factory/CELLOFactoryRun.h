@@ -11,6 +11,7 @@
 #include "CELLOFactoryRun.generated.h"
 
 class ACELLOFactoryCamera;
+class ACELLORosBridge;
 class UCELLOCellCard;
 class USceneCaptureComponent2D;
 class UTexture2D;
@@ -57,7 +58,7 @@ public:
 	/** 배속(1~2400). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
 	void SetSpeed(float NewTimeScale);
 	void SetPaused(bool bNewPaused);
-	/** 빨리 감기를 켜고 끈다. 계획이 끝나면 스스로 꺼진다. */
+	/** 빨리 감기를 켜고 끈다. 계획이 끝나면 스스로 꺼진다. ROS 2로 움직이는 실행에서는 켜지지 않는다. */
 	void SetFastForward(bool bOn);
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
 	bool SetCameraPreset(FName Name);
@@ -383,6 +384,10 @@ private:
 	void SetLight(int32 AgvIndex, int32 State);
 	AActor* SpawnCar(const FPlanCar& Car, int32 Stage, const FTransform& At);
 	UStaticMeshComponent* AddMesh(UStaticMesh* Mesh);
+
+	/** 실행 인자 -CELLORos=를 줬을 때만 있다. AGV와 로봇팔을 ROS 2를 거쳐 움직인다. */
+	UPROPERTY()
+	TObjectPtr<ACELLORosBridge> RosBridge;
 
 	TSharedPtr<FCELLOMesClient> MesClient;
 	TSharedPtr<FCELLORunReporter> Reporter;

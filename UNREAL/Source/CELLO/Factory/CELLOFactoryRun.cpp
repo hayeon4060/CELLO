@@ -32,6 +32,7 @@
 #include "CELLORunFeed.h"
 #include "CELLORunReporter.h"
 #include "CELLORunSwitch.h"
+#include "../Ros/CELLORosBridge.h"
 #include "../Sim/CELLOMesClient.h"
 #include "../Sim/CELLOSimCore.h"
 #include "../Sim/CELLOSimLoader.h"
@@ -377,6 +378,14 @@ void ACELLOFactoryRun::BeginPlay()
 	}
 	// 차는 공정마다 새로 생긴다.
 	GetWorld()->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [](AActor* Actor) { StopOverlapChecks(Actor); }));
+
+	// ROS 2로 AGV와 로봇팔을 움직인다(예: -CELLORos=ws://localhost:9090). 인자가 없으면 전과 같다.
+	FString RosUrl;
+	if (FParse::Value(FCommandLine::Get(), TEXT("CELLORos="), RosUrl))
+	{
+		RosBridge = GetWorld()->SpawnActor<ACELLORosBridge>();
+		RosBridge->Start(RosUrl, this, CellWorks, Agvs);
+	}
 
 	StepProfile = FStepProfile();
 	StepProfile.bOn = FParse::Param(FCommandLine::Get(), TEXT("CELLOStepProfile"));
@@ -1926,6 +1935,11 @@ void ACELLOFactoryRun::MoveAgv(int32 AgvIndex, double Dt)
 
 void ACELLOFactoryRun::PlaceAgv(int32 AgvIndex)
 {
+	if (RosBridge && RosBridge->IsDriving())
+	{
+		// ROS 2 제어 노드가 돌려준 명령으로만 움직인다(ACELLORosBridge).
+		return;
+	}
 	const FPose& Pose = AgvStates[AgvIndex].Pose;
 	Agvs[AgvIndex]->SetActorLocationAndRotation(FVector(Pose.Pos, Agvs[AgvIndex]->GetActorLocation().Z), FRotator(0.0, Pose.Yaw, 0.0));
 }
@@ -2272,7 +2286,14 @@ void ACELLOFactoryRun::UpdateLift(double Dt)
 		if (bUp)
 		{
 			Car->SetRelativeLocation(FVector(0.0, 0.0, CarOnAgvZ + LiftHeight));
-			LiftCar = SpawnCar(AgvStates[LiftOwner].Car, FinishedStage, Car->GetComponentTransform());
+			FTransform CarAt = Car->GetComponentTransform();
+			if (RosBridge)
+			{
+				// ROS 2로 움직일 때는 AGV 액터가 계산보다 한두 프레임 늦을 수 있다. 차는 계산한 자리에 둔다.
+				const FPose& Pose = AgvStates[LiftOwner].Pose;
+				CarAt = CarAt.GetRelativeTransform(Agv->GetActorTransform()) * FTransform(FRotator(0.0, Pose.Yaw, 0.0), FVector(Pose.Pos, Agv->GetActorLocation().Z));
+			}
+			LiftCar = SpawnCar(AgvStates[LiftOwner].Car, FinishedStage, CarAt);
 			ShowAgvCar(Agv, false);
 			AgvStates[LiftOwner].bLoaded = false;
 			Car->SetRelativeLocation(FVector(0.0, 0.0, CarOnAgvZ));
@@ -2542,7 +2563,13 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	// 자리만 옮기는 일은 한 프레임에 한 번이면 된다.
 	for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
 	{
-		if (!AgvStates[Index].Path.IsEmpty())
+		if (RosBridge)
+		{
+			// 선 AGV도 보낸다. ROS 2가 끊겨 직접 놓게 됐을 때 밀린 자리도 여기서 맞춘다.
+			RosBridge->SetAgvSetpoint(Index, AgvStates[Index].Pose.Pos, AgvStates[Index].Pose.Yaw);
+			PlaceAgv(Index);
+		}
+		else if (!AgvStates[Index].Path.IsEmpty())
 		{
 			PlaceAgv(Index);
 		}
@@ -2612,6 +2639,12 @@ void ACELLOFactoryRun::SetFastForward(bool bOn)
 {
 	if (bOn == bFastForward)
 	{
+		return;
+	}
+	if (bOn && RosBridge)
+	{
+		// ROS 2 제어 노드는 실제 시간으로 AGV를 움직인다. 걸음을 몰아서 돌리면 따라오지 못한다.
+		UE_LOG(LogCELLOFactory, Warning, TEXT("ROS 2로 움직이는 실행에서는 빨리 감기를 쓰지 않습니다"));
 		return;
 	}
 	bFastForward = bOn;
