@@ -71,9 +71,9 @@ def gap_lines(rows, problem):
         if s:
             values = [row[problem][key] for row in rows if row[problem][key] is not None]
             lines.append(f"| {problem} | {name} | {base} | {s['n']}/{len(rows)} | {s['mean']:.2f} | {s['median']:.2f} | {s['min']:.2f}~{s['max']:.2f} | "
-                         f"{sum(v < 1 for v in values)}/{s['n']} | {sum(v <= 2 for v in values)}/{s['n']} |")
+                         f"{sum(v < 1 for v in values)}/{s['n']} | {sum(v <= 2 for v in values)}/{s['n']} | {sum(v < 3 for v in values)}/{s['n']} |")
         else:
-            lines.append(f"| {problem} | {name} | {base} | 0/{len(rows)} | – | – | – | – | – |")
+            lines.append(f"| {problem} | {name} | {base} | 0/{len(rows)} | – | – | – | – | – | – |")
     return lines
 
 
@@ -97,7 +97,7 @@ def summary(name, rows):
         out += ["", f"완료시간 개선율은 평균 {s['mean']:.2f}%, 중앙값 {s['median']:.2f}%, 범위 {s['min']:.2f}~{s['max']:.2f}%다. "
                     f"FIFO보다 빠른 시나리오는 {sum((row['gain'] or 0) > 0 for row in rows)}/{s['n']}개이고, 가장 낮은 것은 {worst['id']}다."]
     out += ["", "## 최적성: 세 가지 Gap(%)", "", "문제 M은 완료시간만 줄이는 문제, D는 지연 대수와 총 지연을 v0.5 이하로 묶은 문제다. 세 Gap과 두 문제를 한 평균으로 묶지 않는다.", "",
-            "| 문제 | 지표 | 기준 | 계산한 시나리오 | 평균 | 중앙값 | 범위 | 1% 미만 | 2% 이하 |", "|---|---|---|---|---|---|---|---|---|", *gap_lines(rows, "M"), *gap_lines(rows, "D")]
+            "| 문제 | 지표 | 기준 | 계산한 시나리오 | 평균 | 중앙값 | 범위 | 1% 미만 | 2% 이하 | 3% 미만 |", "|---|---|---|---|---|---|---|---|---|---|", *gap_lines(rows, "M"), *gap_lines(rows, "D")]
     sizes = sorted({row["info"]["vehicles"] for row in rows})
     out += ["", "| 문제 | 대수 | 시나리오 | OPTIMAL | 하한 일치 | 미증명 | 실행 안 함 |", "|---|---|---|---|---|---|---|"]
     for problem in "MD":
