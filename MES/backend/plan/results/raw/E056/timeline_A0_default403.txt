@@ -1,0 +1,15 @@
+16:19:37.505 === A0_default403 시작 (switch), calcId CALC-307c8727-5feb-4241-b47e-53b620c9a42c, Unreal PID 9328, unrealSilentSec None
+16:19:37.507 --- 도는 중 바꾸기: FIFO → SETUP
+16:19:38.774   화면 switch_0_before: saved sw\A0_default403_switch_0_before.jpg 1280x720
+16:19:39.079 ▶ FIFO: POST /previews -> 200 R-20261222-064
+16:20:19.670   화면 switch_1_fifo40s: saved sw\A0_default403_switch_1_fifo40s.jpg 1280x720
+16:20:19.957 ■ 멈춤: POST /runs/R-20261222-064/complete aborted -> 200
+16:20:20.047 ▶ SETUP: POST /previews -> 200 R-20261222-065
+16:20:23.530   화면 switch_2_setup3s: saved sw\A0_default403_switch_2_setup3s.jpg 1280x720
+16:20:29.091   화면 switch_3_setup8s: saved sw\A0_default403_switch_3_setup8s.jpg 1280x720
+16:20:41.689   화면 switch_4_setup20s: saved sw\A0_default403_switch_4_setup20s.jpg 1280x720
+16:21:07.381   화면 switch_5_setup45s: saved sw\A0_default403_switch_5_setup45s.jpg 1280x720
+16:21:07.614   SETUP 상태 RUNNING, active R-20261222-065
+16:21:07.923 ■ 멈춤: POST /runs/R-20261222-065/complete aborted -> 200
+16:21:23.750   화면 switch_6_stopped15s: saved sw\A0_default403_switch_6_stopped15s.jpg 1280x720
+16:21:23.788 === A0_default403 끝, active None, unrealSilentSec None

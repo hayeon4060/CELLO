@@ -1,0 +1,37 @@
+16:44:26.995 === A_feed2 시작 (full), calcId CALC-1878b2ca-a2c7-4f55-84ce-d8f0856d1169, Unreal PID 28552, unrealSilentSec 0
+16:44:27.609   화면 SETUP_0_before: saved sw\A_feed2_SETUP_0_before.jpg 1280x720
+16:44:27.755 ▶ SETUP: POST /previews -> 200 R-20261222-073
+16:44:31.338   화면 SETUP_1_start3s: saved sw\A_feed2_SETUP_1_start3s.jpg 1280x720
+16:44:44.153   화면 SETUP_2_start15s: saved sw\A_feed2_SETUP_2_start15s.jpg 1280x720
+16:44:44.429   상태 RUNNING
+16:48:10.064   상태 COMPLETED
+16:48:10.064   결과: {"status": "COMPLETED", "planLastCompleteAt": "23:41", "actualLastCompleteAt": "24:20"}
+16:48:11.488   화면 SETUP_3_done: saved sw\A_feed2_SETUP_3_done.jpg 1280x720
+16:48:21.242   화면 SETUP_4_done8s: saved sw\A_feed2_SETUP_4_done8s.jpg 1280x720
+16:48:39.445   화면 SETUP_5_done25s: saved sw\A_feed2_SETUP_5_done25s.jpg 1280x720
+16:48:39.460   25초 뒤: active None, unrealSilentSec 2
+16:48:40.703   화면 BALANCE_0_before: saved sw\A_feed2_BALANCE_0_before.jpg 1280x720
+16:48:40.845 ▶ BALANCE: POST /previews -> 200 R-20261222-074
+16:48:44.920   화면 BALANCE_1_start3s: saved sw\A_feed2_BALANCE_1_start3s.jpg 1280x720
+16:48:58.230   화면 BALANCE_2_start15s: saved sw\A_feed2_BALANCE_2_start15s.jpg 1280x720
+16:48:58.661   상태 RUNNING
+16:52:20.636   상태 COMPLETED
+16:52:20.636   결과: {"status": "COMPLETED", "planLastCompleteAt": "24:15", "actualLastCompleteAt": "24:05"}
+16:52:21.867   화면 BALANCE_3_done: saved sw\A_feed2_BALANCE_3_done.jpg 1280x720
+16:52:31.536   화면 BALANCE_4_done8s: saved sw\A_feed2_BALANCE_4_done8s.jpg 1280x720
+16:52:49.830   화면 BALANCE_5_done25s: saved sw\A_feed2_BALANCE_5_done25s.jpg 1280x720
+16:52:49.847   25초 뒤: active None, unrealSilentSec 2
+16:52:49.847 --- 도는 중 바꾸기: FIFO → SETUP
+16:52:50.954   화면 switch_0_before: saved sw\A_feed2_switch_0_before.jpg 1280x720
+16:52:51.131 ▶ FIFO: POST /previews -> 200 R-20261222-075
+16:53:32.305   화면 switch_1_fifo40s: saved sw\A_feed2_switch_1_fifo40s.jpg 1280x720
+16:53:32.636 ■ 멈춤: POST /runs/R-20261222-075/complete aborted -> 200
+16:53:32.765 ▶ SETUP: POST /previews -> 200 R-20261222-076
+16:53:36.825   화면 switch_2_setup3s: saved sw\A_feed2_switch_2_setup3s.jpg 1280x720
+16:53:42.889   화면 switch_3_setup8s: saved sw\A_feed2_switch_3_setup8s.jpg 1280x720
+16:53:55.990   화면 switch_4_setup20s: saved sw\A_feed2_switch_4_setup20s.jpg 1280x720
+16:54:22.073   화면 switch_5_setup45s: saved sw\A_feed2_switch_5_setup45s.jpg 1280x720
+16:54:22.611   SETUP 상태 RUNNING, active R-20261222-076
+16:54:22.940 ■ 멈춤: POST /runs/R-20261222-076/complete aborted -> 200
+16:54:39.135   화면 switch_6_stopped15s: saved sw\A_feed2_switch_6_stopped15s.jpg 1280x720
+16:54:39.168 === A_feed2 끝, active None, unrealSilentSec 2

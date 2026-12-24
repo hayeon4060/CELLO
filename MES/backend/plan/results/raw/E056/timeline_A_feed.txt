@@ -1,0 +1,70 @@
+16:23:58.524 === A_feed 시작 (full), calcId CALC-1878b2ca-a2c7-4f55-84ce-d8f0856d1169, Unreal PID 21244, unrealSilentSec 0
+16:23:59.587   화면 FIFO_0_before: saved sw\A_feed_FIFO_0_before.jpg 1280x720
+16:23:59.921 ▶ FIFO: POST /previews -> 200 R-20261222-066
+16:24:03.599   화면 FIFO_1_start3s: saved sw\A_feed_FIFO_1_start3s.jpg 1280x720
+16:24:16.251   화면 FIFO_2_start15s: saved sw\A_feed_FIFO_2_start15s.jpg 1280x720
+16:24:16.431   상태 RUNNING
+16:28:01.009   상태 COMPLETED
+16:28:01.009   결과: {"status": "COMPLETED", "planLastCompleteAt": "25:30", "actualLastCompleteAt": "25:50"}
+16:28:01.826   화면 FIFO_3_done: saved sw\A_feed_FIFO_3_done.jpg 1280x720
+16:28:11.476   화면 FIFO_4_done8s: saved sw\A_feed_FIFO_4_done8s.jpg 1280x720
+16:28:29.388   화면 FIFO_5_done25s: saved sw\A_feed_FIFO_5_done25s.jpg 1280x720
+16:28:29.410   25초 뒤: active None, unrealSilentSec 2
+16:28:30.398   화면 MAKESPAN_0_before: saved sw\A_feed_MAKESPAN_0_before.jpg 1280x720
+16:28:30.567 ▶ MAKESPAN: POST /previews -> 200 R-20261222-067
+16:28:34.204   화면 MAKESPAN_1_start3s: saved sw\A_feed_MAKESPAN_1_start3s.jpg 1280x720
+16:28:47.003   화면 MAKESPAN_2_start15s: saved sw\A_feed_MAKESPAN_2_start15s.jpg 1280x720
+16:28:47.313   상태 RUNNING
+16:31:55.499   상태 COMPLETED
+16:31:55.499   결과: {"status": "COMPLETED", "planLastCompleteAt": "22:48", "actualLastCompleteAt": "22:53"}
+16:31:56.334   화면 MAKESPAN_3_done: saved sw\A_feed_MAKESPAN_3_done.jpg 1280x720
+16:32:05.157   화면 MAKESPAN_4_done8s: saved sw\A_feed_MAKESPAN_4_done8s.jpg 1280x720
+16:32:22.772   화면 MAKESPAN_5_done25s: saved sw\A_feed_MAKESPAN_5_done25s.jpg 1280x720
+16:32:22.818   25초 뒤: active None, unrealSilentSec 2
+16:32:23.403   화면 SLACK_0_before: saved sw\A_feed_SLACK_0_before.jpg 1280x720
+16:32:23.590 ▶ SLACK: POST /previews -> 200 R-20261222-068
+16:32:27.294   화면 SLACK_1_start3s: saved sw\A_feed_SLACK_1_start3s.jpg 1280x720
+16:32:40.061   화면 SLACK_2_start15s: saved sw\A_feed_SLACK_2_start15s.jpg 1280x720
+16:32:40.287   상태 RUNNING
+16:36:13.238   상태 COMPLETED
+16:36:13.238   결과: {"status": "COMPLETED", "planLastCompleteAt": "24:40", "actualLastCompleteAt": "24:55"}
+16:36:13.948   화면 SLACK_3_done: saved sw\A_feed_SLACK_3_done.jpg 1280x720
+16:36:22.769   화면 SLACK_4_done8s: saved sw\A_feed_SLACK_4_done8s.jpg 1280x720
+16:36:40.389   화면 SLACK_5_done25s: saved sw\A_feed_SLACK_5_done25s.jpg 1280x720
+16:36:40.416   25초 뒤: active None, unrealSilentSec 0
+16:36:41.071   화면 SETUP_0_before: saved sw\A_feed_SETUP_0_before.jpg 1280x720
+16:36:41.253 ▶ SETUP: POST /previews -> 200 R-20261222-069
+16:36:44.820   화면 SETUP_1_start3s: saved sw\A_feed_SETUP_1_start3s.jpg 1280x720
+16:36:57.594   화면 SETUP_2_start15s: saved sw\A_feed_SETUP_2_start15s.jpg 1280x720
+16:36:57.876   상태 RUNNING
+16:39:10.943   상태 COMPLETED
+16:39:10.943   결과: {"status": "COMPLETED", "planLastCompleteAt": "23:41", "actualLastCompleteAt": "24:20"}
+16:39:11.767   화면 SETUP_3_done: saved sw\A_feed_SETUP_3_done.jpg 1280x720
+16:39:20.751   화면 SETUP_4_done8s: saved sw\A_feed_SETUP_4_done8s.jpg 1280x720
+16:39:38.692   화면 SETUP_5_done25s: saved sw\A_feed_SETUP_5_done25s.jpg 1280x720
+16:39:38.725   25초 뒤: active None, unrealSilentSec 0
+16:39:39.658   화면 BALANCE_0_before: saved sw\A_feed_BALANCE_0_before.jpg 1280x720
+16:39:39.797 ▶ BALANCE: POST /previews -> 200 R-20261222-070
+16:39:43.337   화면 BALANCE_1_start3s: saved sw\A_feed_BALANCE_1_start3s.jpg 1280x720
+16:39:55.987   화면 BALANCE_2_start15s: saved sw\A_feed_BALANCE_2_start15s.jpg 1280x720
+16:39:56.185   상태 RUNNING
+16:40:31.368   상태 COMPLETED
+16:40:31.368   결과: {"status": "COMPLETED", "planLastCompleteAt": "24:15", "actualLastCompleteAt": "24:05"}
+16:40:32.334   화면 BALANCE_3_done: saved sw\A_feed_BALANCE_3_done.jpg 1280x720
+16:40:41.962   화면 BALANCE_4_done8s: saved sw\A_feed_BALANCE_4_done8s.jpg 1280x720
+16:40:59.713   화면 BALANCE_5_done25s: saved sw\A_feed_BALANCE_5_done25s.jpg 1280x720
+16:40:59.751   25초 뒤: active None, unrealSilentSec 1
+16:40:59.751 --- 도는 중 바꾸기: FIFO → SETUP
+16:41:00.583   화면 switch_0_before: saved sw\A_feed_switch_0_before.jpg 1280x720
+16:41:00.734 ▶ FIFO: POST /previews -> 200 R-20261222-071
+16:41:41.434   화면 switch_1_fifo40s: saved sw\A_feed_switch_1_fifo40s.jpg 1280x720
+16:41:41.683 ■ 멈춤: POST /runs/R-20261222-071/complete aborted -> 200
+16:41:41.764 ▶ SETUP: POST /previews -> 200 R-20261222-072
+16:41:45.300   화면 switch_2_setup3s: saved sw\A_feed_switch_2_setup3s.jpg 1280x720
+16:41:51.031   화면 switch_3_setup8s: saved sw\A_feed_switch_3_setup8s.jpg 1280x720
+16:42:03.612   화면 switch_4_setup20s: saved sw\A_feed_switch_4_setup20s.jpg 1280x720
+16:42:29.271   화면 switch_5_setup45s: saved sw\A_feed_switch_5_setup45s.jpg 1280x720
+16:42:29.482   SETUP 상태 RUNNING, active R-20261222-072
+16:42:29.717 ■ 멈춤: POST /runs/R-20261222-072/complete aborted -> 200
+16:42:45.638   화면 switch_6_stopped15s: saved sw\A_feed_switch_6_stopped15s.jpg 1280x720
+16:42:45.654 === A_feed 끝, active None, unrealSilentSec 1

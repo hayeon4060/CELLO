@@ -1,0 +1,6 @@
+17:18:59.207 === B_poll2 시작 (full), calcId CALC-1878b2ca-a2c7-4f55-84ce-d8f0856d1169, Unreal PID 34232, unrealSilentSec 1447
+17:19:00.042   화면 BALANCE_0_before: saved sw\B_poll2_BALANCE_0_before.jpg 1280x720
+17:19:00.186 ▶ BALANCE: POST /previews -> 200 R-20261222-084
+17:19:03.749   화면 BALANCE_1_start3s: saved sw\B_poll2_BALANCE_1_start3s.jpg 1280x720
+17:19:16.289   화면 BALANCE_2_start15s: saved sw\B_poll2_BALANCE_2_start15s.jpg 1280x720
+17:19:16.645   상태 RUNNING

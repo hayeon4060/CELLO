@@ -1,0 +1,70 @@
+16:55:20.290 === B_poll 시작 (full), calcId CALC-1878b2ca-a2c7-4f55-84ce-d8f0856d1169, Unreal PID 14256, unrealSilentSec 28
+16:55:21.537   화면 FIFO_0_before: saved sw\B_poll_FIFO_0_before.jpg 1280x720
+16:55:21.726 ▶ FIFO: POST /previews -> 200 R-20261222-077
+16:55:25.833   화면 FIFO_1_start3s: saved sw\B_poll_FIFO_1_start3s.jpg 1280x720
+16:55:40.096   화면 FIFO_2_start15s: saved sw\B_poll_FIFO_2_start15s.jpg 1280x720
+16:55:40.969   상태 RUNNING
+16:59:23.450   상태 COMPLETED
+16:59:23.451   결과: {"status": "COMPLETED", "planLastCompleteAt": "25:30", "actualLastCompleteAt": "25:50"}
+16:59:24.765   화면 FIFO_3_done: saved sw\B_poll_FIFO_3_done.jpg 1280x720
+16:59:34.177   화면 FIFO_4_done8s: saved sw\B_poll_FIFO_4_done8s.jpg 1280x720
+16:59:52.506   화면 FIFO_5_done25s: saved sw\B_poll_FIFO_5_done25s.jpg 1280x720
+16:59:52.525   25초 뒤: active None, unrealSilentSec 300
+16:59:53.907   화면 MAKESPAN_0_before: saved sw\B_poll_MAKESPAN_0_before.jpg 1280x720
+16:59:54.084 ▶ MAKESPAN: POST /previews -> 200 R-20261222-078
+16:59:58.329   화면 MAKESPAN_1_start3s: saved sw\B_poll_MAKESPAN_1_start3s.jpg 1280x720
+17:00:11.518   화면 MAKESPAN_2_start15s: saved sw\B_poll_MAKESPAN_2_start15s.jpg 1280x720
+17:00:12.053   상태 RUNNING
+17:03:23.329   상태 COMPLETED
+17:03:23.329   결과: {"status": "COMPLETED", "planLastCompleteAt": "22:48", "actualLastCompleteAt": "22:53"}
+17:03:24.627   화면 MAKESPAN_3_done: saved sw\B_poll_MAKESPAN_3_done.jpg 1280x720
+17:03:34.049   화면 MAKESPAN_4_done8s: saved sw\B_poll_MAKESPAN_4_done8s.jpg 1280x720
+17:03:52.361   화면 MAKESPAN_5_done25s: saved sw\B_poll_MAKESPAN_5_done25s.jpg 1280x720
+17:03:52.383   25초 뒤: active None, unrealSilentSec 540
+17:03:53.836   화면 SLACK_0_before: saved sw\B_poll_SLACK_0_before.jpg 1280x720
+17:03:54.024 ▶ SLACK: POST /previews -> 200 R-20261222-079
+17:03:58.248   화면 SLACK_1_start3s: saved sw\B_poll_SLACK_1_start3s.jpg 1280x720
+17:04:11.302   화면 SLACK_2_start15s: saved sw\B_poll_SLACK_2_start15s.jpg 1280x720
+17:04:11.932   상태 RUNNING
+17:07:47.404   상태 COMPLETED
+17:07:47.404   결과: {"status": "COMPLETED", "planLastCompleteAt": "24:40", "actualLastCompleteAt": "24:55"}
+17:07:48.279   화면 SLACK_3_done: saved sw\B_poll_SLACK_3_done.jpg 1280x720
+17:07:56.980   화면 SLACK_4_done8s: saved sw\B_poll_SLACK_4_done8s.jpg 1280x720
+17:08:14.585   화면 SLACK_5_done25s: saved sw\B_poll_SLACK_5_done25s.jpg 1280x720
+17:08:14.627   25초 뒤: active None, unrealSilentSec 802
+17:08:15.257   화면 SETUP_0_before: saved sw\B_poll_SETUP_0_before.jpg 1280x720
+17:08:15.436 ▶ SETUP: POST /previews -> 200 R-20261222-080
+17:08:19.676   화면 SETUP_1_start3s: saved sw\B_poll_SETUP_1_start3s.jpg 1280x720
+17:08:32.237   화면 SETUP_2_start15s: saved sw\B_poll_SETUP_2_start15s.jpg 1280x720
+17:08:32.503   상태 RUNNING
+17:12:01.897   상태 COMPLETED
+17:12:01.897   결과: {"status": "COMPLETED", "planLastCompleteAt": "23:41", "actualLastCompleteAt": "24:20"}
+17:12:02.900   화면 SETUP_3_done: saved sw\B_poll_SETUP_3_done.jpg 1280x720
+17:12:11.573   화면 SETUP_4_done8s: saved sw\B_poll_SETUP_4_done8s.jpg 1280x720
+17:12:29.450   화면 SETUP_5_done25s: saved sw\B_poll_SETUP_5_done25s.jpg 1280x720
+17:12:29.465   25초 뒤: active None, unrealSilentSec 1057
+17:12:30.283   화면 BALANCE_0_before: saved sw\B_poll_BALANCE_0_before.jpg 1280x720
+17:12:30.500 ▶ BALANCE: POST /previews -> 200 R-20261222-081
+17:12:34.006   화면 BALANCE_1_start3s: saved sw\B_poll_BALANCE_1_start3s.jpg 1280x720
+17:12:47.079   화면 BALANCE_2_start15s: saved sw\B_poll_BALANCE_2_start15s.jpg 1280x720
+17:12:47.861   상태 RUNNING
+17:13:25.734   상태 COMPLETED
+17:13:25.734   결과: {"status": "COMPLETED", "planLastCompleteAt": "24:15", "actualLastCompleteAt": "24:05"}
+17:13:26.299   화면 BALANCE_3_done: saved sw\B_poll_BALANCE_3_done.jpg 1280x720
+17:13:34.859   화면 BALANCE_4_done8s: saved sw\B_poll_BALANCE_4_done8s.jpg 1280x720
+17:13:52.699   화면 BALANCE_5_done25s: saved sw\B_poll_BALANCE_5_done25s.jpg 1280x720
+17:13:52.716   25초 뒤: active None, unrealSilentSec 1140
+17:13:52.716 --- 도는 중 바꾸기: FIFO → SETUP
+17:13:53.873   화면 switch_0_before: saved sw\B_poll_switch_0_before.jpg 1280x720
+17:13:54.084 ▶ FIFO: POST /previews -> 200 R-20261222-082
+17:14:34.701   화면 switch_1_fifo40s: saved sw\B_poll_switch_1_fifo40s.jpg 1280x720
+17:14:34.746 ■ 멈춤: POST /runs/R-20261222-082/complete aborted -> 200
+17:14:34.851 ▶ SETUP: POST /previews -> 200 R-20261222-083
+17:14:38.908   화면 switch_2_setup3s: saved sw\B_poll_switch_2_setup3s.jpg 1280x720
+17:14:44.549   화면 switch_3_setup8s: saved sw\B_poll_switch_3_setup8s.jpg 1280x720
+17:14:57.066   화면 switch_4_setup20s: saved sw\B_poll_switch_4_setup20s.jpg 1280x720
+17:15:22.782   화면 switch_5_setup45s: saved sw\B_poll_switch_5_setup45s.jpg 1280x720
+17:15:23.232   SETUP 상태 COMPLETED, active None
+17:15:23.288 ■ 멈춤: POST /runs/R-20261222-083/complete aborted -> 200
+17:15:39.015   화면 switch_6_stopped15s: saved sw\B_poll_switch_6_stopped15s.jpg 1280x720
+17:15:39.048 === B_poll 끝, active None, unrealSilentSec 1246

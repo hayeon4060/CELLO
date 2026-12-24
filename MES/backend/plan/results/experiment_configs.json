@@ -371,6 +371,24 @@
    "request_delivery": "알림 + 안전 조회",
    "level_prepare": "완료 뒤 미리 다시 엶",
    "unreal": "모의(Node), 레벨 재로딩 1.6초 가정"
+  },
+  "factoryrun300x-switch-feed": {
+   "base": "std12",
+   "delay": "없음",
+   "time_scale": 300,
+   "switch": "알림 + 레벨 미리 열기"
+  },
+  "factoryrun300x-switch-poll": {
+   "base": "std12",
+   "delay": "없음",
+   "time_scale": 300,
+   "switch": "2초 조회, 레벨 미리 열기 끔"
+  },
+  "factoryrun300x-switch-default403": {
+   "base": "std12",
+   "delay": "없음",
+   "time_scale": 300,
+   "switch": "새 방식이지만 서버가 알림 연결을 403으로 거절해 2초 조회로 따라감"
   }
  },
  "environments": {
@@ -475,6 +493,12 @@
    "memory_gb": 15,
    "runtime": "Java 21, PostgreSQL 16, Node(모의 Unreal)",
    "note": "서버·DB·모의 Unreal이 같은 기계. 98ee6da의 서버. E038·E040과 조건이 달라 섞지 않음"
+  },
+  "inki-i7-13620H-rtx4050-20261223": {
+   "cpu": "i7-13620H",
+   "gpu": "RTX 4050",
+   "runtime": "Unreal 5.8 에디터 -game, 창 1280x720, 300배속(홍인기 PC)",
+   "note": "서버와 Unreal이 같은 PC. PR 69 병합 전 브랜치 상태로 전달받았고 로그에 커밋은 없음. 화면 캡처 스크립트가 함께 돎. 원본 로그의 해시는 raw/E056/original_sha256.txt"
   }
  },
  "experiments": {
@@ -722,6 +746,10 @@
   "E055": {
    "title": "전략 전환 대기: 알림과 레벨 미리 열기의 조합(모의 Unreal)",
    "purpose": "P22·P24를 합친 전환 시간. 레벨 재로딩을 1.6초 대기로 흉내 낸 모의 측정이라 부분 검증이며 실제 Unreal의 값이 아님. 실제 PC 측정은 PR 69 설명의 보고값만 있고 원본 로그가 없어 넣지 않음"
+  },
+  "E056": {
+   "title": "전략 전환 대기: 실제 Unreal의 예전 방식과 새 방식",
+   "purpose": "홍인기 PC에서 같은 빌드의 옵션만 바꿔 비교(12/23). 새 방식은 알림과 레벨 미리 열기를 함께 켠 것이라 P22와 P24의 효과를 나눌 수 없음. 중복 계획 계산 제거는 두 방식에 모두 들어 있음. 전략당 1회 수준이고 순서를 섞지 않아 부분 검증. 5전략의 60대 출고 시각은 두 방식이 같음"
   }
  },
  "representative": {
@@ -3985,6 +4013,78 @@
   "switch/default/mock-switch-event-prep": {
    "condition": "mock-switch-event-prep",
    "strategy": "-",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "FIFO@0.5/default/factoryrun300x-switch-feed": {
+   "condition": "factoryrun300x-switch-feed",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/factoryrun300x-switch-feed": {
+   "condition": "factoryrun300x-switch-feed",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/factoryrun300x-switch-feed": {
+   "condition": "factoryrun300x-switch-feed",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/factoryrun300x-switch-feed": {
+   "condition": "factoryrun300x-switch-feed",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/factoryrun300x-switch-feed": {
+   "condition": "factoryrun300x-switch-feed",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "FIFO@0.5/default/factoryrun300x-switch-poll": {
+   "condition": "factoryrun300x-switch-poll",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "MAKESPAN@0.5/default/factoryrun300x-switch-poll": {
+   "condition": "factoryrun300x-switch-poll",
+   "strategy": "MAKESPAN",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SLACK@0.5/default/factoryrun300x-switch-poll": {
+   "condition": "factoryrun300x-switch-poll",
+   "strategy": "SLACK",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/factoryrun300x-switch-poll": {
+   "condition": "factoryrun300x-switch-poll",
+   "strategy": "SETUP",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "BALANCE@0.5/default/factoryrun300x-switch-poll": {
+   "condition": "factoryrun300x-switch-poll",
+   "strategy": "BALANCE",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "FIFO@0.5/default/factoryrun300x-switch-default403": {
+   "condition": "factoryrun300x-switch-default403",
+   "strategy": "FIFO",
+   "rule_set_version": "0.5.0-draft",
+   "params": {}
+  },
+  "SETUP@0.5/default/factoryrun300x-switch-default403": {
+   "condition": "factoryrun300x-switch-default403",
+   "strategy": "SETUP",
    "rule_set_version": "0.5.0-draft",
    "params": {}
   }

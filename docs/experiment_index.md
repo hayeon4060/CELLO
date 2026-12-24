@@ -303,3 +303,4 @@
 | E053 | 2026-12-23 | MAKESPAN 생산계획 중복 계산 제거 전후(엔진 없는 g++ 빌드) | 코어 독립 시험 | v0.5 | 브랜치 미기록 b61891f<br>브랜치 미기록 c1391c4 | v2_due50 | 60 | AGV 12, 버퍼 3 | 10 | container-4vcpu-gpp-noengine | 해당 없음 | results/raw/E053/n60.ms 외 1개 |
 | E054 | 2026-12-23 | 실행 요청 전달: 2초 조회와 알림+5초 안전 조회(모의 Unreal) | 모의 서버 시험 | v0.5 | 브랜치 미기록 98ee6da | v2_due50 | 60 | AGV 12, 버퍼 3 | 71 | container-4vcpu-mock-unreal-3 | 해당 없음 | results/raw/E054/fault_hybrid.json 외 4개 |
 | E055 | 2026-12-23 | 전략 전환 대기: 알림과 레벨 미리 열기의 조합(모의 Unreal) | 모의 서버 시험 | v0.5 | 브랜치 미기록 1ef828b | v2_due50 | 60 | AGV 12, 버퍼 3 | 49 | container-4vcpu-mock-unreal-3 | 해당 없음 | results/raw/E055/fault2.json 외 4개 |
+| E056 | 2026-12-23 | 전략 전환 대기: 실제 Unreal의 예전 방식과 새 방식 | 실제 Unreal 실행 | v0.5 | 미기록 | v2_due50 | 60 | AGV 12, 버퍼 3 | 21 | inki-i7-13620H-rtx4050-20261223 | 해당 없음 | results/raw/E056/measure_output.txt |
