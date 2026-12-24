@@ -372,6 +372,25 @@ def save(root, items, layout):
                 fp.write(text)
 
 
+def sha(path):
+    with open(path, 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def manifest():
+    """파일마다 해시를 적고, 그 목록의 해시를 데이터셋 해시로 삼는다. 줄 순서는 경로순."""
+    lines = []
+    for d, _, names in os.walk(OUT):
+        for n in names:
+            if n != 'SHA256SUMS':
+                p = os.path.join(d, n)
+                lines.append((os.path.relpath(p, OUT).replace(os.sep, '/'), sha(p)))
+    text = ''.join(f'{h}  {p}\n' for p, h in sorted(lines))
+    with open(os.path.join(OUT, 'SHA256SUMS'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+    print(len(lines), '개 파일, 데이터셋 해시', hashlib.sha256(text.encode()).hexdigest())
+
+
 def main():
     with open(base.LAYOUT, encoding='utf-8') as f:
         layout = json.load(f)
@@ -394,6 +413,8 @@ def main():
                         bad.append(f'{name}/{f}')
         print(f'{len(items)}개 가운데 다른 파일 {len(bad)}개', *bad)
         sys.exit(bool(bad))
+    elif a == ['manifest']:
+        manifest()
     elif len(a) == 3 and a[0] == 'counts':
         with open(a[1], 'rb') as f:
             sha = hashlib.sha256(f.read()).hexdigest()
