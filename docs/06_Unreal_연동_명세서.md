@@ -256,6 +256,7 @@ sequenceDiagram
 | `replay.load` | `{ "compareId": "..." }` | 끝난 비교 실행 **다시 보기** |
 | `sim.pause` / `sim.resume` | `{}` | 일시정지 / 계속 |
 | `sim.speed` | `{ "x": 10 }` | 배속. `1` `5` `10` `30` `60` `"max"` |
+| `sim.fastForward` | `{ "on": true }` | 빨리 감기 켜기 / 끄기. 화면을 기다리지 않고 계산을 몰아서 돌려 실행을 끝까지 보낸다(순서·시각·KPI는 보통 재생과 같다). 실행이 끝나면 Unreal이 스스로 끈다. 실행이 시작되기 전이나 끝난 뒤에 켜면 다음에 시작하는 실행에 적용된다. 서버에서 실행을 멈추면 꺼진다 |
 | `sim.seek` | `{ "t": 3600 }` | 구간 이동. **다시 보기에서만** |
 | `camera.preset` | `{ "name": "grid" }` / `{ "name": "overview", "slot": 2 }` | `grid`(4개 공장 한눈에) / 공장별 프리셋. 목록은 레이아웃 확정 후 고정 |
 | `camera.focus` | `{ "slot": 2, "targetType": "cell", "id": "TRIM-02" }` | `cell` / `vehicle` / `agv` |
@@ -274,6 +275,7 @@ sequenceDiagram
 | `run.completed` | `{ "slot", "runId", "status" }` | 슬롯 하나 끝 (`completed`/`aborted`/`failed`) |
 | `compare.completed` | `{ "compareId" }` | 모든 슬롯 끝 |
 | `sim.tick` | `{ "t", "playing", "speed", "mode": "run" \| "replay", "done": [1, 3] }` | 초당 4회. `done`은 끝난 슬롯 |
+| `sim.state` | `{ "fastForward": true }` | 빨리 감기가 바뀔 때와 1초마다. 붙어 있는 모든 화면에 보낸다. 다음 실행에 켜기로 해 둔 동안에도 `true`다 |
 | `select` | `{ "slot", "targetType", "id" }` | 3D 화면 클릭 |
 
 KPI는 데이터 채널로 보내지 않는다. 웹은 백엔드(WebSocket)에서 받는다.

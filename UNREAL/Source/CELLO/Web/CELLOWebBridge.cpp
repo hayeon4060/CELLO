@@ -44,7 +44,34 @@ void UCELLOWebBridge::OnWorldBeginPlay(UWorld& InWorld)
 	FScriptDelegate Delegate;
 	Delegate.BindUFunction(this, GET_FUNCTION_NAME_CHECKED(UCELLOWebBridge, OnWebMessage));
 	Event->AddDelegate(MoveTemp(Delegate), Input);
+	// 게임 시간은 배속·일시정지를 따라가므로 실제 시간으로 도는 타이머를 쓴다.
+	StateTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UCELLOWebBridge::TickState), 0.25f);
 	UE_LOG(LogCELLOWeb, Log, TEXT("웹 명령 수신 준비 완료"));
+}
+
+void UCELLOWebBridge::Deinitialize()
+{
+	FTSTicker::RemoveTicker(StateTicker);
+	Super::Deinitialize();
+}
+
+bool UCELLOWebBridge::TickState(float DeltaSeconds)
+{
+	// 바뀌면 바로, 그대로여도 1초마다 보낸다. 나중에 붙은 화면이나 레벨을 다시 연 뒤에도 1초 안에 맞는다.
+	if (IsValid(Factory) && (Factory->IsFastForward() != bSentFast || FPlatformTime::Seconds() - StateSentAt >= 1.0))
+	{
+		SendState();
+	}
+	return true;
+}
+
+void UCELLOWebBridge::SendState()
+{
+	bSentFast = Factory->IsFastForward();
+	StateSentAt = FPlatformTime::Seconds();
+	const TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetBoolField(TEXT("fastForward"), bSentFast);
+	Send(TEXT("sim.state"), Payload);
 }
 
 void UCELLOWebBridge::OnWebMessage(const FString& Descriptor)
@@ -175,6 +202,21 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 		Factory->SetSpeed(static_cast<float>(Speed));
 		return true;
 	}
+	if (Type == TEXT("sim.fastForward"))
+	{
+		bool bOn = false;
+		if (!Payload.TryGetBoolField(TEXT("on"), bOn))
+		{
+			return Fail(TEXT("BAD_MESSAGE"), TEXT("on(true 또는 false)이 필요합니다"));
+		}
+		Factory->SetFastForward(bOn);
+		SendState();
+		if (Factory->IsFastForward() != bOn)
+		{
+			return Fail(TEXT("NOT_ALLOWED"), TEXT("이 실행에서는 빨리 감기를 켤 수 없습니다"));
+		}
+		return true;
+	}
 	if (Type == TEXT("operation.start"))
 	{
 		return Fail(TEXT("NOT_ALLOWED"), TEXT("operation.start는 아직 받지 않음"));
@@ -184,12 +226,6 @@ bool UCELLOWebBridge::HandleCommand(const FString& Type, const FJsonObject& Payl
 
 void UCELLOWebBridge::Reply(const FString& ReqId, const FString& Code, const FString& Message)
 {
-	UFunction* Send = Input ? Input->FindFunction(TEXT("SendPixelStreaming2Response")) : nullptr;
-	if (!Send)
-	{
-		return;
-	}
-
 	const TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
 	Payload->SetStringField(TEXT("reqId"), ReqId);
 	if (!Code.IsEmpty())
@@ -197,11 +233,22 @@ void UCELLOWebBridge::Reply(const FString& ReqId, const FString& Code, const FSt
 		Payload->SetStringField(TEXT("code"), Code);
 		Payload->SetStringField(TEXT("message"), Message);
 	}
+	Send(Code.IsEmpty() ? TEXT("ack") : TEXT("error"), Payload);
+}
+
+void UCELLOWebBridge::Send(const FString& Type, const TSharedRef<FJsonObject>& Payload)
+{
+	UFunction* Function = IsValid(Input) ? Input->FindFunction(TEXT("SendPixelStreaming2Response")) : nullptr;
+	if (!Function)
+	{
+		return;
+	}
+
 	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
-	Root->SetStringField(TEXT("type"), Code.IsEmpty() ? TEXT("ack") : TEXT("error"));
+	Root->SetStringField(TEXT("type"), Type);
 	Root->SetObjectField(TEXT("payload"), Payload);
 
 	struct { FString Descriptor; } Params;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Params.Descriptor));
-	Input->ProcessEvent(Send, &Params);
+	Input->ProcessEvent(Function, &Params);
 }

@@ -57,8 +57,13 @@ public:
 	/** 배속(1~2400). 일시정지 중에 부르면 다시 움직일 때 적용된다. */
 	void SetSpeed(float NewTimeScale);
 	void SetPaused(bool bNewPaused);
-	/** 빨리 감기를 켜고 끈다. 계획이 끝나면 스스로 꺼진다. */
+	/**
+	 * 빨리 감기를 켜고 끈다. 계획이 끝나면 스스로 꺼진다.
+	 * 실행이 시작되기 전이나 끝난 뒤에 켜면 다음에 시작하는 실행을 빨리 감는다.
+	 */
 	void SetFastForward(bool bOn);
+	/** 빨리 감기가 켜져 있다. 다음 실행에 켜기로 해 둔 것도 켜진 것으로 본다. */
+	bool IsFastForward() const { return bFastForward || bFastNext; }
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
 	bool SetCameraPreset(FName Name);
 	/**
@@ -482,6 +487,8 @@ private:
 	double FastWallStart = 0.0;
 	double FastStartNow = 0.0;
 	double FastFrameStart = 0.0;
+	/** 끝난 실행에서 빨리 감기를 켰다. 다음 실행을 받으려고 레벨을 다시 열 때 넘긴다. */
+	bool bFastNext = false;
 	bool bDoneLogged = false;
 
 	int32 DropOwner = INDEX_NONE;
