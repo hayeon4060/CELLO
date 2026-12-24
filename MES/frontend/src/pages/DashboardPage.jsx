@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { api, isMock } from '../api/client.js'
 import { strategyLabel } from '../api/strategy.js'
 import { cellStatusCounts } from '../cellStatus.js'
@@ -8,7 +8,7 @@ import StreamView from '../components/StreamView.jsx'
 import SwitchLoading from '../components/SwitchLoading.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
 import { CELL_STATE, minText, shortDate, toMin } from '../format.js'
-import { TOP_VIEW_SPEED, followSpeed, sendStreamCommand } from '../stream.js'
+import { TOP_VIEW_SPEED, followSpeed, isFastOn, onSpeed, pickFast, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useFull } from '../useFull.js'
 import { useLiveStatus, useTopic } from '../useLive.js'
@@ -91,6 +91,9 @@ export default function DashboardPage() {
     if (!(liveSpeed > 1) || localStorage.getItem(REAL_TIME_RUN) === op.runId) return
     if (sendStreamCommand('sim.speed', { x: 1 })) localStorage.setItem(REAL_TIME_RUN, op.runId)
   }, [liveSpeed, op])
+  // 미리보기에서 켠 빨리 감기가 운영으로 이어지면 끈다
+  const fastOn = useSyncExternalStore(onSpeed, isFastOn)
+  useEffect(() => { if (fastOn && op && !today) pickFast(false) }, [fastOn, op, today])
 
   // 보고 끊김(Unreal이 10초 넘게 안 보냄) 판단용 시계
   useEffect(() => {

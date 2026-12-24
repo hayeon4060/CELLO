@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, lastRunSpeed, lastSpeed, lastView, moveStreamCamera, noteSpeed, onCameraLock, onSpeed, sendStreamCommand, setStreamPlayer, startSpeed } from './stream.js'
+import { SIM_SPEEDS, followSpeed, fpsFor, isCameraLocked, lastSpeed, lastView, isFastChosen, isFastOn, moveStreamCamera, nextSpeed, noteSpeed, onCameraLock, onSpeed, pickFast, pickStreamSpeed, readStreamMessage, sendStreamCommand, startFast, setStreamPlayer, startSpeed } from './stream.js'
 
 test('운영 중 선택 가능한 배속에 600, 1200, 2400이 있다', () => {
   assert.deepEqual(SIM_SPEEDS, [1, 10, 30, 60, 300, 600, 1200, 2400])
@@ -127,10 +127,17 @@ test('영상이 없을 때 시작한 배속은 붙을 때 한 번만 보낸다',
   setStreamPlayer(null)
 })
 
-test('다음 안은 아직 보고가 없는 실행을 건너뛰고 마지막 실제 배속을 잇는다', () => {
-  assert.equal(lastRunSpeed([{ speed: null }, { speed: 1200 }, { speed: 30 }]), 1200)
-  assert.equal(lastRunSpeed([]), undefined)
-  assert.equal(lastRunSpeed(null), undefined)
+test('안은 60배로 시작하고, 버튼으로 고른 배속만 다음 안에 잇는다', () => {
+  noteSpeed(2400) // 지난 실행이나 다른 탭의 배속
+  assert.equal(nextSpeed(), 60)
+  setStreamPlayer(null)
+  assert.equal(pickStreamSpeed(300), false)
+  assert.equal(nextSpeed(), 60)
+  setStreamPlayer({ emitUIInteraction: () => true })
+  pickStreamSpeed(300)
+  sendStreamCommand('sim.speed', { x: 1 }) // 대시보드가 운영을 1배로 되돌림
+  assert.equal(nextSpeed(), 300)
+  setStreamPlayer(null)
 })
 
 test('고른 시점을 기억해 다음 안에서도 버튼 표시가 맞는다', () => {
@@ -145,5 +152,29 @@ test('고른 시점을 기억해 다음 안에서도 버튼 표시가 맞는다'
   sendStreamCommand('sim.speed', { x: 1200 })
   assert.equal(lastView(), 'top')
   noteSpeed(60)
+  setStreamPlayer(null)
+})
+
+test('"최대"를 고르면 다음 안에서도 빨리 감기를 켜고, 표시는 Unreal이 알려 준 상태를 따른다', () => {
+  const sent = []
+  const p = { emitUIInteraction: (d) => { if (d.type === 'sim.fastForward') sent.push(d.payload.on); return true } }
+  setStreamPlayer(null)
+  assert.equal(pickFast(true), false) // 영상이 없으면 고르지 못한다
+  startFast()
+  setStreamPlayer(p)
+  assert.deepEqual(sent, [])
+  pickFast(true)
+  readStreamMessage('{"type":"sim.state","payload":{"fastForward":true}}')
+  assert.equal(isFastOn(), true)
+  readStreamMessage('{"type":"sim.state","payload":{"fastForward":false}}') // 실행이 끝나 Unreal이 껐다
+  readStreamMessage('깨진 글')
+  assert.deepEqual([isFastOn(), isFastChosen()], [false, true])
+  setStreamPlayer(null)
+  startFast() // 영상이 붙기 전에 다음 안을 눌렀다
+  setStreamPlayer(p)
+  assert.deepEqual(sent, [true, true])
+  pickFast(false)
+  startFast()
+  assert.deepEqual(sent, [true, true, false])
   setStreamPlayer(null)
 })

@@ -1,6 +1,7 @@
 // Unreal에 보내는 명령. Pixel Streaming 데이터 채널(emitUIInteraction)로 간다.
 // 모양은 docs/06 §6.1: { type: 'camera.preset', payload: { name: 'overview' } }
-// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound·top), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~2400 })
+// Unreal이 받는 것: camera.preset(overview·inbound·cells·outbound·top), camera.free, camera.move, camera.set({ x, y, z, yaw, pitch }), sim.pause, sim.resume, sim.speed({ x: 1~2400 }), sim.fastForward({ on })
+// Unreal이 보내는 것: sim.state({ fastForward }) — 바뀔 때와 1초마다
 let player = null
 export const SIM_SPEEDS = [1, 10, 30, 60, 300, 600, 1200, 2400]
 // 이 배속부터는 시점을 위에서 보기(top)로 고정한다. Unreal이 아니라 웹에서 막는다.
@@ -30,12 +31,13 @@ export function onSpeed(listener) {
 // StreamView가 영상에 붙으면 넣고, 떨어지면 null로 비운다
 export function setStreamPlayer(p) {
   player = p
-  if (!p) return
+  if (!p) return noteFast(false)
   sendFps()
   if (cameraLocked) sendTopView()
   const x = pendingSpeed
   pendingSpeed = null
   if (x) sendStreamCommand('sim.speed', { x })
+  if (pendingFast) startFast()
 }
 
 // ▶를 누른 화면만 그 실행의 배속을 정한다. 영상이 아직 없으면 붙을 때 한 번만 보낸다
@@ -44,8 +46,42 @@ export function startSpeed(x) {
   pendingSpeed = sendStreamCommand('sim.speed', { x }) ? null : x
   noteSpeed(x) // 영상이 붙기 전에도 버튼은 고른 배속을 보여 준다
 }
-// 최근 실행부터 보아 Unreal이 알려 준 배속. 어느 탭에서 열어도 같다
-export const lastRunSpeed = (runs) => runs?.find((r) => r.speed)?.speed
+
+// 빨리 감기("최대"). Unreal은 실행이 끝나면 스스로 끄므로, 골라 둔 동안에는 실행을 시작할 때마다 다시 켠다
+let fastChosen = false
+let fastOn = false // Unreal이 알려 준 실제 상태
+let pendingFast = false
+export const isFastChosen = () => fastChosen
+export const isFastOn = () => fastOn
+function noteFast(on) {
+  if (on === fastOn) return
+  fastOn = on
+  speedListeners.forEach((f) => f())
+}
+export function pickFast(on) {
+  if (!sendStreamCommand('sim.fastForward', { on })) return false
+  fastChosen = on
+  speedListeners.forEach((f) => f())
+  return true
+}
+export function startFast() {
+  pendingFast = fastChosen && !sendStreamCommand('sim.fastForward', { on: true })
+}
+export function readStreamMessage(text) {
+  let m
+  try { m = JSON.parse(text) } catch { return }
+  if (m?.type === 'sim.state') noteFast(m.payload?.fastForward === true)
+}
+
+// 다음 안을 시작할 배속. 늘 60배에서 시작하고, 이 화면에서 버튼으로 고르면 새로고침할 때까지 그 배속을 잇는다
+export const DEFAULT_SPEED = 60
+let chosenSpeed = DEFAULT_SPEED
+export const nextSpeed = () => chosenSpeed
+export function pickStreamSpeed(x) {
+  if (!sendStreamCommand('sim.speed', { x })) return false
+  chosenSpeed = x
+  return true
+}
 
 // 마지막으로 고른 시점. Unreal은 다음 안에도 시점을 이으므로, 영상 칸이 새로 떠도 버튼 표시를 맞춘다
 const VIEW_KEY = 'cello.view'

@@ -25,7 +25,7 @@ export const validRunId = (id) => typeof id === 'string' && RUN_ID.test(id)
 /** 이 PC에서 연 이 웹만 켜고 끌 수 있다. 다른 사이트가 보낸 요청은 Origin이 다르다. */
 export const sameOrigin = ({ host, origin }) => LOCAL_HOST.test(host ?? '') && origin === `http://${host}`
 
-export const speedArg = (speed) => (Number.isFinite(speed) ? Math.min(MAX_SPEED, Math.max(1, speed)) : 30)
+export const speedArg = (speed) => (Number.isFinite(speed) ? Math.min(MAX_SPEED, Math.max(1, speed)) : 60)
 
 const alive = () => state.child != null && state.child.exitCode === null && state.child.signalCode === null
 
