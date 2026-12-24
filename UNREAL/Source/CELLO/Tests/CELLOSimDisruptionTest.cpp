@@ -18,6 +18,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionWorkResumeTest, "CELLO.Sim.D
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionRulesTest, "CELLO.Sim.Disruption.Rules", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionAllDownTest, "CELLO.Sim.Disruption.AllDown", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionConfirmTest, "CELLO.Sim.Disruption.Confirm", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimSingleActualDelayTest, "CELLO.Sim.ActualDelay.SingleConfirmation", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
 namespace CELLOSimDisruption
 {
@@ -389,6 +390,90 @@ bool FCELLOSimDisruptionConfirmTest::RunTest(const FString& Parameters)
 			const FString Bad = Check(Input, Late.GetEvents());
 			TestTrue(Name + TEXT(" 늦음: ") + Bad, Bad.IsEmpty());
 		}
+	}
+	return true;
+}
+
+bool FCELLOSimSingleActualDelayTest::RunTest(const FString& Parameters)
+{
+	using namespace CELLOSimDisruption;
+	FCELLOSimInput Input;
+	FString Error;
+	if (!Load(TEXT("FIFO"), Input, Error))
+	{
+		AddError(Error);
+		return false;
+	}
+	// Isolate one vehicle so the expected KPI and downstream shift are exact.
+	Input.Vehicles.SetNum(1);
+	FCELLOSimCore Baseline(Input);
+	if (!TestTrue(TEXT("Baseline completes"), Baseline.RunToEnd()))
+	{
+		return false;
+	}
+	Input.bExternalCompletion = true;
+	FCELLOSimCore Zero(Input);
+	TestTrue(TEXT("Zero-delay confirmations settle"), RunConfirmed(Zero, 0.0));
+	TestTrue(TEXT("Zero delay preserves all events"), CELLOSimExport::Compare(Baseline.GetEvents(), Zero.GetEvents()).IsEmpty());
+
+	for (const bool bMove : { true, false })
+	{
+		FCELLOSimCore Sim(Input);
+		const TCHAR* Target = bMove ? TEXT("move") : TEXT("work");
+		const TCHAR* Completion = bMove ? TEXT("agv.arrive") : TEXT("vehicle.cellOut");
+		const double Delay = bMove ? 120.0 : 600.0;
+		bool bInjected = false;
+		for (int32 Guard = 0; Guard < 1000000 && !Sim.IsSettled(); ++Guard)
+		{
+			if (Sim.IsHolding())
+			{
+				for (const FCELLOSimCore::FInFlight& Item : Sim.GetInFlight())
+				{
+					if (!Item.bAwaiting)
+					{
+						continue;
+					}
+					const bool bInject = !bInjected && Item.Kind == Target;
+					const double At = Item.DueTime + (bInject ? Delay : 0.0);
+					if (Item.Kind == TEXT("move"))
+					{
+						TestTrue(TEXT("Arrival confirmation accepted"), Sim.ConfirmArrival(Item.VehicleId, At));
+						if (bInject)
+						{
+							TestFalse(TEXT("Duplicate arrival rejected"), Sim.ConfirmArrival(Item.VehicleId, At + Delay));
+						}
+					}
+					else if (Item.Kind == TEXT("work"))
+					{
+						TestTrue(TEXT("Work confirmation accepted"), Sim.ConfirmWorkDone(Item.VehicleId, At));
+						if (bInject)
+						{
+							TestFalse(TEXT("Duplicate work completion rejected"), Sim.ConfirmWorkDone(Item.VehicleId, At + Delay));
+						}
+					}
+					else
+					{
+						TestTrue(TEXT("Return confirmation accepted"), Sim.ConfirmReturn(Item.AgvId, At));
+					}
+					bInjected |= bInject;
+				}
+			}
+			Sim.Step();
+		}
+		TestTrue(TEXT("Single delay injected and run settled"), bInjected && Sim.IsSettled());
+		const TArray<FCELLOSimEvent>& Events = Sim.GetEvents();
+		const FString Bad = Check(Input, Events);
+		TestTrue(TEXT("Process and cell invariants: ") + Bad, Bad.IsEmpty());
+		const auto IsCompletion = [Completion](const FCELLOSimEvent& Event) { return Event.Kind == Completion; };
+		const FCELLOSimEvent* Normal = Baseline.GetEvents().FindByPredicate(IsCompletion);
+		const FCELLOSimEvent* Delayed = Events.FindByPredicate(IsCompletion);
+		TestTrue(TEXT("Target completion shifts once"), Normal && Delayed && Delayed->Time == Normal->Time + Delay);
+		TestEqual(TEXT("No extra or missing events"), Events.Num(), Baseline.GetEvents().Num());
+		const FCELLOSimKpi KPI = CELLOSimKpi::Compute(Input, Events);
+		const FCELLOSimKpi NormalKPI = CELLOSimKpi::Compute(Input, Baseline.GetEvents());
+		TestEqual(TEXT("Vehicle completed once"), KPI.Completed, 1);
+		TestEqual(TEXT("Makespan includes the actual delay"), KPI.MakespanSec, NormalKPI.MakespanSec + Delay, 1e-6);
+		TestEqual(TEXT("Setup count preserved"), KPI.SetupCount, NormalKPI.SetupCount);
 	}
 	return true;
 }
