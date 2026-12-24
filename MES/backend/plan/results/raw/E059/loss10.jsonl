@@ -1,0 +1,10 @@
+{"scenario_id": "dev01_n10", "v05": 15867, "timing": 15867, "other": 15797, "order": 15257, "D": 15257, "D_status": "OPTIMAL", "M": 15207, "M_status": "OPTIMAL", "late": 0, "tard": 0.0}
+{"scenario_id": "dev02_n10", "v05": 16407, "timing": 16407, "other": 16267, "order": 15987, "D": 15387, "D_status": "OPTIMAL", "M": 15307, "M_status": "OPTIMAL", "late": 0, "tard": 0.0}
+{"scenario_id": "dev03_n10", "v05": 16817, "timing": 16817, "other": 16817, "order": 15727, "D": 15727, "D_status": "OPTIMAL", "M": 15607, "M_status": "OPTIMAL", "late": 3, "tard": 9661.0}
+{"scenario_id": "dev04_n10", "v05": 17977, "timing": 17977, "other": 17707, "order": 16747, "D": 16587, "D_status": "OPTIMAL", "M": 16517, "M_status": "FEASIBLE", "late": 0, "tard": 0.0}
+{"scenario_id": "dev05_n10", "v05": 17167, "timing": 17167, "other": 17057, "order": 16867, "D": 16637, "D_status": "OPTIMAL", "M": 16097, "M_status": "OPTIMAL", "late": 0, "tard": 0.0}
+{"scenario_id": "dev06_n10", "v05": 17117, "timing": 17117, "other": 16867, "order": 16867, "D": 16747, "D_status": "OPTIMAL", "M": 16507, "M_status": "OPTIMAL", "late": 3, "tard": 3111.0}
+{"scenario_id": "dev07_n10", "v05": 17177, "timing": 17177, "other": 16757, "order": 15857, "D": 15787, "D_status": "OPTIMAL", "M": 15557, "M_status": "OPTIMAL", "late": 3, "tard": 3471.0}
+{"scenario_id": "dev08_n10", "v05": 15437, "timing": 15437, "other": 15367, "order": 15127, "D": 15127, "D_status": "OPTIMAL", "M": 15127, "M_status": "OPTIMAL", "late": 1, "tard": 1397.0}
+{"scenario_id": "dev09_n10", "v05": 15567, "timing": 15567, "other": 15507, "order": 15507, "D": 15437, "D_status": "OPTIMAL", "M": 14907, "M_status": "OPTIMAL", "late": 2, "tard": 1234.0}
+{"scenario_id": "dev10_n10", "v05": 17167, "timing": 17167, "other": 16807, "order": 16507, "D": 15797, "D_status": "FEASIBLE", "M": 15127, "M_status": "FEASIBLE", "late": 1, "tard": 5607.0}

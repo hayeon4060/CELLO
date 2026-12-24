@@ -25,7 +25,9 @@
   "0a5b7b2": "exp/exact-engine",
   "9ede14a": "exp/core-blocked-wait",
   "33ff22c": "exp/opt-final",
-  "0a33e1d": "exp/opt-final"
+  "0a33e1d": "exp/opt-final",
+  "98596fe": "exp/exact-engine(로컬, 원격 미게시)",
+  "f44d65e": "exp/exact-engine(로컬, 원격 미게시)"
  },
  "comparisons": [
   {
