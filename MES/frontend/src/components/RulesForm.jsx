@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { RULE_VERSIONS } from '../api/strategy.js'
 import { hm, toMin } from '../format.js'
-import { GOALS } from '../savedRules.js'
+import { DEFAULT_LIMITS, GOALS } from '../savedRules.js'
 
 function bump(limit, value, dir, step) {
   if (limit === 'latestCompleteAt') return hm(Math.min(24 * 60 - 10, Math.max(6 * 60, toMin(value) + dir * step)))
-  return Math.max(0, value + dir * step)
+  return Math.min(limit === 'maxCellUtilSpreadPct' ? 100 : Infinity, Math.max(0, value + dir * step))
 }
 
 // 계산 조건. 여기서 고치는 값은 "조건 적용"을 눌러야 화면에 쓰인다. onCancel이 있으면(팝업) 취소 버튼도 보인다.
@@ -14,7 +14,8 @@ export default function RulesForm({ rules, remembered, busy, error, onApply, onC
   const [remember, setRemember] = useState(remembered)
   const { objectives, limits, ruleVersion } = draft
   const toggle = (key) => setDraft({ ...draft, objectives: GOALS.map((g) => g.key).filter((k) => (k === key ? !objectives.includes(k) : objectives.includes(k))) })
-  const move = (g, dir) => setDraft({ ...draft, limits: { ...limits, [g.limit]: bump(g.limit, limits[g.limit], dir, g.step) } })
+  const setLimit = (g, value) => setDraft({ ...draft, limits: { ...limits, [g.limit]: value } }) // undefined = 목표 없음
+  const move = (g, dir) => setLimit(g, bump(g.limit, limits[g.limit], dir, g.step))
   return (
     <form className="rules" onSubmit={(e) => { e.preventDefault(); onApply(draft, remember) }}>
       <ul className="goals">
@@ -23,9 +24,12 @@ export default function RulesForm({ rules, remembered, busy, error, onApply, onC
           return (
             <li key={g.key} className={on ? '' : 'off'}>
               <label><input type="checkbox" checked={on} disabled={busy} onChange={() => toggle(g.key)} />{g.label}</label>
-              <button type="button" className="step" disabled={!on || busy} onClick={() => move(g, -1)} aria-label={`${g.text} 줄이기`}>−</button>
-              <b className="limit-v" title={g.text}>{g.sign} {limits[g.limit]}{g.unit}</b>
-              <button type="button" className="step" disabled={!on || busy} onClick={() => move(g, 1)} aria-label={`${g.text} 늘리기`}>+</button>
+              {limits[g.limit] === undefined ? <button type="button" className="btn small" disabled={busy} onClick={() => setLimit(g, DEFAULT_LIMITS[g.limit])} title={g.text} aria-label={`${g.text} 목표 추가`}>목표 추가</button> : <>
+                <button type="button" className="step" disabled={busy} onClick={() => move(g, -1)} aria-label={`${g.text} 줄이기`}>−</button>
+                <b className="limit-v" title={g.text}>{g.sign} {limits[g.limit]}{g.unit}</b>
+                <button type="button" className="step" disabled={busy} onClick={() => move(g, 1)} aria-label={`${g.text} 늘리기`}>+</button>
+                <button type="button" className="step" disabled={busy} onClick={() => setLimit(g, undefined)} aria-label={`${g.text} 목표 빼기`} title="목표 빼기">×</button>
+              </>}
             </li>
           )
         })}

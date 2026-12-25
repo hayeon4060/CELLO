@@ -8,6 +8,12 @@ test('전략을 비워 보내면 5개 전략을 모두 계산하고 FIFO가 맨 
   assert.ok(r.rows.every((x) => x.status === 'OK' && x.ruleSetVersion && x.kpi.makespanSec > 0))
 })
 
+test('목표값을 보내면 안마다 달성 여부가 온다', () => {
+  assert.equal(calculate({}).rows[0].goalEvaluation.status, 'NOT_SET')
+  const g = calculate({ limits: { latestCompleteAt: '06:00', maxSetupCount: 999 } }).rows[0].goalEvaluation
+  assert.deepEqual([g.status, ...g.details.map((d) => d.met)], ['NOT_MET', false, true])
+})
+
 test('고른 전략만 계산하고, 모르는 전략은 400', () => {
   const r = calculate({ strategies: [{ strategyId: 'FIFO' }, { strategyId: 'SETUP' }], requiredOrderIds: [] })
   assert.deepEqual(r.rows.map((x) => x.strategyId), ['FIFO', 'SETUP'])

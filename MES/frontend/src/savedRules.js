@@ -1,6 +1,6 @@
-// 화면 기본 한도. 백엔드로 보내지 않고 화면에서 결과를 거른다(새 전략 계약에는 한도 필드가 없음).
+// 목표를 처음 추가할 때 넣는 값. 추가하지 않은 목표는 계산에 보내지 않는다(docs/CELLO_MES_GOALS_CONTRACT.md)
 export const DEFAULT_LIMITS = { latestCompleteAt: '21:30', minSlackMin: 60, maxSetupCount: 25, maxCellUtilSpreadPct: 10 }
-// 목적마다 한도 하나. step = −/+ 한 번에 바뀌는 양. sign/unit = 목업 표기(≤ 21:30, ≥ 60분)
+// 목적 옆에 놓는 목표 하나. 목표는 모든 안에 함께 적용한다. step = −/+ 한 번에 바뀌는 양. sign/unit = 목업 표기(≤ 21:30, ≥ 60분)
 export const GOALS = [
   { key: 'MAKESPAN', label: '생산성 최대', limit: 'latestCompleteAt', text: '완료 마지노선', sign: '≤', step: 10, unit: '' },
   { key: 'SLACK', label: '납기 여유 최대', limit: 'minSlackMin', text: '최소 여유', sign: '≥', step: 10, unit: '분' },
@@ -13,6 +13,6 @@ export const GOALS = [
 export function readRules(data) {
   const objectives = GOALS.map((g) => g.key).filter((k) => data?.objectives?.includes(k))
   if (!objectives.length) return null
-  const limits = Object.fromEntries(Object.entries(DEFAULT_LIMITS).map(([k, v]) => [k, typeof data.limits?.[k] === typeof v ? data.limits[k] : v]))
+  const limits = Object.fromEntries(Object.entries(DEFAULT_LIMITS).filter(([k, v]) => typeof data.limits?.[k] === typeof v).map(([k]) => [k, data.limits[k]]))
   return { objectives, limits, ruleVersion: data.ruleVersion ?? null }
 }

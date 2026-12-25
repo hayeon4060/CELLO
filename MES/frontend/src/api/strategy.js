@@ -1,5 +1,5 @@
 // 새 전략 계약(CELLO-46/163, docs/11): 백엔드는 전략 ID·파라미터별 예상 KPI만 주고, 투입 순서는 Unreal이 정한다.
-// 이 파일은 계산 결과 한 줄을 스케줄 화면이 쓰는 모양으로 바꾸고, 화면의 한도(≤ 21:30 등)를 검사한다.
+// 이 파일은 계산 결과 한 줄을 스케줄 화면이 쓰는 모양으로 바꾼다.
 export const STRATEGY_LABEL = { FIFO: 'FIFO 기준안', MAKESPAN: '생산성 최대', SLACK: '납기 여유 최대', SETUP: '공정 전환 최소', BALANCE: '자원 부하 균형' }
 export const strategyLabel = (id) => STRATEGY_LABEL[id] ?? id
 
@@ -16,7 +16,6 @@ const SHIFT_END_MIN = 22 * 60
 // 계산기 셀 id(TRIM-01) → 화면 셀 이름(TR1)
 const CELL_TYPE = { TRIM: 'TR', MRG: 'CM', FLEX: 'FX', FINAL: 'FN', INSP: 'IN' }
 const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`
-const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
 
 export function cellName(id) {
   const [type, no] = id.split('-')
@@ -34,6 +33,7 @@ export function toRow(r) {
     violations: r.violations ?? [],
     late: r.late ?? [], // 납기에 늦는 주문 [{ lineId, vehicles, maxLateSec }]
     required: r.required ?? null, // 꼭 지킬 주문을 골랐을 때의 판정(docs/11 §5)
+    goal: r.goalEvaluation?.details.length ? r.goalEvaluation : null, // 목표값을 정했을 때의 달성 여부
     raw: k, // 계산기 이름 그대로. 실행 KPI와 견줄 때 쓴다
     strategy: { strategyId: r.strategyId, ruleSetVersion: r.ruleSetVersion, params: r.params ?? {}, requiredOrderIds: r.requiredOrderIds ?? [] },
     kpi: {
@@ -52,24 +52,18 @@ export function toRow(r) {
   }
 }
 
-// 꼭 지킬 주문을 먼저 지키고, 그다음 전체 지연이 작은 안(docs/09 §6의 4단계와 같은 순서)
-const requiredScore = (r) => [r.required.lateCount, r.required.totalTardinessSec, r.kpi.totalTardinessSec, r.raw.makespanSec]
-export function bestForRequired(rows) {
-  return rows.filter((r) => r.status !== 'INVALID' && r.required).sort((a, b) => {
-    const [x, y] = [requiredScore(a), requiredScore(b)]
+// 꼭 지킬 주문을 먼저 지키고, 그다음 전체 지연이 작고, 목표에 가장 가까운 안(docs/09 §6의 4단계, 목표값 명세와 같은 순서)
+const score = (r) => [r.required?.lateCount ?? 0, r.required?.totalTardinessSec ?? 0, r.kpi.totalTardinessSec, r.goal ? r.goal.score ?? Infinity : 0, r.raw.makespanSec]
+export function bestRow(rows) {
+  return rows.filter((r) => r.status !== 'INVALID').sort((a, b) => {
+    const [x, y] = [score(a), score(b)]
     const i = x.findIndex((v, n) => v !== y[n])
-    return i < 0 ? 0 : x[i] - y[i]
+    return i < 0 ? 0 : x[i] < y[i] ? -1 : 1
   })[0]
 }
 
 const ORDER = ['TR', 'CM', 'FX', 'FN', 'IN']
 const cellOrder = (name) => ORDER.indexOf(name.slice(0, 2)) * 10 + Number(name.slice(2))
 
-// 목적마다 자기 한도 하나만 본다. FIFO는 검사 안 함. 한도는 화면에서만 쓰고 백엔드로 보내지 않는다.
-export function failedLimits(key, kpi, limits) {
-  if (key === 'MAKESPAN' && toMin(kpi.lastCompleteAt) > toMin(limits.latestCompleteAt)) return ['latestCompleteAt']
-  if (key === 'SLACK' && kpi.minSlackSec != null && kpi.minSlackSec < limits.minSlackMin * 60) return ['minSlackMin']
-  if (key === 'SETUP' && kpi.setupCount > limits.maxSetupCount) return ['maxSetupCount']
-  if (key === 'BALANCE' && kpi.cellUtilSpreadPct > limits.maxCellUtilSpreadPct) return ['maxCellUtilSpreadPct']
-  return []
-}
+/** 지금 결과를 만든 목표값. 서버가 돌려준 판정에서 읽어, 새로고침해도 표와 어긋나지 않는다 */
+export const limitsOf = (row) => Object.fromEntries((row?.goalEvaluation?.details ?? []).map((d) => [d.key, d.target]))

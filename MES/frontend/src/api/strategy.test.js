@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bestForRequired, cellName, failedLimits, toRow } from './strategy.js'
+import { bestRow, cellName, limitsOf, toRow } from './strategy.js'
 
 // 12/22 calc-integration 백엔드가 실제로 돌려준 MAKESPAN 줄(일부)
 const real = {
@@ -19,16 +19,20 @@ test('계산 결과 줄을 화면 모양으로 바꾼다', () => {
   assert.deepEqual(r.strategy, { strategyId: 'MAKESPAN', ruleSetVersion: '0.3.0-draft', params: {}, requiredOrderIds: [] })
 })
 
-test('셀 이름과 한도 검사', () => {
+test('셀 이름과 목표값 읽기', () => {
   assert.equal(cellName('FINAL-02'), 'FN2')
-  const limits = { latestCompleteAt: '21:30', minSlackMin: 60, maxSetupCount: 25, maxCellUtilSpreadPct: 10 }
-  assert.deepEqual(failedLimits('MAKESPAN', toRow(real).kpi, limits), ['latestCompleteAt'])
-  assert.deepEqual(failedLimits('SLACK', { minSlackSec: null }, limits), [])
-  assert.deepEqual(failedLimits('FIFO', toRow(real).kpi, limits), [])
+  assert.deepEqual(limitsOf({ goalEvaluation: { details: [{ key: 'latestCompleteAt', target: '21:30' }, { key: 'maxSetupCount', target: 0 }] } }), { latestCompleteAt: '21:30', maxSetupCount: 0 })
+  assert.deepEqual(limitsOf(real), {})
+  assert.equal(toRow({ ...real, goalEvaluation: { status: 'NOT_SET', score: 0, details: [] } }).goal, null)
 })
 
 test('꼭 지킬 주문을 가장 잘 지키는 안을 고른다', () => {
   const row = (key, lateCount, tardy, total, status = 'OK') => ({ key, status, required: { lateCount, totalTardinessSec: tardy }, kpi: { totalTardinessSec: total }, raw: { makespanSec: 1 } })
-  assert.equal(bestForRequired([row('FIFO', 1, 50, 0), row('SLACK', 0, 0, 900), row('SETUP', 0, 0, 800), row('BALANCE', 0, 0, 0, 'INVALID')]).key, 'SETUP')
-  assert.equal(bestForRequired([]), undefined)
+  assert.equal(bestRow([row('FIFO', 1, 50, 0), row('SLACK', 0, 0, 900), row('SETUP', 0, 0, 800), row('BALANCE', 0, 0, 0, 'INVALID')]).key, 'SETUP')
+  assert.equal(bestRow([]), undefined)
+})
+
+test('납기 지연이 같으면 목표에 가까운 안을 고른다. 점수를 못 낸 안은 맨 뒤', () => {
+  const row = (key, total, score) => ({ key, status: 'OK', required: null, goal: { score }, kpi: { totalTardinessSec: total }, raw: { makespanSec: 1 } })
+  assert.equal(bestRow([row('FIFO', 10, 0), row('MAKESPAN', 0, null), row('SLACK', 0, 5), row('SETUP', 0, 2)]).key, 'SETUP')
 })

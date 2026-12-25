@@ -76,7 +76,18 @@ function requiredOf(id, orderIds) {
   return { status: late.length ? 'BEST_FOUND_NOT_PROVEN' : 'ALL_REQUIRED_MET', lateCount: late.length, totalTardinessSec: late.reduce((s, i) => s + i.tardinessSec, 0), items }
 }
 
-// POST /production-plans/{d}/calculations: { strategies: [{ strategyId, ruleSetVersion?, params? }], requiredOrderIds }
+// 목표값 판정(docs/CELLO_MES_GOALS_CONTRACT.md). 가짜 KPI는 목표를 바꿔도 그대로다
+function goalsOf(id, limits) {
+  const k = calcKpi(id)
+  const actual = { latestCompleteAt: KPI[id].lastCompleteAt, minSlackMin: k.minSlackSec / 60, maxSetupCount: k.setupCount, maxCellUtilSpreadPct: k.cellUtilSpreadPct }
+  const details = Object.entries(limits).map(([key, target]) => {
+    const over = key === 'latestCompleteAt' ? toMin(actual[key]) - toMin(target) : key === 'minSlackMin' ? target - actual[key] : actual[key] - target
+    return { key, target, actual: actual[key], met: over <= 0, gap: Math.max(0, over), unit: { maxSetupCount: 'count', maxCellUtilSpreadPct: '%p' }[key] ?? 'min' }
+  })
+  return { status: !details.length ? 'NOT_SET' : details.every((d) => d.met) ? 'ALL_MET' : 'NOT_MET', score: details.reduce((s, d) => s + d.gap / (d.unit === 'min' ? 10 : 1), 0), details }
+}
+
+// POST /production-plans/{d}/calculations: { strategies: [{ strategyId, ruleSetVersion?, params? }], requiredOrderIds, limits? }
 export function calculate(body = {}) {
   const asked = body.strategies?.length ? body.strategies : STRATEGIES.map((id) => ({ strategyId: id }))
   const ids = asked.map((x) => x.strategyId)
@@ -84,7 +95,7 @@ export function calculate(body = {}) {
   const badVersion = asked.find((x) => x.ruleSetVersion && !RULE_VERSIONS.some((v) => v.value === x.ruleSetVersion))
   if (badVersion) throw apiError(400, 'VALIDATION_FAILED', `규칙 버전이 다릅니다: ${badVersion.ruleSetVersion}`)
   // 가짜 KPI는 규칙 버전에 따라 달라지지 않는다. 버전별 차이는 실제 계산기에서만 볼 수 있다.
-  const rows = asked.map((x) => ({ ...strategyOf(x.strategyId, x.params ?? {}, x.ruleSetVersion), requiredOrderIds: body.requiredOrderIds ?? [], status: 'OK', kpi: calcKpi(x.strategyId), late: lateOrders(x.strategyId), ...(body.requiredOrderIds?.length && { required: requiredOf(x.strategyId, body.requiredOrderIds) }), violations: [] }))
+  const rows = asked.map((x) => ({ ...strategyOf(x.strategyId, x.params ?? {}, x.ruleSetVersion), requiredOrderIds: body.requiredOrderIds ?? [], status: 'OK', kpi: calcKpi(x.strategyId), late: lateOrders(x.strategyId), ...(body.requiredOrderIds?.length && { required: requiredOf(x.strategyId, body.requiredOrderIds) }), violations: [], goalEvaluation: goalsOf(x.strategyId, body.limits ?? {}) }))
   lastCalc = {
     calcId: `CALC-20261215-${String(calcSeq++).padStart(3, '0')}`, planDate: PLAN_DATE, calculatedAt: '2026-12-15T04:30:00+09:00', outdated: false,
     basis: { masterVersion, planRevision: 1, vehicles: 60 }, rows,

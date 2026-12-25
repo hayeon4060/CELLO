@@ -21,7 +21,7 @@ test('Unreal 연결이 끊기면 도는 것으로 남은 실행이 있어도 영
 })
 
 test('안을 누르면 그 안을 돌리고, 돌릴 수 없을 때는 고르기만 한다', () => {
-  const idle = { strategyId: 'SLACK', status: 'LIMIT_FAILED', onVideo: true, running: undefined, starting: false, needCalc: false, silent: false, operating: false }
+  const idle = { strategyId: 'SLACK', status: 'OK', onVideo: true, running: undefined, starting: false, needCalc: false, silent: false, operating: false }
   assert.equal(clickPlan(idle), 'run')
   assert.equal(clickPlan({ ...idle, running: run(1, 'RUNNING', 'FIFO') }), 'run')
   assert.equal(clickPlan({ ...idle, running: run(1, 'RUNNING') }), null)

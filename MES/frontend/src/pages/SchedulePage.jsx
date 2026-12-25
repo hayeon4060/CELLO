@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { api, PLAN_DATE } from '../api/client.js'
-import { bestForRequired, DEFAULT_RULE_VERSION, failedLimits, strategyLabel, toRow } from '../api/strategy.js'
+import { bestRow, DEFAULT_RULE_VERSION, limitsOf, strategyLabel, toRow } from '../api/strategy.js'
 import CameraBar from '../components/CameraBar.jsx'
 import GoalCompare from '../components/GoalCompare.jsx'
 import { RuleWarning } from '../components/KpiCompare.jsx'
@@ -13,7 +13,7 @@ import { Dialog, Loading } from '../components/ui.jsx'
 import { GOAL_SHORT, hm, minText, shortDate, toMin } from '../format.js'
 import { clickPlan, shouldShowSchedulePreview } from '../schedulePreview.js'
 import { useApi } from '../useApi.js'
-import { DEFAULT_LIMITS, GOALS, readRules } from '../savedRules.js'
+import { GOALS, readRules } from '../savedRules.js'
 import { DEFAULT_SPEED, SIM_SPEEDS, followSpeed, isFastChosen, isFastOn, lastSpeed, nextSpeed, onSpeed, pickFast, pickStreamSpeed, sendStreamCommand, startFast, startSpeed } from '../stream.js'
 import { useTopic } from '../useLive.js'
 import { isWaiting } from '../switchLoading.js'
@@ -36,8 +36,6 @@ export default function SchedulePage() {
   const [changedSaved, setSaved] = useState() // 이 화면에서 저장하거나 지운 뒤의 값(지웠으면 null)
   const saved = changedSaved === undefined ? readRules(stored.data) : changedSaved
   const [saveError, setSaveError] = useState(null)
-  const [usedLimits, setLimits] = useState(null)
-  const limits = usedLimits ?? saved?.limits ?? DEFAULT_LIMITS // 지금 표에 쓴 한도
   const [calc, setCalc] = useState(null)
   const [busy, setBusy] = useState(false)
   const [calcError, setCalcError] = useState(null)
@@ -79,41 +77,38 @@ export default function SchedulePage() {
   // 아직 계산한 적이 없으면 latest가 404 → 빈 표로 시작
   const none = latest.error?.status === 404
   const result = calc ?? latest.data
-  // 계산 결과 줄 → 화면 줄. 한도는 계산기로 가지 않고, 화면에서 검사해 "조건 미달"로 흐리게 한다.
-  const rows = (result?.rows ?? []).map(toRow).map((r) => {
-    const failed = r.status === 'OK' ? failedLimits(r.key, r.kpi, limits) : []
-    return { ...r, failed, status: r.status === 'OK' && failed.length ? 'LIMIT_FAILED' : r.status, isDefault: r.key === settings.data?.defaultObjective }
-  })
+  const limits = result ? limitsOf(result.rows[0]) : saved?.limits ?? {} // 지금 표를 만든 목표값. 없는 키는 목표 없음
+  const rows = (result?.rows ?? []).map((r) => ({ ...toRow(r), isDefault: r.strategyId === settings.data?.defaultObjective }))
   const silent = Boolean(local?.silent)
   const starting = launching || isWaiting(loading)
   const switching = launching || (isWaiting(loading) && running?.runId !== loading.runId) // 목록에는 아직 이전 실행이 남아 있다
   // 표에서 파랗게 보이는 안. Unreal 화면에서는 지금 도는 안과 늘 같고, 아무것도 안 돌고 안 골랐으면 없다
   const onKey = tab === 'video' && running && !silent && !starting ? running.deployment.strategyId : selectedKey
   const picked = rows.find((r) => r.key === onKey)
-  const row = picked ?? rows.find((r) => r.isDefault) ?? rows[0]
+  const required = result?.rows[0]?.requiredOrderIds ?? [] // 꼭 지킬 주문
+  const best = required.length || rows.some((r) => r.goal) ? bestRow(rows) : null
+  const row = picked ?? best ?? rows.find((r) => r.isDefault) ?? rows[0]
   // 지금 표를 만든 조건. 아직 결과가 없으면 기억한 조건이나 기본값
   const rules = result
     ? { objectives: GOALS.map((g) => g.key).filter((k) => rows.some((r) => r.key === k)), limits, ruleVersion: result.rows[0]?.ruleSetVersion ?? DEFAULT_RULE_VERSION }
     : { objectives: saved?.objectives ?? GOALS.map((g) => g.key), limits, ruleVersion: saved?.ruleVersion ?? DEFAULT_RULE_VERSION }
   const outdated = result?.outdated || plansChanged
-  const required = result?.rows[0]?.requiredOrderIds ?? [] // 꼭 지킬 주문
-  const best = required.length ? bestForRequired(rows) : null
   const allLate = rows.length > 0 && rows.every((r) => r.status === 'INVALID' || r.kpi.lateCount > 0)
 
   async function calculate(next, orders = required) {
     setBusy(true)
     setCalcError(null)
     try {
-      // 한도는 화면에서만 검사하므로, 한도만 바뀌었으면 다시 계산하지 않는다
-      if (!result || outdated || String(next.objectives) !== String(rules.objectives) || next.ruleVersion !== rules.ruleVersion || orders !== required) {
+      const limitsChanged = GOALS.some((g) => next.limits[g.limit] !== rules.limits[g.limit])
+      if (!result || outdated || limitsChanged || String(next.objectives) !== String(rules.objectives) || next.ruleVersion !== rules.ruleVersion || orders !== required) {
         // 파라미터는 비워 보내면 계산기 기본값(docs/11 §3). 계획이 바뀌어 없어진 주문은 뺀다
         const requiredOrderIds = orders.filter((id) => !plan.data || plan.data.items.some((l) => l.lineId === id))
-        const made = await api(`/production-plans/${PLAN_DATE}/calculations`, { method: 'POST', body: { strategies: ['FIFO', ...next.objectives].map((strategyId) => ({ strategyId, ruleSetVersion: next.ruleVersion, params: {} })), requiredOrderIds } })
+        const made = await api(`/production-plans/${PLAN_DATE}/calculations`, { method: 'POST', body: { strategies: ['FIFO', ...next.objectives].map((strategyId) => ({ strategyId, ruleSetVersion: next.ruleVersion, params: {} })), requiredOrderIds, limits: next.limits } })
         setCalc(made)
-        if (requiredOrderIds.length) setSelectedKey(bestForRequired(made.rows.map(toRow))?.key ?? null)
+        const madeRows = made.rows.map(toRow)
+        if (requiredOrderIds.length || madeRows.some((r) => r.goal)) setSelectedKey(bestRow(madeRows)?.key ?? null)
         setPlansChanged(false)
       }
-      setLimits(next.limits)
       setDialog((d) => (d === 'rules' || d === 'required' ? null : d))
     } catch (e) {
       setCalcError(e)
@@ -218,21 +213,28 @@ export default function SchedulePage() {
             <thead><tr><th aria-label="실행" /><th>안</th><th className="num" title="납기에 늦는 차">납기 지연</th><th className="num" title="22:00을 넘기는 차">22시 이후</th><th className="num">완료</th></tr></thead>
             <tbody>
               {rows.map((r) => {
-                const missed = r.status === 'LIMIT_FAILED'
-                const aim = r.status === 'INVALID' ? '규칙 위반' : r.required ? `${r === best ? '추천 · ' : ''}필수 ${r.required.items.length - r.required.lateCount}/${r.required.items.length}` : AIM[r.key]?.(r.kpi)
+                const bad = r.goal?.details.filter((d) => !d.met).length
+                const aim = AIM[r.key]?.(r.kpi)
+                // 안 이름 아래 글자 [글자, 빨강]
+                const tags = (r.status === 'INVALID' ? [['규칙 위반', true]] : r.required || r.goal ? [
+                  r === best && ['추천'],
+                  r.required && [`필수 ${r.required.items.length - r.required.lateCount}/${r.required.items.length}`, r.required.lateCount > 0],
+                  r.goal && [`목표 ${r.goal.details.length - bad}/${r.goal.details.length}`, bad > 0],
+                ] : [aim && [aim]]).concat([deployed?.strategyId === r.key && ['배포됨']]).filter(Boolean)
                 return (
-                  <tr key={r.key} className={`${r === picked ? 'selected' : ''} ${r.status !== 'OK' ? 'failed' : ''}`} onClick={() => pick(r)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && pick(r)} aria-selected={r === picked} title={r.status === 'INVALID' ? `계산 규칙 위반: ${r.violations.join(', ')}` : missed ? '조건 미달' : undefined}>
+                  <tr key={r.key} className={`${r === picked ? 'selected' : ''} ${r.status === 'INVALID' ? 'failed' : ''}`} onClick={() => pick(r)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && pick(r)} aria-selected={r === picked} title={r.status === 'INVALID' ? `계산 규칙 위반: ${r.violations.join(', ')}` : undefined}>
                     <td>{runButton(r)}</td>
-                    <td><b>{r.label}</b>{(aim || deployed?.strategyId === r.key) && <span className="tag">{aim && <span className={(r.required && r.status !== 'INVALID' ? !r.required.lateCount : r.status === 'OK') ? '' : 'bad-text'}>{aim}</span>}{aim && deployed?.strategyId === r.key && ' · '}{deployed?.strategyId === r.key && '배포됨'}</span>}</td>
+                    <td><b>{r.label}</b>{tags.length > 0 && <span className="tag">{tags.map(([text, red]) => <span key={text} className={red ? 'bad-text' : ''}>{text}</span>)}</span>}</td>
                     <td className={`num ${r.kpi.lateCount ? 'bad-text' : ''}`}>{r.kpi.lateCount}대</td>
                     <td className={`num ${r.kpi.overLimitCount ? 'bad-text' : ''}`}>{r.kpi.overLimitCount}대</td>
-                    <td className={`num ${r.failed?.includes('latestCompleteAt') ? 'bad-text' : ''}`}>{r.kpi.lastCompleteAt}</td>
+                    <td className={`num ${r.goal?.details.some((d) => d.key === 'latestCompleteAt' && !d.met) ? 'bad-text' : ''}`}>{r.kpi.lastCompleteAt}</td>
                   </tr>
                 )
               })}
             </tbody>
           </table>}
           {result && !outdated && (required.length > 0 || allLate) && <div className="calc-row"><span className={required.length ? '' : 'warn-text'}>{required.length ? `꼭 지킬 주문 ${required.length}건` : '납기 모두 지키는 안 없음'}</span><button type="button" className="btn small" disabled={busy} onClick={() => { setCalcError(null); setDialog('required') }}>{required.length ? '바꾸기' : '꼭 지킬 주문 고르기'}</button></div>}
+          {result && row?.goal && <GoalResult row={row} />}
           <span className="spacer" />
           <button type="button" className={`btn deploy ${needCalc ? '' : 'primary'}`} disabled={busy || !picked || picked.status === 'INVALID'} onClick={() => setDialog('deploy')} title={picked ? '운영에 배포' : '안 선택 필요'}>배포</button>
         </section>
@@ -288,6 +290,30 @@ export default function SchedulePage() {
         location.hash = 'dashboard'
       }} />}
     </div>
+  )
+}
+
+// 안 하나가 목표마다 맞췄는지. 완료 시각은 위 표와 같은 값으로 보인다
+function GoalResult({ row }) {
+  const one = (v) => Math.round(v * 10) / 10
+  return (
+    <table className="table goal-result" aria-label="목표 결과">
+      <thead><tr><th>{row.label}</th><th className="num">목표</th><th className="num">결과</th><th className="num">차이</th></tr></thead>
+      <tbody>
+        {row.goal.details.map((d) => {
+          const g = GOALS.find((x) => x.limit === d.key)
+          const time = d.key === 'latestCompleteAt'
+          return (
+            <tr key={d.key}>
+              <td>{g.text}</td>
+              <td className="num">{g.sign} {d.target}{g.unit}</td>
+              <td className="num">{d.actual == null ? '-' : time ? row.kpi.lastCompleteAt : `${one(d.actual)}${g.unit}`}</td>
+              <td className={`num ${d.met ? '' : 'bad-text'}`}>{d.met ? '달성' : d.gap == null ? '미달' : `${one(d.gap)}${time ? '분' : g.unit}`}</td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }
 

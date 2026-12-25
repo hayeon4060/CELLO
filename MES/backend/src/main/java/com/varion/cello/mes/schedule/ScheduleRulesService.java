@@ -59,12 +59,12 @@ public class ScheduleRulesService {
 			throw new IllegalArgumentException("objectives에는 중복 없이 목적을 하나 이상 골라 주세요");
 		}
 		Limits limits = rules.limits();
-		if (limits == null || limits.latestCompleteAt() == null
-				|| !limits.latestCompleteAt().matches("([01]\\d|2[0-3]):[0-5]\\d")
-				|| limits.minSlackMin() == null || limits.minSlackMin() < 0
-				|| limits.maxSetupCount() == null || limits.maxSetupCount() < 0
-				|| limits.maxCellUtilSpreadPct() == null || limits.maxCellUtilSpreadPct() < 0) {
-			throw new IllegalArgumentException("limits의 시각과 한도 네 값을 올바르게 넣어 주세요");
+		if (limits == null // 안의 값이 null이면 목표 없음
+				|| limits.latestCompleteAt() != null && !limits.latestCompleteAt().matches("([01]\\d|2[0-3]):[0-5]\\d")
+				|| limits.minSlackMin() != null && limits.minSlackMin() < 0
+				|| limits.maxSetupCount() != null && limits.maxSetupCount() < 0
+				|| limits.maxCellUtilSpreadPct() != null && (limits.maxCellUtilSpreadPct() < 0 || limits.maxCellUtilSpreadPct() > 100)) {
+			throw new IllegalArgumentException("limits의 시각과 목표값을 올바르게 넣어 주세요");
 		}
 		if (rules.ruleVersion() == null || rules.ruleVersion().isBlank()) {
 			throw new IllegalArgumentException("ruleVersion은 필수입니다");

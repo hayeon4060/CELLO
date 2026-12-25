@@ -51,6 +51,13 @@ class ScheduleRulesApiTests {
 				.isInstanceOf(HttpClientErrorException.BadRequest.class);
 		assertThat(api.get().uri("/api/schedule-rules").retrieve().body(Map.class)).isEqualTo(second);
 
+		// 정하지 않은 목표는 null로 남고 0은 목표다
+		api.put().uri("/api/schedule-rules").body(Map.of("objectives", List.of("SETUP"),
+				"limits", Map.of("maxSetupCount", 0), "ruleVersion", "0.5.0-draft")).retrieve().toBodilessEntity();
+		Map<?, ?> limits = (Map<?, ?>) api.get().uri("/api/schedule-rules").retrieve().body(Map.class).get("limits");
+		assertThat(limits.get("maxSetupCount")).isEqualTo(0);
+		assertThat(limits.get("latestCompleteAt")).isNull();
+
 		assertThat(api.delete().uri("/api/schedule-rules").retrieve().toBodilessEntity().getStatusCode().value())
 				.isEqualTo(204);
 		assertThatThrownBy(() -> api.get().uri("/api/schedule-rules").retrieve().body(Map.class))
