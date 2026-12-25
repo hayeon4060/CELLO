@@ -353,7 +353,7 @@ private:
 	double WorkSecondsFor(const FPlanCar& Car, int32 CellIndex) const;
 
 	void UpdateCells();
-	/** 셀 상태 색을 한 프레임에 한 번 맞춘다. 기본 파랑, 셋업 노랑, 작업부터 떠날 때까지 초록 */
+	/** 셀 상태 색을 한 프레임에 한 번 맞춘다. 기본 파랑(셋업 포함), 작업부터 떠날 때까지 초록 */
 	void UpdateCellLights();
 	void UpdateHangers(double Dt);
 	void PlaceHangers();
