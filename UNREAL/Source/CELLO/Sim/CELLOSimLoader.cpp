@@ -516,3 +516,30 @@ bool CELLOSimLoader::ApplyOverrides(FCELLOSimInput& Input, int32 AgvCount, int32
 	}
 	return true;
 }
+
+bool CELLOSimLoader::ParseSeconds(const FString& Text, double& OutSeconds)
+{
+	const FString Trimmed = Text.TrimStartAndEnd();
+	if (!Trimmed.IsNumeric())
+	{
+		return false;
+	}
+	const double Value = FCString::Atod(*Trimmed);
+	if (!FMath::IsFinite(Value) || Value < 0.0)
+	{
+		return false;
+	}
+	OutSeconds = Value;
+	return true;
+}
+
+bool CELLOSimLoader::ParseWorkDelay(const FString& Text, FString& OutCellId, double& OutAt, double& OutExtraSec)
+{
+	FString CellId, Rest, At, Extra;
+	if (!Text.Split(TEXT("@"), &CellId, &Rest) || !Rest.Split(TEXT("+"), &At, &Extra))
+	{
+		return false;
+	}
+	OutCellId = CellId.TrimStartAndEnd();
+	return !OutCellId.IsEmpty() && ParseSeconds(At, OutAt) && ParseSeconds(Extra, OutExtraSec) && OutExtraSec > 0.0;
+}

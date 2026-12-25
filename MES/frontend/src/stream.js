@@ -4,7 +4,7 @@
 // Unreal이 보내는 것: sim.state({ fastForward }) — 바뀔 때와 1초마다
 let player = null
 export const SIM_SPEEDS = [1, 10, 30, 60, 300, 600, 1200, 2400]
-// 이 배속부터는 시점을 위에서 보기(top)로 고정한다. Unreal이 아니라 웹에서 막는다.
+// 이 배속부터, 그리고 "최대"(빨리 감기)일 때 시점을 위에서 보기(top)로 고정한다. Unreal이 아니라 웹에서 막는다.
 export const TOP_VIEW_SPEED = 1200
 // 배속이 빠를수록 영상 프레임을 낮춰 받는다. 빠르면 장면이 어차피 건너뛰어서, 영상을 압축하고 보내는 일을 줄여 밀리지 않게 하는 편이 낫다.
 export const fpsFor = (speed) => (speed >= TOP_VIEW_SPEED ? 15 : speed >= 300 ? 30 : 60)
@@ -57,11 +57,13 @@ function noteFast(on) {
   if (on === fastOn) return
   fastOn = on
   speedListeners.forEach((f) => f())
+  updateLock()
 }
 export function pickFast(on) {
   if (!sendStreamCommand('sim.fastForward', { on })) return false
   fastChosen = on
   speedListeners.forEach((f) => f())
+  updateLock()
   return true
 }
 export function startFast() {
@@ -106,7 +108,11 @@ export function noteSpeed(x) {
   store?.setItem(SPEED_KEY, String(x))
   sendFps()
   speedListeners.forEach((f) => f())
-  const lock = x >= TOP_VIEW_SPEED
+  updateLock()
+}
+
+function updateLock() {
+  const lock = speed >= TOP_VIEW_SPEED || fastChosen || fastOn
   if (lock === cameraLocked) return
   cameraLocked = lock
   if (lock) {
