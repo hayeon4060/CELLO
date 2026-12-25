@@ -1042,7 +1042,7 @@ void ACELLOFactoryRun::PumpCore()
 		{
 			if (const int32* CellIndex = CellIndexById.Find(Event.CellId))
 			{
-				Cells[*CellIndex].Incoming.Add({ Event.VehicleId, Event.Time + CoreOffset + TravelSeconds(Event.Distance), CarIndexById.FindRef(Event.VehicleId) });
+				Cells[*CellIndex].Incoming.Add({ Event.VehicleId, Event.Time + CoreOffset + TravelSeconds(Event.Distance) });
 			}
 		}
 		CoreQueues.FindOrAdd(Event.AgvId).Add(Event);
@@ -1171,10 +1171,12 @@ bool ACELLOFactoryRun::IsFirstIn(int32 CellIndex, const FString& VehicleId) cons
 	{
 		return Picked->Car.Id == VehicleId;
 	}
+	// Incoming은 코어가 보낸(투입) 순서로 쌓이므로, 도착 시각이 같으면 앞에 있는 차가 먼저다.
+	// 주문서 번호로 정하면 안 된다. 전략이 뒤 번호부터 투입하면 줄 맨 뒤 차가 W2를 차지해 통로가 막힌다.
 	const FIncoming* First = nullptr;
 	for (const FIncoming& Incoming : Cells[CellIndex].Incoming)
 	{
-		if (!First || Incoming.ArriveAt < First->ArriveAt || (Incoming.ArriveAt == First->ArriveAt && Incoming.Order < First->Order))
+		if (!First || Incoming.ArriveAt < First->ArriveAt)
 		{
 			First = &Incoming;
 		}

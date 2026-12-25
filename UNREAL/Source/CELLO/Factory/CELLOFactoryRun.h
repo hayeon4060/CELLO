@@ -266,7 +266,6 @@ private:
 	{
 		FString VehicleId;
 		double ArriveAt = 0.0;
-		int32 Order = 0;
 	};
 
 	struct FCell
