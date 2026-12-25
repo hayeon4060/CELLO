@@ -20,6 +20,8 @@ FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput, FCELLOSimBottleneckP
 	}
 	Cells.StableSort([](const FCell& A, const FCell& B) { return A.Def.CellId < B.Def.CellId; });
 	Agvs.SetNum(Input.AgvCount);
+	StatusChanges = Input.CellStatusChanges;
+	StatusChanges.StableSort([](const FCELLOSimCellStatusChange& A, const FCELLOSimCellStatusChange& B) { return A.Time < B.Time; });
 
 	// 길 표가 있으면 입고와 셀 도착 지점을 찾아 둔다. 검증은 로더가 한다.
 	if (!Input.Points.IsEmpty())
@@ -54,6 +56,7 @@ FCELLOSimCore::FCELLOSimCore(const FCELLOSimInput& InInput, FCELLOSimBottleneckP
 
 void FCELLOSimCore::Step()
 {
+	UpdateCellStatus();
 	DepartReadyAgvs();
 	ReturnAgvs();
 	FinishWork();
@@ -66,7 +69,9 @@ void FCELLOSimCore::Step()
 		// 확인되지 않은 도착·복귀가 있으면 시간을 더 보내지 않는다.
 		return;
 	}
+	const double Before = Now;
 	Now += Input.StepSec;
+	HoldDownWork(Before);
 }
 
 bool FCELLOSimCore::IsHolding() const
@@ -239,10 +244,12 @@ void FCELLOSimCore::FinishWork()
 		else
 		{
 			FString Rule;
+			const int32 WouldBe = IsAnyCellDown() ? SelectCell(Vehicle, Rule, true) : INDEX_NONE;
 			Vehicle.Target = SelectCell(Vehicle, Rule);
 			Vehicle.State = EState::Blocked;
 			Vehicle.BlockedSince = Now;
 			AddEvent(TEXT("vehicle.cellSelected"), &Vehicle, Vehicle.Target, Vehicle.Agv, Rule);
+			ReportRedirect(Vehicle, WouldBe, Vehicle.Target);
 			if (!HasRoom(Vehicle.Target))
 			{
 				AddEvent(TEXT("vehicle.blockStart"), &Vehicle, Vehicle.Cell, Vehicle.Agv);
@@ -310,6 +317,19 @@ void FCELLOSimCore::StartWork()
 	for (int32 CellIndex = 0; CellIndex < Cells.Num(); ++CellIndex)
 	{
 		FCell& Cell = Cells[CellIndex];
+		if (Cell.bDown)
+		{
+			// 고장 난 셀은 새 작업을 시작하지 않는다. 앞에 선 차는 복구를 기다린다.
+			for (FVehicle& Vehicle : Vehicles)
+			{
+				if (Vehicle.State == EState::Queued && Vehicle.Cell == CellIndex && !Vehicle.bReportedRecoveryWait)
+				{
+					Vehicle.bReportedRecoveryWait = true;
+					AddEvent(TEXT("vehicle.recoveryWait"), &Vehicle, CellIndex, Vehicle.Agv);
+				}
+			}
+			continue;
+		}
 		if (Cell.Current != INDEX_NONE)
 		{
 			continue;
@@ -340,6 +360,7 @@ void FCELLOSimCore::StartWork()
 
 		FVehicle& Vehicle = Vehicles[Next];
 		Cell.Current = Next;
+		Vehicle.bReportedRecoveryWait = false;
 		const FString PreviousModel = Cell.LastModel;
 		const double Setup = SetupTime(Cell, Cell.LastModel, Vehicle.Order.Model);
 		Cell.LastModel = Vehicle.Order.Model;
@@ -399,6 +420,7 @@ void FCELLOSimCore::Release()
 		}
 
 		FString Rule;
+		const int32 WouldBe = IsAnyCellDown() ? SelectCell(Vehicle, Rule, true) : INDEX_NONE;
 		const int32 Cell = SelectCell(Vehicle, Rule);
 		if (!HasRoom(Cell))
 		{
@@ -409,6 +431,7 @@ void FCELLOSimCore::Release()
 		Vehicle.Agv = Agv;
 		AddEvent(TEXT("vehicle.released"), &Vehicle, INDEX_NONE, Agv);
 		AddEvent(TEXT("vehicle.cellSelected"), &Vehicle, Cell, Agv, Rule);
+		ReportRedirect(Vehicle, WouldBe, Cell);
 		Vehicle.Target = Cell;
 		BeginMove(Index, Cell);
 		if (Vehicle.State == EState::WaitingMove)
@@ -418,11 +441,11 @@ void FCELLOSimCore::Release()
 	}
 }
 
-int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule)
+int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule, bool bIgnoreDown)
 {
 	if (Strategy.IsValid())
 	{
-		return SelectCellByStrategy(Vehicle, OutRule);
+		return SelectCellByStrategy(Vehicle, OutRule, bIgnoreDown);
 	}
 	const FString& Type = Input.ProcessFlow.FindChecked(Vehicle.Order.Model)[Vehicle.ProcessIndex];
 
@@ -468,7 +491,7 @@ int32 FCELLOSimCore::SelectCell(const FVehicle& Vehicle, FString& OutRule)
 	OutRule.Reset();
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{
-		if (Cells[Index].Def.Type != Type)
+		if (Cells[Index].Def.Type != Type || (!bIgnoreDown && IsExcluded(Index)))
 		{
 			continue;
 		}
@@ -578,10 +601,208 @@ double FCELLOSimCore::WorkTime(const FVehicle& Vehicle, const FString& CellType)
 	return Seconds;
 }
 
-bool FCELLOSimCore::HasRoom(int32 CellIndex) const
+bool FCELLOSimCore::HasSpace(int32 CellIndex) const
 {
 	const FCell& Cell = Cells[CellIndex];
-	return Cell.Reserved.Num() < 1 + Input.BufferSize.FindRef(Cell.Def.Type);
+	// 고장 나서 비어 있는 셀에는 들어갈 수 없다. 셀 앞 대기 칸만 센다.
+	const int32 Inside = Cell.bDown && Cell.Current == INDEX_NONE ? 0 : 1;
+	return Cell.Reserved.Num() < Inside + Input.BufferSize.FindRef(Cell.Def.Type);
+}
+
+bool FCELLOSimCore::HasRoom(int32 CellIndex) const
+{
+	// 규칙 기반 대응에서는 고장 난 셀로 새로 보내지 않는다. 대신할 셀이 없으면 지금 자리에서 기다린다.
+	return HasSpace(CellIndex) && !(Input.bAvoidDownCells && Cells[CellIndex].bDown);
+}
+
+// ---- 셀 고장·복구 (docs/21) ----
+
+void FCELLOSimCore::UpdateCellStatus()
+{
+	// 복구를 먼저 본다. 같은 시각에 복구와 새 고장이 겹치면 고장이 남는다.
+	for (const FCell& Cell : Cells)
+	{
+		if (Cell.bDown && Cell.RecoverAt >= 0.0 && Cell.RecoverAt <= Now)
+		{
+			FCELLOSimCellStatusChange Recovery;
+			Recovery.CellId = Cell.Def.CellId;
+			Recovery.bAvailable = true;
+			Recovery.Source = Cell.DownBy;
+			ApplyCellStatus(Recovery);
+		}
+	}
+	for (; NextStatusChange < StatusChanges.Num() && StatusChanges[NextStatusChange].Time <= Now; ++NextStatusChange)
+	{
+		ApplyCellStatus(StatusChanges[NextStatusChange]);
+	}
+}
+
+bool FCELLOSimCore::ApplyCellStatus(const FCELLOSimCellStatusChange& Change)
+{
+	int32 CellIndex = INDEX_NONE;
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		if (Cells[Index].Def.CellId == Change.CellId)
+		{
+			CellIndex = Index;
+		}
+	}
+	if (CellIndex == INDEX_NONE || Cells[CellIndex].bDown != Change.bAvailable)
+	{
+		return false;
+	}
+
+	FCell& Cell = Cells[CellIndex];
+	const double DownSince = Cell.DownSince;
+	Cell.bDown = !Change.bAvailable;
+	Cell.DownSince = Now;
+	Cell.RecoverAt = Cell.bDown && Change.DurationSec > 0.0 ? Now + Change.DurationSec : -1.0;
+	Cell.DownBy = Change.ScenarioId.IsEmpty() ? Change.Source : Change.Source + TEXT(":") + Change.ScenarioId;
+	{
+		FCELLOSimEvent& Event = AddEvent(Cell.bDown ? TEXT("cell.down") : TEXT("cell.up"), nullptr, CellIndex, INDEX_NONE, Cell.DownBy);
+		Event.From = Cell.bDown ? TEXT("AVAILABLE") : TEXT("UNAVAILABLE");
+		Event.To = Cell.bDown ? TEXT("UNAVAILABLE") : TEXT("AVAILABLE");
+		// 고장: 예정된 지속시간(모르면 0). 복구: 실제로 멈춰 있던 시간.
+		Event.DurationSec = Cell.bDown ? FMath::Max(0.0, Change.DurationSec) : Now - DownSince;
+	}
+	if (Cell.Current != INDEX_NONE)
+	{
+		// 하던 작업은 그 자리에서 멈췄다가 이어서 한다. 이 시각에 이미 끝난 작업은 그대로 끝난다.
+		const FVehicle& Vehicle = Vehicles[Cell.Current];
+		if ((Vehicle.State == EState::Setup || Vehicle.State == EState::Working) && Vehicle.Time > Now)
+		{
+			AddEvent(Cell.bDown ? TEXT("vehicle.workPaused") : TEXT("vehicle.workResumed"), &Vehicle, CellIndex, Vehicle.Agv).DurationSec = Vehicle.Time - Now;
+		}
+	}
+	if (Input.bAvoidDownCells)
+	{
+		ReselectBlocked();
+	}
+	return true;
+}
+
+bool FCELLOSimCore::DelayCellWork(const FString& CellId, double ExtraSec, const FString& Source)
+{
+	FCell* Cell = Cells.FindByPredicate([&CellId](const FCell& Item) { return Item.Def.CellId == CellId; });
+	if (!Cell || !FMath::IsFinite(ExtraSec) || ExtraSec <= 0.0)
+	{
+		return false;
+	}
+	if (Cell->Current != INDEX_NONE && Vehicles[Cell->Current].State == EState::Working && Vehicles[Cell->Current].Time > Now)
+	{
+		FVehicle& Vehicle = Vehicles[Cell->Current];
+		Vehicle.Time += ExtraSec;
+		AddEvent(TEXT("vehicle.workDelayed"), &Vehicle, Vehicle.Cell, Vehicle.Agv, Source).DurationSec = ExtraSec;
+	}
+	else
+	{
+		// 비어 있거나 셋업 중이거나 이미 끝난 작업이면 다음에 시작하는 작업이 늘어난다.
+		Cell->PendingDelay += ExtraSec;
+		Cell->DelayBy = Source;
+	}
+	return true;
+}
+
+void FCELLOSimCore::HoldDownWork(double Before)
+{
+	for (const FCell& Cell : Cells)
+	{
+		if (!Cell.bDown || Cell.Current == INDEX_NONE)
+		{
+			continue;
+		}
+		FVehicle& Vehicle = Vehicles[Cell.Current];
+		if ((Vehicle.State == EState::Setup || Vehicle.State == EState::Working) && Vehicle.Time > Before)
+		{
+			Vehicle.Time += Now - Before;
+		}
+	}
+}
+
+void FCELLOSimCore::ReselectBlocked()
+{
+	for (FVehicle& Vehicle : Vehicles)
+	{
+		// 이미 출발한 차(이동 중, 셀 앞 대기)는 바꾸지 않는다. 다음 셀로 떠나지 못하고 있는 차만 다시 고른다.
+		if (Vehicle.State != EState::Blocked || !Cells[Vehicle.Target].bDown || !HasUsableCell(Cells[Vehicle.Target].Def.Type))
+		{
+			continue;
+		}
+		if (Vehicle.AssignedCell != INDEX_NONE)
+		{
+			FCell& Old = Cells[Vehicle.AssignedCell];
+			Old.AssignedWork -= Vehicle.AssignedWork;
+			--Old.AssignedCount;
+			Old.AssignedSetup -= Vehicle.AssignedSetup;
+			Vehicle.AssignedCell = INDEX_NONE;
+		}
+		const int32 OldTarget = Vehicle.Target;
+		FString Rule;
+		Vehicle.Target = SelectCell(Vehicle, Rule);
+		AddEvent(TEXT("vehicle.cellSelected"), &Vehicle, Vehicle.Target, Vehicle.Agv, Rule);
+		FCELLOSimEvent& Event = AddEvent(TEXT("vehicle.reassigned"), &Vehicle, Vehicle.Target, Vehicle.Agv, Rule);
+		Event.From = CellName(OldTarget);
+		Event.To = CellName(Vehicle.Target);
+	}
+}
+
+bool FCELLOSimCore::HasUsableCell(const FString& Type) const
+{
+	return Cells.ContainsByPredicate([&Type](const FCell& Cell) { return Cell.Def.Type == Type && !Cell.bDown; });
+}
+
+bool FCELLOSimCore::IsAnyCellDown() const
+{
+	return Cells.ContainsByPredicate([](const FCell& Cell) { return Cell.bDown; });
+}
+
+bool FCELLOSimCore::IsExcluded(int32 CellIndex) const
+{
+	return Input.bAvoidDownCells && Cells[CellIndex].bDown && HasUsableCell(Cells[CellIndex].Def.Type);
+}
+
+void FCELLOSimCore::ReportRedirect(const FVehicle& Vehicle, int32 WouldBe, int32 Chosen)
+{
+	if (WouldBe != INDEX_NONE && Cells[WouldBe].bDown && WouldBe != Chosen)
+	{
+		FCELLOSimEvent& Event = AddEvent(TEXT("vehicle.redirected"), &Vehicle, Chosen, Vehicle.Agv, TEXT("CELL_DOWN"));
+		Event.From = CellName(WouldBe);
+		Event.To = CellName(Chosen);
+	}
+}
+
+bool FCELLOSimCore::IsCellDown(const FString& CellId) const
+{
+	return Cells.ContainsByPredicate([&CellId](const FCell& Cell) { return Cell.bDown && Cell.Def.CellId == CellId; });
+}
+
+double FCELLOSimCore::GetCellRecoverAt(const FString& CellId) const
+{
+	const FCell* Cell = Cells.FindByPredicate([&CellId](const FCell& Item) { return Item.bDown && Item.Def.CellId == CellId; });
+	return Cell ? Cell->RecoverAt : -1.0;
+}
+
+FString FCELLOSimCore::DescribeUnfinished() const
+{
+	int32 Left = 0;
+	for (const FVehicle& Vehicle : Vehicles)
+	{
+		Left += Vehicle.State != EState::Done ? 1 : 0;
+	}
+	if (Left == 0)
+	{
+		return FString();
+	}
+	FString Text = FString::Printf(TEXT("%.0f초에 %d대가 끝나지 않음"), Now, Left);
+	for (const FCell& Cell : Cells)
+	{
+		if (Cell.bDown)
+		{
+			Text += FString::Printf(TEXT(", %s 고장(%.0f초부터, 묶인 차 %d대, %s)"), *Cell.Def.CellId, Cell.DownSince, Cell.Reserved.Num(),
+				Cell.RecoverAt >= 0.0 ? TEXT("복구 예정 있음") : TEXT("복구 신호를 기다림"));
+		}
+	}
+	return Text;
 }
 
 int32 FCELLOSimCore::FindFreeAgv() const
@@ -696,6 +917,14 @@ void FCELLOSimCore::BeginWork(int32 VehicleIndex)
 	Vehicle.Time = Now + Duration;
 	// 화면이 팔 동작 길이를 정할 수 있게 작업 시간(초)을 싣는다. 셋업 시간은 vehicle.setup 사건에 있다.
 	AddEvent(TEXT("vehicle.cellIn"), &Vehicle, Vehicle.Cell, Vehicle.Agv).DurationSec = Duration;
+	FCell& Cell = Cells[Vehicle.Cell];
+	if (Cell.PendingDelay > 0.0)
+	{
+		// 작업 시간(cellIn)은 정해진 값 그대로 두고, 늘어난 만큼은 따로 알린다.
+		Vehicle.Time += Cell.PendingDelay;
+		AddEvent(TEXT("vehicle.workDelayed"), &Vehicle, Vehicle.Cell, Vehicle.Agv, Cell.DelayBy).DurationSec = Cell.PendingDelay;
+		Cell.PendingDelay = 0.0;
+	}
 }
 
 void FCELLOSimCore::LeaveCell(int32 VehicleIndex)
@@ -1192,9 +1421,29 @@ void FCELLOSimCore::ReleaseByStrategy()
 		FVehicle& Vehicle = Vehicles[Best->Vehicle];
 		Agvs[Agv].bFree = false;
 		Vehicle.Agv = Agv;
+		// 고장을 몰랐다면 골랐을 셀. 고장 때문에 달라진 배정만 기록하려고 구한다.
+		int32 WouldBe = INDEX_NONE;
+		if (IsAnyCellDown())
+		{
+			TOptional<FCELLOSimCandidate> Other;
+			for (int32 C = 0; C < Cells.Num(); ++C)
+			{
+				if (Cells[C].Def.Type != Cells[Best->Cell].Def.Type || !HasSpace(C))
+				{
+					continue;
+				}
+				const FCELLOSimCandidate X = MakeCandidate(Best->Vehicle, C);
+				if (!Other.IsSet() || Strategy->CompareCells(X, Other.GetValue()) < 0)
+				{
+					Other = X;
+					WouldBe = C;
+				}
+			}
+		}
 		Assign(Best.GetValue());
 		AddEvent(TEXT("vehicle.released"), &Vehicle, INDEX_NONE, Agv);
 		AddEvent(TEXT("vehicle.cellSelected"), &Vehicle, Best->Cell, Agv, Strategy->Id());
+		ReportRedirect(Vehicle, WouldBe, Best->Cell);
 		Vehicle.Target = Best->Cell;
 		Strategy->OnRelease(Vehicle.Order.Model);
 		BeginMove(Best->Vehicle, Best->Cell);
@@ -1206,14 +1455,14 @@ void FCELLOSimCore::ReleaseByStrategy()
 	}
 }
 
-int32 FCELLOSimCore::SelectCellByStrategy(const FVehicle& Vehicle, FString& OutRule)
+int32 FCELLOSimCore::SelectCellByStrategy(const FVehicle& Vehicle, FString& OutRule, bool bIgnoreDown)
 {
 	const FString& Type = Input.ProcessFlow.FindChecked(Vehicle.Order.Model)[Vehicle.ProcessIndex];
 	const int32 VehicleIndex = static_cast<int32>(&Vehicle - Vehicles.GetData());
 	TOptional<FCELLOSimCandidate> Best;
 	for (int32 C = 0; C < Cells.Num(); ++C)
 	{
-		if (Cells[C].Def.Type != Type)
+		if (Cells[C].Def.Type != Type || (!bIgnoreDown && IsExcluded(C)))
 		{
 			continue;
 		}
@@ -1224,7 +1473,10 @@ int32 FCELLOSimCore::SelectCellByStrategy(const FVehicle& Vehicle, FString& OutR
 		}
 	}
 	checkf(Best.IsSet(), TEXT("공정 %s를 처리할 셀이 없습니다"), *Type);
-	Assign(Best.GetValue());
+	if (!bIgnoreDown)
+	{
+		Assign(Best.GetValue());
+	}
 	OutRule = Strategy->Id();
 	return Best->Cell;
 }
@@ -1280,6 +1532,10 @@ void FCELLOSimCore::Assign(const FCELLOSimCandidate& Candidate)
 	Cell.AssignedWork += Candidate.Work;
 	++Cell.AssignedCount;
 	Cell.AssignedSetup += Candidate.Setup;
+	FVehicle& Vehicle = Vehicles[Candidate.Vehicle];
+	Vehicle.AssignedCell = Candidate.Cell;
+	Vehicle.AssignedWork = Candidate.Work;
+	Vehicle.AssignedSetup = Candidate.Setup;
 }
 
 int32 FCELLOSimCore::BottleneckCells() const

@@ -1,0 +1,15 @@
+{
+  "scenarioId": "TRIM01_1H",
+  "response": "RULE",
+  "events": [
+    {
+      "eventType": "CELL_STATUS_CHANGED",
+      "resourceType": "CELL",
+      "resourceId": "TRIM-01",
+      "status": "UNAVAILABLE",
+      "simulationTime": 14400,
+      "duration": 3600,
+      "source": "SIMULATION"
+    }
+  ]
+}

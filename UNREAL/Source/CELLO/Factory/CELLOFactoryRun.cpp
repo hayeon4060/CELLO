@@ -17,6 +17,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/WorldSettings.h"
+#include "HAL/IConsoleManager.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
@@ -129,6 +130,28 @@ namespace
 		}
 		return Crc;
 	}
+
+	/** 고장·복구와 그 때문에 달라진 일만 로그에 남긴다(docs/21). */
+	void LogDisruption(const FCELLOSimEvent& Event)
+	{
+		if (Event.Kind == TEXT("cell.down") || Event.Kind == TEXT("cell.up"))
+		{
+			UE_LOG(LogCELLOFactory, Log, TEXT("SIM %.0f | %s | %s | %s -> %s | %.0f초 | %s"), Event.Time, *Event.Kind, *Event.CellId, *Event.From, *Event.To, Event.DurationSec, *Event.Rule);
+		}
+		else if (Event.Kind == TEXT("vehicle.redirected") || Event.Kind == TEXT("vehicle.reassigned"))
+		{
+			UE_LOG(LogCELLOFactory, Log, TEXT("SIM %.0f | %s | %s | %s -> %s"), Event.Time, *Event.Kind, *Event.VehicleId, *Event.From, *Event.To);
+		}
+		else if (Event.Kind == TEXT("vehicle.workDelayed"))
+		{
+			UE_LOG(LogCELLOFactory, Log, TEXT("SIM %.0f | %s | %s | %s | +%.0f초 | %s"), Event.Time, *Event.Kind, *Event.VehicleId, *Event.CellId, Event.DurationSec, *Event.Rule);
+		}
+		else if (Event.Kind == TEXT("vehicle.workPaused") || Event.Kind == TEXT("vehicle.workResumed") || Event.Kind == TEXT("vehicle.recoveryWait"))
+		{
+			UE_LOG(LogCELLOFactory, Log, TEXT("SIM %.0f | %s | %s | %s | 남은 작업 %.0f초"), Event.Time, *Event.Kind, *Event.VehicleId, *Event.CellId, Event.DurationSec);
+		}
+	}
+
 	constexpr double ActivePollSeconds = 2.0;
 	constexpr double ActiveSafetySeconds = 5.0; // 실행 변경 알림을 받고 있을 때의 확인 간격. 알림을 놓쳤을 때 따라잡는 용도다
 	constexpr double PrepareNextSeconds = 10.0; // 끝난 화면을 이만큼 보여 준 뒤 다음 실행을 위해 레벨을 미리 연다(-CELLOPrepareNext=초, 0이면 끔)
@@ -781,6 +804,11 @@ bool ACELLOFactoryRun::BuildPlan(FCELLOSimInput& Input, bool bFromServer, FStrin
 	AgvSpeed = Input.AgvSpeedCmPerSec;
 	CoreInput = Input;
 	CoreInput.bExternalCompletion = bConfirmToCore;
+	if (!LoadDisruption(CoreInput, OutError))
+	{
+		return false;
+	}
+	LoadWorkDelays();
 	if (bFromServer)
 	{
 		bLoopPlan = false;
@@ -789,6 +817,73 @@ bool ACELLOFactoryRun::BuildPlan(FCELLOSimInput& Input, bool bFromServer, FStrin
 	UE_LOG(LogCELLOFactory, Log, TEXT("생산계획 %d대(%s), 셀 %d개, AGV %d대 %.0f cm/s, 계산상 끝 %.0f초"),
 		Plan.Num(), bFromServer ? *RunId : *PlanDirectory, Cells.Num(), Agvs.Num(), AgvSpeed, Preview.GetTime());
 	return true;
+}
+
+bool ACELLOFactoryRun::LoadDisruption(FCELLOSimInput& Input, FString& OutError) const
+{
+	FString File = DisruptionFile;
+	FParse::Value(FCommandLine::Get(), TEXT("CELLODisruption="), File);
+	if (File.IsEmpty())
+	{
+		return true;
+	}
+	FString Json;
+	if (!FFileHelper::LoadFileToString(Json, *FPaths::Combine(FPaths::ProjectDir(), File)))
+	{
+		OutError = FString::Printf(TEXT("돌발상황 시나리오를 읽지 못했습니다: %s"), *File);
+		return false;
+	}
+	// 같은 시나리오 파일로 대응 방식만 바꿔 비교할 수 있게 실행 인자로도 받는다.
+	FString Response;
+	if (!CELLOSimLoader::SetDisruption(Input, Json, OutError)
+		|| (FParse::Value(FCommandLine::Get(), TEXT("CELLODisruptionResponse="), Response) && !CELLOSimLoader::SetDisruptionResponse(Input, Response, OutError)))
+	{
+		return false;
+	}
+	UE_LOG(LogCELLOFactory, Log, TEXT("돌발상황 시나리오 %s: 셀 상태 변화 %d건, 대응 %s"), *File, Input.CellStatusChanges.Num(),
+		Input.bAvoidDownCells ? TEXT("RULE(고장 셀을 후보에서 뺌)") : TEXT("LIMITED(대응 제한 기준안)"));
+	return true;
+}
+
+bool ACELLOFactoryRun::SetCellAvailable(const FString& CellId, bool bAvailable, double DurationSec)
+{
+	FCELLOSimCellStatusChange Change;
+	Change.CellId = CellId;
+	Change.bAvailable = bAvailable;
+	Change.DurationSec = DurationSec;
+	Change.Source = TEXT("MANUAL");
+	return Core && Core->ApplyCellStatus(Change);
+}
+
+bool ACELLOFactoryRun::DelayCellWork(const FString& CellId, double ExtraSec)
+{
+	return Core && Core->DelayCellWork(CellId, ExtraSec);
+}
+
+void ACELLOFactoryRun::LoadWorkDelays()
+{
+	// -CELLOWorkDelay=TRIM-01@12600+600,MRG-01@20000+900 : 셀@시각(가상 초)+늘릴 시간(가상 초)
+	WorkDelays.Reset();
+	FString Text;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("CELLOWorkDelay="), Text, false))
+	{
+		return;
+	}
+	TArray<FString> Items;
+	Text.ParseIntoArray(Items, TEXT(","));
+	for (const FString& Item : Items)
+	{
+		FWorkDelay Delay;
+		if (CELLOSimLoader::ParseWorkDelay(Item, Delay.CellId, Delay.At, Delay.ExtraSec))
+		{
+			WorkDelays.Add(Delay);
+		}
+		else
+		{
+			UE_LOG(LogCELLOFactory, Warning, TEXT("-CELLOWorkDelay의 '%s'를 읽지 못했습니다. 형식: 셀@시각+초 (예: TRIM-01@12600+600)"), *Item);
+		}
+	}
+	WorkDelays.StableSort([](const FWorkDelay& A, const FWorkDelay& B) { return A.At < B.At; });
 }
 
 bool ACELLOFactoryRun::LoadLevelMap(FCELLOSimInput& Input, FString& OutError)
@@ -933,6 +1028,7 @@ void ACELLOFactoryRun::RestartCore()
 		RunId.IsEmpty() ? *PlanDirectory : *RunId);
 	CoreOffset = Now;
 	NextEvent = 0;
+	NextWorkDelay = 0;
 	CoreQueues.Reset();
 	CoreToScreen.Reset();
 	PendingRelease.Reset();
@@ -961,6 +1057,14 @@ void ACELLOFactoryRun::PumpCore()
 	const double Ahead = CoreInput.bExternalCompletion ? 0.0 : CoreLookahead;
 	while (!Core->IsSettled() && Core->GetTime() + CoreOffset <= Now + Ahead)
 	{
+		for (; NextWorkDelay < WorkDelays.Num() && WorkDelays[NextWorkDelay].At <= Core->GetTime(); ++NextWorkDelay)
+		{
+			const FWorkDelay& Delay = WorkDelays[NextWorkDelay];
+			if (!Core->DelayCellWork(Delay.CellId, Delay.ExtraSec, TEXT("SCENARIO")))
+			{
+				UE_LOG(LogCELLOFactory, Warning, TEXT("작업 지연을 넣지 못했습니다: 모르는 셀 %s"), *Delay.CellId);
+			}
+		}
 		Core->Step();
 		if (Core->IsHolding())
 		{
@@ -1031,6 +1135,23 @@ void ACELLOFactoryRun::PumpCore()
 		if (Reporter)
 		{
 			Reporter->Add(Event);
+		}
+		LogDisruption(Event);
+		if (Event.Kind == TEXT("vehicle.workDelayed"))
+		{
+			// 코어는 이 차가 셀에 도착한 뒤에만 작업을 시작하므로, 이때 화면의 AGV는 이미 그 셀에 있다.
+			const int32* Screen = CoreToScreen.Find(Event.AgvId);
+			const int32* CellIndex = CellIndexById.Find(Event.CellId);
+			if (Screen && CellIndex)
+			{
+				AgvStates[*Screen].WorkExtra += Event.DurationSec;
+				if (Cells[*CellIndex].Current == *Screen && Cells[*CellIndex].Phase == ECellPhase::Work)
+				{
+					// 남은 팔 동작을 늘어난 시간에 맞춰 다시 짜게 한다(UpdateCells).
+					Cells[*CellIndex].WorkScale = -1.f;
+				}
+			}
+			continue;
 		}
 		if (Event.AgvId.IsEmpty())
 		{
@@ -1133,10 +1254,11 @@ void ACELLOFactoryRun::CheckLoop()
 	FString EventFile;
 	if (FParse::Value(FCommandLine::Get(), TEXT("CELLOEventFile="), EventFile))
 	{
-		FString Text = TEXT("time,kind,vehicle,agv,cell,duration\n");
+		FString Text = TEXT("time,kind,vehicle,agv,cell,duration,from,to,rule\n");
 		for (const FCELLOSimEvent& Event : Core->GetEvents())
 		{
-			Text += FString::Printf(TEXT("%.0f,%s,%s,%s,%s,%.2f\n"), Event.Time, *Event.Kind, *Event.VehicleId, *Event.AgvId, *Event.CellId, Event.DurationSec);
+			Text += FString::Printf(TEXT("%.0f,%s,%s,%s,%s,%.2f,%s,%s,%s\n"), Event.Time, *Event.Kind, *Event.VehicleId, *Event.AgvId, *Event.CellId, Event.DurationSec,
+				*Event.From, *Event.To, *Event.Rule);
 		}
 		FFileHelper::SaveStringToFile(Text, *FPaths::Combine(FPaths::ProjectSavedDir(), EventFile));
 		FPlatformMisc::RequestExit(false);
@@ -1359,6 +1481,7 @@ bool ACELLOFactoryRun::HandleEvent(int32 AgvIndex, const FCELLOSimEvent& Event)
 		Agv.bArrivalSent = false;
 		Agv.bArrivalDue = false;
 		Agv.WorkSeconds = WorkSecondsFor(Agv.Car, *CellIndex);
+		Agv.WorkExtra = 0.0;
 
 		// 코어 경로를 따라가다 대기 칸으로 들어갈 수 있는 첫 지점에서 멈추고 칸을 고른다.
 		TArray<FString> Nodes;
@@ -1960,12 +2083,32 @@ void ACELLOFactoryRun::UpdateCells()
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{
 		FCell& Cell = Cells[Index];
+		AActor* Work = CellWorks[Index];
+		const bool bWasDown = Cell.bDown;
+		Cell.bDown = Core->IsCellDown(Cell.Id);
 		if (Cell.Current == INDEX_NONE)
 		{
 			continue;
 		}
-		AActor* Work = CellWorks[Index];
 		const FAgv& Agv = AgvStates[Cell.Current];
+		if (Cell.Phase == ECellPhase::Settle || Cell.Phase == ECellPhase::Setup || Cell.Phase == ECellPhase::Work)
+		{
+			if (Cell.bDown)
+			{
+				// 하던 일을 멈춘다. 시작 시각을 같이 미뤄 남은 시간을 그대로 둔다(코어도 같은 만큼 미룬다).
+				Cell.PhaseStart += FixedStep;
+				Cell.WorkStart += FixedStep;
+				if (!bWasDown && Cell.Phase == ECellPhase::Work)
+				{
+					SetValue(Work, TEXT("bRunning"), 0.0);
+				}
+				continue;
+			}
+			if (bWasDown && Cell.Phase == ECellPhase::Work && !GetBoolValue(Work, TEXT("bDone")))
+			{
+				SetValue(Work, TEXT("bRunning"), 1.0);
+			}
+		}
 		if (Cell.Phase >= ECellPhase::Done && GetBoolValue(Work, TEXT("bDone")) && GetBoolValue(Work, TEXT("bRunning")))
 		{
 			// 팔이 마지막 동작까지 마친 뒤에 세운다(작업 끝보다 한두 프레임 늦을 수 있다).
@@ -1982,7 +2125,7 @@ void ACELLOFactoryRun::UpdateCells()
 			// 팔은 배속보다 덜 빨라진다(ArmRate). 동작 길이를 그만큼 줄여 짜고, 끝나는 시각은 작업 시간과 맞춘다.
 			Cell.WorkStart = Now;
 			Cell.WorkScale = TimeScale;
-			SetValue(Work, TEXT("WorkSeconds"), FMath::Max(Agv.WorkSeconds * ArmRate() / TimeScale, 1.0));
+			SetValue(Work, TEXT("WorkSeconds"), FMath::Max((Agv.WorkSeconds + Agv.WorkExtra) * ArmRate() / TimeScale, 1.0));
 			SetValue(Work, TEXT("SpeedScale"), ArmRate() / TimeScale);
 			Call(Work, TEXT("StartWork"));
 			SetLight(Cell.Current, 1);
@@ -1993,17 +2136,24 @@ void ACELLOFactoryRun::UpdateCells()
 			Cell.WorkScale = TimeScale;
 			const double OldWork = FMath::Max(GetValue(Work, TEXT("WorkSeconds")), 1.0);
 			const double Progress = FMath::Clamp(GetValue(Work, TEXT("Elapsed")) / OldWork, 0.0, 0.99);
-			const double Left = FMath::Max(Cell.WorkStart + Agv.WorkSeconds - Now, 1.0);
+			const double Left = FMath::Max(Cell.WorkStart + Agv.WorkSeconds + Agv.WorkExtra - Now, 1.0);
 			const double NewWork = FMath::Max(Left * ArmRate() / TimeScale / (1.0 - Progress), 1.0);
 			SetValue(Work, TEXT("WorkSeconds"), NewWork);
 			SetValue(Work, TEXT("Elapsed"), Progress * NewWork);
 			SetValue(Work, TEXT("SpeedScale"), ArmRate() / TimeScale);
 			Call(Work, TEXT("BuildSegs"));
 		}
-		else if (Cell.Phase == ECellPhase::Work && Now - Cell.WorkStart >= Agv.WorkSeconds)
+		else if (Cell.Phase == ECellPhase::Work && Now - Cell.WorkStart >= Agv.WorkSeconds + Agv.WorkExtra)
 		{
 			// 작업의 끝은 팔 동작(bDone)이 아니라 작업 시간으로 정한다. 팔은 프레임마다 움직여 끝나는 때가 배속과 프레임에 따라 달라진다.
-			UE_LOG(LogCELLOFactory, Log, TEXT("작업 끝: %s %s 정해진 %.2f초, 실제 %.2f초"), *Cell.Id, *Agv.Car.Id, Agv.WorkSeconds, Now - Cell.WorkStart);
+			if (Agv.WorkExtra > 0.0)
+			{
+				UE_LOG(LogCELLOFactory, Log, TEXT("작업 끝: %s %s 정해진 %.2f초 + 지연 %.2f초, 실제 %.2f초"), *Cell.Id, *Agv.Car.Id, Agv.WorkSeconds, Agv.WorkExtra, Now - Cell.WorkStart);
+			}
+			else
+			{
+				UE_LOG(LogCELLOFactory, Log, TEXT("작업 끝: %s %s 정해진 %.2f초, 실제 %.2f초"), *Cell.Id, *Agv.Car.Id, Agv.WorkSeconds, Now - Cell.WorkStart);
+			}
 			Cell.Phase = ECellPhase::Done;
 			Cell.PhaseStart = Now;
 			// 실제로 작업이 끝난 시각을 코어에 알린다(UpdateAgv에서 코어가 받을 때까지 보낸다).
@@ -2023,7 +2173,11 @@ void ACELLOFactoryRun::UpdateCellLights()
 	for (int32 Index = 0; Index < CellWorks.Num(); ++Index)
 	{
 		int32 Light = 2;
-		if (Cells.IsValidIndex(Index) && Cells[Index].Current != INDEX_NONE)
+		if (Cells.IsValidIndex(Index) && Cells[Index].bDown)
+		{
+			Light = 3; // 비어 있어도, 작업 중이어도 고장이 먼저다
+		}
+		else if (Cells.IsValidIndex(Index) && Cells[Index].Current != INDEX_NONE)
 		{
 			const FCell& Cell = Cells[Index];
 			if (Cell.Phase >= ECellPhase::Work)
@@ -2977,16 +3131,25 @@ void ACELLOFactoryRun::UpdateCards(double RealSeconds)
 	FVector CameraLocation;
 	FRotator CameraRotation;
 	Player->GetPlayerViewPoint(CameraLocation, CameraRotation);
-	static const FLinearColor Green(0.15f, 0.9f, 0.4f), Blue(0.15f, 0.5f, 1.f), Gray(0.75f, 0.8f, 0.86f);
+	static const FLinearColor Green(0.15f, 0.9f, 0.4f), Blue(0.15f, 0.5f, 1.f), Red(1.f, 0.25f, 0.2f), Gray(0.75f, 0.8f, 0.86f), Orange(1.f, 0.5f, 0.1f);
 	for (int32 Index = 0; Index < Cards.Num(); ++Index)
 	{
-		const bool bShow = bStarted && Cells.IsValidIndex(Index) && CardRoofZ.IsValidIndex(Index) && AgvStates.IsValidIndex(Cells[Index].Current);
+		const bool bReady = bStarted && Cells.IsValidIndex(Index) && CardRoofZ.IsValidIndex(Index);
+		const bool bHasCar = bReady && AgvStates.IsValidIndex(Cells[Index].Current);
+		// 고장 난 셀은 비어 있어도 카드를 띄운다.
+		const bool bShow = bHasCar || (bReady && Cells[Index].bDown);
 		Cards[Index]->SetVisibility(bShow);
 		if (!bShow)
 		{
 			continue;
 		}
 		const FCell& Cell = Cells[Index];
+		if (!bHasCar)
+		{
+			Cards[Index]->SetContent(Cell.Id, FString(), FString(), TEXT("고장"), 0.f, Red, nullptr);
+			Cards[Index]->Place(FVector(Cell.Pos, CardRoofZ[Index]), CardRingTop, CameraLocation, CameraRotation, RealSeconds);
+			continue;
+		}
 		const FAgv& Agv = AgvStates[Cell.Current];
 		const TCHAR* Phase = TEXT("진입");
 		FLinearColor Color = Gray;
@@ -2998,9 +3161,10 @@ void ACELLOFactoryRun::UpdateCards(double RealSeconds)
 			Color = Agv.SetupSeconds > 0.0 ? Blue : Gray;
 			break;
 		case ECellPhase::Work:
-			Phase = TEXT("작업");
-			Color = Green;
-			Progress = (Now - Cell.WorkStart) / FMath::Max(Agv.WorkSeconds, 1.0);
+			// 작업이 늘어났으면 주황색 "지연"으로 알린다. 진행률은 늘어난 시간 기준이다.
+			Phase = Agv.WorkExtra > 0.0 ? TEXT("지연") : TEXT("작업");
+			Color = Agv.WorkExtra > 0.0 ? Orange : Green;
+			Progress = (Now - Cell.WorkStart) / FMath::Max(Agv.WorkSeconds + Agv.WorkExtra, 1.0);
 			break;
 		case ECellPhase::Done:
 			Phase = TEXT("완료");
@@ -3014,6 +3178,11 @@ void ACELLOFactoryRun::UpdateCards(double RealSeconds)
 			break;
 		default:
 			break;
+		}
+		if (Cell.bDown)
+		{
+			Phase = TEXT("고장");
+			Color = Red;
 		}
 		// 사진은 이 공정을 마쳤을 때의 차 모습이다.
 		const int32 Stage = FMath::Min(CellStage[Index] + 1, FinishedStage);
@@ -3246,6 +3415,32 @@ void ACELLOFactoryRun::ShowStatus() const
 	Show(1, FColor::White, FString::Printf(TEXT("셀: 작업 %d(초록)   셋업 %d(파랑)   막힘 %d(초록)   대기 %d(파랑)"),
 		Count(ECellPhase::Work), Count(ECellPhase::Setup), Count(ECellPhase::Blocked),
 		Count(ECellPhase::Empty) + Count(ECellPhase::Settle) + Count(ECellPhase::Done)));
+	FString DownText;
+	for (const FCell& Cell : Cells)
+	{
+		if (Cell.bDown)
+		{
+			const double RecoverAt = Core->GetCellRecoverAt(Cell.Id);
+			DownText += FString::Printf(TEXT("   %s 고장(%s)"), *Cell.Id, RecoverAt >= 0.0
+				? *FString::Printf(TEXT("복구까지 %.0f분"), FMath::Max(0.0, RecoverAt - Core->GetTime()) / 60.0) : TEXT("복구 신호 기다림"));
+		}
+	}
+	if (!DownText.IsEmpty())
+	{
+		Show(5, FColor::Red, DownText);
+	}
+	FString DelayText;
+	for (const FCell& Cell : Cells)
+	{
+		if (Cell.Current != INDEX_NONE && Cell.Phase == ECellPhase::Work && AgvStates[Cell.Current].WorkExtra > 0.0)
+		{
+			DelayText += FString::Printf(TEXT("   %s 작업 지연(+%.0f분)"), *Cell.Id, AgvStates[Cell.Current].WorkExtra / 60.0);
+		}
+	}
+	if (!DelayText.IsEmpty())
+	{
+		Show(6, FColor::Orange, DelayText);
+	}
 	if (Lag > 30.0)
 	{
 		Show(4, FColor::Orange, FString::Printf(TEXT("화면이 코어보다 %.0f초 늦습니다(하강·리프트 연출, 앞 AGV 기다림)"), Lag));
@@ -3261,4 +3456,48 @@ void ACELLOFactoryRun::ShowStatus() const
 			: State == FCELLORunReporter::EState::Done ? FString(TEXT("완료 보고 끝")) : FString(TEXT("서버 연결됨"));
 		Show(3, bBad ? FColor::Red : FColor::Green, FString::Printf(TEXT("%s   %s"), *RunId, *Text));
 	}
+}
+
+// ---- 수동 고장·복구 (docs/21) ----
+
+namespace
+{
+	void SetCellByCommand(const TArray<FString>& Args, UWorld* World, bool bAvailable)
+	{
+		if (Args.IsEmpty() || !World)
+		{
+			UE_LOG(LogCELLOFactory, Warning, TEXT("셀 id가 필요합니다. 예: CELLO.Cell.Down TRIM-01 3600"));
+			return;
+		}
+		for (TActorIterator<ACELLOFactoryRun> It(World); It; ++It)
+		{
+			const bool bDone = It->SetCellAvailable(Args[0], bAvailable, Args.IsValidIndex(1) ? FCString::Atod(*Args[1]) : 0.0);
+			UE_LOG(LogCELLOFactory, Log, TEXT("수동 셀 상태: %s %s %s"), *Args[0], bAvailable ? TEXT("복구") : TEXT("고장"), bDone ? TEXT("적용") : TEXT("바뀐 것 없음(셀 id와 지금 상태를 확인하세요)"));
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs CellDownCommand(TEXT("CELLO.Cell.Down"), TEXT("셀을 고장 낸다: CELLO.Cell.Down <셀 id> [지속시간(가상 초)]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) { SetCellByCommand(Args, World, false); }));
+	FAutoConsoleCommandWithWorldAndArgs CellDelayCommand(TEXT("CELLO.Cell.Delay"), TEXT("셀 작업을 늘린다: CELLO.Cell.Delay <셀 id> <늘릴 시간(가상 초)>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (Args.Num() < 2 || !World)
+			{
+				UE_LOG(LogCELLOFactory, Warning, TEXT("셀 id와 시간이 필요합니다. 예: CELLO.Cell.Delay TRIM-01 600"));
+				return;
+			}
+			double ExtraSec = 0.0;
+			if (!CELLOSimLoader::ParseSeconds(Args[1], ExtraSec))
+			{
+				UE_LOG(LogCELLOFactory, Warning, TEXT("늘릴 시간 '%s'은(는) 초 단위 숫자가 아닙니다. 예: CELLO.Cell.Delay TRIM-01 600"), *Args[1]);
+				return;
+			}
+			for (TActorIterator<ACELLOFactoryRun> It(World); It; ++It)
+			{
+				const bool bDone = It->DelayCellWork(Args[0], ExtraSec);
+				UE_LOG(LogCELLOFactory, Log, TEXT("수동 작업 지연: %s +%s초 %s"), *Args[0], *Args[1], bDone ? TEXT("적용") : TEXT("적용 안 됨(셀 id와 시간을 확인하세요)"));
+			}
+		}));
+	FAutoConsoleCommandWithWorldAndArgs CellUpCommand(TEXT("CELLO.Cell.Up"), TEXT("고장 난 셀을 복구한다: CELLO.Cell.Up <셀 id>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) { SetCellByCommand(Args, World, true); }));
 }
