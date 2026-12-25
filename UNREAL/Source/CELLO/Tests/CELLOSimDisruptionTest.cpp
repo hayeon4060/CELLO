@@ -4,12 +4,16 @@
 //  CELLO.Sim.Disruption.Rules        5전략 × 셀 5개 × 대응 2가지: 전 차량 완료, 고장 셀 작업·배정 없음, 공정 순서·이중 점유 없음, 복구 뒤 다시 사용
 //  CELLO.Sim.Disruption.AllDown      대신할 셀이 없으면 기다렸다가 복구 뒤 끝난다. 복구 신호가 없으면 못 끝난 이유를 남긴다
 //  CELLO.Sim.Disruption.Confirm      화면이 완료를 알려 주는 방식(bExternalCompletion)에서도 결과가 같고, 늦어져도 끝난다
+//  CELLO.Sim.WorkDelay.Input         작업 지연 입력: 숫자가 아니거나 유한하지 않은 시각·시간은 거부한다
+//  CELLO.Sim.WorkDelay.Cell          셀 작업 늘리기(DelayCellWork): 작업 중이면 지금 차, 아니면 다음 작업이 그만큼 늦게 끝난다
 #include "Misc/AutomationTest.h"
 #include "Misc/Paths.h"
 #include "../Sim/CELLOSimCore.h"
 #include "../Sim/CELLOSimExport.h"
 #include "../Sim/CELLOSimKpi.h"
 #include "../Sim/CELLOSimLoader.h"
+
+#include <limits>
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -18,6 +22,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionWorkResumeTest, "CELLO.Sim.D
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionRulesTest, "CELLO.Sim.Disruption.Rules", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionAllDownTest, "CELLO.Sim.Disruption.AllDown", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionConfirmTest, "CELLO.Sim.Disruption.Confirm", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimWorkDelayCellTest, "CELLO.Sim.WorkDelay.Cell", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimWorkDelayInputTest, "CELLO.Sim.WorkDelay.Input", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimSingleActualDelayTest, "CELLO.Sim.ActualDelay.SingleConfirmation", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
 namespace CELLOSimDisruption
 {
@@ -389,6 +396,182 @@ bool FCELLOSimDisruptionConfirmTest::RunTest(const FString& Parameters)
 			const FString Bad = Check(Input, Late.GetEvents());
 			TestTrue(Name + TEXT(" 늦음: ") + Bad, Bad.IsEmpty());
 		}
+	}
+	return true;
+}
+
+bool FCELLOSimSingleActualDelayTest::RunTest(const FString& Parameters)
+{
+	using namespace CELLOSimDisruption;
+	FCELLOSimInput Input;
+	FString Error;
+	if (!Load(TEXT("FIFO"), Input, Error))
+	{
+		AddError(Error);
+		return false;
+	}
+	// Isolate one vehicle so the expected KPI and downstream shift are exact.
+	Input.Vehicles.SetNum(1);
+	FCELLOSimCore Baseline(Input);
+	if (!TestTrue(TEXT("Baseline completes"), Baseline.RunToEnd()))
+	{
+		return false;
+	}
+	Input.bExternalCompletion = true;
+	FCELLOSimCore Zero(Input);
+	TestTrue(TEXT("Zero-delay confirmations settle"), RunConfirmed(Zero, 0.0));
+	TestTrue(TEXT("Zero delay preserves all events"), CELLOSimExport::Compare(Baseline.GetEvents(), Zero.GetEvents()).IsEmpty());
+
+	for (const bool bMove : { true, false })
+	{
+		FCELLOSimCore Sim(Input);
+		const TCHAR* Target = bMove ? TEXT("move") : TEXT("work");
+		const TCHAR* Completion = bMove ? TEXT("agv.arrive") : TEXT("vehicle.cellOut");
+		const double Delay = bMove ? 120.0 : 600.0;
+		bool bInjected = false;
+		for (int32 Guard = 0; Guard < 1000000 && !Sim.IsSettled(); ++Guard)
+		{
+			if (Sim.IsHolding())
+			{
+				for (const FCELLOSimCore::FInFlight& Item : Sim.GetInFlight())
+				{
+					if (!Item.bAwaiting)
+					{
+						continue;
+					}
+					const bool bInject = !bInjected && Item.Kind == Target;
+					const double At = Item.DueTime + (bInject ? Delay : 0.0);
+					if (Item.Kind == TEXT("move"))
+					{
+						TestTrue(TEXT("Arrival confirmation accepted"), Sim.ConfirmArrival(Item.VehicleId, At));
+						if (bInject)
+						{
+							TestFalse(TEXT("Duplicate arrival rejected"), Sim.ConfirmArrival(Item.VehicleId, At + Delay));
+						}
+					}
+					else if (Item.Kind == TEXT("work"))
+					{
+						TestTrue(TEXT("Work confirmation accepted"), Sim.ConfirmWorkDone(Item.VehicleId, At));
+						if (bInject)
+						{
+							TestFalse(TEXT("Duplicate work completion rejected"), Sim.ConfirmWorkDone(Item.VehicleId, At + Delay));
+						}
+					}
+					else
+					{
+						TestTrue(TEXT("Return confirmation accepted"), Sim.ConfirmReturn(Item.AgvId, At));
+					}
+					bInjected |= bInject;
+				}
+			}
+			Sim.Step();
+		}
+		TestTrue(TEXT("Single delay injected and run settled"), bInjected && Sim.IsSettled());
+		const TArray<FCELLOSimEvent>& Events = Sim.GetEvents();
+		const FString Bad = Check(Input, Events);
+		TestTrue(TEXT("Process and cell invariants: ") + Bad, Bad.IsEmpty());
+		const auto IsCompletion = [Completion](const FCELLOSimEvent& Event) { return Event.Kind == Completion; };
+		const FCELLOSimEvent* Normal = Baseline.GetEvents().FindByPredicate(IsCompletion);
+		const FCELLOSimEvent* Delayed = Events.FindByPredicate(IsCompletion);
+		TestTrue(TEXT("Target completion shifts once"), Normal && Delayed && Delayed->Time == Normal->Time + Delay);
+		TestEqual(TEXT("No extra or missing events"), Events.Num(), Baseline.GetEvents().Num());
+		const FCELLOSimKpi KPI = CELLOSimKpi::Compute(Input, Events);
+		const FCELLOSimKpi NormalKPI = CELLOSimKpi::Compute(Input, Baseline.GetEvents());
+		TestEqual(TEXT("Vehicle completed once"), KPI.Completed, 1);
+		TestEqual(TEXT("Makespan includes the actual delay"), KPI.MakespanSec, NormalKPI.MakespanSec + Delay, 1e-6);
+		TestEqual(TEXT("Setup count preserved"), KPI.SetupCount, NormalKPI.SetupCount);
+	}
+	return true;
+}
+
+bool FCELLOSimWorkDelayCellTest::RunTest(const FString& Parameters)
+{
+	using namespace CELLOSimDisruption;
+	FCELLOSimInput Input;
+	FString Error;
+	if (!Load(TEXT("FIFO"), Input, Error))
+	{
+		AddError(Error);
+		return false;
+	}
+	// 차 한 대만 두어 늦어지는 양을 정확히 본다.
+	Input.Vehicles.SetNum(1);
+	FCELLOSimCore Baseline(Input);
+	if (!TestTrue(TEXT("Baseline completes"), Baseline.RunToEnd()))
+	{
+		return false;
+	}
+	const auto IsCellIn = [](const FCELLOSimEvent& Event) { return Event.Kind == TEXT("vehicle.cellIn"); };
+	const auto IsCellOut = [](const FCELLOSimEvent& Event) { return Event.Kind == TEXT("vehicle.cellOut"); };
+	const FCELLOSimEvent* FirstIn = Baseline.GetEvents().FindByPredicate(IsCellIn);
+	const FCELLOSimEvent* FirstOut = Baseline.GetEvents().FindByPredicate(IsCellOut);
+	if (!TestTrue(TEXT("Baseline has a cell work"), FirstIn && FirstOut))
+	{
+		return false;
+	}
+	const FString CellId = FirstIn->CellId;
+	const double Extra = 600.0;
+	const FCELLOSimKpi NormalKpi = CELLOSimKpi::Compute(Input, Baseline.GetEvents());
+
+	for (const bool bDuringWork : { true, false })
+	{
+		FCELLOSimCore Sim(Input);
+		if (bDuringWork)
+		{
+			while (!Sim.IsSettled() && Sim.GetTime() < FirstIn->Time + 60.0)
+			{
+				Sim.Step();
+			}
+		}
+		TestFalse(TEXT("Unknown cell rejected"), Sim.DelayCellWork(TEXT("NOPE-01"), Extra));
+		TestFalse(TEXT("Zero delay rejected"), Sim.DelayCellWork(CellId, 0.0));
+		TestFalse(TEXT("NaN delay rejected"), Sim.DelayCellWork(CellId, std::numeric_limits<double>::quiet_NaN()));
+		TestFalse(TEXT("Infinite delay rejected"), Sim.DelayCellWork(CellId, std::numeric_limits<double>::infinity()));
+		TestTrue(TEXT("Delay accepted"), Sim.DelayCellWork(CellId, Extra, TEXT("TEST")));
+		TestTrue(TEXT("Delayed run completes"), Sim.RunToEnd());
+		const TArray<FCELLOSimEvent>& Events = Sim.GetEvents();
+		const FCELLOSimEvent* Out = Events.FindByPredicate(IsCellOut);
+		const FCELLOSimEvent* In = Events.FindByPredicate(IsCellIn);
+		TestTrue(TEXT("Work ends later by the delay"), Out && Out->Time == FirstOut->Time + Extra);
+		TestTrue(TEXT("Planned work time unchanged"), In && In->DurationSec == FirstIn->DurationSec);
+		int32 Delayed = 0;
+		for (const FCELLOSimEvent& Event : Events)
+		{
+			if (Event.Kind == TEXT("vehicle.workDelayed"))
+			{
+				++Delayed;
+				TestEqual(TEXT("Delay event cell"), Event.CellId, CellId);
+				TestEqual(TEXT("Delay event seconds"), Event.DurationSec, Extra);
+				TestEqual(TEXT("Delay event source"), Event.Rule, FString(TEXT("TEST")));
+				TestEqual(TEXT("Delay event time"), Event.Time, bDuringWork ? FirstIn->Time + 60.0 : FirstIn->Time, Input.StepSec);
+			}
+		}
+		TestEqual(TEXT("One delay event"), Delayed, 1);
+		TestEqual(TEXT("Only the delay event added"), Events.Num(), Baseline.GetEvents().Num() + 1);
+		const FCELLOSimKpi Kpi = CELLOSimKpi::Compute(Input, Events);
+		TestEqual(TEXT("Vehicle completed"), Kpi.Completed, 1);
+		TestEqual(TEXT("Makespan includes the delay"), Kpi.MakespanSec, NormalKpi.MakespanSec + Extra, 1e-6);
+	}
+	return true;
+}
+
+bool FCELLOSimWorkDelayInputTest::RunTest(const FString& Parameters)
+{
+	FString CellId;
+	double At = -1.0, Extra = -1.0;
+	TestTrue(TEXT("Valid delay"), CELLOSimLoader::ParseWorkDelay(TEXT(" TRIM-01@12600.5+600 "), CellId, At, Extra));
+	TestEqual(TEXT("Cell"), CellId, FString(TEXT("TRIM-01")));
+	TestEqual(TEXT("Time"), At, 12600.5);
+	TestEqual(TEXT("Extra"), Extra, 600.0);
+
+	const FString Huge = FString::ChrN(400, TEXT('9')); // double로 읽으면 무한대가 된다
+	const FString Bad[] = { TEXT("TRIM-01@oops+600"), TEXT("TRIM-01@900+oops"), TEXT("TRIM-01@900s+600"), TEXT("TRIM-01@900+600x"),
+		TEXT("TRIM-01@+600"), TEXT("TRIM-01@900+"), TEXT("TRIM-01@nan+600"), TEXT("TRIM-01@900+nan"), TEXT("TRIM-01@900+inf"),
+		TEXT("TRIM-01@-5+600"), TEXT("TRIM-01@900+0"), TEXT("TRIM-01@900+-60"), TEXT("@900+600"), TEXT("TRIM-01@900"), TEXT("TRIM-01"), FString(),
+		TEXT("TRIM-01@900+") + Huge, TEXT("TRIM-01@") + Huge + TEXT("+600") };
+	for (const FString& Text : Bad)
+	{
+		TestFalse(FString::Printf(TEXT("Rejected: %s"), *Text.Left(40)), CELLOSimLoader::ParseWorkDelay(Text, CellId, At, Extra));
 	}
 	return true;
 }

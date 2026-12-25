@@ -1,0 +1,9 @@
+{
+  "planDate": "2099-01-05",
+  "lines": [
+    {"lineId": "MIDNIGHT", "model": "A", "options": [], "qty": 1, "dueDate": "2099-01-06", "dueAt": "2099-01-06T00:00:00+09:00"},
+    {"lineId": "SAME-DAY-DAWN", "model": "A", "options": [], "qty": 1, "dueDate": "2099-01-05", "dueAt": "2099-01-05T08:59:00+09:00"},
+    {"lineId": "MORNING", "model": "A", "options": [], "qty": 1, "dueDate": "2099-01-06", "dueAt": "2099-01-06T09:00:00+09:00"},
+    {"lineId": "WRONG-DATE", "model": "A", "options": [], "qty": 1, "dueDate": "2099-01-05", "dueAt": "2099-01-06T00:00:00+09:00"}
+  ]
+}

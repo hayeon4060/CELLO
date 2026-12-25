@@ -135,7 +135,7 @@ function CameraPad({ pressed, press }) {
             onContextMenu={(e) => e.preventDefault()}><b>{key}</b><small>{label}</small></button>
         ))}
       </div>
-      <span className="cam-hint">{locked ? '🔒 1200×부터 천장 고정' : '끌기 회전 · 휠 확대'}</span>
+      <span className="cam-hint">{locked ? '🔒 천장 고정' : '끌기 회전 · 휠 확대'}</span>
     </div>
   )
 }

@@ -53,6 +53,12 @@ public:
 	 */
 	bool ApplyCellStatus(const FCELLOSimCellStatusChange& Change);
 	bool IsCellDown(const FString& CellId) const;
+	/**
+	 * 셀의 작업을 ExtraSec만큼 늘린다(부품 지연, 재작업 같은 상황). 작업 중이면 지금 차의 끝나는 시각을 미루고,
+	 * 아니면 그 셀에서 다음에 시작하는 작업에 더한다. 적용할 때 vehicle.workDelayed 사건을 남긴다.
+	 * 모르는 셀이거나 ExtraSec가 0 이하면 false.
+	 */
+	bool DelayCellWork(const FString& CellId, double ExtraSec, const FString& Source = TEXT("MANUAL"));
 	/** 스스로 복구할 시각. 고장이 아니거나 복구 신호를 기다리는 중이면 음수. */
 	double GetCellRecoverAt(const FString& CellId) const;
 	/** 끝나지 못한 이유(고장 난 셀과 거기 묶인 차). 다 끝났으면 빈 문자열. */
@@ -110,6 +116,9 @@ private:
 		double RecoverAt = -1.0;
 		/** 사건의 rule에 남기는 신호 출처(예: SIMULATION:TRIM02_60M) */
 		FString DownBy;
+		/** 다음에 시작하는 작업에 더할 시간(DelayCellWork)과 그 출처 */
+		double PendingDelay = 0.0;
+		FString DelayBy;
 	};
 
 	struct FAgv

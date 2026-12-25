@@ -178,3 +178,26 @@ test('"최대"를 고르면 다음 안에서도 빨리 감기를 켜고, 표시�
   assert.deepEqual(sent, [true, true, false])
   setStreamPlayer(null)
 })
+
+test('"최대"면 배속과 상관없이 천장 시점으로 고정하고, 끄면 풀린다', () => {
+  const views = []
+  setStreamPlayer({ emitUIInteraction: (d) => { if (d.type === 'camera.preset') views.push(d.payload.name); return true } })
+  noteSpeed(60)
+  assert.equal(isCameraLocked(), false)
+  pickFast(true)
+  assert.equal(isCameraLocked(), true)
+  assert.equal(lastView(), 'top')
+  assert.deepEqual(views, ['top'])
+  assert.equal(sendStreamCommand('camera.preset', { name: 'inbound' }), false)
+  readStreamMessage('{"type":"sim.state","payload":{"fastForward":true}}')
+  pickFast(false)
+  readStreamMessage('{"type":"sim.state","payload":{"fastForward":false}}')
+  assert.equal(isCameraLocked(), false)
+  noteSpeed(2400)
+  assert.equal(isCameraLocked(), true) // 2400배도 고정
+  pickFast(true)
+  pickFast(false)
+  assert.equal(isCameraLocked(), true) // 최대를 꺼도 1200배 이상이면 그대로
+  noteSpeed(60)
+  setStreamPlayer(null)
+})

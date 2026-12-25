@@ -219,7 +219,7 @@ export default function SchedulePage() {
             <tbody>
               {rows.map((r) => {
                 const missed = r.status === 'LIMIT_FAILED'
-                const aim = r.status === 'INVALID' ? '규칙 위반' : r.required ? `${r === best ? '추천 · ' : ''}필수 ${r.required.items.length - r.required.lateCount}/${r.required.items.length}건 지킴` : AIM[r.key]?.(r.kpi)
+                const aim = r.status === 'INVALID' ? '규칙 위반' : r.required ? `${r === best ? '추천 · ' : ''}필수 ${r.required.items.length - r.required.lateCount}/${r.required.items.length}` : AIM[r.key]?.(r.kpi)
                 return (
                   <tr key={r.key} className={`${r === picked ? 'selected' : ''} ${r.status !== 'OK' ? 'failed' : ''}`} onClick={() => pick(r)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && pick(r)} aria-selected={r === picked} title={r.status === 'INVALID' ? `계산 규칙 위반: ${r.violations.join(', ')}` : missed ? '조건 미달' : undefined}>
                     <td>{runButton(r)}</td>
@@ -261,7 +261,7 @@ export default function SchedulePage() {
               <span className="muted">배속</span>
               {SIM_SPEEDS.map((s) => <button type="button" key={s} className={!fast && speed === s ? 'on' : ''} onClick={() => pickSpeed(s)} aria-pressed={!fast && speed === s} aria-label={`${s}배속`}>{s}<i>×</i></button>)}
               <button type="button" className={fast ? 'on' : ''} onClick={() => pickSpeed('fast')} aria-pressed={fast} title="빨리 감기 · 화면은 띄엄띄엄">최대</button>
-              {(speedNote || fastOn) && <em role="status">{speedNote || '빨리 감기 중'}</em>}
+              {speedNote && <em role="status">{speedNote}</em>}
             </div>
           </CameraBar>
         </StreamView> : tab === 'video' && <SchedulePreviewEmpty operating={operating} silent={silent} left={running} finished={finished} onCompare={() => setTab('compare')} />}
