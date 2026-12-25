@@ -70,6 +70,12 @@ public:
 	 * @return 모르는 셀이거나 이미 그 상태면 false
 	 */
 	bool SetCellAvailable(const FString& CellId, bool bAvailable, double DurationSec = 0.0);
+	/**
+	 * 실행 중에 셀의 작업을 늘린다(콘솔 명령 CELLO.Cell.Delay). 작업 중이면 지금 차, 아니면 그 셀의 다음 작업이 늘어난다.
+	 * @param ExtraSec 늘릴 시간(가상 초)
+	 * @return 모르는 셀이거나 0 이하면 false
+	 */
+	bool DelayCellWork(const FString& CellId, double ExtraSec);
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
 	bool SetCameraPreset(FName Name);
 	/**
@@ -265,6 +271,8 @@ private:
 		FPlanCar Car;
 		double SetupSeconds = 0.0;
 		double WorkSeconds = 1.0;
+		/** 이번 작업에 더해진 시간(vehicle.workDelayed). 셀로 떠날 때 0으로 돌린다. */
+		double WorkExtra = 0.0;
 		int32 Light = INDEX_NONE;
 	};
 
@@ -327,6 +335,16 @@ private:
 	bool BuildPlan(FCELLOSimInput& Input, bool bFromServer, FString& OutError);
 	/** 돌발상황 시나리오를 실행 코어의 입력에 붙인다. 화면용 계산(정상 조건의 예상)에는 넣지 않는다. */
 	bool LoadDisruption(FCELLOSimInput& Input, FString& OutError) const;
+	/** 실행 인자 -CELLOWorkDelay=로 받은, 정한 시각에 넣을 작업 지연. 시각 순서다. */
+	struct FWorkDelay
+	{
+		FString CellId;
+		double At = 0.0;
+		double ExtraSec = 0.0;
+	};
+	TArray<FWorkDelay> WorkDelays;
+	int32 NextWorkDelay = 0;
+	void LoadWorkDelays();
 	bool LoadLevelMap(FCELLOSimInput& Input, FString& OutError);
 	void StartFactory();
 	void SetupHangers();

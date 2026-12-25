@@ -681,6 +681,28 @@ bool FCELLOSimCore::ApplyCellStatus(const FCELLOSimCellStatusChange& Change)
 	return true;
 }
 
+bool FCELLOSimCore::DelayCellWork(const FString& CellId, double ExtraSec, const FString& Source)
+{
+	FCell* Cell = Cells.FindByPredicate([&CellId](const FCell& Item) { return Item.Def.CellId == CellId; });
+	if (!Cell || ExtraSec <= 0.0)
+	{
+		return false;
+	}
+	if (Cell->Current != INDEX_NONE && Vehicles[Cell->Current].State == EState::Working && Vehicles[Cell->Current].Time > Now)
+	{
+		FVehicle& Vehicle = Vehicles[Cell->Current];
+		Vehicle.Time += ExtraSec;
+		AddEvent(TEXT("vehicle.workDelayed"), &Vehicle, Vehicle.Cell, Vehicle.Agv, Source).DurationSec = ExtraSec;
+	}
+	else
+	{
+		// 비어 있거나 셋업 중이거나 이미 끝난 작업이면 다음에 시작하는 작업이 늘어난다.
+		Cell->PendingDelay += ExtraSec;
+		Cell->DelayBy = Source;
+	}
+	return true;
+}
+
 void FCELLOSimCore::HoldDownWork(double Before)
 {
 	for (const FCell& Cell : Cells)
@@ -895,6 +917,14 @@ void FCELLOSimCore::BeginWork(int32 VehicleIndex)
 	Vehicle.Time = Now + Duration;
 	// 화면이 팔 동작 길이를 정할 수 있게 작업 시간(초)을 싣는다. 셋업 시간은 vehicle.setup 사건에 있다.
 	AddEvent(TEXT("vehicle.cellIn"), &Vehicle, Vehicle.Cell, Vehicle.Agv).DurationSec = Duration;
+	FCell& Cell = Cells[Vehicle.Cell];
+	if (Cell.PendingDelay > 0.0)
+	{
+		// 작업 시간(cellIn)은 정해진 값 그대로 두고, 늘어난 만큼은 따로 알린다.
+		Vehicle.Time += Cell.PendingDelay;
+		AddEvent(TEXT("vehicle.workDelayed"), &Vehicle, Vehicle.Cell, Vehicle.Agv, Cell.DelayBy).DurationSec = Cell.PendingDelay;
+		Cell.PendingDelay = 0.0;
+	}
 }
 
 void FCELLOSimCore::LeaveCell(int32 VehicleIndex)
