@@ -261,7 +261,7 @@ export default function SchedulePage() {
               <span className="muted">배속</span>
               {SIM_SPEEDS.map((s) => <button type="button" key={s} className={!fast && speed === s ? 'on' : ''} onClick={() => pickSpeed(s)} aria-pressed={!fast && speed === s} aria-label={`${s}배속`}>{s}<i>×</i></button>)}
               <button type="button" className={fast ? 'on' : ''} onClick={() => pickSpeed('fast')} aria-pressed={fast} title="빨리 감기 · 화면은 띄엄띄엄">최대</button>
-              {(speedNote || fastOn) && <em role="status">{speedNote || '빨리 감기 중'}</em>}
+              {speedNote && <em role="status">{speedNote}</em>}
             </div>
           </CameraBar>
         </StreamView> : tab === 'video' && <SchedulePreviewEmpty operating={operating} silent={silent} left={running} finished={finished} onCompare={() => setTab('compare')} />}
