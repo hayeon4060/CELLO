@@ -2118,10 +2118,6 @@ void ACELLOFactoryRun::UpdateCells()
 		{
 			Cell.Phase = ECellPhase::Setup;
 			Cell.PhaseStart = Now;
-			if (Agv.SetupSeconds > 0.0)
-			{
-				SetLight(Cell.Current, 4);
-			}
 		}
 		else if (Cell.Phase == ECellPhase::Setup && Now - Cell.PhaseStart >= Agv.SetupSeconds)
 		{
@@ -2173,7 +2169,7 @@ void ACELLOFactoryRun::UpdateCells()
 
 void ACELLOFactoryRun::UpdateCellLights()
 {
-	// BP_StateLight의 번호: 1 초록, 2 파랑, 3 빨강(고장 전용), 4 노랑
+	// BP_StateLight의 번호: 1 초록, 2 파랑, 3 빨강(고장 전용). 4 노랑은 쓰지 않는다(셋업도 작업 전이라 파랑).
 	for (int32 Index = 0; Index < CellWorks.Num(); ++Index)
 	{
 		int32 Light = 2;
@@ -2187,10 +2183,6 @@ void ACELLOFactoryRun::UpdateCellLights()
 			if (Cell.Phase >= ECellPhase::Work)
 			{
 				Light = 1; // 작업, 완료, 막힘
-			}
-			else if (Cell.Phase == ECellPhase::Setup && AgvStates[Cell.Current].SetupSeconds > 0.0)
-			{
-				Light = 4;
 			}
 		}
 		Call(CellWorks[Index], TEXT("ShowCell"), { Light });
@@ -3139,7 +3131,7 @@ void ACELLOFactoryRun::UpdateCards(double RealSeconds)
 	FVector CameraLocation;
 	FRotator CameraRotation;
 	Player->GetPlayerViewPoint(CameraLocation, CameraRotation);
-	static const FLinearColor Green(0.15f, 0.9f, 0.4f), Yellow(1.f, 0.78f, 0.1f), Red(1.f, 0.25f, 0.2f), Gray(0.75f, 0.8f, 0.86f), Orange(1.f, 0.5f, 0.1f);
+	static const FLinearColor Green(0.15f, 0.9f, 0.4f), Blue(0.15f, 0.5f, 1.f), Red(1.f, 0.25f, 0.2f), Gray(0.75f, 0.8f, 0.86f), Orange(1.f, 0.5f, 0.1f);
 	for (int32 Index = 0; Index < Cards.Num(); ++Index)
 	{
 		const bool bReady = bStarted && Cells.IsValidIndex(Index) && CardRoofZ.IsValidIndex(Index);
@@ -3166,7 +3158,7 @@ void ACELLOFactoryRun::UpdateCards(double RealSeconds)
 		{
 		case ECellPhase::Setup:
 			Phase = Agv.SetupSeconds > 0.0 ? TEXT("셋업") : TEXT("진입");
-			Color = Agv.SetupSeconds > 0.0 ? Yellow : Gray;
+			Color = Agv.SetupSeconds > 0.0 ? Blue : Gray;
 			break;
 		case ECellPhase::Work:
 			// 작업이 늘어났으면 주황색 "지연"으로 알린다. 진행률은 늘어난 시간 기준이다.
@@ -3420,7 +3412,7 @@ void ACELLOFactoryRun::ShowStatus() const
 	const int32 Seconds = FMath::FloorToInt32(LastShipTime >= 0.0 ? LastShipTime : Now);
 	Show(0, FColor::White, FString::Printf(TEXT("%02d:%02d:%02d   출고 %d/%d대   공정 중 %d대   %.0f배속%s"),
 		Seconds / 3600, Seconds / 60 % 60, Seconds % 60, Completed, Plan.Num(), Loaded, TimeScale, bPaused ? TEXT(" (일시정지)") : TEXT("")));
-	Show(1, FColor::White, FString::Printf(TEXT("셀: 작업 %d(초록)   셋업 %d(노랑)   막힘 %d(초록)   대기 %d(파랑)"),
+	Show(1, FColor::White, FString::Printf(TEXT("셀: 작업 %d(초록)   셋업 %d(파랑)   막힘 %d(초록)   대기 %d(파랑)"),
 		Count(ECellPhase::Work), Count(ECellPhase::Setup), Count(ECellPhase::Blocked),
 		Count(ECellPhase::Empty) + Count(ECellPhase::Settle) + Count(ECellPhase::Done)));
 	FString DownText;
