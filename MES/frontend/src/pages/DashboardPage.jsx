@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { api, isMock } from '../api/client.js'
+import { api, isMock, PLAN_DATE } from '../api/client.js'
 import { strategyLabel } from '../api/strategy.js'
 import { cellStatusCounts } from '../cellStatus.js'
 import CameraBar from '../components/CameraBar.jsx'
@@ -62,7 +62,8 @@ export default function DashboardPage() {
   const [now, setNow] = useState(() => Date.now())
   const live = useLiveStatus()
   // 운영 중이 아니면 오늘 배포안의 저장된 기록을 지금 시각까지만 보여 준다
-  const today = summary.data?.operation ? null : summary.data?.today
+  // 지난 날짜로 연 화면(VITE_PLAN_DATE)에는 그 뒤 날짜의 기록을 보여 주지 않는다
+  const today = summary.data?.operation || summary.data?.pipeline.planDate > PLAN_DATE ? null : summary.data?.today
   const op = summary.data?.operation ?? today
   const { reload } = summary
   const reloadAlerts = alerts.reload
@@ -117,7 +118,7 @@ export default function DashboardPage() {
     return (
       <Tabs board={board} setBoard={setBoard}>
         <StreamView record="운영 중 아님">
-          {loading ? cover : <IdleCard state={state} deployment={pipeline.deployment} last={summary.data.last} onStarted={started} />}
+          {loading ? cover : pipeline.deployment?.planDate !== PLAN_DATE && state.state !== 'START_FAILED' ? <DayCard /> : <IdleCard state={state} deployment={pipeline.deployment} last={summary.data.last} onStarted={started} />}
         </StreamView>
       </Tabs>
     )
@@ -192,6 +193,27 @@ function StartButton({ state, deployment, onStarted }) {
       <button type="button" className="btn primary" onClick={start} disabled={busy}>{busy ? '시작 중…' : state.state === 'START_FAILED' ? '운영 다시 시작' : '운영 시작'}</button>
       {fail && <div className="notice error">{fail.message}</div>}
     </>
+  )
+}
+
+// 마지막 배포가 이 화면 날짜의 것이 아닐 때. 다른 날 결과 대신 이 날짜의 상태만 보여 준다
+function DayCard() {
+  const runs = useApi(`/stats/runs?from=${PLAN_DATE}&to=${PLAN_DATE}&type=operation`)
+  const deployments = useApi(`/deployments?planDate=${PLAN_DATE}`)
+  const plan = useApi(`/production-plans/${PLAN_DATE}`)
+  if (!runs.data || !deployments.data || (!plan.data && !plan.error)) {
+    return <div className="overlay center idle"><Loading error={runs.error ?? deployments.error} onRetry={() => { runs.reload(); deployments.reload() }} /></div>
+  }
+  const done = runs.data.find((r) => r.status === 'COMPLETED')
+  if (done) {
+    return <IdleCard state={{ reason: 'LAST_COMPLETED' }} deployment={done.deployment} last={{ planDate: done.planDate, completed: done.completed, total: done.plan.vehicles, lastCompleteAt: done.actualLastCompleteAt, planLastCompleteAt: done.planLastCompleteAt, overLimitCount: done.overLimitCount }} />
+  }
+  return (
+    <div className="overlay center idle">
+      <h2>{shortDate(PLAN_DATE)} {deployments.data.length ? '운영 전' : '배포 전'}</h2>
+      <p className="muted">{plan.data ? `계획 ${plan.data.total.vehicles}대` : plan.error.status === 404 ? '계획 없음' : '계획 확인 실패'}</p>
+      <div className="row-gap"><a className="btn primary" href="#schedule">스케줄 최적화로</a></div>
+    </div>
   )
 }
 

@@ -284,7 +284,6 @@ private:
 	{
 		FString VehicleId;
 		double ArriveAt = 0.0;
-		int32 Order = 0;
 	};
 
 	struct FCell
@@ -386,6 +385,8 @@ private:
 	double WorkSecondsFor(const FPlanCar& Car, int32 CellIndex) const;
 
 	void UpdateCells();
+	/** 셀 상태 색을 한 프레임에 한 번 맞춘다. 고장 빨강, 기본 파랑, 셋업 노랑, 작업부터 떠날 때까지 초록 */
+	void UpdateCellLights();
 	void UpdateHangers(double Dt);
 	void PlaceHangers();
 	void UpdateDrop(double Dt);

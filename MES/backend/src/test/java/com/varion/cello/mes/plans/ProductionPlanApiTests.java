@@ -59,4 +59,14 @@ class ProductionPlanApiTests {
 				.body(Map.of("planDate", "2099-01-01")).retrieve().body(Map.class))
 				.isInstanceOf(HttpClientErrorException.BadRequest.class);
 	}
+
+	@Test
+	void comparesDueDateInKoreanTime() {
+		RestClient api = RestClient.create("http://localhost:" + port);
+		Map<?, ?> result = api.post().uri("/api/production-plans/import")
+				.body(Map.of("planDate", "2099-01-05")).retrieve().body(Map.class);
+		assertThat(result.get("lines")).isEqualTo(3);
+		assertThat((List<?>) result.get("errors")).singleElement()
+				.satisfies(e -> assertThat(((Map<?, ?>) e).get("lineId")).isEqualTo("WRONG-DATE"));
+	}
 }

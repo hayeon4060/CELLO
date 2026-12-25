@@ -395,6 +395,8 @@ void ACELLOFactoryRun::BeginPlay()
 	for (AActor* Work : CellWorks)
 	{
 		SetValue(Work, TEXT("bAutoPlay"), 0.0);
+		// 셀 블루프린트가 먼저 돌게 한다. 스스로 바꾼 상태 색을 같은 프레임에 UpdateCellLights가 고쳐 깜박이지 않는다.
+		AddTickPrerequisiteActor(Work);
 	}
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
@@ -1163,7 +1165,7 @@ void ACELLOFactoryRun::PumpCore()
 		{
 			if (const int32* CellIndex = CellIndexById.Find(Event.CellId))
 			{
-				Cells[*CellIndex].Incoming.Add({ Event.VehicleId, Event.Time + CoreOffset + TravelSeconds(Event.Distance), CarIndexById.FindRef(Event.VehicleId) });
+				Cells[*CellIndex].Incoming.Add({ Event.VehicleId, Event.Time + CoreOffset + TravelSeconds(Event.Distance) });
 			}
 		}
 		CoreQueues.FindOrAdd(Event.AgvId).Add(Event);
@@ -1293,10 +1295,12 @@ bool ACELLOFactoryRun::IsFirstIn(int32 CellIndex, const FString& VehicleId) cons
 	{
 		return Picked->Car.Id == VehicleId;
 	}
+	// Incoming은 코어가 보낸(투입) 순서로 쌓이므로, 도착 시각이 같으면 앞에 있는 차가 먼저다.
+	// 주문서 번호로 정하면 안 된다. 전략이 뒤 번호부터 투입하면 줄 맨 뒤 차가 W2를 차지해 통로가 막힌다.
 	const FIncoming* First = nullptr;
 	for (const FIncoming& Incoming : Cells[CellIndex].Incoming)
 	{
-		if (!First || Incoming.ArriveAt < First->ArriveAt || (Incoming.ArriveAt == First->ArriveAt && Incoming.Order < First->Order))
+		if (!First || Incoming.ArriveAt < First->ArriveAt)
 		{
 			First = &Incoming;
 		}
@@ -1686,7 +1690,6 @@ void ACELLOFactoryRun::LeaveCell(int32 AgvIndex)
 	FCell& Cell = Cells[AgvStates[AgvIndex].Cell];
 	Cell.Current = INDEX_NONE;
 	Cell.Phase = ECellPhase::Empty;
-	Call(CellWorks[AgvStates[AgvIndex].Cell], TEXT("ShowCell"), { Cell.bDown ? 3 : 0 });
 }
 
 bool ACELLOFactoryRun::StartDrop(int32 AgvIndex, const FString& VehicleId)
@@ -2083,12 +2086,6 @@ void ACELLOFactoryRun::UpdateCells()
 		AActor* Work = CellWorks[Index];
 		const bool bWasDown = Cell.bDown;
 		Cell.bDown = Core->IsCellDown(Cell.Id);
-		if (Cell.bDown != bWasDown)
-		{
-			// 고장이면 빨간 표시. 풀리면 하던 단계의 표시로 돌린다(작업 중이면 아래에서 팔을 다시 돌린다).
-			const bool bSetup = Cell.Current != INDEX_NONE && Cell.Phase == ECellPhase::Setup && AgvStates[Cell.Current].SetupSeconds > 0.0;
-			Call(Work, TEXT("ShowCell"), { Cell.bDown || Cell.Phase == ECellPhase::Blocked ? 3 : bSetup ? 4 : Cell.Phase == ECellPhase::Work ? 1 : 0 });
-		}
 		if (Cell.Current == INDEX_NONE)
 		{
 			continue;
@@ -2123,7 +2120,6 @@ void ACELLOFactoryRun::UpdateCells()
 			Cell.PhaseStart = Now;
 			if (Agv.SetupSeconds > 0.0)
 			{
-				Call(Work, TEXT("ShowCell"), { 4 });
 				SetLight(Cell.Current, 4);
 			}
 		}
@@ -2166,13 +2162,38 @@ void ACELLOFactoryRun::UpdateCells()
 			Cell.PhaseStart = Now;
 			// 실제로 작업이 끝난 시각을 코어에 알린다(UpdateAgv에서 코어가 받을 때까지 보낸다).
 			AgvStates[Cell.Current].bWorkDue = CoreInput.bExternalCompletion;
-			SetLight(Cell.Current, 2);
+			// 상태등은 떠날 때까지 초록으로 둔다(막혀도 그대로). 빨강은 고장에만 쓴다.
 		}
 		else if (Cell.Phase == ECellPhase::Done && Now - Cell.PhaseStart >= BlockedAfter)
 		{
 			Cell.Phase = ECellPhase::Blocked;
-			Call(Work, TEXT("ShowCell"), { 3 });
 		}
+	}
+}
+
+void ACELLOFactoryRun::UpdateCellLights()
+{
+	// BP_StateLight의 번호: 1 초록, 2 파랑, 3 빨강(고장 전용), 4 노랑
+	for (int32 Index = 0; Index < CellWorks.Num(); ++Index)
+	{
+		int32 Light = 2;
+		if (Cells.IsValidIndex(Index) && Cells[Index].bDown)
+		{
+			Light = 3; // 비어 있어도, 작업 중이어도 고장이 먼저다
+		}
+		else if (Cells.IsValidIndex(Index) && Cells[Index].Current != INDEX_NONE)
+		{
+			const FCell& Cell = Cells[Index];
+			if (Cell.Phase >= ECellPhase::Work)
+			{
+				Light = 1; // 작업, 완료, 막힘
+			}
+			else if (Cell.Phase == ECellPhase::Setup && AgvStates[Cell.Current].SetupSeconds > 0.0)
+			{
+				Light = 4;
+			}
+		}
+		Call(CellWorks[Index], TEXT("ShowCell"), { Light });
 	}
 }
 
@@ -2635,6 +2656,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 		{
 			RequestRun();
 		}
+		UpdateCellLights();
 		ShowStatus();
 		return;
 	}
@@ -2711,6 +2733,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	PlaceHangers();
 	PlaceLift();
 	PlaceLeavingCars();
+	UpdateCellLights();
 	if (Reporter)
 	{
 		Reporter->Tick(RealSeconds, Core ? Core->GetTime() : 0.0, bPaused, TimeScale, Core && Core->IsSettled() && Completed >= Plan.Num());
@@ -3158,7 +3181,7 @@ void ACELLOFactoryRun::UpdateCards(double RealSeconds)
 			break;
 		case ECellPhase::Blocked:
 			Phase = TEXT("출발 대기");
-			Color = Red;
+			Color = Green;
 			Progress = 1.0;
 			break;
 		default:
@@ -3397,7 +3420,7 @@ void ACELLOFactoryRun::ShowStatus() const
 	const int32 Seconds = FMath::FloorToInt32(LastShipTime >= 0.0 ? LastShipTime : Now);
 	Show(0, FColor::White, FString::Printf(TEXT("%02d:%02d:%02d   출고 %d/%d대   공정 중 %d대   %.0f배속%s"),
 		Seconds / 3600, Seconds / 60 % 60, Seconds % 60, Completed, Plan.Num(), Loaded, TimeScale, bPaused ? TEXT(" (일시정지)") : TEXT("")));
-	Show(1, FColor::White, FString::Printf(TEXT("셀: 작업 %d(초록)   셋업 %d(노랑)   막힘 %d(빨강)   대기 %d"),
+	Show(1, FColor::White, FString::Printf(TEXT("셀: 작업 %d(초록)   셋업 %d(노랑)   막힘 %d(초록)   대기 %d(파랑)"),
 		Count(ECellPhase::Work), Count(ECellPhase::Setup), Count(ECellPhase::Blocked),
 		Count(ECellPhase::Empty) + Count(ECellPhase::Settle) + Count(ECellPhase::Done)));
 	FString DownText;
