@@ -372,6 +372,8 @@ void ACELLOFactoryRun::BeginPlay()
 	for (AActor* Work : CellWorks)
 	{
 		SetValue(Work, TEXT("bAutoPlay"), 0.0);
+		// 셀 블루프린트가 먼저 돌게 한다. 스스로 바꾼 상태 색을 같은 프레임에 UpdateCellLights가 고쳐 깜박이지 않는다.
+		AddTickPrerequisiteActor(Work);
 	}
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
@@ -1565,7 +1567,6 @@ void ACELLOFactoryRun::LeaveCell(int32 AgvIndex)
 	FCell& Cell = Cells[AgvStates[AgvIndex].Cell];
 	Cell.Current = INDEX_NONE;
 	Cell.Phase = ECellPhase::Empty;
-	Call(CellWorks[AgvStates[AgvIndex].Cell], TEXT("ShowCell"), { 0 });
 }
 
 bool ACELLOFactoryRun::StartDrop(int32 AgvIndex, const FString& VehicleId)
@@ -1976,7 +1977,6 @@ void ACELLOFactoryRun::UpdateCells()
 			Cell.PhaseStart = Now;
 			if (Agv.SetupSeconds > 0.0)
 			{
-				Call(Work, TEXT("ShowCell"), { 4 });
 				SetLight(Cell.Current, 4);
 			}
 		}
@@ -2012,13 +2012,34 @@ void ACELLOFactoryRun::UpdateCells()
 			Cell.PhaseStart = Now;
 			// 실제로 작업이 끝난 시각을 코어에 알린다(UpdateAgv에서 코어가 받을 때까지 보낸다).
 			AgvStates[Cell.Current].bWorkDue = CoreInput.bExternalCompletion;
-			SetLight(Cell.Current, 2);
+			// 상태등은 떠날 때까지 초록으로 둔다(막혀도 그대로). 빨강은 고장에만 쓴다.
 		}
 		else if (Cell.Phase == ECellPhase::Done && Now - Cell.PhaseStart >= BlockedAfter)
 		{
 			Cell.Phase = ECellPhase::Blocked;
-			Call(Work, TEXT("ShowCell"), { 3 });
 		}
+	}
+}
+
+void ACELLOFactoryRun::UpdateCellLights()
+{
+	// BP_StateLight의 번호: 1 초록, 2 파랑, 3 빨강(고장 전용), 4 노랑
+	for (int32 Index = 0; Index < CellWorks.Num(); ++Index)
+	{
+		int32 Light = 2;
+		if (Cells.IsValidIndex(Index) && Cells[Index].Current != INDEX_NONE)
+		{
+			const FCell& Cell = Cells[Index];
+			if (Cell.Phase >= ECellPhase::Work)
+			{
+				Light = 1; // 작업, 완료, 막힘
+			}
+			else if (Cell.Phase == ECellPhase::Setup && AgvStates[Cell.Current].SetupSeconds > 0.0)
+			{
+				Light = 4;
+			}
+		}
+		Call(CellWorks[Index], TEXT("ShowCell"), { Light });
 	}
 }
 
@@ -2481,6 +2502,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 		{
 			RequestRun();
 		}
+		UpdateCellLights();
 		ShowStatus();
 		return;
 	}
@@ -2557,6 +2579,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	PlaceHangers();
 	PlaceLift();
 	PlaceLeavingCars();
+	UpdateCellLights();
 	if (Reporter)
 	{
 		Reporter->Tick(RealSeconds, Core ? Core->GetTime() : 0.0, bPaused, TimeScale, Core && Core->IsSettled() && Completed >= Plan.Num());
@@ -2962,7 +2985,7 @@ void ACELLOFactoryRun::UpdateCards(double RealSeconds)
 	FVector CameraLocation;
 	FRotator CameraRotation;
 	Player->GetPlayerViewPoint(CameraLocation, CameraRotation);
-	static const FLinearColor Green(0.15f, 0.9f, 0.4f), Yellow(1.f, 0.78f, 0.1f), Red(1.f, 0.25f, 0.2f), Gray(0.75f, 0.8f, 0.86f);
+	static const FLinearColor Green(0.15f, 0.9f, 0.4f), Yellow(1.f, 0.78f, 0.1f), Gray(0.75f, 0.8f, 0.86f);
 	for (int32 Index = 0; Index < Cards.Num(); ++Index)
 	{
 		const bool bShow = bStarted && Cells.IsValidIndex(Index) && CardRoofZ.IsValidIndex(Index) && AgvStates.IsValidIndex(Cells[Index].Current);
@@ -2994,7 +3017,7 @@ void ACELLOFactoryRun::UpdateCards(double RealSeconds)
 			break;
 		case ECellPhase::Blocked:
 			Phase = TEXT("출발 대기");
-			Color = Red;
+			Color = Green;
 			Progress = 1.0;
 			break;
 		default:
@@ -3228,7 +3251,7 @@ void ACELLOFactoryRun::ShowStatus() const
 	const int32 Seconds = FMath::FloorToInt32(LastShipTime >= 0.0 ? LastShipTime : Now);
 	Show(0, FColor::White, FString::Printf(TEXT("%02d:%02d:%02d   출고 %d/%d대   공정 중 %d대   %.0f배속%s"),
 		Seconds / 3600, Seconds / 60 % 60, Seconds % 60, Completed, Plan.Num(), Loaded, TimeScale, bPaused ? TEXT(" (일시정지)") : TEXT("")));
-	Show(1, FColor::White, FString::Printf(TEXT("셀: 작업 %d(초록)   셋업 %d(노랑)   막힘 %d(빨강)   대기 %d"),
+	Show(1, FColor::White, FString::Printf(TEXT("셀: 작업 %d(초록)   셋업 %d(노랑)   막힘 %d(초록)   대기 %d(파랑)"),
 		Count(ECellPhase::Work), Count(ECellPhase::Setup), Count(ECellPhase::Blocked),
 		Count(ECellPhase::Empty) + Count(ECellPhase::Settle) + Count(ECellPhase::Done)));
 	if (Lag > 30.0)
