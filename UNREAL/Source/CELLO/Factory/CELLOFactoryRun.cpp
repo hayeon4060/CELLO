@@ -873,10 +873,10 @@ void ACELLOFactoryRun::LoadWorkDelays()
 	Text.ParseIntoArray(Items, TEXT(","));
 	for (const FString& Item : Items)
 	{
-		FString CellId, Rest, At, Extra;
-		if (Item.Split(TEXT("@"), &CellId, &Rest) && Rest.Split(TEXT("+"), &At, &Extra) && FCString::Atod(*Extra) > 0.0)
+		FWorkDelay Delay;
+		if (CELLOSimLoader::ParseWorkDelay(Item, Delay.CellId, Delay.At, Delay.ExtraSec))
 		{
-			WorkDelays.Add({ CellId.TrimStartAndEnd(), FCString::Atod(*At), FCString::Atod(*Extra) });
+			WorkDelays.Add(Delay);
 		}
 		else
 		{
@@ -3486,9 +3486,15 @@ namespace
 				UE_LOG(LogCELLOFactory, Warning, TEXT("셀 id와 시간이 필요합니다. 예: CELLO.Cell.Delay TRIM-01 600"));
 				return;
 			}
+			double ExtraSec = 0.0;
+			if (!CELLOSimLoader::ParseSeconds(Args[1], ExtraSec))
+			{
+				UE_LOG(LogCELLOFactory, Warning, TEXT("늘릴 시간 '%s'은(는) 초 단위 숫자가 아닙니다. 예: CELLO.Cell.Delay TRIM-01 600"), *Args[1]);
+				return;
+			}
 			for (TActorIterator<ACELLOFactoryRun> It(World); It; ++It)
 			{
-				const bool bDone = It->DelayCellWork(Args[0], FCString::Atod(*Args[1]));
+				const bool bDone = It->DelayCellWork(Args[0], ExtraSec);
 				UE_LOG(LogCELLOFactory, Log, TEXT("수동 작업 지연: %s +%s초 %s"), *Args[0], *Args[1], bDone ? TEXT("적용") : TEXT("적용 안 됨(셀 id와 시간을 확인하세요)"));
 			}
 		}));

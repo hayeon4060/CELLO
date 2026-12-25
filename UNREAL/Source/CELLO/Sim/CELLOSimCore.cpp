@@ -684,7 +684,7 @@ bool FCELLOSimCore::ApplyCellStatus(const FCELLOSimCellStatusChange& Change)
 bool FCELLOSimCore::DelayCellWork(const FString& CellId, double ExtraSec, const FString& Source)
 {
 	FCell* Cell = Cells.FindByPredicate([&CellId](const FCell& Item) { return Item.Def.CellId == CellId; });
-	if (!Cell || ExtraSec <= 0.0)
+	if (!Cell || !FMath::IsFinite(ExtraSec) || ExtraSec <= 0.0)
 	{
 		return false;
 	}

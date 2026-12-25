@@ -4,6 +4,7 @@
 //  CELLO.Sim.Disruption.Rules        5전략 × 셀 5개 × 대응 2가지: 전 차량 완료, 고장 셀 작업·배정 없음, 공정 순서·이중 점유 없음, 복구 뒤 다시 사용
 //  CELLO.Sim.Disruption.AllDown      대신할 셀이 없으면 기다렸다가 복구 뒤 끝난다. 복구 신호가 없으면 못 끝난 이유를 남긴다
 //  CELLO.Sim.Disruption.Confirm      화면이 완료를 알려 주는 방식(bExternalCompletion)에서도 결과가 같고, 늦어져도 끝난다
+//  CELLO.Sim.WorkDelay.Input         작업 지연 입력: 숫자가 아니거나 유한하지 않은 시각·시간은 거부한다
 //  CELLO.Sim.WorkDelay.Cell          셀 작업 늘리기(DelayCellWork): 작업 중이면 지금 차, 아니면 다음 작업이 그만큼 늦게 끝난다
 #include "Misc/AutomationTest.h"
 #include "Misc/Paths.h"
@@ -11,6 +12,8 @@
 #include "../Sim/CELLOSimExport.h"
 #include "../Sim/CELLOSimKpi.h"
 #include "../Sim/CELLOSimLoader.h"
+
+#include <limits>
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -20,6 +23,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionRulesTest, "CELLO.Sim.Disrup
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionAllDownTest, "CELLO.Sim.Disruption.AllDown", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimDisruptionConfirmTest, "CELLO.Sim.Disruption.Confirm", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimWorkDelayCellTest, "CELLO.Sim.WorkDelay.Cell", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimWorkDelayInputTest, "CELLO.Sim.WorkDelay.Input", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCELLOSimSingleActualDelayTest, "CELLO.Sim.ActualDelay.SingleConfirmation", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
 namespace CELLOSimDisruption
@@ -521,6 +525,8 @@ bool FCELLOSimWorkDelayCellTest::RunTest(const FString& Parameters)
 		}
 		TestFalse(TEXT("Unknown cell rejected"), Sim.DelayCellWork(TEXT("NOPE-01"), Extra));
 		TestFalse(TEXT("Zero delay rejected"), Sim.DelayCellWork(CellId, 0.0));
+		TestFalse(TEXT("NaN delay rejected"), Sim.DelayCellWork(CellId, std::numeric_limits<double>::quiet_NaN()));
+		TestFalse(TEXT("Infinite delay rejected"), Sim.DelayCellWork(CellId, std::numeric_limits<double>::infinity()));
 		TestTrue(TEXT("Delay accepted"), Sim.DelayCellWork(CellId, Extra, TEXT("TEST")));
 		TestTrue(TEXT("Delayed run completes"), Sim.RunToEnd());
 		const TArray<FCELLOSimEvent>& Events = Sim.GetEvents();
@@ -545,6 +551,27 @@ bool FCELLOSimWorkDelayCellTest::RunTest(const FString& Parameters)
 		const FCELLOSimKpi Kpi = CELLOSimKpi::Compute(Input, Events);
 		TestEqual(TEXT("Vehicle completed"), Kpi.Completed, 1);
 		TestEqual(TEXT("Makespan includes the delay"), Kpi.MakespanSec, NormalKpi.MakespanSec + Extra, 1e-6);
+	}
+	return true;
+}
+
+bool FCELLOSimWorkDelayInputTest::RunTest(const FString& Parameters)
+{
+	FString CellId;
+	double At = -1.0, Extra = -1.0;
+	TestTrue(TEXT("Valid delay"), CELLOSimLoader::ParseWorkDelay(TEXT(" TRIM-01@12600.5+600 "), CellId, At, Extra));
+	TestEqual(TEXT("Cell"), CellId, FString(TEXT("TRIM-01")));
+	TestEqual(TEXT("Time"), At, 12600.5);
+	TestEqual(TEXT("Extra"), Extra, 600.0);
+
+	const FString Huge = FString::ChrN(400, TEXT('9')); // double로 읽으면 무한대가 된다
+	const FString Bad[] = { TEXT("TRIM-01@oops+600"), TEXT("TRIM-01@900+oops"), TEXT("TRIM-01@900s+600"), TEXT("TRIM-01@900+600x"),
+		TEXT("TRIM-01@+600"), TEXT("TRIM-01@900+"), TEXT("TRIM-01@nan+600"), TEXT("TRIM-01@900+nan"), TEXT("TRIM-01@900+inf"),
+		TEXT("TRIM-01@-5+600"), TEXT("TRIM-01@900+0"), TEXT("TRIM-01@900+-60"), TEXT("@900+600"), TEXT("TRIM-01@900"), TEXT("TRIM-01"), FString(),
+		TEXT("TRIM-01@900+") + Huge, TEXT("TRIM-01@") + Huge + TEXT("+600") };
+	for (const FString& Text : Bad)
+	{
+		TestFalse(FString::Printf(TEXT("Rejected: %s"), *Text.Left(40)), CELLOSimLoader::ParseWorkDelay(Text, CellId, At, Extra));
 	}
 	return true;
 }
