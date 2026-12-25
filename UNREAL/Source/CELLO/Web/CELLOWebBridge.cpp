@@ -5,6 +5,8 @@
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "IPixelStreaming2Module.h"
+#include "IPixelStreaming2Streamer.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -238,8 +240,7 @@ void UCELLOWebBridge::Reply(const FString& ReqId, const FString& Code, const FSt
 
 void UCELLOWebBridge::Send(const FString& Type, const TSharedRef<FJsonObject>& Payload)
 {
-	UFunction* Function = IsValid(Input) ? Input->FindFunction(TEXT("SendPixelStreaming2Response")) : nullptr;
-	if (!Function)
+	if (!IsValid(Input) || !IPixelStreaming2Module::IsAvailable())
 	{
 		return;
 	}
@@ -248,7 +249,16 @@ void UCELLOWebBridge::Send(const FString& Type, const TSharedRef<FJsonObject>& P
 	Root->SetStringField(TEXT("type"), Type);
 	Root->SetObjectField(TEXT("payload"), Payload);
 
-	struct { FString Descriptor; } Params;
-	FJsonSerializer::Serialize(Root, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Params.Descriptor));
-	Input->ProcessEvent(Function, &Params);
+	FString Descriptor;
+	FJsonSerializer::Serialize(Root, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Descriptor));
+
+	// 엔진의 SendPixelStreaming2Response(SendAllPlayersMessage)는 접속자 목록을 잠근 채 보낸다. 보내기는 signalling 스레드를 기다리는데,
+	// 그 스레드가 막 도착한 웹 메시지 때문에 같은 목록의 잠금을 기다리면 둘 다 영영 멈춘다. 그래서 목록을 받아 두고 한 명씩 보낸다(보내는 동안 잠그지 않는다).
+	IPixelStreaming2Module::Get().ForEachStreamer([&Descriptor](TSharedPtr<IPixelStreaming2Streamer> Streamer)
+	{
+		for (const FString& PlayerId : Streamer->GetConnectedPlayers())
+		{
+			Streamer->SendPlayerMessage(PlayerId, TEXT("Response"), Descriptor);
+		}
+	});
 }
