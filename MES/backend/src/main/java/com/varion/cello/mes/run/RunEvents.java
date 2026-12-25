@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 import tools.jackson.databind.JsonNode;
+import cello.plan.CellDowntime;
 
 /**
  * docs/06 §5 사건 목록을 한 번 훑어 화면에 필요한 값으로 모은다.
@@ -34,6 +35,7 @@ final class RunEvents {
 		String vehicleId;
 		int queue;
 		double busySec;
+		double downtimeAtWorkStart;
 		double since = -1; // 작업·셋업 시작 시각(진행 중일 때만)
 		double expectedEnd = -1; // 작업이 끝날 시각. 셋업 중에는 아직 모른다
 		boolean inSetup; // cellCounts용. 기존 state=WORKING 계약은 유지한다.
@@ -48,6 +50,12 @@ final class RunEvents {
 		final Map<String, Move> moves = new TreeMap<>(); // agvId → 이동
 		final Map<String, Map<String, Double>> causes = new HashMap<>(); // vehicleId → "kind|cellId" → 초
 		final List<Block> blocks = new ArrayList<>();
+		final CellDowntime downtime = new CellDowntime();
+
+		double activeWork(String id, Cell cell, double time) {
+			return cell.since < 0 ? 0 : Math.max(0, time - cell.since
+					- (downtime.through(id, time) - cell.downtimeAtWorkStart));
+		}
 
 		int inProgress() {
 			return (int) releasedAt.keySet().stream().filter(v -> !completedAt.containsKey(v)).count();
@@ -58,7 +66,7 @@ final class RunEvents {
 			Map<String, Double> out = new TreeMap<>();
 			double span = Math.max(1, lastT);
 			cells.forEach((id, c) -> {
-				double busy = c.busySec + (c.since >= 0 ? lastT - c.since : 0);
+				double busy = c.busySec + activeWork(id, c, lastT);
 				out.put(id, Math.min(1, busy / span));
 			});
 			return out;
@@ -116,6 +124,20 @@ final class RunEvents {
 			s.lastT = Math.max(s.lastT, e.t());
 			Cell c = e.cellId() == null ? null : s.cells.computeIfAbsent(e.cellId(), k -> new Cell());
 			switch (e.kind()) {
+				case "cell.down" -> {
+					if (c != null) s.downtime.down(e.cellId(), e.t());
+				}
+				case "cell.up" -> {
+					if (c != null) {
+						double stopped = s.downtime.up(e.cellId(), e.t());
+						if (c.since >= 0) c.expectedEnd += stopped;
+					}
+				}
+				case "vehicle.workDelayed" -> {
+					if (c != null && c.since >= 0 && java.util.Objects.equals(c.vehicleId, e.vehicleId())) {
+						c.expectedEnd += e.durationSec();
+					}
+				}
 				case "vehicle.released" -> {
 					s.releasedAt.putIfAbsent(e.vehicleId(), e.t());
 					if (e.agvId() != null) { s.carryingAgvs.add(e.agvId()); agvVehicle.put(e.agvId(), e.vehicleId()); }
@@ -139,12 +161,13 @@ final class RunEvents {
 						c.state = "WORKING";
 						c.vehicleId = e.vehicleId();
 						c.since = e.t();
+						c.downtimeAtWorkStart = s.downtime.through(e.cellId(), e.t());
 						c.expectedEnd = e.t() + e.durationSec();
 					}
 				}
 				case "vehicle.cellOut" -> {
 					if (c != null) {
-						if (c.since >= 0) c.busySec += e.t() - c.since;
+						c.busySec += s.activeWork(e.cellId(), c, e.t());
 						c.since = -1;
 						c.state = "IDLE";
 						c.vehicleId = null;

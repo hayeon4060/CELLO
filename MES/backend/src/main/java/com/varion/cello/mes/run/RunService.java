@@ -553,7 +553,8 @@ public class RunService {
 			m.put("queue", c.queue);
 			m.put("util", round2(util.get(e.getKey())));
 			m.put("vehicleId", c.vehicleId);
-			m.put("remainingSec", "WORKING".equals(c.state) && !c.inSetup ? Math.max(0, Math.round(c.expectedEnd - s.lastT)) : 0);
+			m.put("remainingSec", "WORKING".equals(c.state) && !c.inSetup
+					? Math.max(0, Math.round(c.expectedEnd - s.lastT + s.downtime.ongoing(e.getKey(), s.lastT))) : 0);
 			cells.add(m);
 			if (util.get(e.getKey()) > top) { top = util.get(e.getKey()); bottleneck = e.getKey(); }
 		}

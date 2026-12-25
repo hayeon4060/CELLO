@@ -121,6 +121,21 @@ public final class MesBridgeTests {
         check(Boolean.FALSE.equals(c2.get("identical")), "다르면 identical=false");
         check(Math.abs(Scenario.num(c2.get("maxAbsDiffPct")) - 100) < 1e-9, "차이 비율(lateCount 0 → 2)");
 
+        var disrupted = MesBridge.newLedger(orders, layout, null, opt, slack);
+        String cell = MesBridge.scenario(orders, layout, null, opt).cells.get(0).id;
+        disrupted.accept(1, """
+                {"events":[
+                  {"t":10,"kind":"vehicle.cellIn","vehicleId":"V-1","cellId":"%s"},
+                  {"t":20,"kind":"vehicle.workDelayed","vehicleId":"V-1","cellId":"%s","durationSec":20},
+                  {"t":30,"kind":"cell.down","cellId":"%s","durationSec":1000},
+                  {"t":60,"kind":"cell.up","cellId":"%s","durationSec":30},
+                  {"t":100,"kind":"vehicle.cellOut","vehicleId":"V-1","cellId":"%s"},
+                  {"t":100,"kind":"vehicle.completed","vehicleId":"V-1"}
+                ]}
+                """.formatted(cell, cell, cell, cell, cell));
+        check(Math.abs(disrupted.executedKpi().cellUtil.get(cell) - 0.6) < 1e-9,
+                "Actual work includes the extension and excludes the outage");
+
         System.out.println("통과 " + pass + ", 실패 " + fail);
         if (fail > 0) System.exit(1);
     }

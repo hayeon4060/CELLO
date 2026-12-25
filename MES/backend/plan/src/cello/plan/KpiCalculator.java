@@ -17,7 +17,9 @@ final class KpiCalculator {
         k.computeMillis = computeMillis;
         Map<String, Double> busy = new HashMap<>();
         Map<String, Double> workBusy = new HashMap<>();
-        Map<String, Double> cellInAt = new HashMap<>();
+        record WorkStart(double time, double downtime) {}
+        Map<String, WorkStart> cellInAt = new HashMap<>();
+        CellDowntime downtime = new CellDowntime();
         double slackSum = 0;
         int withDue = 0;
         double minSlack = Double.MAX_VALUE;
@@ -28,14 +30,17 @@ final class KpiCalculator {
                     k.setupCount++;
                     busy.merge(e.cellId, e.durationSec, Double::sum);
                     break;
+                case "cell.down": downtime.down(e.cellId, e.t); break;
+                case "cell.up": downtime.up(e.cellId, e.t); break;
                 case "vehicle.cellIn":
-                    cellInAt.put(e.vehicleId + "@" + e.cellId, e.t);
+                    cellInAt.put(e.vehicleId + "@" + e.cellId, new WorkStart(e.t, downtime.through(e.cellId, e.t)));
                     break;
                 case "vehicle.cellOut": {
-                    Double t0 = cellInAt.remove(e.vehicleId + "@" + e.cellId);
-                    if (t0 != null) {
-                        busy.merge(e.cellId, e.t - t0, Double::sum);
-                        workBusy.merge(e.cellId, e.t - t0, Double::sum);
+                    WorkStart start = cellInAt.remove(e.vehicleId + "@" + e.cellId);
+                    if (start != null) {
+                        double worked = Math.max(0, e.t - start.time() - (downtime.through(e.cellId, e.t) - start.downtime()));
+                        busy.merge(e.cellId, worked, Double::sum);
+                        workBusy.merge(e.cellId, worked, Double::sum);
                     }
                     break;
                 }
