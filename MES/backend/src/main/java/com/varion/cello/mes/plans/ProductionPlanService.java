@@ -98,7 +98,8 @@ public class ProductionPlanService {
 		}
 		if (row.qty() < 1 || row.qty() > 999) throw new IllegalArgumentException("수량은 1~999여야 합니다");
 		if (row.dueDate() == null || row.dueDate().isBefore(date)) throw new IllegalArgumentException("납기일이 잘못되었습니다");
-		if (row.dueAt() != null && !row.dueAt().toLocalDate().equals(row.dueDate())) {
+		// JSON을 읽으면 시각이 UTC로 바뀐다. 한국 날짜로 되돌려 비교하지 않으면 0~9시 납기가 전날로 보인다
+		if (row.dueAt() != null && !row.dueAt().withOffsetSameInstant(ZoneOffset.ofHours(9)).toLocalDate().equals(row.dueDate())) {
 			throw new IllegalArgumentException("납기 시각의 날짜와 납기일이 다릅니다");
 		}
 		master.model(row.model());
