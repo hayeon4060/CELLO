@@ -148,28 +148,6 @@ public class MasterCatalog {
 		return save(user);
 	}
 
-	public int standardSeconds(String model, List<String> options, String cellType) {
-		this.model(model);
-		if (options == null) throw new IllegalArgumentException("options는 필수입니다");
-		StdTimes stdTimes = stdTimes();
-		BaseTime base = stdTimes.base().stream()
-				.filter(x -> x.model().equals(model) && x.cellType().equals(cellType))
-				.findFirst().orElseThrow(() -> new IllegalArgumentException("표준시간 없음: " + model + "/" + cellType));
-		int sec = base.sec();
-		for (String option : options) {
-			if (!OPTIONS.contains(option)) throw new IllegalArgumentException("알 수 없는 옵션: " + option);
-			OptionAdd add = stdTimes.optionAdd().stream()
-					.filter(x -> x.option().equals(option) && x.cellType().equals(cellType)
-							&& model.equals(x.model())).findFirst()
-					.orElseGet(() -> stdTimes.optionAdd().stream()
-							.filter(x -> x.option().equals(option) && x.cellType().equals(cellType) && x.model() == null)
-							.findFirst().orElse(null));
-			if (add != null) sec += add.sec();
-		}
-		if (sec <= 0) throw new IllegalArgumentException("계산된 표준시간은 양수여야 합니다");
-		return sec;
-	}
-
 	private Preview preview(Object before, Object after) {
 		return new Preview(new Impact(0, 0), before, after);
 	}

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { PLAN_DATE } from '../api/client.js'
 import { LINE_STATUS, dueText, optionText, toMin } from '../format.js'
+import { TYPE_NAME } from '../masterDiff.js'
 import { useApi } from '../useApi.js'
 import { useTopic } from '../useLive.js'
 import { Card, Loading, Pager } from './ui.jsx'
 
-const CELL_NAME = { TR: '트림', CM: '샤시', FX: '유연', FN: '파이널', IN: '검차' }
 const VEHICLE_STATE = { DONE: '생산 완료', IN_PROGRESS: '생산 중', STOPPED: '중지', WAITING: '투입 전' }
 // 예상 완료가 어디서 온 값인지(서버 forecast.source)
 const FORECAST_FROM = { PREVIEW: 'Unreal 미리보기 기준', CALCULATION: '계산값 (미실행)', STOPPED: '운영 중지 · 예상 없음' }
@@ -164,7 +164,7 @@ function LineDetail({ lineId, onClose }) {
         <li><span>생산 완료</span><b>{data.progress.completed} / {data.qty}대</b></li>
         <li><span>상태</span><b>{LINE_STATUS[data.status]}</b></li>
         <li><span>납기</span><b>{dueText(data, PLAN_DATE)}</b></li>
-        {adds.length > 0 && <li><span>옵션 추가 시간</span><b>{adds.map((a) => `${CELL_NAME[a.cellType]} +${a.sec / 60}분`).join(' · ')}</b></li>}
+        {adds.length > 0 && <li><span>옵션 추가 시간</span><b>{adds.map((a) => `${TYPE_NAME[a.cellType]} +${a.sec / 60}분`).join(' · ')}</b></li>}
       </ul>
       <h3 className="sub-title">차량 {data.vehicles.length}대</h3>
       <ul className="vehicle-list">

@@ -46,7 +46,7 @@ export default function MasterPage() {
 
   function askSave() {
     setMessage('')
-    setConfirm({ changes: describeChanges(saved, cur, models.data) })
+    setConfirm({ changes: describeChanges(saved, cur) })
   }
 
   async function save() {

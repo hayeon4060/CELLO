@@ -14,11 +14,11 @@ test('바뀐 값만 사람이 읽는 문장으로 나온다', () => {
   after.stdTimes.optionAdd = [] // 가산 0으로 지움
   after.cellTypes[0].setup.samePowertrainSec = 240
   after.operation.defaultObjective = 'SETUP'
-  assert.deepEqual(describeChanges(before, after, [{ model: 'C' }]), [
+  assert.deepEqual(describeChanges(before, after), [
     '차종 C · 트림 표준시간 26 → 27분',
     '옵션 ADAS · 유연 가산 10 → 0분',
     '샤시 메리지 · 같은 파워트레인 셋업 5 → 4분',
     '기본 목적 생산성 최대 → 공정 전환 최소',
   ])
-  assert.deepEqual(describeChanges(before, structuredClone(before), []), [])
+  assert.deepEqual(describeChanges(before, structuredClone(before)), [])
 })

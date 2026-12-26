@@ -7,7 +7,7 @@ import PlanBoard from '../components/PlanBoard.jsx'
 import StreamView from '../components/StreamView.jsx'
 import SwitchLoading from '../components/SwitchLoading.jsx'
 import { Dialog, Loading } from '../components/ui.jsx'
-import { CELL_STATE, minText, shortDate, toMin } from '../format.js'
+import { byWho, CELL_STATE, minText, shortCell, shortDate, toMin } from '../format.js'
 import { TOP_VIEW_SPEED, followSpeed, isFastChosen, isFastOn, onSpeed, pickFast, sendStreamCommand } from '../stream.js'
 import { useApi } from '../useApi.js'
 import { useFull } from '../useFull.js'
@@ -31,7 +31,6 @@ const REPORT_LOST_SEC = 10
 const CLOCK_MS = 5000
 const REAL_TIME_RUN = 'cello.realTimeRun'
 const minSec = (sec) => (sec < 60 ? `${sec}초` : `${Math.floor(sec / 60)}분`)
-const shortCell = (id) => id.replace('-0', '') // CM-01 → CM1
 
 // 탭 두 개. 생산 현황은 영상 위에 덮는다. 영상을 떼면 다시 연결하느라 기다려야 한다
 // view = useFull에 넘긴 ref와 전체 화면 여부
@@ -223,7 +222,7 @@ function IdleCard({ state, deployment, last, onStarted }) {
   return (
     <div className="overlay center idle">
       <h2>{title}</h2>
-      {deployment && <p className="muted">배포: {strategyLabel(deployment.strategyId)} · {deployment.method === 'AUTO' ? `${deployment.deployedAt.slice(11, 16)} 자동 배포` : `${deployment.deployedBy} ${deployment.deployedAt.slice(11, 16)}`}{deployment.approvedLateCount ? ` · 납기 지연 ${deployment.approvedLateCount}대 승인` : ''}</p>}
+      {deployment && <p className="muted">배포: {strategyLabel(deployment.strategyId)} · {byWho(deployment)}{deployment.approvedLateCount ? ` · 납기 지연 ${deployment.approvedLateCount}대 승인` : ''}</p>}
       {last && <p>{shortDate(last.planDate)} <b>{last.completed} / {last.total}대</b> 완료 · 마지막 <b>{last.lastCompleteAt}</b> (계획 {last.planLastCompleteAt}) · 22시 이후 <b>{last.overLimitCount}대</b></p>}
       <div className="row-gap">
         <StartButton state={state} deployment={deployment} onStarted={onStarted} />

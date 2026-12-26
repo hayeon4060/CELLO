@@ -4,17 +4,15 @@ import KpiCompare from '../components/KpiCompare.jsx'
 import PlanCompare from '../components/PlanCompare.jsx'
 import TopbarSlot from '../components/TopbarSlot.jsx'
 import { Loading, Pager, Stat } from '../components/ui.jsx'
-import { minText, shortDate, toMin } from '../format.js'
+import { byWho, minText, shortCell, shortDate, toMin } from '../format.js'
 import { useApi } from '../useApi.js'
 
 const STATUS = { READY: '시작 대기', PAUSED: '일시정지', RUNNING: '실행 중', COMPLETED: '완료', STOPPED: '중지', FAILED: '실패' }
 const CAUSE_LIMIT = 30 // 완료 시각 차이가 30분 이상이면 주황
 const BOTTLENECK = 0.9
 const PAGE = 4
-const shortCell = (id) => id.replace('-0', '')
 const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
 const signed = (n) => `${n > 0 ? '+' : ''}${n}분`
-const byWho = (d) => (d.method === 'AUTO' ? `${d.deployedAt.slice(11, 16)} 자동 배포` : `${d.deployedBy} ${d.deployedAt.slice(11, 16)}`)
 const PERIODS = { recent4: ['최근 4일', addDays(PLAN_DATE, -3)], week: ['이번 주', addDays(PLAN_DATE, -6)], month: ['이번 달', `${PLAN_DATE.slice(0, 8)}01`] }
 const diffOf = (r) => (r.actualLastCompleteAt ? toMin(r.actualLastCompleteAt) - toMin(r.planLastCompleteAt) : null)
 const statusText = (r) => (r.status === 'COMPLETED' ? `완료 · ${r.actualLastCompleteAt}` : r.status === 'STOPPED' ? `중지 · ${r.completed}/${r.plan.vehicles}대에서` : `${STATUS[r.status] ?? r.status} · ${r.completed}/${r.plan.vehicles}대`)

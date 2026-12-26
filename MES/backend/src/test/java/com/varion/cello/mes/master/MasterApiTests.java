@@ -40,7 +40,8 @@ class MasterApiTests {
 		assertThat(models).hasSize(8);
 		assertThat(operation.get("agvSpeedMps")).isEqualTo(0.4);
 		assertThat((List<?>) times.get("base")).hasSize(40);
-		assertThat(catalog.standardSeconds("C", List.of("ADAS"), "FX")).isEqualTo(14 * 60 + 600);
+		assertThat(catalog.stdTimes().base()).contains(new MasterCatalog.BaseTime("C", "FX", 14 * 60));
+		assertThat(catalog.stdTimes().optionAdd()).contains(new MasterCatalog.OptionAdd("ADAS", "FX", null, 600));
 
 		client().post().uri("/api/master/models").body(Map.of(
 				"model", "Z99", "name", "시험 차종", "powertrain", "EV",

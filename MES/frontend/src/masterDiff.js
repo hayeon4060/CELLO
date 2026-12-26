@@ -4,12 +4,11 @@ export const TYPE_NAME = { TR: '트림', CM: '샤시', FX: '유연', FN: '파이
 export const OBJECTIVE = { MAKESPAN: '생산성 최대', SLACK: '납기 여유 최대', SETUP: '공정 전환 최소', BALANCE: '자원 부하 균형' }
 export const min = (sec) => Math.round(sec / 60)
 
-export function describeChanges(before, after, models) {
+export function describeChanges(before, after) {
   const out = []
-  const name = (m) => models.find((x) => x.model === m)?.model ?? m
   for (const b of after.stdTimes.base) {
     const old = before.stdTimes.base.find((x) => x.model === b.model && x.cellType === b.cellType)
-    if (old?.sec !== b.sec) out.push(`차종 ${name(b.model)} · ${TYPE_NAME[b.cellType]} 표준시간 ${old ? min(old.sec) : '—'} → ${min(b.sec)}분`)
+    if (old?.sec !== b.sec) out.push(`차종 ${b.model} · ${TYPE_NAME[b.cellType]} 표준시간 ${old ? min(old.sec) : '—'} → ${min(b.sec)}분`)
   }
   const key = (a) => `${a.option}/${a.cellType}`
   const keys = new Set([...before.stdTimes.optionAdd, ...after.stdTimes.optionAdd].map(key))

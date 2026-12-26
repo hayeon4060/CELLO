@@ -1,6 +1,6 @@
 import { mockFetch } from './mock.js'
 
-// shortcut: 백엔드가 준비될 때까지 기본은 목업. 백엔드 붙일 때 .env.local 에 VITE_USE_MOCK=false
+// 기본은 샘플 데이터. 실제 백엔드를 쓰려면 .env.local에 VITE_USE_MOCK=false
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
 export class ApiError extends Error {

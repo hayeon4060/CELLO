@@ -1,17 +1,18 @@
+import { hm, minText } from './format.js'
+
 // 계산기로 낸 예상 KPI와, 같은 계산기에 Unreal 실적을 넣어 낸 실제 KPI(docs/11 §5)를 한 줄씩 견준다
-const min = (sec) => `${sec < 0 ? '−' : ''}${Math.round(Math.abs(sec) / 60)}분`
-const clock = (sec) => { const m = 360 + Math.ceil(sec / 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
+const clock = (sec) => hm(360 + Math.ceil(sec / 60))
 const count = (unit) => (n) => `${n}${unit}`
 const pp = (n) => `${Math.round(n * 10) / 10}%p`
 
 // better: 작을수록 좋으면 -1, 클수록 좋으면 1
 const ITEMS = [
-  { key: 'last', label: '마지막 완료', get: (k) => k.makespanSec, text: clock, gap: min, better: -1 },
+  { key: 'last', label: '마지막 완료', get: (k) => k.makespanSec, text: clock, gap: minText, better: -1 },
   { key: 'over', label: '22시 이후', get: (k) => k.vehicles - k.completedWithin16h, text: count('대'), better: -1 },
   { key: 'late', label: '납기 지연', get: (k) => k.lateCount, text: count('대'), better: -1 },
-  { key: 'slack', label: '최소 납기 여유', get: (k) => k.minSlackSec, text: min, better: 1 },
+  { key: 'slack', label: '최소 납기 여유', get: (k) => k.minSlackSec, text: minText, better: 1 },
   { key: 'setups', label: '공정 전환', get: (k) => k.setupCount, text: count('회'), better: -1 },
-  { key: 'setupSec', label: '전환 시간', get: (k) => k.setupTotalSec, text: min, better: -1 },
+  { key: 'setupSec', label: '전환 시간', get: (k) => k.setupTotalSec, text: minText, better: -1 },
   { key: 'spread', label: '셀 가동률 편차', get: (k) => k.cellUtilSpreadPct, text: pp, better: -1 },
 ]
 

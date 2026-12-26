@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import { cellName } from './api/strategy.js'
+import { hm } from './format.js'
 import { comparePlan, flattenActuals } from './planCompare.js'
 import { useApi } from './useApi.js'
 
 // 비교 결과를 글로 바꾸는 말. 통계(실행 하나)와 스케줄의 비교 탭이 같이 쓴다.
 export const STAGE = { INBOUND: '투입', TRIM: '트림', MRG: '샤시', FLEX: '유연', FINAL: '파이널', INSP: '검차' }
 export const cellText = (id) => `${STAGE[id.split('-')[0]] ?? ''} ${cellName(id)}`
-export const clock = (t) => { const m = 360 + Math.floor(t / 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
+export const clock = (t) => hm(360 + Math.floor(t / 60))
 export const hours = (sec) => { const m = Math.round(sec / 60); return `${Math.floor(m / 60)}시간 ${m % 60}분` }
 export const signed = (sec) => `${sec < 0 ? '−' : '+'}${(Math.abs(sec) / 60).toFixed(1)}분`
 export const lateText = (l) => `${l.vehicleId} · ${(Math.abs(l.diffSec) / 60).toFixed(1)}분 ${l.diffSec > 0 ? '늦게' : '일찍'} ${l.at === 'in' ? '들어감' : '나옴'}`

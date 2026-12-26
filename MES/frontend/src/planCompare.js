@@ -7,7 +7,7 @@ const stage = (cellId) => cellId.split('-')[0]
 export const flattenActuals = (batches) => batches.flatMap((b) => b.events ?? [])
 
 /** 사건 목록 → 차가 셀에서 한 작업 하나씩 { vehicleId, cellId, arrive, setup, in, out, work }. 들어간 순서대로 */
-export function toOps(events) {
+function toOps(events) {
   const ops = new Map()
   const released = new Map()
   const agvOf = new Map() // 차 → 싣고 다닌 AGV
@@ -33,7 +33,7 @@ export function toOps(events) {
  * 셀이 앞차 때문에 늦게 비었으면 앞차로, 아니면 이 차의 앞 공정으로 거슬러 간다. 늦게 투입된 차는 그 AGV가 앞서 나른 차로 이어 간다.
  * 더 따라갈 수 없으면 남은 시간을 unknown으로 남긴다.
  */
-export function criticalPath({ ops, released, agvOf }) {
+function criticalPath({ ops, released, agvOf }) {
   const parts = []
   const path = []
   const last = ops.filter((o) => o.out != null).reduce((m, o) => (!m || o.out > m.out ? o : m), null)

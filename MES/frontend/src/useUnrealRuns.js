@@ -24,7 +24,7 @@ async function unreal(method, body) {
 }
 
 /** 이 PC에서 도는 실행. 여기서 켜지 않은 Unreal은 서버의 최근 미리보기를 스스로 따라간다(/runs/active). */
-export const findRunning = (local, runs) => runs?.find((r) => isActive(r) && (local?.alive ? r.runId === local.runId : local?.other))
+const findRunning = (local, runs) => runs?.find((r) => isActive(r) && (local?.alive ? r.runId === local.runId : local?.other))
 
 /** 이 전략 그대로 실행을 만들고 Unreal을 켠다. 도는 중이면 새 미리보기를 만들지 않는다(만들면 돌던 실행이 끊긴다). path는 switchLoading.js 참고 */
 export async function startRun(calcId, strategy, speed) {
@@ -59,8 +59,10 @@ export async function stopRun(runId) {
   await abort(runId)
 }
 
-/** 이 생산일의 안별 실행 목록(최근 것부터)과 지금 도는 실행 */
-/** autoReset이면 한 안이 끝난 뒤 다음 안을 받게 맵을 새로 연다. 영상이 붙어 있는 화면에서만 켠다. */
+/**
+ * 이 생산일의 안별 실행 목록(최근 것부터)과 지금 도는 실행.
+ * autoReset이면 한 안이 끝난 뒤 다음 안을 받게 맵을 새로 연다. 영상이 붙어 있는 화면에서만 켠다.
+ */
 export function useUnrealRuns(autoReset) {
   const { data, error, reload } = useApi(RUNS)
   const [local, setLocal] = useState(null)
