@@ -64,6 +64,18 @@ public:
 	void SetFastForward(bool bOn);
 	/** 빨리 감기가 켜져 있다. 다음 실행에 켜기로 해 둔 것도 켜진 것으로 본다. */
 	bool IsFastForward() const { return bFastForward || bFastNext; }
+	/**
+	 * 실행 중에 셀을 고장 내거나 복구한다(콘솔 명령 CELLO.Cell.Down / CELLO.Cell.Up). 코어의 셀 상태를 바꾸고 화면은 그것을 따른다.
+	 * @param DurationSec 스스로 복구할 때까지의 시간(가상 초). 0 이하면 Up을 부를 때까지 고장이다
+	 * @return 모르는 셀이거나 이미 그 상태면 false
+	 */
+	bool SetCellAvailable(const FString& CellId, bool bAvailable, double DurationSec = 0.0);
+	/**
+	 * 실행 중에 셀의 작업을 늘린다(콘솔 명령 CELLO.Cell.Delay). 작업 중이면 지금 차, 아니면 그 셀의 다음 작업이 늘어난다.
+	 * @param ExtraSec 늘릴 시간(가상 초)
+	 * @return 모르는 셀이거나 0 이하면 false
+	 */
+	bool DelayCellWork(const FString& CellId, double ExtraSec);
 	/** 이름이 없으면(NAME_None) 자유 시점으로 돌아간다. 모르는 이름이면 false. */
 	bool SetCameraPreset(FName Name);
 	/**
@@ -92,6 +104,10 @@ public:
 	/** 프로젝트 폴더 기준 경로. workorder.json과 layout.json이 있어야 한다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")
 	FString PlanDirectory = TEXT("TestData/common_60");
+
+	/** 돌발상황 시나리오 파일(docs/21, 프로젝트 폴더 기준). 비어 있으면 정상 실행이다. 실행 인자 -CELLODisruption=이 먼저다. */
+	UPROPERTY(EditAnywhere, Category = "Factory")
+	FString DisruptionFile;
 
 	/** 이 레벨의 길 표(points.csv, edges.csv). 계획에 다른 맵이 있어도 이것으로 바꿔 코어를 돌린다. */
 	UPROPERTY(EditAnywhere, Category = "Factory")
@@ -255,6 +271,8 @@ private:
 		FPlanCar Car;
 		double SetupSeconds = 0.0;
 		double WorkSeconds = 1.0;
+		/** 이번 작업에 더해진 시간(vehicle.workDelayed). 셀로 떠날 때 0으로 돌린다. */
+		double WorkExtra = 0.0;
 		int32 Light = INDEX_NONE;
 	};
 
@@ -266,7 +284,6 @@ private:
 	{
 		FString VehicleId;
 		double ArriveAt = 0.0;
-		int32 Order = 0;
 	};
 
 	struct FCell
@@ -281,6 +298,8 @@ private:
 		/** 팔 작업을 시작한 시각과, 지금 동작을 짤 때 쓴 배속 */
 		double WorkStart = 0.0;
 		float WorkScale = 0.f;
+		/** 고장으로 멈춰 있다. 하던 단계(Phase)의 시각을 그만큼 미룬다. */
+		bool bDown = false;
 		TArray<FIncoming> Incoming;
 	};
 
@@ -313,6 +332,18 @@ private:
 	bool SetServerStrategy(const FString& Orders, FCELLOSimInput& Input, FString& OutError);
 	bool LoadPracticePlan();
 	bool BuildPlan(FCELLOSimInput& Input, bool bFromServer, FString& OutError);
+	/** 돌발상황 시나리오를 실행 코어의 입력에 붙인다. 화면용 계산(정상 조건의 예상)에는 넣지 않는다. */
+	bool LoadDisruption(FCELLOSimInput& Input, FString& OutError) const;
+	/** 실행 인자 -CELLOWorkDelay=로 받은, 정한 시각에 넣을 작업 지연. 시각 순서다. */
+	struct FWorkDelay
+	{
+		FString CellId;
+		double At = 0.0;
+		double ExtraSec = 0.0;
+	};
+	TArray<FWorkDelay> WorkDelays;
+	int32 NextWorkDelay = 0;
+	void LoadWorkDelays();
 	bool LoadLevelMap(FCELLOSimInput& Input, FString& OutError);
 	void StartFactory();
 	void SetupHangers();
@@ -354,6 +385,8 @@ private:
 	double WorkSecondsFor(const FPlanCar& Car, int32 CellIndex) const;
 
 	void UpdateCells();
+	/** 셀 상태 색을 한 프레임에 한 번 맞춘다. 고장 빨강, 기본 파랑(셋업 포함), 작업부터 떠날 때까지 초록 */
+	void UpdateCellLights();
 	void UpdateHangers(double Dt);
 	void PlaceHangers();
 	void UpdateDrop(double Dt);

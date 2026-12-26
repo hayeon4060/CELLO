@@ -407,6 +407,93 @@ bool CELLOSimLoader::SetStrategy(FCELLOSimInput& Input, const FString& Json, FSt
 	return true;
 }
 
+bool CELLOSimLoader::SetDisruptionResponse(FCELLOSimInput& Input, const FString& Response, FString& OutError)
+{
+	if (Response != TEXT("RULE") && Response != TEXT("LIMITED"))
+	{
+		OutError = FString::Printf(TEXT("돌발상황 대응 방식은 RULE 또는 LIMITED여야 합니다: %s"), *Response);
+		return false;
+	}
+	Input.bAvoidDownCells = Response == TEXT("RULE");
+	return true;
+}
+
+bool CELLOSimLoader::SetDisruption(FCELLOSimInput& Input, const FString& Json, FString& OutError)
+{
+	TSharedPtr<FJsonObject> Root;
+	const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
+	FString ScenarioId;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root.IsValid()
+		|| !Root->TryGetStringField(TEXT("scenarioId"), ScenarioId) || !Root->TryGetArrayField(TEXT("events"), Items))
+	{
+		OutError = TEXT("돌발상황 시나리오에 scenarioId와 events가 필요합니다");
+		return false;
+	}
+	FString Response = TEXT("RULE");
+	Root->TryGetStringField(TEXT("response"), Response);
+	if (!SetDisruptionResponse(Input, Response, OutError))
+	{
+		return false;
+	}
+
+	TArray<FCELLOSimCellStatusChange> Changes;
+	for (const TSharedPtr<FJsonValue>& Value : *Items)
+	{
+		const TSharedPtr<FJsonObject> Item = Value.IsValid() && Value->Type == EJson::Object ? Value->AsObject() : nullptr;
+		FString EventType, ResourceType, Status;
+		FCELLOSimCellStatusChange Change;
+		Change.ScenarioId = ScenarioId;
+		Change.Source = TEXT("SIMULATION");
+		if (!Item.IsValid() || !Item->TryGetStringField(TEXT("eventType"), EventType) || EventType != TEXT("CELL_STATUS_CHANGED")
+			|| !Item->TryGetStringField(TEXT("resourceType"), ResourceType) || ResourceType != TEXT("CELL"))
+		{
+			OutError = ScenarioId + TEXT(": 지금은 셀(CELL)의 CELL_STATUS_CHANGED 사건만 받습니다");
+			return false;
+		}
+		if (!Item->TryGetStringField(TEXT("resourceId"), Change.CellId)
+			|| !Input.Cells.ContainsByPredicate([&Change](const FCELLOSimCellDef& Cell) { return Cell.CellId == Change.CellId; }))
+		{
+			OutError = FString::Printf(TEXT("%s: 모르는 셀 %s"), *ScenarioId, *Change.CellId);
+			return false;
+		}
+		if (!Item->TryGetStringField(TEXT("status"), Status) || (Status != TEXT("UNAVAILABLE") && Status != TEXT("AVAILABLE")))
+		{
+			OutError = FString::Printf(TEXT("%s: 셀 상태는 UNAVAILABLE 또는 AVAILABLE이어야 합니다"), *ScenarioId);
+			return false;
+		}
+		Change.bAvailable = Status == TEXT("AVAILABLE");
+		if (!Item->TryGetNumberField(TEXT("simulationTime"), Change.Time) || Change.Time < 0.0)
+		{
+			OutError = FString::Printf(TEXT("%s: simulationTime(시작부터 초)이 필요합니다"), *ScenarioId);
+			return false;
+		}
+		if (Item->TryGetNumberField(TEXT("duration"), Change.DurationSec) && (Change.DurationSec <= 0.0 || Change.bAvailable))
+		{
+			OutError = FString::Printf(TEXT("%s: duration은 UNAVAILABLE에만 쓰고 0보다 커야 합니다"), *ScenarioId);
+			return false;
+		}
+		Item->TryGetStringField(TEXT("source"), Change.Source);
+		Changes.Add(Change);
+	}
+
+	// 같은 셀의 고장이 겹치면 어느 복구가 맞는지 알 수 없어 거부한다.
+	Changes.StableSort([](const FCELLOSimCellStatusChange& A, const FCELLOSimCellStatusChange& B) { return A.Time < B.Time; });
+	TMap<FString, double> DownUntil;
+	for (const FCELLOSimCellStatusChange& Change : Changes)
+	{
+		const double* Until = DownUntil.Find(Change.CellId);
+		const bool bDown = Until && *Until > Change.Time;
+		if (bDown != Change.bAvailable)
+		{
+			OutError = FString::Printf(TEXT("%s: %s의 고장·복구 순서가 맞지 않습니다(%.0f초)"), *ScenarioId, *Change.CellId, Change.Time);
+			return false;
+		}
+		DownUntil.Add(Change.CellId, Change.bAvailable ? Change.Time : Change.DurationSec > 0.0 ? Change.Time + Change.DurationSec : TNumericLimits<double>::Max());
+	}
+	Input.CellStatusChanges = Changes;
+	return true;
+}
+
 bool CELLOSimLoader::ApplyOverrides(FCELLOSimInput& Input, int32 AgvCount, int32 BufferSize, const FString& MapDirectory, double AgvSpeedCmPerSec, FString& OutError)
 {
 	if (AgvCount > 0)
@@ -428,4 +515,31 @@ bool CELLOSimLoader::ApplyOverrides(FCELLOSimInput& Input, int32 AgvCount, int32
 		return LoadMap(MapDirectory, Input, OutError);
 	}
 	return true;
+}
+
+bool CELLOSimLoader::ParseSeconds(const FString& Text, double& OutSeconds)
+{
+	const FString Trimmed = Text.TrimStartAndEnd();
+	if (!Trimmed.IsNumeric())
+	{
+		return false;
+	}
+	const double Value = FCString::Atod(*Trimmed);
+	if (!FMath::IsFinite(Value) || Value < 0.0)
+	{
+		return false;
+	}
+	OutSeconds = Value;
+	return true;
+}
+
+bool CELLOSimLoader::ParseWorkDelay(const FString& Text, FString& OutCellId, double& OutAt, double& OutExtraSec)
+{
+	FString CellId, Rest, At, Extra;
+	if (!Text.Split(TEXT("@"), &CellId, &Rest) || !Rest.Split(TEXT("+"), &At, &Extra))
+	{
+		return false;
+	}
+	OutCellId = CellId.TrimStartAndEnd();
+	return !OutCellId.IsEmpty() && ParseSeconds(At, OutAt) && ParseSeconds(Extra, OutExtraSec) && OutExtraSec > 0.0;
 }
