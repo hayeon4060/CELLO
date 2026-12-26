@@ -2,18 +2,187 @@
   "v": 3,
   "attachments": {},
   "boards": {
-    "Login.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "0 로그인", "w": 1920, "x": -2000, "y": 0},
-    "Main.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "1 대시보드 · 운영 현황", "w": 1920, "x": -80, "y": 0},
-    "Orders.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "2 생산계획", "w": 1920, "x": 2000, "y": 0},
-    "Schedule.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "3 스케줄 최적화", "w": 1920, "x": 4000, "y": 0},
-    "Stats.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "4 통계·리포트", "w": 1920, "x": 6000, "y": 0},
-    "Master.dc.html": {"expand": "fill", "h": 1080, "is_interactive": true, "title": "5 기준정보", "w": 1920, "x": 8000, "y": 0}
+    "Login.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "0 로그인",
+      "w": 1920,
+      "x": 0,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "1 대시보드 · 공장 화면",
+      "w": 1920,
+      "x": 0,
+      "y": 1300
+    },
+    "MainBoard.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "1-1 대시보드 · 생산 현황",
+      "w": 1920,
+      "x": 2080,
+      "y": 1300
+    },
+    "MainReady.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "1-2 대시보드 · 운영 시작 대기",
+      "w": 1920,
+      "x": 4160,
+      "y": 1300
+    },
+    "Schedule.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "2 스케줄 최적화 · Unreal",
+      "w": 1920,
+      "x": 0,
+      "y": 2600
+    },
+    "ScheduleFirst.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "2-1 스케줄 최적화 · 조건",
+      "w": 1920,
+      "x": 2080,
+      "y": 2600
+    },
+    "SchedulePlan.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "2-2 스케줄 최적화 · 오늘 계획",
+      "w": 1920,
+      "x": 4160,
+      "y": 2600
+    },
+    "ScheduleRequired.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "2-3 스케줄 최적화 · 꼭 지킬 주문",
+      "w": 1920,
+      "x": 6240,
+      "y": 2600
+    },
+    "ScheduleFolded.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "2-4 스케줄 최적화 · 접은 화면",
+      "w": 1920,
+      "x": 8320,
+      "y": 2600
+    },
+    "ScheduleCompare.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "2-5 스케줄 최적화 · 결과 비교",
+      "w": 1920,
+      "x": 10400,
+      "y": 2600
+    },
+    "ScheduleDeploy.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "2-6 스케줄 최적화 · 배포 승인",
+      "w": 1920,
+      "x": 12480,
+      "y": 2600
+    },
+    "Stats.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "3 통계·리포트 · 어디서 달라졌나",
+      "w": 1920,
+      "x": 0,
+      "y": 3900
+    },
+    "StatsKpi.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "3-1 통계·리포트 · 예상과 실제 KPI",
+      "w": 1920,
+      "x": 2080,
+      "y": 3900
+    },
+    "StatsSummary.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "3-2 통계·리포트 · 가동률·정확도",
+      "w": 1920,
+      "x": 4160,
+      "y": 3900
+    },
+    "Master.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "4 기준정보",
+      "w": 1920,
+      "x": 0,
+      "y": 5200
+    },
+    "MasterEdit.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "4-1 기준정보 · 편집 중",
+      "w": 1920,
+      "x": 2080,
+      "y": 5200
+    }
   },
-  "createdOnFiles": {"at": "2026-12-15T01:45:00Z", "v": 1},
+  "createdOnFiles": {
+    "at": "2026-12-15T01:45:00Z",
+    "v": 1
+  },
   "designSystems": [],
-  "launch": {"view": "canvas"},
-  "notes": {"t1": {"kind": "title1", "maxW": 8000, "text": "CELLO MES 화면 목업 (샘플 데이터)", "w": 240, "x": -2000, "y": -300}},
-  "order": ["Login.dc.html", "Main.dc.html", "Orders.dc.html", "Schedule.dc.html", "Stats.dc.html", "Master.dc.html"],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "t1": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "CELLO MES 화면 목업 v0.14 (샘플 데이터)",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "Login.dc.html",
+    "Main.dc.html",
+    "MainBoard.dc.html",
+    "MainReady.dc.html",
+    "Schedule.dc.html",
+    "ScheduleFirst.dc.html",
+    "SchedulePlan.dc.html",
+    "ScheduleRequired.dc.html",
+    "ScheduleFolded.dc.html",
+    "ScheduleCompare.dc.html",
+    "ScheduleDeploy.dc.html",
+    "Stats.dc.html",
+    "StatsKpi.dc.html",
+    "StatsSummary.dc.html",
+    "Master.dc.html",
+    "MasterEdit.dc.html"
+  ],
   "pages": [],
   "title": "CELLO MES 화면 목업"
 }

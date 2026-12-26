@@ -59,12 +59,13 @@ Unreal STOMP 클라이언트는 `/topic/runs/active`를 구독하고 CONNECT에 
 
 ## 계약 상태
 
-현재 Jira의 전략·규칙 버전·주문 풀 기반 계약이 기존 docs/05_API_명세서.md의 확정 투입 순서·시각 계약보다 최신이다. 기존 로컬 초안의 estimate.model은 오래된 계약을 전제로 해서 이 브랜치에 포함하지 않았다.
+API 모양은 [docs/05](../../docs/05_API_명세서.md)(기준정보·생산계획·계산)와 [docs/19](../../docs/19_운영_실적_대시보드_API.md)(배포·운영·실적·통계)가 기준이다. 백엔드는 전략, 규칙 버전, 파라미터, 필수 주문만 넘기고 투입 순서와 시각은 Unreal이 정한다.
 
-`plan/src` 순수 Java 계산기는 Spring 빌드에 포함된다. MES는 `MesBridge`에 주문·공장 자원을 JSON으로 전달한다. 이 KPI는 Java 예측값이며 Unreal 실행 실적은 아직 포함하지 않는다.
+`plan/src` 순수 Java 계산기는 Spring 빌드에 포함된다. MES는 `MesBridge`에 주문·공장 자원을 JSON으로 전달한다. 계산 KPI는 Java 예측값이다. Unreal 실행 실적으로 만든 KPI는 실행이 끝난 뒤 따로 저장한다.
 
 ## 현재 구현된 API
 
+- `PUT /api/master`: 기준정보 화면의 저장. 바뀐 항목만 한 번에 저장한다.
 - `/api/master/models`, `/models/{model}`, `/options`, `/std-times`, `/cell-types`, `/operation`, `/version`: 기준정보 조회. 차종 추가 및 차종·표준시간·셀 종류·운영 설정 수정 가능. 수정 요청에 `?dryRun=true`를 붙이면 변경 전후와 `affected`를 보고 저장하지 않는다.
 - `GET /api/erp/production-plans?date=...`: 해당 날짜의 ERP JSON 파일 조회. 데이터 생성은 별도 담당 영역이다.
 - `POST /api/production-plans/import`: `{"planDate":"2026-12-15"}`로 ERP 파일을 검증해 MES에 수신. `GET /api/production-plans/{planDate}`와 `/lines/{lineId}`로 조회한다. 잘못된 줄은 `errors`에 남기고, 재수신하면 `revision`이 증가한다.
@@ -86,4 +87,4 @@ ERP 파일 기본 위치는 백엔드 실행 디렉터리의 `erp-sample/product
 
 `GET /api/dashboard/summary`의 현재 운영 `operation`과 오늘 실행 기록 `today`, 그리고 `/topic/previews/{runId}`의 `live`에 `cellCounts: {working, setup, blocked, idle}`이 있다. 네 값의 합은 레이아웃의 전체 셀 수이며, 아직 사건이 없는 셀은 `idle`이다. `vehicle.setup`부터 해당 셀의 `vehicle.cellIn` 전까지는 `setup`으로 센다. 기존 `cells[].state`는 유지한다.
 
-팀 공통 주문서는 `production-plan-2026-12-22.json`(24줄 60대)이고 웹도 이 날짜로 열린다(docs/20 공통 기준). 샘플 화면용 ERP 계획 `production-plan-2026-12-15.json`(10줄 60대, 프론트 목업과 같은 줄)은 `src/main/resources/erp-sample`에 들어 있어 `CELLO_ERP_SAMPLE_DIR`에 파일이 없을 때 쓰인다. 웹에서 생산계획 화면을 열기 전에 `POST /api/production-plans/import {"planDate":"2026-12-22"}`로 한 번 받아 둔다.
+팀 공통 주문서는 `production-plan-2026-12-22.json`(24줄 60대)이다. 웹은 오늘 날짜로 열리므로 이 주문서를 보려면 웹의 `.env.local`에 `VITE_PLAN_DATE=2026-12-22`를 넣는다(docs/20). 샘플 화면용 ERP 계획 `production-plan-2026-12-15.json`(10줄 60대, 프론트 목업과 같은 줄)은 `src/main/resources/erp-sample`에 들어 있어 `CELLO_ERP_SAMPLE_DIR`에 파일이 없을 때 쓰인다. 처음에는 웹의 스케줄 최적화에서 "12/22 계획 ›" → "다시 받기"를 누르거나 `POST /api/production-plans/import {"planDate":"2026-12-22"}`로 한 번 받아 둔다.

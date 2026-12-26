@@ -1,7 +1,7 @@
 # 19. 배포·운영·실적·대시보드 API
 
 작성: 이하연 (2026-12-22). 3-4 API 명세서(Confluence 7012405, 재설계본)와 docs/11 전략 계약에 맞춰, 그동안 비어 있던 배포~통계 API를 정했다.
-코드: `MES/backend/src/main/java/com/varion/cello/mes/run/`, 테이블: `db/migration/V3__runs_and_deployments.sql`.
+코드: `MES/backend/src/main/java/com/varion/cello/mes/run/`, 테이블: `db/migration/V3__runs_and_deployments.sql`(뒤에 V4, V6, V7로 칸 추가). 기준정보·생산계획·계산 API는 docs/05에 있다.
 
 ## 0. 흐름
 
@@ -73,14 +73,16 @@
 | `GET /api/runs/{runId}/actuals` | 저장된 묶음(다시 보기용) |
 | `GET /api/runs/{runId}/plan-events` | 계산기의 예상 사건(비교·시험용) |
 
-웹소켓(STOMP `/ws`) 알림: `/topic/operations/current`, `/topic/runs/{runId}/kpi` `{t, completed, status}`, `/topic/previews/{previewId}` `{live}`. 미리보기의 `live`에도 `cellCounts`가 포함된다.
+웹소켓(STOMP `/ws`) 알림: `/topic/runs/active`(Unreal이 돌릴 실행이 바뀜), `/topic/alerts`(새 알림), `/topic/production-plans/{planDate}`(계획을 새로 받음), `/topic/operations/current`, `/topic/runs/{runId}/kpi` `{t, completed, status}`, `/topic/previews/{previewId}` `{live}`. 미리보기의 `live`에도 `cellCounts`가 포함된다.
 
 ## 3. 테이블 (V3)
 
 - `deployment`: 배포 한 건. 계산 결과 줄(전략·버전·파라미터·필수 주문·예상 KPI)과 예상 사건·차량 목록 복사본.
 - `sim_run`: 실행 한 건(`kind` OPERATION/PREVIEW). 상태 READY→RUNNING(↔PAUSED)→COMPLETED/STOPPED/FAILED, 마지막 t·seq·보고 시각.
 - `run_batch`: Unreal 실적 묶음 원본(`run_id, seq` 기본키, 사건 JSON). 집계는 읽을 때 다시 계산한다.
-- V4 추가 칸: `deployment`와 `sim_run`에 `calculated_at`(예상 KPI를 계산한 시각), `input_hash`(계산 입력의 지문), `sim_run`에 `executed_kpi_json`(실행 KPI). 실행 KPI는 실행이 끝나거나 중지될 때 예상 KPI와 같은 계산기로 만들고 필드 이름도 같다. 중간에 중지한 실행은 `finished`가 false다. 실적이 없거나, 계산 뒤에 계획·기준정보가 바뀌어 지문이 `input_hash`와 다르면 비워 둔다. V4 전에 만든 행은 비어 있다. API 응답은 바뀌지 않는다.
+- V4 추가 칸: `deployment`와 `sim_run`에 `calculated_at`(예상 KPI를 계산한 시각), `input_hash`(계산 입력의 지문), `sim_run`에 `executed_kpi_json`(실행 KPI). 실행 KPI는 실행이 끝나거나 중지될 때 예상 KPI와 같은 계산기로 만들고 필드 이름도 같다. 중간에 중지한 실행은 `finished`가 false다. 실적이 없거나, 계산 뒤에 계획·기준정보가 바뀌어 지문이 `input_hash`와 다르면 비워 둔다. V4 전에 만든 행은 비어 있다.
+- V6 추가 칸: `deployment`와 `sim_run`에 `workorder_json`, `layout_json`(계산 때의 작업지시와 레이아웃). 나중에 기준정보를 바꿔도 배포한 안과 실행은 달라지지 않는다.
+- V7 추가 칸: `deployment`에 `approved_late_count`(승인한 납기 지연 대수).
 
 운영 실적이 들어오면 `production_plan_line.completed/status`도 맞춰 바꾼다(대시보드 생산 현황 탭의 진행 막대).
 
@@ -94,5 +96,5 @@
 
 ## 5. 아직 안 한 것
 
-- 생산 현황 탭 `forecast`(예상 마지막 완료) — 대시보드와 같은 계산을 붙이면 된다.
-- 실행 일시정지·배속을 웹에서 바꾸는 API — 지금은 Pixel Streaming 명령(`sim.pause`/`sim.speed`)으로만.
+- 셀 고장과 작업 지연: Unreal은 `cell.down`·`cell.up`·`vehicle.workPaused` 같은 사건을 보내지만(docs/21 §4) 서버는 원본만 저장하고 화면과 KPI에 쓰지 않는다. 고장이 있던 실행은 멈춘 시간도 가동 시간으로 센다.
+- 실행 일시정지·배속을 웹에서 바꾸는 API — 지금은 Pixel Streaming 명령(`sim.pause`/`sim.speed`/`sim.fastForward`)으로만.
