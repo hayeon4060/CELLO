@@ -14,7 +14,7 @@ import { GOAL_SHORT, hm, minText, shortDate, toMin } from '../format.js'
 import { clickPlan, shouldShowSchedulePreview } from '../schedulePreview.js'
 import { useApi } from '../useApi.js'
 import { DEFAULT_LIMITS, GOALS, readRules } from '../savedRules.js'
-import { DEFAULT_SPEED, SIM_SPEEDS, followSpeed, isFastChosen, isFastOn, lastSpeed, nextSpeed, onSpeed, pickFast, pickStreamSpeed, sendStreamCommand, startFast, startSpeed } from '../stream.js'
+import { DEFAULT_SPEED, SERVER_LAG_MS, SIM_SPEEDS, followSpeed, isFastChosen, isFastOn, lastSpeed, nextSpeed, onSpeed, pickFast, pickStreamSpeed, sendStreamCommand, startFast, startSpeed } from '../stream.js'
 import { useTopic } from '../useLive.js'
 import { isWaiting } from '../switchLoading.js'
 import { useSwitchLoading } from '../useSwitchLoading.js'
@@ -342,17 +342,19 @@ function Preview({ run, local, busy, onStop }) {
   const started = Boolean(live) || run.status === 'RUNNING'
   useEffect(() => { if (started) startFast() }, [started])
   const paused = run.status === 'PAUSED'
-  const [playing, setPlaying] = useState(!paused)
-  const [seen, setSeen] = useState(paused)
-  if (seen !== paused) { // 새로고침했거나 다른 창에서 멈췄어도 서버가 아는 상태를 따른다
-    setSeen(paused)
-    setPlaying(!paused)
-  }
+  // 방금 누른 것은 서버에 늦게 반영되므로 잠깐은 누른 대로 보여 주고, 그 뒤에는 서버가 아는 상태를 따른다(새로고침, 다른 창)
+  const [clicked, setClicked] = useState(null)
+  useEffect(() => {
+    const id = clicked && setTimeout(() => setClicked(null), SERVER_LAG_MS)
+    return () => clearTimeout(id)
+  }, [clicked])
+  const playing = clicked?.playing ?? !paused
   const [note, setNote] = useState('')
   const toggle = () => {
+    if (clicked && Date.now() - clicked.at < 1000) return // 최대에서는 화면이 늦게 바뀌어, 연달아 눌러 다시 멈추는 일을 막는다
     const sent = sendStreamCommand(playing ? 'sim.pause' : 'sim.resume')
     setNote(sent ? '' : '영상 연결 필요')
-    if (sent) setPlaying(!playing)
+    if (sent) setClicked({ playing: !playing, at: Date.now() })
   }
   const t = live?.t ?? 0
   const span = (toMin(run.planLastCompleteAt) - 6 * 60) * 60

@@ -18,7 +18,6 @@ export default function LoginPage({ onLogin }) {
         <label className="field">비밀번호 <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></label>
         {error && <p className="bad-text small" role="alert">{error}</p>}
         <button type="submit" className="btn primary block">로그인</button>
-        <p className="muted small">시연용 · 비밀번호 확인 안 함</p>
       </form>
     </main>
   )

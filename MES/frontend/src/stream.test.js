@@ -201,3 +201,13 @@ test('"최대"면 배속과 상관없이 천장 시점으로 고정하고, 끄�
   noteSpeed(60)
   setStreamPlayer(null)
 })
+
+test('영상이 없어도 "최대"를 끄면 시점 잠금이 풀린다', () => {
+  setStreamPlayer({ emitUIInteraction: () => true })
+  noteSpeed(60)
+  pickFast(true)
+  setStreamPlayer(null)
+  assert.equal(isCameraLocked(), true)
+  pickFast(false)
+  assert.equal(isCameraLocked(), false)
+})

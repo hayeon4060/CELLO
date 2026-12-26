@@ -60,11 +60,12 @@ function noteFast(on) {
   updateLock()
 }
 export function pickFast(on) {
-  if (!sendStreamCommand('sim.fastForward', { on })) return false
+  const sent = sendStreamCommand('sim.fastForward', { on })
+  if (!sent && on) return false // 끄기는 영상이 없어도 고른 것을 지운다(운영 화면의 시점 잠금이 풀리게)
   fastChosen = on
   speedListeners.forEach((f) => f())
   updateLock()
-  return true
+  return sent
 }
 export function startFast() {
   pendingFast = fastChosen && !sendStreamCommand('sim.fastForward', { on: true })
@@ -131,7 +132,7 @@ export const streamOn = () => player != null
 
 // 서버가 알려 준 Unreal의 배속. 새 탭이나 다른 창에서 바꾼 배속도 따라간다.
 // 방금 여기서 바꿨으면 서버 값이 아직 옛날 것일 수 있어 잠깐 무시한다
-const SERVER_LAG_MS = 8000
+export const SERVER_LAG_MS = 8000
 let clickedAt = -Infinity
 export function followSpeed(x) {
   if (Date.now() - clickedAt > SERVER_LAG_MS) noteSpeed(x)
