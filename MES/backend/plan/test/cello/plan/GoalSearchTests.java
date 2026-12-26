@@ -29,9 +29,10 @@ public final class GoalSearchTests {
                     "60 complete for " + Strategies.IDS.get(i));
             check(((List<?>) row.get("violations")).isEmpty(), "valid candidate");
             check(Json.object(row.get("goalEvaluation")).get("status").equals("NOT_SET"), "empty goals");
-            check(row.get("strategy").equals(Json.object(repeat.get(i)).get("strategy")), "deterministic winner");
+            check(row.get("strategy").equals(Json.object(repeat.get(i)).get("strategy")), "empty goals preserve the default rule");
             var spec = row.get("strategy");
             var strategy = Json.object(spec);
+            check(Json.object(strategy.get("params")).isEmpty(), "no goals use default parameters");
             var fixed = new StrategySpec((String) strategy.get("strategyId"), (String) strategy.get("ruleSetVersion"));
             Json.object(strategy.get("params")).forEach((key, value) -> fixed.with(key, Scenario.num(value)));
             var fixedEvents = new HashMap<String, String>();

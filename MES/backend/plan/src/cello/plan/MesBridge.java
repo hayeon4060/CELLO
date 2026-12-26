@@ -63,7 +63,7 @@ public final class MesBridge {
         for (String json : strategyJsons) {
             StrategySpec spec = StrategySpec.fromJson(json);
             Result winner = null;
-            for (StrategySpec candidate : limits == null ? List.of(spec) : CandidateRanking.candidates(spec)) {
+            for (StrategySpec candidate : limits == null || limits.isEmpty() ? List.of(spec) : CandidateRanking.candidates(spec)) {
                 Scenario sc = scenario(workOrdersJson, layoutJson, mapRoot, opt);
                 long t0 = System.nanoTime();
                 PlanSim sim = new PlanSim(sc, candidate);

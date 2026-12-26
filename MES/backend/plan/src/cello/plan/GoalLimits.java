@@ -30,6 +30,10 @@ public final class GoalLimits {
         spread = number(limits, "maxCellUtilSpreadPct", 0, 100);
     }
 
+    boolean isEmpty() {
+        return latest == null && slack == null && setups == null && spread == null;
+    }
+
     private static Double number(Map<String, Object> limits, String key, double min, double max) {
         if (!limits.containsKey(key)) return null;
         if (!(limits.get(key) instanceof Number number)) throw invalid(key);
