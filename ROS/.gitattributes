@@ -1,0 +1,2 @@
+# 이 폴더의 파일은 WSL(Linux)에서 읽는다. Windows에서 받아도 줄 끝을 LF로 둔다.
+* text eol=lf

@@ -1,0 +1,45 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Factory
+      Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Value: /cello/viz/factory
+      Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Robots
+      Topic:
+        Depth: 10
+        Reliability Policy: Reliable
+        Value: /cello/viz/robots
+      Value: true
+  Global Options:
+    Background Color: 30; 34; 40
+    Fixed Frame: factory
+    Frame Rate: 30
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 150
+      Focal Point:
+        X: 76
+        Y: -32.5
+        Z: 0
+      Pitch: 0.9
+      Yaw: -1.57
+      Name: Current View
+      Target Frame: factory
+      Value: Orbit (rviz)
+Window Geometry:
+  Height: 900
+  Width: 1500
