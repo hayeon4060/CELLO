@@ -86,6 +86,9 @@ namespace
 	 * 1배속 60프레임에서 한 프레임이 한 걸음이라 움직임도 매끄럽다.
 	 */
 	constexpr double FixedStep = 1.0 / 60.0;
+	// ROS 2 제어 노드에 한 번에 맡기는 걸음 수 한도(1초). 묶음 안에서는 AGV 이동이 셀보다 이만큼까지 앞설 수 있다.
+	constexpr int32 MaxRosSteps = 60;
+	constexpr double RosTrafficTimeout = 1.0; // 통행 요청의 답을 기다리는 실제 시간(초). 넘으면 그 묶음은 직접 계산한다
 	constexpr int32 MaxStepsPerFrame = 4800;  // 한 프레임에 따라잡는 한도(80초). 넘으면 그만큼 느리게 갈 뿐 결과는 같다
 	constexpr float MinTimeScale = 1.f;       // 1배속이 실제 공정 시간이다. 이 아래로는 내리지 않는다
 	constexpr float MaxTimeScale = 2400.f;
@@ -379,12 +382,12 @@ void ACELLOFactoryRun::BeginPlay()
 	// 차는 공정마다 새로 생긴다.
 	GetWorld()->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [](AActor* Actor) { StopOverlapChecks(Actor); }));
 
-	// ROS 2로 AGV와 로봇팔을 움직인다(예: -CELLORos=ws://localhost:9090). 인자가 없으면 전과 같다.
+	// AGV 통행 관리와 로봇팔 구동을 ROS 2에 맡긴다(예: -CELLORos=ws://localhost:9090). 인자가 없으면 전과 같다.
 	FString RosUrl;
 	if (FParse::Value(FCommandLine::Get(), TEXT("CELLORos="), RosUrl))
 	{
 		RosBridge = GetWorld()->SpawnActor<ACELLORosBridge>();
-		RosBridge->Start(RosUrl, this, CellWorks, Agvs);
+		RosBridge->Start(RosUrl, this, CellWorks);
 	}
 
 	StepProfile = FStepProfile();
@@ -1876,25 +1879,7 @@ void ACELLOFactoryRun::MoveAgv(int32 AgvIndex, double Dt)
 	{
 		Agv.Speed = 0.0;
 	}
-	// AGV는 대기 칸·입고 줄·셀 안에서만 기다려야 한다. 통로에서 오래 서면 한 번 남긴다.
-	{
-		const bool bInAisle = (Agv.Job == EJob::Drive || Agv.Job == EJob::Exit) && !Agv.bMoving && !Agv.Path.IsEmpty();
-		if (!bInAisle)
-		{
-			if (Agv.bAisleLogged)
-			{
-				UE_LOG(LogCELLOFactory, Warning, TEXT("통로 정지 끝: AGV %d, %.0f초 동안 서 있었음"), AgvIndex + 1, Now - Agv.AisleSince);
-			}
-			Agv.AisleSince = Now;
-			Agv.bAisleLogged = false;
-		}
-		else if (!Agv.bAisleLogged && Now - Agv.AisleSince > 60.0)
-		{
-			Agv.bAisleLogged = true;
-			UE_LOG(LogCELLOFactory, Warning, TEXT("통로 정지: AGV %d(%s)가 (%.0f, %.0f)에서 60초째 서 있음. 가는 셀 %d, 다음 길 (%.0f, %.0f), 막는 AGV %d"),
-				AgvIndex + 1, *Agv.Car.Id, Agv.Pose.Pos.X, Agv.Pose.Pos.Y, Agv.Cell, Agv.Path[0].Pos.X, Agv.Path[0].Pos.Y, Agv.BlockedBy + 1);
-		}
-	}
+	WatchAisle(AgvIndex);
 
 	// 서로 막고 오래 서 있으면 번호가 큰 쪽이 온 길로 조금 물러나 길을 터 준다.
 	// 그래도 안 풀리면 번호가 작은 쪽이 상대를 무시하고 지나간다(영영 멈추는 것보다 낫다).
@@ -1933,13 +1918,30 @@ void ACELLOFactoryRun::MoveAgv(int32 AgvIndex, double Dt)
 	}
 }
 
+void ACELLOFactoryRun::WatchAisle(int32 AgvIndex)
+{
+	// AGV는 대기 칸·입고 줄·셀 안에서만 기다려야 한다. 통로에서 오래 서면 한 번 남긴다.
+	FAgv& Agv = AgvStates[AgvIndex];
+	const bool bInAisle = (Agv.Job == EJob::Drive || Agv.Job == EJob::Exit) && !Agv.bMoving && !Agv.Path.IsEmpty();
+	if (!bInAisle)
+	{
+		if (Agv.bAisleLogged)
+		{
+			UE_LOG(LogCELLOFactory, Warning, TEXT("통로 정지 끝: AGV %d, %.0f초 동안 서 있었음"), AgvIndex + 1, Now - Agv.AisleSince);
+		}
+		Agv.AisleSince = Now;
+		Agv.bAisleLogged = false;
+	}
+	else if (!Agv.bAisleLogged && Now - Agv.AisleSince > 60.0)
+	{
+		Agv.bAisleLogged = true;
+		UE_LOG(LogCELLOFactory, Warning, TEXT("통로 정지: AGV %d(%s)가 (%.0f, %.0f)에서 60초째 서 있음. 가는 셀 %d, 다음 길 (%.0f, %.0f), 막는 AGV %d"),
+			AgvIndex + 1, *Agv.Car.Id, Agv.Pose.Pos.X, Agv.Pose.Pos.Y, Agv.Cell, Agv.Path[0].Pos.X, Agv.Path[0].Pos.Y, Agv.BlockedBy + 1);
+	}
+}
+
 void ACELLOFactoryRun::PlaceAgv(int32 AgvIndex)
 {
-	if (RosBridge && RosBridge->IsDriving())
-	{
-		// ROS 2 제어 노드가 돌려준 명령으로만 움직인다(ACELLORosBridge).
-		return;
-	}
 	const FPose& Pose = AgvStates[AgvIndex].Pose;
 	Agvs[AgvIndex]->SetActorLocationAndRotation(FVector(Pose.Pos, Agvs[AgvIndex]->GetActorLocation().Z), FRotator(0.0, Pose.Yaw, 0.0));
 }
@@ -2548,10 +2550,14 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	else
 	{
 		StepCarry = FMath::Min(StepCarry + (bPaused ? 0.0 : static_cast<double>(DeltaSeconds)), FixedStep * MaxStepsPerFrame);
-		while (StepCarry >= FixedStep && IsActorTickEnabled())
+		// ROS 2가 통행을 맡고 있으면 걸음을 묶어 제어 노드와 주고받는다. 맡길 수 없을 때만 직접 계산한다.
+		if (!StepWithRos())
 		{
-			StepCarry -= FixedStep;
-			StepFixed();
+			while (StepCarry >= FixedStep && IsActorTickEnabled())
+			{
+				StepCarry -= FixedStep;
+				StepFixed();
+			}
 		}
 	}
 	if (!bLoopPlan && !bDoneLogged && IsRunDone())
@@ -2563,13 +2569,7 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 	// 자리만 옮기는 일은 한 프레임에 한 번이면 된다.
 	for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
 	{
-		if (RosBridge)
-		{
-			// 선 AGV도 보낸다. ROS 2가 끊겨 직접 놓게 됐을 때 밀린 자리도 여기서 맞춘다.
-			RosBridge->SetAgvSetpoint(Index, AgvStates[Index].Pose.Pos, AgvStates[Index].Pose.Yaw);
-			PlaceAgv(Index);
-		}
-		else if (!AgvStates[Index].Path.IsEmpty())
+		if (!AgvStates[Index].Path.IsEmpty())
 		{
 			PlaceAgv(Index);
 		}
@@ -2587,8 +2587,27 @@ void ACELLOFactoryRun::Tick(float DeltaSeconds)
 
 void ACELLOFactoryRun::StepFixed()
 {
-	constexpr double Dt = FixedStep;
-	Now += Dt;
+	StepBefore();
+	for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+	{
+		FAgv& Agv = AgvStates[Index];
+		if (!Agv.Path.IsEmpty())
+		{
+			MoveAgv(Index, FixedStep);
+			if (Agv.Path.IsEmpty())
+			{
+				PlaceAgv(Index);
+				OnArrive(Index);
+			}
+		}
+	}
+	StepAfter();
+}
+
+void ACELLOFactoryRun::StepBefore()
+{
+	// 이동 앞: 시계를 올리고, 코어 사건을 받아 AGV마다 갈 길을 정한다.
+	Now += FixedStep;
 	Lag = 0.0;
 	StepProfile.Begin();
 	PumpCore();
@@ -2603,19 +2622,12 @@ void ACELLOFactoryRun::StepFixed()
 	UpdateQueue();
 	UpdateSlots();
 	StepProfile.Mark(3);
-	for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
-	{
-		FAgv& Agv = AgvStates[Index];
-		if (!Agv.Path.IsEmpty())
-		{
-			MoveAgv(Index, Dt);
-			if (Agv.Path.IsEmpty())
-			{
-				PlaceAgv(Index);
-				OnArrive(Index);
-			}
-		}
-	}
+}
+
+void ACELLOFactoryRun::StepAfter()
+{
+	// 이동 뒤: 셀, 입고 행거, 출고 리프트.
+	constexpr double Dt = FixedStep;
 	StepProfile.Mark(4);
 	UpdateCells();
 	StepProfile.Mark(5);
@@ -2626,6 +2638,169 @@ void ACELLOFactoryRun::StepFixed()
 	StepProfile.Mark(7);
 	CheckLoop();
 	StepProfile.Mark(8);
+}
+
+// ---- ROS 2 통행 관리 ----
+// AGV가 갈 길은 여기서 정하고, 걸음마다 어떻게 움직일지(MoveAgv가 하는 일)는 ROS 2 제어 노드가 계산한다.
+// 걸음 묶음 하나를 보내고 답을 받은 다음에야 다음 묶음으로 넘어간다. 답이 올 때까지 공장 시계는 기다린다.
+
+bool ACELLOFactoryRun::StepWithRos()
+{
+	if (!RosBridge || (TrafficSteps == 0 && !RosBridge->IsDriving()))
+	{
+		return false;
+	}
+	if (TrafficSteps > 0)
+	{
+		FString Json;
+		const bool bAnswered = RosBridge->TakeTrafficResult(Json) && ApplyTrafficResult(Json);
+		if (!bAnswered)
+		{
+			if (RosBridge->IsDriving() && FPlatformTime::Seconds() - TrafficSentAt < RosTrafficTimeout)
+			{
+				return true; // 아직 답이 없다. 이번 프레임은 여기까지다
+			}
+			// 제어 노드가 답하지 않는다. 보낸 묶음은 직접 계산하고 넘어간다.
+			UE_LOG(LogCELLOFactory, Warning, TEXT("%.0f초: ROS 2 제어 노드가 통행 요청에 답하지 않아 걸음 %d개를 직접 계산합니다"), Now, TrafficSteps);
+			for (int32 Step = 0; Step < TrafficSteps; ++Step)
+			{
+				for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+				{
+					if (!AgvStates[Index].Path.IsEmpty())
+					{
+						MoveAgv(Index, FixedStep);
+					}
+				}
+			}
+		}
+		// 이번 묶음에서 길 끝에 닿은 AGV의 도착을 처리한다.
+		for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+		{
+			if (TrafficHadPath.IsValidIndex(Index) && TrafficHadPath[Index])
+			{
+				if (bAnswered)
+				{
+					WatchAisle(Index);
+				}
+				if (AgvStates[Index].Path.IsEmpty())
+				{
+					PlaceAgv(Index);
+					OnArrive(Index);
+				}
+			}
+		}
+		StepAfter();
+		// 묶음의 나머지 걸음은 이동 없이 돈다(이동은 제어 노드가 이미 계산했다).
+		for (int32 Step = 1; Step < TrafficSteps && IsActorTickEnabled(); ++Step)
+		{
+			StepBefore();
+			StepAfter();
+		}
+		TrafficSteps = 0;
+		if (!RosBridge->IsDriving())
+		{
+			return false;
+		}
+	}
+	if (StepCarry < FixedStep || !IsActorTickEnabled())
+	{
+		return true;
+	}
+	TrafficSteps = FMath::Min(FMath::FloorToInt32(StepCarry / FixedStep), MaxRosSteps);
+	StepCarry -= TrafficSteps * FixedStep;
+	StepBefore();
+	TrafficHadPath.SetNum(AgvStates.Num());
+	// 보내는 것: AGV마다 지금 상태와 남은 길(통로 지점 목록). 길이는 cm, 각도는 도.
+	FString Json = FString::Printf(TEXT("{\"seq\":%d,\"steps\":%d,\"dt\":%.9f,\"now\":%.6f,\"accel\":%.3f,\"turn\":%.3f,\"agvs\":["),
+		++TrafficSeq, TrafficSteps, FixedStep, Now + (TrafficSteps - 1) * FixedStep, AgvAccel, AgvTurnSpeed);
+	for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+	{
+		const FAgv& Agv = AgvStates[Index];
+		TrafficHadPath[Index] = !Agv.Path.IsEmpty();
+		Json += FString::Printf(TEXT("%s{\"p\":[%.6f,%.6f,%.6f],\"v\":%.6f,\"w\":%.6f,\"vmax\":%.6f,\"dir\":[%.9f,%.9f],\"mv\":%d,\"blk\":%d,\"pass\":%d,\"mut\":%.6f,\"back\":%d,\"slot\":%d,\"path\":["),
+			Index > 0 ? TEXT(",") : TEXT(""), Agv.Pose.Pos.X, Agv.Pose.Pos.Y, Agv.Pose.Yaw, Agv.Speed, Agv.TurnSpeed, Agv.MaxSpeed, Agv.MoveDir.X, Agv.MoveDir.Y,
+			Agv.bMoving ? 1 : 0, Agv.BlockedBy, Agv.PassThrough, Agv.MutualSince, Agv.bBackedOff ? 1 : 0, Agv.Job == EJob::Slot ? 1 : 0);
+		for (int32 Point = 0; Point < Agv.Path.Num(); ++Point)
+		{
+			const FPose& To = Agv.Path[Point];
+			Json += FString::Printf(TEXT("%s[%.6f,%.6f,%.6f]"), Point > 0 ? TEXT(",") : TEXT(""), To.Pos.X, To.Pos.Y, To.Yaw);
+		}
+		Json += TEXT("]}");
+	}
+	Json += TEXT("]}");
+	RosBridge->RequestTraffic(Json);
+	TrafficSentAt = FPlatformTime::Seconds();
+	return true;
+}
+
+bool ACELLOFactoryRun::ApplyTrafficResult(const FString& Json)
+{
+	TSharedPtr<FJsonObject> Root;
+	const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root.IsValid() || !Root->TryGetArrayField(TEXT("agvs"), Items)
+		|| Items->Num() != AgvStates.Num() || static_cast<int32>(Root->GetNumberField(TEXT("seq"))) != TrafficSeq)
+	{
+		return false; // 예전 요청의 답이거나 읽을 수 없는 답이다
+	}
+	auto ReadPose = [](const TArray<TSharedPtr<FJsonValue>>& Values, FPose& Out)
+	{
+		if (Values.Num() < 3)
+		{
+			return false;
+		}
+		Out.Pos = FVector2D(Values[0]->AsNumber(), Values[1]->AsNumber());
+		Out.Yaw = Values[2]->AsNumber();
+		return true;
+	};
+	// 다 읽은 다음에 한꺼번에 넣는다. 중간에 깨진 답으로 AGV 몇 대만 바뀌면 안 된다.
+	TArray<FAgv> Read;
+	Read.SetNum(AgvStates.Num());
+	for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+	{
+		const TSharedPtr<FJsonObject>* Item = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* Pose = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* Dir = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* Path = nullptr;
+		FAgv& Agv = Read[Index];
+		if (!(*Items)[Index]->TryGetObject(Item) || !(*Item)->TryGetArrayField(TEXT("p"), Pose) || !ReadPose(*Pose, Agv.Pose)
+			|| !(*Item)->TryGetArrayField(TEXT("dir"), Dir) || Dir->Num() < 2 || !(*Item)->TryGetArrayField(TEXT("path"), Path))
+		{
+			return false;
+		}
+		Agv.Speed = (*Item)->GetNumberField(TEXT("v"));
+		Agv.TurnSpeed = (*Item)->GetNumberField(TEXT("w"));
+		Agv.MoveDir = FVector2D((*Dir)[0]->AsNumber(), (*Dir)[1]->AsNumber());
+		Agv.bMoving = (*Item)->GetIntegerField(TEXT("mv")) != 0;
+		Agv.BlockedBy = (*Item)->GetIntegerField(TEXT("blk"));
+		Agv.PassThrough = (*Item)->GetIntegerField(TEXT("pass"));
+		Agv.MutualSince = (*Item)->GetNumberField(TEXT("mut"));
+		Agv.bBackedOff = (*Item)->GetIntegerField(TEXT("back")) != 0;
+		Agv.Path.SetNum(Path->Num());
+		for (int32 Point = 0; Point < Path->Num(); ++Point)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
+			if (!(*Path)[Point]->TryGetArray(Values) || !ReadPose(*Values, Agv.Path[Point]))
+			{
+				return false;
+			}
+		}
+	}
+	for (int32 Index = 0; Index < AgvStates.Num(); ++Index)
+	{
+		FAgv& Agv = AgvStates[Index];
+		FAgv& From = Read[Index];
+		Agv.Pose = From.Pose;
+		Agv.Speed = From.Speed;
+		Agv.TurnSpeed = From.TurnSpeed;
+		Agv.MoveDir = From.MoveDir;
+		Agv.bMoving = From.bMoving;
+		Agv.BlockedBy = From.BlockedBy;
+		Agv.PassThrough = From.PassThrough;
+		Agv.MutualSince = From.MutualSince;
+		Agv.bBackedOff = From.bBackedOff;
+		Agv.Path = MoveTemp(From.Path);
+	}
+	return true;
 }
 
 bool ACELLOFactoryRun::IsRunDone() const
@@ -2643,7 +2818,7 @@ void ACELLOFactoryRun::SetFastForward(bool bOn)
 	}
 	if (bOn && RosBridge)
 	{
-		// ROS 2 제어 노드는 실제 시간으로 AGV를 움직인다. 걸음을 몰아서 돌리면 따라오지 못한다.
+		// 통행 계산을 걸음 묶음마다 ROS 2 제어 노드와 주고받는다. 한 프레임에 걸음을 몰아서 돌릴 수 없다.
 		UE_LOG(LogCELLOFactory, Warning, TEXT("ROS 2로 움직이는 실행에서는 빨리 감기를 쓰지 않습니다"));
 		return;
 	}

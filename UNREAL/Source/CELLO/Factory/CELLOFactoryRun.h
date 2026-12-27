@@ -321,6 +321,12 @@ private:
 	void CheckLoop();
 	/** 화면 규칙을 한 걸음(FixedStep) 돌린다. 보통 재생과 빨리 감기가 같은 걸음을 쓴다. */
 	void StepFixed();
+	/** 한 걸음의 이동 앞(갈 길 정하기)과 뒤(셀·행거·리프트). 사이의 이동은 MoveAgv나 ROS 2 제어 노드가 한다. */
+	void StepBefore();
+	void StepAfter();
+	/** ROS 2 제어 노드에 통행을 맡겨 걸음을 돌린다. 거짓이면 맡길 수 없으니 StepFixed로 직접 돌린다. */
+	bool StepWithRos();
+	bool ApplyTrafficResult(const FString& Json);
 	/** 마지막 차가 나가고 빈 AGV가 모두 줄로 돌아왔다. */
 	bool IsRunDone() const;
 	double TravelSeconds(double Distance) const;
@@ -337,6 +343,7 @@ private:
 	void PlaceAgv(int32 AgvIndex);
 	void OnArrive(int32 AgvIndex);
 	void MoveAgv(int32 AgvIndex, double Dt);
+	void WatchAisle(int32 AgvIndex);
 	bool IsBlocked(int32 AgvIndex, const FVector2D& Dir, double Ahead, int32* Blocker = nullptr) const;
 	double RemainingToStop(const FAgv& Agv) const;
 	static double PathLength(const FAgv& Agv);
@@ -481,6 +488,11 @@ private:
 	double Now = 0.0;
 	/** 고정 간격에 못 미쳐 다음 프레임으로 넘긴 시간(가상 초) */
 	double StepCarry = 0.0;
+	/** ROS 2 제어 노드에 보내고 답을 기다리는 걸음 수(0이면 없음), 요청 번호, 보낸 실제 시각, 보낼 때 길이 남아 있던 AGV */
+	int32 TrafficSteps = 0;
+	int32 TrafficSeq = 0;
+	double TrafficSentAt = 0.0;
+	TArray<bool> TrafficHadPath;
 	/** 빨리 감기로 돌린 걸음 수, 걸음 계산에 쓴 실제 시간(초), 시작한 실제 시각과 공장 시각, 지금 프레임의 걸음 계산을 시작한 실제 시각 */
 	int64 FastSteps = 0;
 	double FastSeconds = 0.0;

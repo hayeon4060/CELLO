@@ -12,14 +12,16 @@ class IWebSocket;
 class USceneComponent;
 
 /**
- * rosbridge(웹소켓)로 ROS 2에 붙어서 AGV와 셀 로봇팔의 구동을 ROS 2에 맡긴다.
+ * rosbridge(웹소켓)로 ROS 2에 붙어서 AGV 통행 관리와 셀 로봇팔의 구동을 ROS 2에 맡긴다.
  *
- * 공장 재생기와 셀 블루프린트는 "어디에 있어야 하는가"(목표)만 낸다. 이 액터가 목표를
- * /cello/agv/setpoint, /cello/arm/setpoint 로 보내고, ROS 2의 제어 노드가 돌려준
- * /cello/agv/cmd, /cello/arm/cmd 를 받았을 때만 액터를 움직인다.
+ * AGV: 공장 재생기는 AGV마다 갈 길(통로 지점 목록)만 정한다. 걸음마다 어떻게 움직일지(회전, 앞차 대기,
+ * 가속·감속, 서로 막힘 풀기)는 ROS 2의 제어 노드가 계산한다. 이 액터는 재생기가 만든 통행 요청을
+ * /cello/agv/traffic/request 로 보내고, 노드가 돌려준 /cello/agv/traffic/result 를 재생기에 넘긴다.
  *
- * 순서, 시간, KPI는 공장 재생기가 계속 계산한다. ROS 2가 맡는 것은 화면의 로봇을 움직이는 일뿐이라
- * ROS 2를 거쳐도 완료 시각은 같다.
+ * 로봇팔: 셀 블루프린트가 낸 끝점 목표를 /cello/arm/setpoint 로 보내고, 노드가 돌려준 /cello/arm/cmd 를
+ * 받았을 때만 팔을 움직인다.
+ *
+ * 순서와 시간(어느 차가 어느 셀로 언제 가는가)은 공장 재생기가 계속 정한다.
  *
  * 실행 인자 -CELLORos=ws://localhost:9090 을 줄 때만 공장 재생기가 만든다. 연결이 없거나 제어 노드가
  * 살아 있다는 신호(/cello/controller/status)가 끊기면 전처럼 Unreal이 직접 움직인다.
@@ -32,13 +34,16 @@ class ACELLORosBridge : public AActor
 public:
 	ACELLORosBridge();
 
-	void Start(const FString& InUrl, ACELLOFactoryRun* InFactory, const TArray<TObjectPtr<AActor>>& InCellWorks, const TArray<TObjectPtr<AActor>>& InAgvs);
+	void Start(const FString& InUrl, ACELLOFactoryRun* InFactory, const TArray<TObjectPtr<AActor>>& InCellWorks);
 
-	/** 지금 ROS 2가 로봇을 움직이고 있는가. 거짓이면 공장 재생기가 AGV를 직접 놓는다. */
+	/** 지금 ROS 2가 로봇을 움직이고 있는가. 거짓이면 공장 재생기가 AGV 이동을 직접 계산한다. */
 	bool IsDriving() const { return bDriving; }
 
-	/** 공장 재생기가 계산한 AGV 자리(cm, 도). 매 프레임 준다. */
-	void SetAgvSetpoint(int32 Index, const FVector2D& Pos, double Yaw);
+	/** AGV 통행 요청(JSON)을 제어 노드에 보낸다. 앞서 받아 둔 결과는 버린다. */
+	void RequestTraffic(const FString& Json);
+
+	/** 제어 노드가 돌려준 가장 새 통행 결과(JSON)를 꺼낸다. 없으면 거짓. */
+	bool TakeTrafficResult(FString& OutJson);
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -80,7 +85,6 @@ private:
 	void PublishPoses(const TCHAR* Topic, const TArray<FPose>& Poses, double Stamp);
 	bool ResolveArm(FArm& Arm) const;
 	void ReadArmSetpoints();
-	void ApplyAgvCmd();
 	void ApplyArmCmd();
 	void LogStats(const TCHAR* When);
 
@@ -89,9 +93,6 @@ private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<AActor>> CellWorks;
-
-	UPROPERTY()
-	TArray<TObjectPtr<AActor>> Agvs;
 
 	FString Url;
 	TSharedPtr<IWebSocket> Socket;
@@ -103,9 +104,9 @@ private:
 	double StartSeconds = 0.0;
 	double NextStatLog = 0.0;
 
-	TArray<FPose> AgvSetpoints;
-	TArray<FPose> AgvCmd;
-	bool bAgvCmdNew = false;
+	FString TrafficResult;
+	bool bTrafficResult = false;
+	double TrafficSentAt = 0.0;
 
 	TArray<FArm> Arms;
 	TArray<FPose> ArmCmd;
@@ -115,6 +116,6 @@ private:
 	int32 Sent = 0;
 	int32 Received = 0;
 	FStat Latency;
-	FStat AgvError;
+	FStat TrafficLatency;
 	FStat ArmError;
 };

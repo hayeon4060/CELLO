@@ -25,9 +25,9 @@ namespace CELLORos
 	constexpr double PublishSeconds = 0.01;
 	constexpr double StatLogSeconds = 10.0;
 
-	const TCHAR* const AgvSetpointTopic = TEXT("/cello/agv/setpoint");
+	const TCHAR* const TrafficRequestTopic = TEXT("/cello/agv/traffic/request");
+	const TCHAR* const TrafficResultTopic = TEXT("/cello/agv/traffic/result");
 	const TCHAR* const ArmSetpointTopic = TEXT("/cello/arm/setpoint");
-	const TCHAR* const AgvCmdTopic = TEXT("/cello/agv/cmd");
 	const TCHAR* const ArmCmdTopic = TEXT("/cello/arm/cmd");
 	const TCHAR* const StatusTopic = TEXT("/cello/controller/status");
 	const TCHAR* const SimCommandTopic = TEXT("/cello/sim/command");
@@ -115,7 +115,7 @@ ACELLORosBridge::ACELLORosBridge()
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 }
 
-void ACELLORosBridge::Start(const FString& InUrl, ACELLOFactoryRun* InFactory, const TArray<TObjectPtr<AActor>>& InCellWorks, const TArray<TObjectPtr<AActor>>& InAgvs)
+void ACELLORosBridge::Start(const FString& InUrl, ACELLOFactoryRun* InFactory, const TArray<TObjectPtr<AActor>>& InCellWorks)
 {
 	Url = InUrl;
 	// 엔진 웹소켓은 localhost를 IPv6(::1)로 먼저 붙는데 WSL의 rosbridge는 IPv4로만 넘어온다.
@@ -129,12 +129,10 @@ void ACELLORosBridge::Start(const FString& InUrl, ACELLOFactoryRun* InFactory, c
 	}
 	Factory = InFactory;
 	CellWorks = InCellWorks;
-	Agvs = InAgvs;
-	AgvSetpoints.SetNum(Agvs.Num());
 	StartSeconds = FPlatformTime::Seconds();
 	NextStatLog = StartSeconds + CELLORos::StatLogSeconds;
 
-	// 이 액터는 공장 재생기(AGV 목표)와 셀 블루프린트(팔 목표)가 틱을 돈 다음에 돈다.
+	// 이 액터는 공장 재생기와 셀 블루프린트(팔 목표)가 틱을 돈 다음에 돈다.
 	AddTickPrerequisiteActor(Factory);
 	for (AActor* Work : CellWorks)
 	{
@@ -150,7 +148,7 @@ void ACELLORosBridge::Start(const FString& InUrl, ACELLOFactoryRun* InFactory, c
 	FModuleManager::LoadModuleChecked<FWebSocketsModule>(TEXT("WebSockets"));
 	Connect();
 	SetActorTickEnabled(true);
-	UE_LOG(LogCELLORos, Log, TEXT("ROS 2 연결 시작: %s (AGV %d대, 팔 %d대)"), *Url, Agvs.Num(), Arms.Num());
+	UE_LOG(LogCELLORos, Log, TEXT("ROS 2 연결 시작: %s (팔 %d대)"), *Url, Arms.Num());
 }
 
 void ACELLORosBridge::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -183,15 +181,10 @@ void ACELLORosBridge::Connect()
 	{
 		bConnected = true;
 		UE_LOG(LogCELLORos, Log, TEXT("rosbridge에 연결됨: %s"), *Url);
-		for (const TCHAR* Topic : { CELLORos::AgvSetpointTopic, CELLORos::ArmSetpointTopic })
-		{
-			Send(FString::Printf(TEXT("{\"op\":\"advertise\",\"topic\":\"%s\",\"type\":\"%s\"}"), Topic, CELLORos::PoseArrayType));
-		}
-		for (const TCHAR* Topic : { CELLORos::AgvCmdTopic, CELLORos::ArmCmdTopic })
-		{
-			Send(FString::Printf(TEXT("{\"op\":\"subscribe\",\"topic\":\"%s\",\"type\":\"%s\"}"), Topic, CELLORos::PoseArrayType));
-		}
-		for (const TCHAR* Topic : { CELLORos::StatusTopic, CELLORos::SimCommandTopic })
+		Send(FString::Printf(TEXT("{\"op\":\"advertise\",\"topic\":\"%s\",\"type\":\"%s\"}"), CELLORos::ArmSetpointTopic, CELLORos::PoseArrayType));
+		Send(FString::Printf(TEXT("{\"op\":\"advertise\",\"topic\":\"%s\",\"type\":\"%s\"}"), CELLORos::TrafficRequestTopic, CELLORos::StringType));
+		Send(FString::Printf(TEXT("{\"op\":\"subscribe\",\"topic\":\"%s\",\"type\":\"%s\"}"), CELLORos::ArmCmdTopic, CELLORos::PoseArrayType));
+		for (const TCHAR* Topic : { CELLORos::StatusTopic, CELLORos::SimCommandTopic, CELLORos::TrafficResultTopic })
 		{
 			Send(FString::Printf(TEXT("{\"op\":\"subscribe\",\"topic\":\"%s\",\"type\":\"%s\"}"), Topic, CELLORos::StringType));
 		}
@@ -219,13 +212,24 @@ void ACELLORosBridge::Send(const FString& Text)
 	}
 }
 
-void ACELLORosBridge::SetAgvSetpoint(int32 Index, const FVector2D& Pos, double Yaw)
+void ACELLORosBridge::RequestTraffic(const FString& Json)
 {
-	if (AgvSetpoints.IsValidIndex(Index) && Agvs[Index])
+	// std_msgs/String의 data에 JSON을 글자로 싣는다.
+	Send(FString::Printf(TEXT("{\"op\":\"publish\",\"topic\":\"%s\",\"msg\":{\"data\":\"%s\"}}"), CELLORos::TrafficRequestTopic, *Json.Replace(TEXT("\""), TEXT("\\\""))));
+	bTrafficResult = false;
+	TrafficSentAt = FPlatformTime::Seconds();
+	++Sent;
+}
+
+bool ACELLORosBridge::TakeTrafficResult(FString& OutJson)
+{
+	if (!bTrafficResult)
 	{
-		AgvSetpoints[Index].Loc = FVector(Pos, Agvs[Index]->GetActorLocation().Z);
-		AgvSetpoints[Index].Rot = FRotator(0.0, Yaw, 0.0).Quaternion();
+		return false;
 	}
+	bTrafficResult = false;
+	OutJson = MoveTemp(TrafficResult);
+	return true;
 }
 
 void ACELLORosBridge::PublishPoses(const TCHAR* Topic, const TArray<FPose>& Poses, double Stamp)
@@ -299,23 +303,28 @@ void ACELLORosBridge::OnMessage(const FString& Message)
 		UE_LOG(LogCELLORos, Log, TEXT("ROS 2 명령: %s"), *Data);
 		return;
 	}
+	if (Topic == CELLORos::TrafficResultTopic)
+	{
+		bTrafficResult = (*Msg)->TryGetStringField(TEXT("data"), TrafficResult);
+		TrafficLatency.Add((Now - TrafficSentAt) * 1000.0);
+		++Received;
+		return;
+	}
 	TArray<FVector> Loc;
 	TArray<FQuat> Rot;
 	double Stamp = -1.0;
-	if (!CELLORos::ReadPoses(*Msg, Loc, Rot, Stamp))
+	if (Topic != CELLORos::ArmCmdTopic || !CELLORos::ReadPoses(*Msg, Loc, Rot, Stamp))
 	{
 		return;
 	}
-	const bool bAgv = Topic == CELLORos::AgvCmdTopic;
-	TArray<FPose>& Cmd = bAgv ? AgvCmd : ArmCmd;
-	Cmd.SetNum(Loc.Num());
+	ArmCmd.SetNum(Loc.Num());
 	for (int32 Index = 0; Index < Loc.Num(); ++Index)
 	{
-		Cmd[Index].Loc = Loc[Index];
-		Cmd[Index].Rot = Rot[Index];
+		ArmCmd[Index].Loc = Loc[Index];
+		ArmCmd[Index].Rot = Rot[Index];
 	}
-	(bAgv ? bAgvCmdNew : bArmCmdNew) = true;
-	bArmCmd |= !bAgv;
+	bArmCmdNew = true;
+	bArmCmd = true;
 	++Received;
 	if (Stamp >= 0.0)
 	{
@@ -371,26 +380,6 @@ void ACELLORosBridge::ReadArmSetpoints()
 	}
 }
 
-void ACELLORosBridge::ApplyAgvCmd()
-{
-	if (!bAgvCmdNew)
-	{
-		return;
-	}
-	bAgvCmdNew = false;
-	for (int32 Index = 0; Index < FMath::Min(AgvCmd.Num(), Agvs.Num()); ++Index)
-	{
-		AActor* Agv = Agvs[Index];
-		if (!Agv)
-		{
-			continue;
-		}
-		const FPose& Cmd = AgvCmd[Index];
-		Agv->SetActorLocationAndRotation(FVector(Cmd.Loc.X, Cmd.Loc.Y, Agv->GetActorLocation().Z), FRotator(0.0, Cmd.Rot.Rotator().Yaw, 0.0));
-		AgvError.Add(FVector::Dist2D(Cmd.Loc, AgvSetpoints[Index].Loc));
-	}
-}
-
 void ACELLORosBridge::ApplyArmCmd()
 {
 	if (!bArmCmd)
@@ -432,9 +421,9 @@ void ACELLORosBridge::Tick(float DeltaSeconds)
 	bDriving = bConnected && Now - LastStatus < CELLORos::StatusSeconds;
 	if (bDriving != bWasDriving)
 	{
-		UE_LOG(LogCELLORos, Log, TEXT("%s"), bDriving ? TEXT("ROS 2 제어 노드가 AGV와 로봇팔을 움직입니다") : TEXT("ROS 2 제어 노드 신호가 없어 직접 움직입니다"));
+		UE_LOG(LogCELLORos, Log, TEXT("%s"), bDriving ? TEXT("ROS 2 제어 노드가 AGV 통행과 로봇팔을 맡습니다") : TEXT("ROS 2 제어 노드 신호가 없어 직접 움직입니다"));
 		// 예전 명령이 남아 있으면 다시 붙었을 때 로봇이 옛 자리로 튄다.
-		bAgvCmdNew = false;
+		bTrafficResult = false;
 		bArmCmd = false;
 		bArmCmdNew = false;
 		for (FArm& Arm : Arms)
@@ -453,12 +442,10 @@ void ACELLORosBridge::Tick(float DeltaSeconds)
 		{
 			ArmSetpoints.Add(Arm.Setpoint);
 		}
-		PublishPoses(CELLORos::AgvSetpointTopic, AgvSetpoints, Now - StartSeconds);
 		PublishPoses(CELLORos::ArmSetpointTopic, ArmSetpoints, Now - StartSeconds);
 	}
 	if (bDriving)
 	{
-		ApplyAgvCmd();
 		ApplyArmCmd();
 	}
 	if (Now >= NextStatLog)
@@ -480,6 +467,6 @@ void ACELLORosBridge::LogStats(const TCHAR* When)
 				*Arm.ToolName.ToString(), Arm.Tool.IsValid() ? TEXT("있음") : TEXT("없음"));
 		}
 	}
-	UE_LOG(LogCELLORos, Log, TEXT("ROS 2 제어(%s): 보냄 %d, 받음 %d, 왕복 지연 평균 %.1f ms 최대 %.1f ms, AGV 오차 평균 %.2f cm 최대 %.2f cm, 팔 %d/%d대 끝 오차 평균 %.2f cm 최대 %.2f cm(%d번)"),
-		When, Sent, Received, Latency.Mean(), Latency.Max, AgvError.Mean(), AgvError.Max, Found, Arms.Num(), ArmError.Mean(), ArmError.Max, ArmError.Count);
+	UE_LOG(LogCELLORos, Log, TEXT("ROS 2 제어(%s): 보냄 %d, 받음 %d, AGV 통행 요청 %d번 왕복 평균 %.1f ms 최대 %.1f ms, 팔 명령 왕복 평균 %.1f ms 최대 %.1f ms, 팔 %d/%d대 끝 오차 평균 %.2f cm 최대 %.2f cm(%d번)"),
+		When, Sent, Received, TrafficLatency.Count, TrafficLatency.Mean(), TrafficLatency.Max, Latency.Mean(), Latency.Max, Found, Arms.Num(), ArmError.Mean(), ArmError.Max, ArmError.Count);
 }
